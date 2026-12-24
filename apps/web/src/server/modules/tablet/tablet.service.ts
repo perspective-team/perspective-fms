@@ -52,6 +52,7 @@ import { AppError, Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { readyRedis } from '../../redis-ready'
+import { currentSite } from '../../site-context'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
@@ -113,14 +114,17 @@ function loginRequired(): AppError {
   )
 }
 
-/** Sesi tablet yang valid (cookie + baris operator_session masih terbuka). */
+/** Sesi tablet yang valid (cookie milik site ini + baris operator_session masih terbuka). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
+  // nomor sesi dihitung per site: sesi 12 di MBMA bukan sesi 12 di WBN
+  const siteId = currentSite().id
+  if (s.siteId !== siteId) throw loginRequired()
   if (!s.unitId || !s.operatorId || !s.sessionId || !(await sessionActive(s.sessionId))) {
     throw loginRequired()
   }
   await touchTablet(s.sessionId)
-  return { unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
+  return { siteId, unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
 }
 
 /**
@@ -260,6 +264,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     await notifyOperatorChanged({ unitId: other, at })
   }
   const s = await tabletSession()
+  s.siteId = currentSite().id
   s.unitId = unitId
   s.operatorId = operatorId
   s.sessionId = sessionId
@@ -325,6 +330,8 @@ export async function endSessionsAfterRepair(p: {
 /** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
 export async function logout() {
   const s = await tabletSession()
+  // cookie site lain atau cookie lama tanpa siteId: jangan menutup sesi bernomor sama di sini, jangan mengeluarkan tablet site itu
+  if (s.siteId !== currentSite().id) return { loggedOut: true }
   if (s.sessionId && s.unitId) {
     const row = (await openSessions(db(), { unitId: s.unitId })).find((r) => r.id === s.sessionId)
     if (row) {

@@ -3,7 +3,7 @@
 import { fmtDateShort, fmtTime, fmtTimeSec } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchInput } from '@/components/shell/search-input'
@@ -15,6 +15,7 @@ import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
 type Conversation = {
@@ -61,7 +62,7 @@ function fillTemplate(text: string, vars: Record<string, string>) {
 
 export function ChatView() {
   const params = useSearchParams()
-  const router = useRouter()
+  const router = useSiteRouter()
   const qc = useQueryClient()
   const selected = params.get('c') ?? (params.get('unit') ? `unit:${params.get('unit')}` : null)
   const [q, setQ] = useState('')

@@ -3,12 +3,11 @@
 import { setSiteTimeZone } from '@fms/domain'
 
 /**
- * Zona waktu site (profil aktif) dari server, dipasang saat render dan dirender paling awal supaya jam yang
- * diformat komponen sesudahnya sama di SSR dan browser. Semua jam tampil di zona ini, tanpa konversi
+ * Zona waktu site (profil aktif) dari server, dipasang di browser saat render dan dirender paling awal supaya dipakai
+ * komponen sesudahnya. Di server tidak dipasang: nilainya satu per proses, jadi jam menunggu `useMounted()`. Semua jam tampil di zona ini, tanpa konversi
  * (meeting 11 Des); ganti profil site memuat ulang halaman.
  */
-// shortcut: zona waktu SSR satu per proses, HTML pertama bisa salah zona kalau dua site dirender bersamaan; bereskan di tahap 3 sebelum web melayani dua site
 export function SiteTimeZoneSync({ siteTz }: { siteTz: string }) {
-  setSiteTimeZone(siteTz)
+  if (typeof window !== 'undefined') setSiteTimeZone(siteTz)
   return null
 }

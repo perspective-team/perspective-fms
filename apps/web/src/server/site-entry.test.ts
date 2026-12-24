@@ -33,25 +33,53 @@ const needsSite = (mod: string) =>
   mod === '@fms/shared/master'
 
 describe('pintu masuk memasang site', () => {
+  /** Route global: cuma membaca core dan merek, tidak pernah berawalan site. */
+  const GLOBAL = [
+    'app/api/auth/login/route.ts',
+    'app/api/auth/logout/route.ts',
+    'app/api/auth/me/route.ts',
+    'app/api/brand/[file]/route.ts',
+  ]
+
+  it('handleGlobal() cuma di route global', () => {
+    expect(
+      files('app/api')
+        .filter((f) => read(f).includes('handleGlobal('))
+        .sort(),
+    ).toEqual(GLOBAL)
+  })
+
   it('tiap route API lewat handle() atau runWithSite()', () => {
-    const routes = files('app/api').filter((f) => f.endsWith('/route.ts') && f !== 'app/api/health/route.ts')
+    const routes = files('app/api').filter(
+      (f) => f.endsWith('/route.ts') && f !== 'app/api/health/route.ts' && !GLOBAL.includes(f),
+    )
     expect(routes.length).toBeGreaterThan(50)
     expect(routes.filter((f) => !/= handle\(|runWithSite\(/.test(read(f)))).toEqual([])
   })
 
-  it('tidak ada handler route telanjang di luar health dan tile', () => {
+  // semua baris `export` diperiksa, bukan cuma yang menyebut method: `export * from` dan `export {` tidak menyebutnya
+  it('route cuma mengekspor setelan Next dan method `= handle(` atau `= handleGlobal(`, kecuali health dan tile', () => {
+    const allowed = /^export const (?:(?:dynamic|runtime) = '|[A-Z]+ = handle(?:Global)?\()/
     const bare = files('app/api').filter(
-      (f) => f.endsWith('/route.ts') && /^export async function (GET|POST|PUT|PATCH|DELETE)\b/m.test(read(f)),
+      (f) =>
+        f.endsWith('/route.ts') && (read(f).match(/^export\b.*/gm) ?? []).some((line) => !allowed.test(line)),
     )
     expect(bare.sort()).toEqual(['app/api/health/route.ts', 'app/api/map/tiles/[id]/[z]/[x]/[y]/route.ts'])
   })
+
+  /** Halaman tanpa site: cuma membaca core. Manifest tanpa site membuka alamat tablet lama. */
+  const WITHOUT_SITE = ['app/login/page.tsx', 'app/manifest.ts', 'app/page.tsx']
 
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
     const comps = [...files('app'), ...files('components')].filter(
       (f) => !f.endsWith('/route.ts') && valueImports(read(f)).some(needsSite),
     )
     expect(comps).toContain('app/(app)/layout.tsx')
-    expect(comps.filter((f) => !read(f).includes('applyRequestSite('))).toEqual([])
+    expect(comps.filter((f) => !/(?:applyRequest|enter)Site\(/.test(read(f))).sort()).toEqual(WITHOUT_SITE)
+  })
+
+  it('di app/(app) selalu enterSite(): applyRequestSite() tidak mengecek akses akun', () => {
+    expect(files('app/(app)').filter((f) => read(f).includes('applyRequestSite('))).toEqual([])
   })
 })
 
@@ -62,6 +90,7 @@ describe('nilai per proses di server', () => {
     'server/env.ts',
     'server/i18n.ts',
     'server/modules/auth/auth.service.ts',
+    'server/modules/site-map/basemap.controller.ts',
     'server/modules/site-map/tiles.ts',
     'server/realtime/hub.ts',
     'server/redis.ts',

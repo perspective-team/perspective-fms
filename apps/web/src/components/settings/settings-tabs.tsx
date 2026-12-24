@@ -2,9 +2,10 @@
 
 import type { AccessKey } from '@fms/shared'
 import type { Route } from 'next'
-import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { SiteLink as Link } from '@/components/site-link'
 import { tr } from '@/lib/i18n'
+import { useSitePathname } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
 type SettingsTab = 'rules' | 'targets' | 'general' | 'demo'
@@ -35,7 +36,7 @@ export function useSettingsTab(): SettingsTab {
 }
 
 export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean }) {
-  const pathname = usePathname()
+  const pathname = useSitePathname()
   const settingsTab = useSettingsTab()
   const label: Record<TabId, string> = {
     rules: tr('Aturan alert'),

@@ -52,7 +52,7 @@ describe.skipIf(skip)('fit check (DB sungguhan)', () => {
       INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, hm_login, p2h)
       VALUES ('DT-103', ${OPR}, ${DAY}, 'DS', ${at('06:00')}, 100, ${p2h === null ? null : sql.json(p2h as never)})
       RETURNING id`
-    return { unitId: 'DT-103', operatorId: OPR, sessionId: row?.id ?? 0 }
+    return { siteId: 'bka', unitId: 'DT-103', operatorId: OPR, sessionId: row?.id ?? 0 }
   }
 
   it('jawaban aman: tersimpan, tanpa alert', async () => {

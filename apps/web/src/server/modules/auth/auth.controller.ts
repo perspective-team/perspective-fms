@@ -1,10 +1,10 @@
 import 'server-only'
-import { accessKeysOf } from '@fms/domain'
-import { homeFor } from '@/lib/nav'
-import { getRoleAccess } from '../../auth/access'
-import { controlSession, currentUser } from '../../auth/session'
+import { safeNextPath } from '@/lib/nav'
+import { withSite } from '@/lib/site-path'
+import { controlSession, currentAccess, lastSite } from '../../auth/session'
 import { env } from '../../env'
 import { Errors, ok, parseJson } from '../../http'
+import { accountSites, landingSite } from '../../sites'
 import { loginSchema } from './auth.schema'
 import * as service from './auth.service'
 
@@ -15,18 +15,26 @@ function clientIp(req: Request): string {
   return xff?.split(',').at(-1)?.trim() || 'direct'
 }
 
+/** Tujuan sesudah login. `next` cuma dipakai kalau sah dan site-nya boleh dibuka, selain itu halaman awal site. */
+async function redirectTarget(userId: string, rawNext: string | undefined): Promise<string> {
+  const { sites } = await accountSites(userId)
+  const landing = landingSite(sites, await lastSite())
+  if (!landing) return '/'
+  const next = safeNextPath(rawNext)
+  const site = next?.site ?? landing
+  return next && sites.some((s) => s.id === site) ? withSite(site, next.path) : `/${landing}`
+}
+
 export async function loginController(req: Request) {
   const input = await parseJson(req, loginSchema)
   const user = await service.login(input, clientIp(req), req.headers.get('user-agent') ?? '')
+  const redirectTo = await redirectTarget(user.id, input.next)
   const session = await controlSession()
+  // buang sisa cookie lama (role, nama). Bukan destroy(): sesudah itu iron-session menolak save()
+  for (const k of Object.keys(session)) delete session[k as 'userId']
   session.userId = user.id
-  session.role = user.role
-  session.name = user.fullName
   await session.save()
-  return ok({
-    user: { id: user.id, name: user.fullName, role: user.role },
-    redirectTo: homeFor(await getRoleAccess(), user.role) ?? '/login',
-  })
+  return ok({ user: { id: user.id, name: user.fullName }, redirectTo })
 }
 
 export async function logoutController(req: Request) {
@@ -38,10 +46,10 @@ export async function logoutController(req: Request) {
 }
 
 export async function meController() {
-  const user = await currentUser()
-  if (!user) throw Errors.unauthorized()
+  const { account, sites } = await currentAccess()
+  if (!account) throw Errors.unauthorized()
   return ok({
-    user: { id: user.userId, name: user.name, role: user.role },
-    access: accessKeysOf(await getRoleAccess(), user.role),
+    user: { id: account.id, name: account.fullName },
+    sites: sites.map(({ id, name, roleId }) => ({ id, name, roleId })),
   })
 }

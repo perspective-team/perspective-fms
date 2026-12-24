@@ -5,9 +5,9 @@ import { setSiteTimeZoneResolver } from '@fms/domain'
 import type { SiteProfileId } from '@fms/shared'
 import { loadSiteConfig, setSiteProfileResolver } from '@fms/shared/config'
 import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { core } from './core-db'
-import { env } from './env'
 import { logger } from './logger'
 
 export type SiteCtx = { id: string; name: string; redisDb: number }
@@ -54,7 +54,8 @@ export function perSite<T>(name: string, init: () => T): () => T {
   }
 }
 
-async function sites(): Promise<SiteRow[]> {
+/** Semua site di `core.site`, termasuk yang nonaktif. Gagal dimuat ulang: daftar terakhir. */
+export async function sites(): Promise<SiteRow[]> {
   const hit = holder.__fmsSites
   if (hit && Date.now() - hit.at < SITES_TTL_MS) return hit.rows
   const next: NonNullable<typeof hit> = {
@@ -77,26 +78,38 @@ async function sites(): Promise<SiteRow[]> {
   return next.rows
 }
 
-/** Site untuk request ini. Sekarang selalu `FMS_SITE`. */
+/** Id ini ada di daftar `core.site` yang terakhir dimuat (`requestSite` selalu memuatnya lebih dulu). */
+export function isListedSite(id: string): boolean {
+  return holder.__fmsLastSites?.some((s) => s.id === id) ?? false
+}
+
+/** Site aktif dengan id ini, dari daftar site yang di-cache 10 detik. */
+export async function findSite(id: string): Promise<SiteCtx | null> {
+  const s = (await sites()).find((r) => r.id === id && r.isActive)
+  return s ? { id: s.id, name: s.name, redisDb: s.redisDb } : null
+}
+
+/** Header internal dari `proxy.ts`. Kiriman klien dibuang di sana. */
+export const SITE_HEADER = 'x-fms-site'
+
+/** Request tanpa site yang sah. Jadi 404 di `toErrorResponse` dan `applyRequestSite`. */
+export class SiteNotFoundError extends Error {}
+
+/** Site untuk request ini, dari header `x-fms-site`. Tanpa bawaan. */
 export async function requestSite(): Promise<SiteCtx> {
   // dibaca paling dulu supaya halaman selalu dinamis: `next build` berhenti di sini, tidak menyentuh database
-  await headers()
-  const { FMS_SITE: id, FMS_REDIS_DB: redisDb } = env()
-  const row = (await sites()).find((s) => s.id === id)
-  if (!row?.isActive)
-    throw new Error(
-      `Site "${id}" (FMS_SITE) ${row ? 'nonaktif' : 'tidak terdaftar'} di core.site. Cek FMS_SITE di .env.`,
-    )
-  if (redisDb && redisDb !== String(row.redisDb))
-    throw new Error(
-      `FMS_REDIS_DB "${redisDb}" di .env beda dengan nomor Redis site "${id}" di core.site: ${row.redisDb}. Samakan dulu, lalu nyalakan ulang.`,
-    )
-  return { id: row.id, name: row.name, redisDb: row.redisDb }
+  const id = (await headers()).get(SITE_HEADER)
+  const site = id ? await findSite(id) : null
+  if (!site) throw new SiteNotFoundError(`Site "${id ?? ''}" tidak ada atau nonaktif.`)
+  return site
 }
 
 /** Panggil di baris pertama server component yang membaca data site. Layout dan page dirender paralel, jadi masing-masing. */
 export async function applyRequestSite(): Promise<SiteCtx> {
-  const site = await requestSite()
+  const site = await requestSite().catch((err: unknown) => {
+    if (err instanceof SiteNotFoundError) notFound()
+    throw err
+  })
   pageSite().site = site
   return site
 }

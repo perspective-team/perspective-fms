@@ -1,6 +1,7 @@
 // Profil site cuma untuk role developer: admin (akses menu penuh) pun ditolak sebelum service jalan.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('../site-map/basemap.controller', () => ({ hasSession: async () => true }))
 vi.mock('server-only', () => ({}))
 const user = { userId: 'u1', role: 'admin', name: 'U' }
 vi.mock('../../auth/session', () => ({ requireUser: async () => user }))

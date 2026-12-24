@@ -1,15 +1,13 @@
 'use client'
 
-import type { Route } from 'next'
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 
-type QuickUser = { username: string; name: string; title: string }
+type QuickUser = { id: string; fullName: string; title: string | null }
 type LoginResult = { redirectTo: string }
 
 export function LoginForm({
@@ -17,23 +15,22 @@ export function LoginForm({
   quickUsers,
   demoPassword,
 }: {
-  next: string | null
+  next: string | undefined
   quickUsers: QuickUser[]
   demoPassword: string | null
 }) {
-  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
   const [busyUser, setBusyUser] = useState<string | null>(null)
 
   async function submit(username: string, password: string) {
     setError(null)
     try {
-      const res = await api<LoginResult>('/api/auth/login', { method: 'POST', json: { username, password } })
-      startTransition(() => {
-        router.replace((next ?? res.redirectTo) as Route)
-        router.refresh()
+      const res = await api<LoginResult>('/api/auth/login', {
+        method: 'POST',
+        json: { username, password, next },
       })
+      // muat ulang penuh: data user sebelumnya tidak tertinggal di memori
+      window.location.assign(res.redirectTo)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tr('Gagal masuk. Coba lagi.'))
       setBusyUser(null)
@@ -71,7 +68,7 @@ export function LoginForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" disabled={pending || busyUser !== null}>
+        <Button type="submit" size="lg" disabled={busyUser !== null}>
           {busyUser === 'form' ? tr('Memeriksa...') : tr('Masuk')}
         </Button>
       </form>
@@ -86,22 +83,22 @@ export function LoginForm({
           </div>
           <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
             {quickUsers.map((u) => (
-              <li key={u.username}>
+              <li key={u.id}>
                 <button
                   type="button"
                   disabled={busyUser !== null}
                   onClick={() => {
-                    setBusyUser(u.username)
-                    void submit(u.username, demoPassword)
+                    setBusyUser(u.id)
+                    void submit(u.id, demoPassword)
                   }}
                   className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:opacity-60"
                 >
                   <span className="flex flex-col">
-                    <span className="text-ui font-medium text-ink">{u.name}</span>
+                    <span className="text-ui font-medium text-ink">{u.fullName}</span>
                     <span className="text-label text-ink-2">{u.title}</span>
                   </span>
                   <span className="stretch-dense text-label text-ink-3">
-                    {busyUser === u.username ? tr('Masuk...') : u.username}
+                    {busyUser === u.id ? tr('Masuk...') : u.id}
                   </span>
                 </button>
               </li>

@@ -31,7 +31,7 @@ const TZ_LABELS: Record<string, string> = {
 type TzHolder = typeof globalThis & { __fmsSiteTz?: string }
 
 // Sengaja bukan globalThis: komponen klien saat SSR memakai salinan modul ini sendiri dan berjalan di luar konteks
-// request, jadi resolver server tidak boleh sampai ke sana (SSR memakai `setSiteTimeZone` dari SiteTimeZoneSync).
+// request, jadi resolver server tidak boleh sampai ke sana (di web jam komponen klien menunggu `useMounted()`).
 let resolveSiteTz: (() => string) | null = null
 
 /**

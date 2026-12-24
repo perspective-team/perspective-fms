@@ -97,9 +97,9 @@ Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menamba
 
 Cari pengganti excavator (8 Nov 2026): migration `20261108080000_loader_replacement.sql` membuat tabel baru `loader_replacement` (masih kosong) + 2 index unik parsial (satu penggantian terbuka per breakdown dan per fleet). Tidak ada seed dan tidak menyentuh data lama, jadi cukup `make up-prod`. Demo reset menutup penggantian yang masih terbuka.
 
-Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli INCR access:version`.
+Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli -n 0 INCR access:version`.
 
-Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli INCR access:version`.
+Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli -n 0 INCR access:version`.
 
 Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
 
@@ -236,7 +236,8 @@ Catatan:
 - Pengaturan > Umum > Profil site baca saja.
 - Worker, simulator, dan `mapconv` menolak menyala kalau `FMS_REDIS_DB` kosong atau bukan nomor milik `FMS_SITE`.
   Isinya dibetulkan `make infra` (laptop) atau `make up-prod` (server).
-- `make redis-cli` membuka nomor Redis site aktif.
+- `make redis-cli` membuka nomor Redis site aktif. Hak akses dan hitungan percobaan login ada di nomor 0.
+- Sesudah mengubah `core.site.redis_db` langsung di database, nyalakan ulang web. Nomor 15 dicadangkan untuk tes.
 - `make psql` masuk sebagai akun site aktif, jadi cuma data site itu yang terlihat.
 - `make migrate-status` menampilkan migration yang belum jalan di `core` dan tiap site.
 - Peta (basemap, jalan, KM, kontur, meta) disajikan `/api/map/site/<file>` dari profil site aktif, bukan lagi

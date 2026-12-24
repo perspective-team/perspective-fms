@@ -16,8 +16,8 @@ const WBN: SiteCtx = { id: 'wbn', name: 'WBN', redisDb: 1 }
 const requestSite = vi.fn(async () => WBN)
 vi.mock('./site-context', async (orig) => ({ ...(await orig<object>()), requestSite }))
 
-const { AppError, handle } = await import('./http')
-const { currentSite } = await import('./site-context')
+const { AppError, handle, handleGlobal } = await import('./http')
+const { currentSite, SiteNotFoundError } = await import('./site-context')
 
 beforeEach(() => {
   setTestSite(null)
@@ -53,4 +53,21 @@ it('handle: error handler tetap dibuat dalam bahasa request', async () => {
   })()
   expect(res.status).toBe(409)
   expect(locale).toBe('en')
+})
+
+it('handle: site tidak dikenal jadi 404 JSON, bukan 500', async () => {
+  requestSite.mockRejectedValueOnce(new SiteNotFoundError('xyz'))
+  const res = await handle(vi.fn())()
+  expect(res.status).toBe(404)
+  expect(await res.json()).toMatchObject({ error: { code: 'NOT_FOUND' } })
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('handleGlobal: tanpa site dan tanpa jadwal shift, error tetap JSON', async () => {
+  const res = await handleGlobal(async () => {
+    throw new AppError(409, 'X', 'x')
+  })()
+  expect(res.status).toBe(409)
+  expect(requestSite).not.toHaveBeenCalled()
+  expect(syncShiftSchedule).not.toHaveBeenCalled()
 })

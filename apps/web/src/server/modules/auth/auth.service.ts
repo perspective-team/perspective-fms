@@ -1,12 +1,12 @@
 import 'server-only'
-import { findAccount, insertCoreAudit } from '@fms/db'
+import { type AccountRow, findAccount, insertCoreAudit } from '@fms/db'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { core } from '../../core-db'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
+import { coreRedis } from '../../redis'
 import { readyRedis } from '../../redis-ready'
-import { findUserById, type UserRow } from './auth.repository'
 import type { LoginInput } from './auth.schema'
 
 const WINDOW_S = 300
@@ -14,9 +14,9 @@ const WINDOW_S = 300
 const MAX_PER_IP = 8
 const MAX_PER_USER = 20
 
-/** Batasi percobaan login. Kalau Redis bermasalah, login tetap jalan (dicatat). */
+/** Batasi percobaan login, dihitung satu untuk semua site (akunnya sama). Kalau Redis bermasalah, login tetap jalan (dicatat). */
 async function checkRateLimit(key: string, max: number): Promise<void> {
-  const r = readyRedis()
+  const r = readyRedis(coreRedis())
   if (!r) {
     logger.warn('rate limit login dilewati: redis tidak siap')
     return
@@ -39,7 +39,7 @@ async function checkRateLimit(key: string, max: number): Promise<void> {
 
 async function clearRateLimit(key: string) {
   try {
-    await readyRedis()?.del(key)
+    await readyRedis(coreRedis())?.del(key)
   } catch {
     // tidak kritis
   }
@@ -76,11 +76,12 @@ async function auditSafe(actor: string | null, action: string, data: Record<stri
   }
 }
 
+/** Cocokkan password dan status akun. Site yang boleh dibuka tidak dilihat di sini (`accountSites`). */
 export async function login(
   input: LoginInput,
   ip: string,
   ua = '',
-): Promise<Pick<UserRow, 'id' | 'fullName' | 'role'>> {
+): Promise<Pick<AccountRow, 'id' | 'fullName'>> {
   const username = input.username.toLowerCase()
   const rlKey = `rl:login:${username}:${ip}`
   const rlUserKey = `rl:login:${username}`
@@ -98,9 +99,7 @@ export async function login(
 
   const account = await findAccount(core(), username)
   const valid = await bcrypt.compare(input.password, account?.passwordHash ?? getDummyHash())
-  // null = tidak punya akses ke site ini. Selalu dicari, supaya waktu respon tidak membedakan password benar
-  const user = await findUserById(username)
-  if (!account || !valid || !user?.isActive) {
+  if (!account?.isActive || !valid) {
     await fail(account?.id ?? null, !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
     throw new AppError(
       401,
@@ -110,8 +109,8 @@ export async function login(
   }
   await clearRateLimit(rlKey)
   await clearRateLimit(rlUserKey)
-  await insertAudit(user.id, 'login', meta)
-  return { id: user.id, fullName: user.fullName, role: user.role }
+  await insertAudit(account.id, 'login', meta)
+  return { id: account.id, fullName: account.fullName }
 }
 
 export async function recordLogout(userId: string, ip: string, ua = '') {

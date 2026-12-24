@@ -43,6 +43,7 @@ import { siteNow, useLive } from '@/lib/live/store'
 import { tabletPhotoUrl } from '@/lib/operator-photo'
 import { orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
+import { siteKey } from '@/lib/site-path'
 import { audioUnlocked, play, unlock } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -113,7 +114,7 @@ const REMINDED_KEY = 'fms.tablet.reminded'
 /** Sesi yang sudah diingatkan di tab ini (sessionStorage). Penyimpanan tidak tersedia: anggap belum. */
 function readReminded(): string[] {
   try {
-    const v = JSON.parse(sessionStorage.getItem(REMINDED_KEY) ?? '[]') as unknown
+    const v = JSON.parse(sessionStorage.getItem(siteKey(REMINDED_KEY)) ?? '[]') as unknown
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
   } catch {
     return []
@@ -121,7 +122,7 @@ function readReminded(): string[] {
 }
 function markReminded(key: string) {
   try {
-    sessionStorage.setItem(REMINDED_KEY, JSON.stringify([...readReminded(), key].slice(-20)))
+    sessionStorage.setItem(siteKey(REMINDED_KEY), JSON.stringify([...readReminded(), key].slice(-20)))
   } catch {
     // penyimpanan tidak tersedia: pengingat bisa muncul lagi setelah halaman dimuat ulang
   }
@@ -1586,7 +1587,7 @@ function usePendingBroadcast() {
   const broadcasts = useTablet((s) => s.broadcasts)
   const [dismissed, setDismissed] = useState<number[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('fms.tablet.dismissed') ?? '[]') as number[]
+      return JSON.parse(localStorage.getItem(siteKey('fms.tablet.dismissed')) ?? '[]') as number[]
     } catch {
       return []
     }
@@ -1596,7 +1597,7 @@ function usePendingBroadcast() {
     const next = [...dismissed, id]
     setDismissed(next)
     try {
-      localStorage.setItem('fms.tablet.dismissed', JSON.stringify(next.slice(-50)))
+      localStorage.setItem(siteKey('fms.tablet.dismissed'), JSON.stringify(next.slice(-50)))
     } catch {
       // penyimpanan tidak tersedia, cukup di memori
     }

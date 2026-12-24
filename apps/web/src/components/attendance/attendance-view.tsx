@@ -4,7 +4,7 @@ import { siteDate } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Search, UserCheck, X } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
@@ -20,6 +20,8 @@ import {
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { siteNow } from '@/lib/live/store'
+import { useSitePath, useSiteRouter } from '@/lib/site-router'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 import { AttendanceCards, AttendanceCardsSkeleton, FilterChip } from './attendance-cards'
 import { AttendanceDrawer } from './attendance-drawer'
@@ -28,7 +30,8 @@ import { AttendanceTable } from './attendance-table'
 const SHIFT_BUTTONS: { code: ShiftCode }[] = [{ code: 'DS' }, { code: 'NS' }]
 
 export function AttendanceView() {
-  const router = useRouter()
+  const router = useSiteRouter()
+  const path = useSitePath()
   const params = useSearchParams()
   const date = params.get('date')
   const shift = params.get('shift')
@@ -57,9 +60,9 @@ export function AttendanceView() {
 
   const d = view.data
   // shift yang sedang dilihat (dari server) jadi dasar pilihan tanggal/shift
-  const curDate = d?.shift.date ?? date ?? siteDate(siteNow())
+  const today = useMounted() ? siteDate(siteNow()) : ''
+  const curDate = d?.shift.date ?? date ?? today
   const curShift = (d?.shift.code ?? shift ?? 'DS') as ShiftCode
-  const today = siteDate(siteNow())
   const viewingOther = Boolean(date || shift)
   const shiftQuery = `date=${curDate}&shift=${curShift}`
 
@@ -101,7 +104,7 @@ export function AttendanceView() {
         )}
         actions={
           <Button asChild>
-            <a href={`/api/attendance/export?date=${curDate}`} download>
+            <a href={path(`/api/attendance/export?date=${curDate}`)} download>
               <FileSpreadsheet /> Export Excel
             </a>
           </Button>

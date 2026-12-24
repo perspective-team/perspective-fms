@@ -32,8 +32,6 @@ const CHANNELS_SHAPE = {
   uiUnit: (unitId: string) => `ui:unit:${unitId}`,
 }
 
-export const CHANNELS = CHANNELS_SHAPE
-
 /** Channel pub/sub milik satu site: pub/sub Redis tidak terpisah per nomor database, jadi diberi awalan. */
 export function channelsFor(siteId: string): typeof CHANNELS_SHAPE {
   if (!siteId) throw new Error('channelsFor: id site kosong')

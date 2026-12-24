@@ -5,7 +5,7 @@ import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type Role } from '@f
 import { currentUser } from '@/server/auth/session'
 import { core } from '@/server/core-db'
 import { logger } from '@/server/logger'
-import { redis } from '@/server/redis'
+import { coreRedis } from '@/server/redis'
 
 /** Redis tidak tersedia: hak akses dimuat ulang dari DB paling lama tiap 30 detik. */
 export const ACCESS_FALLBACK_MS = 30_000
@@ -22,10 +22,10 @@ const g = globalThis as unknown as {
 
 const UNAVAILABLE = Symbol('unavailable')
 
-/** Versi hak akses di Redis, atau UNAVAILABLE kalau Redis belum siap, error, atau lambat. */
+/** Versi hak akses di Redis nomor 0 (satu untuk semua site), atau UNAVAILABLE kalau Redis belum siap, error, atau lambat. */
 async function readVersion(): Promise<string | null | typeof UNAVAILABLE> {
   try {
-    const r = redis()
+    const r = coreRedis()
     if (r.status !== 'ready') return UNAVAILABLE
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<typeof UNAVAILABLE>((resolve) => {

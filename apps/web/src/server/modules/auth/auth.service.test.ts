@@ -1,5 +1,5 @@
-// Login lewat core: password dan log di core, role dan status dari view site aktif. DB lokal lewat withCoreRollback
-// (butuh `make site-add SITE=bka`), akun dibuat di dalam transaksi tes; Redis dimatikan (rate limit dilewati).
+// Login lewat core: password, status akun, dan log. Akses site bukan urusan login. DB lokal lewat withCoreRollback
+// (butuh `make site-add SITE=bka`), akun dibuat di dalam transaksi tes; Redis di-mock.
 import type { Db } from '@fms/db'
 import { dbReady, withCoreRollback } from '@fms/db/test-db'
 import bcrypt from 'bcryptjs'
@@ -9,10 +9,15 @@ import { bindTx } from '@/server/test-db-mock'
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
 vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
-vi.mock('@/server/redis-ready', () => ({ readyRedis: () => null }))
+const coreRedis = {
+  incr: vi.fn(async (_key: string) => 1),
+  expire: vi.fn(async () => 1),
+  del: vi.fn(async (_key: string) => 1),
+}
+// cuma coreRedis: batas percobaan satu untuk semua site
+vi.mock('@/server/redis', () => ({ coreRedis: () => coreRedis }))
 
 const { login, recordLogout } = await import('./auth.service')
-const { findUserById } = await import('./auth.repository')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -67,12 +72,11 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
     if (!ready) throw new Error('DB belum siap. Jalankan `make site-add SITE=bka`, lalu ulangi tes ini.')
   })
 
-  it('login benar: role dari site aktif, tercatat di core.audit_log dengan site_id null', () =>
+  it('login benar: tercatat di core.audit_log dengan site_id null', () =>
     open(async (sql) => {
       expect(await login({ username: 'Tes.Safety', password: PASSWORD }, '10.0.0.1', 'UA')).toEqual({
         id: 'tes.safety',
         fullName: 'Tes Safety',
-        role: 'safety',
       })
       expect(await lastAudit(sql)).toEqual({
         siteId: null,
@@ -84,12 +88,26 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
       })
     }))
 
-  it('admin_pusat tanpa baris site bisa login, role admin_pusat', () =>
-    open(async () => {
-      expect(await login({ username: 'tes.pusat', password: PASSWORD }, '10.0.0.1')).toMatchObject({
-        role: 'admin_pusat',
+  it('pembatas login memakai coreRedis', () =>
+    open(async (sql) => {
+      coreRedis.incr.mockClear()
+      coreRedis.del.mockClear()
+      await login({ username: 'tes.safety', password: PASSWORD }, '10.0.0.1')
+      const keys = ['rl:login:tes.safety', 'rl:login:tes.safety:10.0.0.1']
+      expect(coreRedis.incr.mock.calls.flat()).toEqual(keys)
+      expect(coreRedis.del.mock.calls.flat().sort()).toEqual(keys)
+      coreRedis.incr.mockResolvedValueOnce(21)
+      await expect(login({ username: 'tes.safety', password: PASSWORD }, '10.0.0.1')).rejects.toMatchObject({
+        status: 429,
       })
+      expect(await lastAudit(sql)).toMatchObject({ data: { reason: 'rate_limited' } })
     }))
+
+  it.each(['tes.pusat', 'tes.dicabut', 'tes.sitelain'])('%s: login tidak bergantung pada akses site', (id) =>
+    open(async () => {
+      expect(await login({ username: id, password: PASSWORD }, '10.0.0.1')).toMatchObject({ id })
+    }),
+  )
 
   it.each([
     ['password salah', 'tes.safety', 'salah', 'wrong_password', 'tes.safety'],
@@ -97,8 +115,6 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
     // password hash dummy: akun yang tidak ada tetap tidak boleh lolos
     ['akun tidak ada, password dummy', 'tes.tidakada', 'tidak-dipakai', 'unknown_user', null],
     ['akun nonaktif', 'tes.nonaktif', PASSWORD, 'inactive', 'tes.nonaktif'],
-    ['akses site dicabut', 'tes.dicabut', PASSWORD, 'inactive', 'tes.dicabut'],
-    ['akun tanpa akses ke site ini', 'tes.sitelain', PASSWORD, 'inactive', 'tes.sitelain'],
   ])('%s: 401 dan pesan yang sama', (_name, username, password, reason, actor) =>
     open(async (sql) => {
       const compare = vi.spyOn(bcrypt, 'compare')
@@ -132,17 +148,5 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
       await recordLogout('tes.safety', '10.0.0.1')
       expect(await lastAudit(sql)).toMatchObject({ action: 'logout', actor: 'tes.safety' })
       expect(await count()).toBe(before)
-    }))
-
-  it('findUserById tidak membawa hash password', () =>
-    open(async () => {
-      expect(await findUserById('tes.safety')).toEqual({
-        id: 'tes.safety',
-        fullName: 'Tes Safety',
-        role: 'safety',
-        title: null,
-        isActive: true,
-      })
-      expect(await findUserById('tes.sitelain')).toBeNull()
     }))
 })

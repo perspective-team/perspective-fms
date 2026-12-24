@@ -4,15 +4,15 @@ import { fmtNumber } from '@fms/domain'
 import { ACCESS_GROUPS, type AccessKey } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { SiteLink as Link } from '@/components/site-link'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
+import { useSitePathname } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { MENU_ICONS } from './menu-icons'
 
@@ -68,7 +68,7 @@ function useWideScreen() {
  * Default otomatis lebar di layar >= 1600 px; tombol di bawah menyimpan pilihan per browser.
  */
 export function Rail({ items: all }: { items: MenuItem[] }) {
-  const pathname = usePathname()
+  const pathname = useSitePathname()
   // Jam shift & Hak akses jadi tab di Pengaturan (settings-tabs.tsx) kalau role boleh membuka Pengaturan
   const grouped = all.some((i) => i.key === 'settings')
   const items = grouped ? all.filter((i) => !SETTINGS_TAB_KEYS.has(i.key)) : all

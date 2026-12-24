@@ -1,9 +1,10 @@
 'use client'
 
 import type { Route } from 'next'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { tr } from '@/lib/i18n'
+import { useSitePathname, useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { DispatchBoard } from './dispatch-board'
 import { FleetSetting } from './fleet-setting'
@@ -13,8 +14,8 @@ type Tab = 'board' | 'setting'
 /** Halaman Dispatch: tab Papan (pindah truk, perintah) dan Setting fleet (buat/ubah fleet). */
 export function DispatchView() {
   const params = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
+  const router = useSiteRouter()
+  const pathname = useSitePathname()
   const tab: Tab = params.get('tab') === 'setting' ? 'setting' : 'board'
   const setTab = (t: Tab) => {
     const p = new URLSearchParams(params.toString())

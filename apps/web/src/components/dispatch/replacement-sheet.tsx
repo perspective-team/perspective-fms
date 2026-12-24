@@ -3,11 +3,11 @@
 import { fmtNumber, type LoaderCandidate, type ReplacementCandidate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info, Settings2 } from 'lucide-react'
-import Link from 'next/link'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchBox } from '@/components/dispatch/search-box'
 import { StatusBadge } from '@/components/live/status-badge'
+import { SiteLink as Link } from '@/components/site-link'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {

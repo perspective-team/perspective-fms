@@ -13,6 +13,7 @@ import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
+import { siteKey, sitePath } from '@/lib/site-path'
 import { play } from '@/lib/sound'
 import { storedTheme } from '@/lib/theme'
 import { assignmentKey, assignmentToast } from './assignment-view'
@@ -24,20 +25,21 @@ import { BD_STEPS, TabletMain } from './tablet-main'
 import { useTabletToasts } from './toasts'
 import type { TabletMessage, TabletState } from './types'
 
+// per site: kunci lama tanpa site diabaikan, unitnya bisa milik site lain
 const UNIT_KEY = 'fms.tablet.unit'
 const THEME_KEY = 'fms.tablet.theme'
 
 function readLocal(key: string): string | null {
   try {
-    return localStorage.getItem(key)
+    return localStorage.getItem(siteKey(key))
   } catch {
     return null
   }
 }
 function writeLocal(key: string, v: string | null) {
   try {
-    if (v === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, v)
+    if (v === null) localStorage.removeItem(siteKey(key))
+    else localStorage.setItem(siteKey(key), v)
   } catch {
     // penyimpanan perangkat tidak tersedia: pilihan hanya berlaku sampai halaman ditutup
   }
@@ -65,7 +67,8 @@ export function TabletApp() {
   /** pilihan tema manual, disimpan "tanggal|shift|tema": cuma berlaku di shift tempat dipilih */
   const [themeOverride, setThemeOverride] = useState<string | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
-  const meta = useSiteMeta()
+  // file peta butuh sesi tablet
+  const meta = useSiteMeta(stage === 'p2h' || stage === 'fit' || stage === 'main')
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
 
@@ -424,7 +427,7 @@ export function TabletApp() {
     let opened = false
     const connect = () => {
       if (stopped) return
-      es = new EventSource('/api/tablet/stream')
+      es = new EventSource(sitePath('/api/tablet/stream'))
       es.onopen = () => {
         retry = 0
         useTablet.setState({ connected: true })

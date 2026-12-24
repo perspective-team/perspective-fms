@@ -4,7 +4,6 @@ import type { AccessKey } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import type { Route } from 'next'
-import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { GF_TYPE_LABEL, type GfProps } from '@/components/geofences/labels'
 import type { OperatorCardData } from '@/components/operators/operator-dialog'
@@ -15,6 +14,7 @@ import { localized, tr } from '@/lib/i18n'
 import { MENU } from '@/lib/nav'
 import { useFleets, useGeofences, useUnitsMaster } from '@/lib/queries'
 import { type QuickGroup, type QuickItem, search } from '@/lib/quick-search'
+import { useSiteRouter } from '@/lib/site-router'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -52,12 +52,12 @@ export function QuickSearch({ menuKeys }: { menuKeys: AccessKey[] }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex h-8 items-center gap-2 rounded-control border border-line bg-surface-2 pr-1.5 pl-2.5 text-dense text-ink-2 hover:bg-surface-3 hover:text-ink xl:w-80"
+        className="flex h-8 items-center gap-2 rounded-control border border-line bg-surface-2 pr-1.5 pl-2.5 text-dense text-ink-2 hover:bg-surface-3 hover:text-ink 2xl:w-80"
       >
         <Search className="size-4 shrink-0" aria-hidden />
         {/* layar lebar: teks lengkap supaya user tahu apa saja yang bisa dicari */}
-        <span className="xl:hidden">{tr('Cari')}</span>
-        <span className="hidden truncate xl:inline">{tr('Cari menu, unit, operator, fleet, area')}</span>
+        <span className="2xl:hidden">{tr('Cari')}</span>
+        <span className="hidden truncate 2xl:inline">{tr('Cari menu, unit, operator, fleet, area')}</span>
         <kbd className="ml-auto hidden rounded-sign border border-line px-1 font-sans text-label text-ink-3 md:inline">
           {hint}
         </kbd>
@@ -80,7 +80,7 @@ export function QuickSearch({ menuKeys }: { menuKeys: AccessKey[] }) {
 
 /** Isi dialog: dipasang tiap dialog dibuka (kotak cari mulai kosong, data dimuat saat dibutuhkan). */
 function QuickSearchBody({ menuKeys, onDone }: { menuKeys: AccessKey[]; onDone: () => void }) {
-  const router = useRouter()
+  const router = useSiteRouter()
   const listId = useId()
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)

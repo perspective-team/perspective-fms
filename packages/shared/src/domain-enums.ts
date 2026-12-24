@@ -79,6 +79,8 @@ export const ROLES = [
   'developer',
 ] as const
 export type Role = (typeof ROLES)[number]
+/** Role bawaan, dasar dari role buatan sendiri. */
+export type BuiltinRole = Role
 
 export const SHIFT_CODES = ['DS', 'NS'] as const
 export type ShiftCode = (typeof SHIFT_CODES)[number]

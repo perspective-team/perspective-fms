@@ -1,38 +1,146 @@
-// currentUser: cookie cuma dipercaya untuk userId, role dan status aktif selalu dari DB (audit #2).
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+// Akses dan role diputuskan dari core di tiap request, cookie cuma dipercaya untuk userId. DB lokal lewat
+// withCoreRollback: akun dan site uji dibuat di dalam transaksi tes.
+import type { Db } from '@fms/db'
+import { dbReady, withCoreRollback } from '@fms/db/test-db'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { bindTx } from '@/server/test-db-mock'
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/headers', () => ({ cookies: async () => ({}) }))
+vi.mock('next/headers', () => ({ cookies: async () => ({}), headers: async () => new Headers() }))
 let cookie: Record<string, unknown> = {}
 vi.mock('iron-session', () => ({ getIronSession: async () => cookie }))
 vi.mock('../env', () => ({ env: () => ({ SESSION_SECRET: 'x'.repeat(32), COOKIE_SECURE: false }) }))
-const row = vi.fn()
-vi.mock('../modules/auth/auth.repository', () => ({ findUserById: (id: string) => row(id) }))
+vi.mock('../core-db', () => import('@/server/test-db-mock'))
+let site = 'uja'
+vi.mock('../site-context', async (orig) => ({
+  ...(await orig<object>()),
+  requestSite: async () => ({ id: site, name: site, redisDb: 13 }),
+}))
 
-const { currentUser } = await import('./session')
+const { currentAccount, currentUser, requireUser } = await import('./session')
+const { toErrorResponse } = await import('../http')
+
+const ready = await dbReady()
+const skip = !ready && Boolean(process.env.CI)
+
+async function open(fn: (sql: Db) => Promise<void>): Promise<void> {
+  await withCoreRollback(async (sql) => {
+    ;(globalThis as { __fmsSites?: unknown }).__fmsSites = null
+    await sql`INSERT INTO core.site (id, name, redis_db, sort) VALUES ('uja', 'Uji A', 13, 101), ('ujb', 'Uji B', 14, 102)`
+    await sql`INSERT INTO core.account (id, full_name, password_hash, global_role) VALUES
+      ('uji.disp', 'Rizky', 'x', NULL), ('uji.dev', 'Dev', 'x', 'developer'), ('uji.pusat', 'Pusat', 'x', 'admin_pusat')`
+    await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.disp', 'uja', 'dispatcher')`
+    bindTx(sql)
+    try {
+      await fn(sql)
+    } finally {
+      bindTx(null)
+    }
+  })
+}
+
+const DISPATCHER = { userId: 'uji.disp', name: 'Rizky', role: 'dispatcher', baseRole: 'dispatcher' }
+
+async function refusal(): Promise<{ status: number; body: unknown }> {
+  const err = await requireUser().then(
+    () => null,
+    (e: unknown) => e,
+  )
+  if (!err) throw new Error('seharusnya ditolak')
+  const res = toErrorResponse(err)
+  return { status: res.status, body: await res.json() }
+}
 
 beforeEach(() => {
-  row.mockReset()
+  site = 'uja'
+  cookie = { userId: 'uji.disp' }
 })
 
-describe('currentUser', () => {
-  it('role dari DB, bukan dari cookie', async () => {
-    cookie = { userId: 'dispatcher', role: 'developer', name: 'Palsu' }
-    row.mockResolvedValue({ id: 'dispatcher', role: 'dispatcher', fullName: 'Rizky', isActive: true })
-    expect(await currentUser()).toEqual({ userId: 'dispatcher', role: 'dispatcher', name: 'Rizky' })
+describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make site-add SITE=bka`, lalu ulangi tes ini.')
   })
 
-  it('user nonaktif atau tidak ada: null', async () => {
-    cookie = { userId: 'safety', role: 'safety', name: 'Dewi' }
-    row.mockResolvedValue({ id: 'safety', role: 'safety', fullName: 'Dewi', isActive: false })
-    expect(await currentUser()).toBeNull()
-    row.mockResolvedValue(null)
-    expect(await currentUser()).toBeNull()
-  })
+  it('role dari core.account_site untuk site yang diminta', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.disp', 'ujb', 'safety')`
+      expect(await currentUser()).toEqual(DISPATCHER)
+      site = 'ujb'
+      expect(await requireUser()).toMatchObject({ role: 'safety', baseRole: 'safety' })
+    }))
 
-  it('tanpa userId: tidak query DB', async () => {
-    cookie = {}
-    expect(await currentUser()).toBeNull()
-    expect(row).not.toHaveBeenCalled()
-  })
+  it('cookie lama { userId, role: "developer" } milik dispatcher: role tetap dispatcher', () =>
+    open(async () => {
+      cookie = { userId: 'uji.disp', role: 'developer', name: 'Palsu' }
+      expect(await currentUser()).toEqual(DISPATCHER)
+      site = 'ujb'
+      expect(await currentUser()).toBeNull()
+    }))
+
+  it('tanpa akses dan site tidak dikenal: currentUser null, requireUser 404 yang sama persis', () =>
+    open(async () => {
+      site = 'ujb'
+      expect(await currentUser()).toBeNull()
+      expect(await currentAccount()).toMatchObject({ id: 'uji.disp' })
+      const denied = await refusal()
+      expect(denied).toMatchObject({ status: 404, body: { error: { code: 'NOT_FOUND' } } })
+      site = 'xyz'
+      expect(await refusal()).toEqual(denied)
+    }))
+
+  it('tanpa cookie, atau akun di cookie sudah tidak ada: requireUser 401', () =>
+    open(async () => {
+      for (const c of [{}, { userId: 'uji.hilang' }]) {
+        cookie = c
+        expect(await currentAccount()).toBeNull()
+        expect(await currentUser()).toBeNull()
+        expect(await refusal()).toMatchObject({ status: 401 })
+      }
+    }))
+
+  it('akses dicabut berlaku di request berikutnya: 404', () =>
+    open(async (sql) => {
+      expect(await currentUser()).toEqual(DISPATCHER)
+      await sql`UPDATE core.account_site SET is_active = false WHERE account_id = 'uji.disp'`
+      expect(await refusal()).toMatchObject({ status: 404 })
+    }))
+
+  it.each(['uji.disp', 'uji.dev'])(
+    'site dinonaktifkan: %s dapat 404 walau daftar site masih di cache',
+    (id) =>
+      open(async (sql) => {
+        cookie = { userId: id }
+        expect(await currentUser()).not.toBeNull()
+        await sql`UPDATE core.site SET is_active = false WHERE id = 'uja'`
+        expect(await refusal()).toMatchObject({ status: 404 })
+      }),
+  )
+
+  it.each(['uji.disp', 'uji.dev'])('akun %s dinonaktifkan: 401', (id) =>
+    open(async (sql) => {
+      cookie = { userId: id }
+      expect(await currentUser()).not.toBeNull()
+      await sql`UPDATE core.account SET is_active = false WHERE id = ${id}`
+      expect(await currentAccount()).toBeNull()
+      expect(await refusal()).toMatchObject({ status: 401 })
+    }),
+  )
+
+  it.each([
+    ['developer', 'uji.dev', 'developer'],
+    ['admin_pusat', 'uji.pusat', 'admin'],
+  ])('%s: bisa di semua site tanpa baris account_site, role = globalRole', (role, id, baseRole) =>
+    open(async () => {
+      cookie = { userId: id }
+      for (const s of ['uja', 'ujb']) {
+        site = s
+        expect(await currentUser()).toMatchObject({ role, baseRole })
+      }
+    }),
+  )
+
+  it('currentAccount tidak membawa hash password', () =>
+    open(async () => {
+      expect(await currentAccount()).not.toHaveProperty('passwordHash')
+    }))
 })

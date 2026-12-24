@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Wordmark } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
@@ -16,7 +15,8 @@ export default async function NotFound() {
         </p>
       </div>
       <Button asChild>
-        <Link href="/">{tr('Ke halaman utama')}</Link>
+        {/* tanpa awalan site: alamat ini bisa di bawah site yang tidak ada atau tidak boleh dibuka */}
+        <a href="/">{tr('Ke halaman utama')}</a>
       </Button>
     </main>
   )

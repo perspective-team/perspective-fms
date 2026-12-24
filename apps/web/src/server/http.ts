@@ -6,7 +6,7 @@ import { tr } from '@/lib/i18n'
 import { requestLocale, runWithLocale } from './i18n'
 import { logger } from './logger'
 import { syncShiftSchedule } from './shift-schedule'
-import { requestSite, runWithSite } from './site-context'
+import { requestSite, runWithSite, SiteNotFoundError } from './site-context'
 
 // pesan validasi bawaan Zod dalam Bahasa Indonesia
 z.config(z.locales.id())
@@ -60,6 +60,7 @@ function zodMessage(issue: z.core.$ZodIssue): string {
 
 /** Ubah error apa pun jadi respon `{ error }` yang konsisten. */
 export function toErrorResponse(err: unknown): NextResponse {
+  if (err instanceof SiteNotFoundError) return toErrorResponse(Errors.notFound(tr('Site')))
   if (err instanceof AppError) return fail(err.status, err.code, err.message, err.extra)
   if (err instanceof ZodError) {
     const first = err.issues[0]
@@ -74,28 +75,34 @@ export function toErrorResponse(err: unknown): NextResponse {
   return fail(
     500,
     'INTERNAL',
-    'Terjadi kesalahan di server. Coba lagi sebentar lagi, kalau masih gagal hubungi admin.',
+    tr('Terjadi kesalahan di server. Coba lagi sebentar lagi, kalau masih gagal hubungi admin.'),
   )
 }
 
-/**
- * Bungkus handler route: jalan di dalam konteks bahasa dan site, semua error (termasuk site yang gagal dimuat)
- * jadi respon JSON yang rapi. Jadwal shift disinkronkan dulu (`shiftAt`/`shiftByDate` di handler memakai nilai
- * terbaru).
- */
-export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
+/** Bungkus handler route tanpa site (login, merek): konteks bahasa, semua error jadi respon JSON yang rapi. */
+export function handleGlobal<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
     return runWithLocale(await requestLocale(), async () => {
       try {
-        return await runWithSite(await requestSite(), async () => {
-          await syncShiftSchedule()
-          return fn(...args)
-        })
+        return await fn(...args)
       } catch (err) {
         return toErrorResponse(err)
       }
     })
   }
+}
+
+/**
+ * Seperti [handleGlobal], di dalam konteks site request ini (tanpa site yang sah: 404). Jadwal shift disinkronkan
+ * dulu (`shiftAt`/`shiftByDate` di handler memakai nilai terbaru).
+ */
+export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
+  return handleGlobal(async (...args: A) =>
+    runWithSite(await requestSite(), async () => {
+      await syncShiftSchedule()
+      return fn(...args)
+    }),
+  )
 }
 
 /** Baca body JSON lalu validasi. Body rusak dianggap 400. */

@@ -1,6 +1,6 @@
 import type { SiteMapData } from '@fms/shared'
 import type { LayerSpecification } from 'maplibre-gl'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type ThemeColors, TOKEN_NAMES } from '@/lib/theme-colors'
 import { applySiteMap, cameraBounds } from './site-map-layers'
 import { buildStyle, type SiteMetaLite } from './style'
@@ -33,7 +33,18 @@ const site: SiteMapData = {
 }
 const layer = (layers: LayerSpecification[], id: string) => layers.find((l) => l.id === id)
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('site map layers', () => {
+  it('data peta diambil dari site di alamat, huruf peta tetap global', () => {
+    vi.stubGlobal('window', { location: { pathname: '/mbma/live' } })
+    const s = buildStyle(meta, colors, 'light', false, 12, site)
+    const urls = JSON.stringify(s.sources).match(/"[^"]*\/api\/[^"]*"/g) ?? []
+    expect(urls).toHaveLength(6)
+    expect(urls.filter((u) => !u.startsWith('"/mbma/api/map/'))).toEqual([])
+    expect(s.glyphs).toBe('/map/glyphs/{fontstack}/{range}.pbf')
+  })
+
   it('buildStyle falls back to image basemap', () => {
     const s = buildStyle(meta, colors, 'light', false, 12, null)
     expect(s.sources.basemap).toMatchObject({ type: 'image', url: '/api/map/site/light.webp' })

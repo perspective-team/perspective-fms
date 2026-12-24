@@ -1,6 +1,4 @@
 import { canAccess, scheduleToWire, siteTimeZone, trimSchedule } from '@fms/domain'
-import { loadSiteConfig } from '@fms/shared/config'
-import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
@@ -14,23 +12,19 @@ import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
-import { currentUser } from '@/server/auth/session'
+import { enterSite } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { siteNow } from '@/server/modules/units/units.controller'
 import { syncShiftSchedule } from '@/server/shift-schedule'
-import { applyRequestSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await applyRequestSite()
-  const user = await currentUser()
-  if (!user) redirect('/login')
+  const { siteId, user, sites } = await enterSite()
   const access = await getRoleAccess()
   const items = menuFor(access, user.role)
-  // komponen server di luar handle(): jadwal shift + profil site disinkronkan di sini (SSR TopBar + halaman)
+  // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
   const schedule = await syncShiftSchedule()
-  const cfg = loadSiteConfig()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
 
   return (
@@ -39,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <LiveConnector />
       <Suspense fallback={null}>
         <AccessWatcher
+          siteId={siteId}
           userId={user.userId}
           menuKeys={items.map((i) => i.key)}
           homeHref={homeFor(access, user.role) ?? '/live'}
@@ -55,7 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ShiftScheduleSync initial={scheduleWire} />
       <TopBar
         user={{ name: user.name, role: user.role }}
-        siteName={cfg.site.name}
+        siteId={siteId}
+        sites={sites.map(({ id, name }) => ({ id, name }))}
         canSetWeather={canAccess(access, user.role, 'dispatch')}
         menuKeys={items.map((i) => i.key)}
       />

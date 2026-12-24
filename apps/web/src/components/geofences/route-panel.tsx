@@ -15,6 +15,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
+import { sitePath } from '@/lib/site-path'
 import { cn } from '@/lib/utils'
 import { notify } from './notify'
 
@@ -56,7 +57,7 @@ function useNodeNames() {
   return useQuery({
     queryKey: ['road-nodes'],
     queryFn: async () => {
-      const res = await fetch('/api/map/site/road-nodes.geojson')
+      const res = await fetch(sitePath('/api/map/site/road-nodes.geojson'))
       if (!res.ok) throw new Error('Titik road tidak bisa dimuat')
       const fc = (await res.json()) as { features: { properties: { id: string; name: string } }[] }
       return Object.fromEntries(fc.features.map((f) => [f.properties.id, f.properties.name])) as Record<

@@ -21,22 +21,51 @@ describe('admin pusat bawaan users.json', () => {
 })
 
 describe('safeNextPath', () => {
-  it('terima path menu internal', () => {
-    expect(safeNextPath('/live')).toBe('/live')
-    expect(safeNextPath('/alerts?id=3')).toBe('/alerts?id=3')
+  it('terima path menu, dengan atau tanpa awalan site', () => {
+    expect(safeNextPath('/mbma/alerts?id=3')).toEqual({ site: 'mbma', path: '/alerts?id=3' })
+    expect(safeNextPath('/live')).toEqual({ site: null, path: '/live' })
+    expect(safeNextPath('/mbma/units/ADT%20108')).toEqual({ site: 'mbma', path: '/units/ADT%20108' })
+    expect(safeNextPath('/reports?from=a%2Fb')).toEqual({ site: null, path: '/reports?from=a%2Fb' })
+    expect(safeNextPath('/dispatch?tab=setting&q=FLEET+01')).toEqual({
+      site: null,
+      path: '/dispatch?tab=setting&q=FLEET+01',
+    })
+    expect(safeNextPath('/mbma/reports?at=10:30,(a)?b')?.path).toBe('/reports?at=10:30,(a)?b')
+    expect(safeNextPath('/mbma')).toEqual({ site: 'mbma', path: '/' })
   })
-  it('tolak open redirect', () => {
+  it('tolak alamat keluar origin, keluar dari site, dan halaman tidak dikenal', () => {
     for (const bad of [
       '//evil.com',
       '/\\evil.com',
+      '/mbma//evil.com',
+      '/mbma/\\evil.com',
+      '/mbma//live',
       'https://evil.com',
+      'javascript:alert(1)',
+      '/mbma/unknown',
+      '/sitex/y',
       '/%2F%2Fevil',
-      '/unknown',
+      '/live/%2F%2Fevil.com',
+      '/live/%5Cevil.com',
+      '/live/../..//evil.com',
+      '/mbma/live/../../wbn/live',
+      '/mbma/live/%2e%2E/x',
+      '/\t/evil.com',
+      '/live\n',
+      '/live/%0d%0aSet-Cookie',
+      '/live+x',
+      '/live?a=\\evil.com',
+      '/live?a=\tb',
+      '/live?a=b\n',
+      '/live?a=é',
       ' /live',
+      '/',
+      '',
+      `/live?${'a'.repeat(300)}`,
       5,
-    ]) {
-      expect(safeNextPath(bad)).toBeNull()
-    }
+      undefined,
+    ])
+      expect(safeNextPath(bad), String(bad)).toBeNull()
   })
 })
 

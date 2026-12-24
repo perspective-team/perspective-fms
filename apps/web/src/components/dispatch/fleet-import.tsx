@@ -18,6 +18,7 @@ import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import type { FleetImportPreview, FleetImportResult, FleetImportRow } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
@@ -51,6 +52,7 @@ function StatusCell({ r }: { r: FleetImportRow }) {
 
 /** Import fleet dari Excel: unduh template, pilih file, pratinjau per baris, import baris baru. */
 export function FleetImport({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const path = useSitePath()
   const qc = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
 
@@ -109,7 +111,7 @@ export function FleetImport({ open, onClose }: { open: boolean; onClose: () => v
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
           <div className="flex flex-wrap items-end gap-3">
             <Button asChild variant="outline" size="sm">
-              <a href="/api/fleets/import/template" download>
+              <a href={path('/api/fleets/import/template')} download>
                 <Download />
                 {tr('Unduh template')}
               </a>

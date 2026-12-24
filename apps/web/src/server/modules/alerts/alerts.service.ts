@@ -1,9 +1,9 @@
 import 'server-only'
 import { isMechanicAssignee, seesAllAlerts } from '@fms/domain'
-import { CHANNELS, type Role, type UiEvent } from '@fms/shared'
+import type { Role } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
-import { redis } from '../../redis'
+import { publishUi } from '../../ops'
 import { getBreakdown } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { siteNow } from '../units/units.controller'
@@ -77,8 +77,7 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
   // diselesaikan orang lain sejak dibaca (alert ada, `detail` di atas sudah memastikan)
   if (!updated)
     throw Errors.conflict(tr('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.'))
-  const ev: UiEvent = { type: 'alert_updated', data: updated }
-  await redis().publish(CHANNELS.uiEvents, JSON.stringify(ev))
+  await publishUi({ type: 'alert_updated', data: updated })
   return detail(id, role)
 }
 

@@ -22,6 +22,7 @@ import {
   type SortState,
   sortRows,
 } from '@/lib/report-table'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { P2hSessionSheet } from './p2h-session-sheet'
 
@@ -60,6 +61,7 @@ const isNumCol = (c: ReportColumn) => Boolean(c.numFmt && c.numFmt !== 'dd mmm y
 
 export function ReportsView({ siteName }: { siteName: string }) {
   const brand = useBrand()
+  const path = useSitePath()
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [query, setQuery] = useState('')
@@ -85,12 +87,12 @@ export function ReportsView({ siteName }: { siteName: string }) {
                 <Printer /> {tr('Cetak / Simpan PDF')}
               </Button>
               <Button asChild>
-                <a href={`/api/reports/${type}?${key}&format=xlsx`} download>
+                <a href={path(`/api/reports/${type}?${key}&format=xlsx`)} download>
                   <FileSpreadsheet /> Export Excel
                 </a>
               </Button>
               <Button asChild variant="secondary">
-                <a href={`/api/reports/${type}?${key}&format=csv`} download>
+                <a href={path(`/api/reports/${type}?${key}&format=csv`)} download>
                   <FileText /> Export CSV
                 </a>
               </Button>

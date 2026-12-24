@@ -181,6 +181,8 @@ export const EN: Record<string, string> = {
   // berlaku langsung (components/shell/access-watcher.tsx)
   'Hak akses kamu diperbarui': 'Your access rights were updated',
   'Akses ke {0} sudah dicabut': 'Access to {0} was revoked',
+  'Akun ini belum punya akses ke site mana pun. Hubungi admin.':
+    'This account has no access to any site yet. Contact an admin.',
   'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
@@ -431,6 +433,7 @@ export const EN: Record<string, string> = {
   'Gagal mencatat breakdown': 'Failed to record breakdown',
   'Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.':
     'Use this when the operator reports by radio. The location comes from the unit GPS.',
+  'Pilih site': 'Select site',
   'Pilih unit': 'Select unit',
   Kategori: 'Category',
   Batal: 'Cancel',

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { CHANNELS, channelsFor, KEYS } from './channels'
+import { channelsFor, KEYS } from './channels'
 import { opsEventSchema, simCommandSchema } from './events'
 import { telemetryV1Schema } from './telemetry'
 
 describe('channels', () => {
   it('nama dinamis', () => {
-    expect(CHANNELS.uiUnit('DT-204')).toBe('ui:unit:DT-204')
     expect(KEYS.liveUnit('DT-204')).toBe('live:unit:DT-204')
   })
 

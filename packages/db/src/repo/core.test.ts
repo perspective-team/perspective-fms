@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Db } from '../client'
 import { dbReady, withCoreRollback } from '../test-db'
-import { findAccount, insertCoreAudit, listGrants, listSites } from './core'
+import { findAccount, insertCoreAudit, listGrants, listQuickLogins, listSites } from './core'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -76,6 +76,17 @@ describe.skipIf(skip)('repo core', () => {
       })
     },
   )
+
+  it('listQuickLogins: cuma akun demo yang aktif', async () => {
+    await withCoreRollback(async (sql) => {
+      await sql`INSERT INTO core.account (id, full_name, title, password_hash, is_active, is_demo) VALUES
+        ('uji-demo', 'Demo', 'Dispatcher', 'x', true, true), ('uji-demo-mati', 'Mati', NULL, 'x', false, true),
+        ('uji-asli', 'Asli', NULL, 'x', true, false)`
+      expect((await listQuickLogins(sql)).filter((u) => u.id.startsWith('uji-'))).toEqual([
+        { id: 'uji-demo', fullName: 'Demo', title: 'Dispatcher' },
+      ])
+    })
+  })
 
   it('insertCoreAudit menyimpan site_id null dan data', async () => {
     await withCoreRollback(async (sql) => {

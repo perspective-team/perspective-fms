@@ -11,7 +11,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
 vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
 // site aktif di .env laptop bisa bukan bka
-vi.mock('@/server/env', () => ({ env: () => ({ FMS_SITE: 'bka' }) }))
+vi.mock('@/server/redis', () => ({ coreRedis: () => null }))
 vi.mock('@/server/redis-ready', () => ({ readyRedis: () => null }))
 
 const service = await import('./activity.service')

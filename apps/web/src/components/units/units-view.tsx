@@ -13,6 +13,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { localized, tr } from '@/lib/i18n'
 import { useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
+import { useSitePath } from '@/lib/site-router'
 import {
   type ClassChip,
   orderUnits,
@@ -39,6 +40,7 @@ const NO_FILTER: UnitFilters = { q: '', cls: 'all', fleet: null, box: null }
 const ALL_FLEETS = '__all'
 
 export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; canFuel: boolean }) {
+  const path = useSitePath()
   const master = useUnitsMaster()
   const fleets = useFleets()
   const operators = useOperators()
@@ -107,7 +109,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
     filters.box !== null ||
     filters.stopped === true
   const shown = order ?? []
-  const exportHref = `/api/units/export?ids=${shown.join(',')}`
+  const exportHref = path(`/api/units/export?ids=${shown.join(',')}`)
 
   return (
     <PageBody>
