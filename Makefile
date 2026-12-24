@@ -8,7 +8,7 @@ export
 
 .PHONY: help infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
         db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data \
-        site site-prod brand
+        site site-prod site-db-test brand
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -95,6 +95,9 @@ site: ## Laptop: pindah site aktif, data site lain tetap: make site SITE=mbma
 
 site-prod: ## Server: pindah site aktif lewat image worker, app nyala lagi: make site-prod SITE=mbma
 	@scripts/site.sh "$(SITE)" prod
+
+site-db-test: ## Tes skema dan impor multi-site di project Docker terpisah
+	@scripts/site-db.test.sh
 
 # Merek (nama + logo di web) dari data/brands, bawaan btp. Menulis FMS_BRAND di .env dan membuat ulang web Docker
 # yang jalan (server). make dev: restart sendiri. Tidak perlu seed. Lihat data/brands/README.md.

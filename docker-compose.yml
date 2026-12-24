@@ -62,13 +62,13 @@ services:
   migrate:
     image: ghcr.io/amacneil/dbmate:2
     profiles: ["tools"]
+    # DATABASE_URL dan folder migrasi per schema dikirim scripts/site-db.sh
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${APP_DB:-${POSTGRES_DB:-fms}}?sslmode=disable
       DBMATE_MIGRATIONS_DIR: /db/migrations
       DBMATE_NO_DUMP_SCHEMA: "true"
     volumes:
       - ./infra/db:/db
-    command: ["--wait", "up"]
+    command: ["--wait", "migrate"]
     depends_on:
       db:
         condition: service_healthy
