@@ -1,6 +1,12 @@
 # Deploy ke server
 
-> **Jangan naikkan server ke versi ini dulu.** Sejak 24 Des 2026 (tahap 1 dari 5 pekerjaan multi-site) semua site pindah ke satu database `fms_app`. Data server masih di database lama dan harus dipindah dengan urutan yang benar. Panduannya baru dibuat di tahap 4. Sebelum panduan itu ada: jangan `git pull` lalu `make up-prod` di server. Panduan di bawah menjelaskan versi baru ini.
+> **Jangan naikkan server ke versi ini dulu.** Sejak 24 Des 2026 (tahap 1 dari 5 pekerjaan multi-site) semua site pindah ke satu database `fms_app`. Data server masih di database lama dan harus dipindah dengan urutan yang benar. Panduannya baru dibuat di tahap 4. Panduan di bawah menjelaskan versi baru ini.
+>
+> **Jangan merge versi ini ke `main` sebelum panduan itu ada.** Push ke `main` membuat image `latest` yang baru, dan server menarik `latest` setiap `make up-prod`. Kode di server masih versi lama, jadi aplikasinya gagal menyala, walaupun tidak ada yang menjalankan `git pull`.
+>
+> Kalau terpaksa merge duluan, kunci dulu versi server **sebelum** merge: isi `FMS_IMAGE_TAG=sha-<versi yang sedang jalan>` di `.env` server. Versinya 7 huruf yang tampil di menu profil web ("Versi"). Selama terkunci, `make up-prod` tetap memakai versi itu, asal tidak ada `git pull`.
+>
+> Kalau sudah telanjur gagal menyala: isi `FMS_IMAGE_TAG` seperti di atas, lalu `make up-prod` lagi. Datanya tetap utuh.
 
 Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make up-prod`.
 Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
@@ -22,15 +28,15 @@ make .env
 
 Ubah di `.env` sebelum lanjut:
 
-| Key                                         | Isi                                                                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                        |
-| `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                           |
-| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                       |
-| `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui" |
-| `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                            |
-| `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). Di dalam Docker diisi `docker-compose.yml`                                |
-| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)      |
+| Key                                         | Isi                                                                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                                       |
+| `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                                          |
+| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                                      |
+| `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                |
+| `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                           |
+| `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama. Di dalam Docker diisi `docker-compose.yml` |
+| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)                     |
 
 `DATABASE_URL` dan `APP_DB` dari `.env` versi lama tidak dipakai aplikasi lagi.
 
@@ -245,6 +251,12 @@ sekali per site. Untuk sekarang cuma di laptop; server menunggu panduan tahap 4.
 
 4. Nyalakan app lagi (`make dev` atau `make up`), lalu coba login dengan akun lama.
 
+Kalau impor ditolak karena database lama ketinggalan migrasi, jalankan perintah yang dicetak (pindah sebentar ke kode
+versi lama, `make migrate APP_DB=<db lama>`, lalu balik), kemudian ulangi impornya.
+
+Site yang data lamanya belum diimpor tidak bisa dibuat kosong, juga dengan `SEED=0`: sesudah site terdaftar, data lama itu
+tidak ditawarkan lagi dan file peta upload-nya bisa terhapus.
+
 `SITE` harus sama dengan profil di dalam database lama. Jumlah baris tiap tabel dicocokkan; ada yang beda, semuanya
 dibatalkan. Database lama tidak diubah dan tidak dihapus. Site aktif cuma berubah kalau sebelumnya kosong. Kalau perintah
 terputus, ikuti pesan terakhirnya.
@@ -256,7 +268,8 @@ Impor bisa berhenti dan meminta keputusan:
   jangan pakai `SAME`; impor baru bisa lanjut sesudah username salah satunya diganti. Akun demo dan akun developer yang sama di dua sisi tidak
   ditanyakan.
 - **Menu per role beda** dengan yang sudah ada di `core`. `ROLES=core` berarti site ini ikut menu di `core`. Site pertama
-  yang diimpor tidak ditanya: menunya jadi isi `core`.
+  yang diimpor tidak ditanya: menunya jadi isi `core`, dan riwayat perubahan
+  menunya pindah dari log site ke `core`, supaya tetap tampil di halaman Hak akses.
 - **Dua database lama berisi site yang sama**: impor satu saja, yang datanya dipakai.
 
 Di akhir tercetak daftar akun demo. Cek satu per satu kalau site itu pernah memberi mereka password sendiri.

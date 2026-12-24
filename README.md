@@ -148,7 +148,7 @@ The specs are in Indonesian.
 
 Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build. Pull requests to `main` run `pnpm check` only, without building images.
 
-The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Do not upgrade a server to this version yet: its data has to be moved first, and the guide for that does not exist yet. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
+The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Do not upgrade a server to this version yet: its data has to be moved first, and the guide for that does not exist yet. Do not merge it to `main` either: that publishes a new `latest` image, which an old server checkout cannot start. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
 
 ## Troubleshooting
 
