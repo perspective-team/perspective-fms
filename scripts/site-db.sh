@@ -156,13 +156,11 @@ berisi() {
     OR EXISTS (SELECT 1 FROM $1.audit_log)")" != f ]
 }
 
-# isi_site <site>: kosong | berisi | setengah | terpakai. Seed menandai baris site_profile `seeding` sampai langkah
-# terakhirnya (packages/db/src/seed/run.ts). Tanpa tanda itu = selesai, termasuk site hasil impor. Seed tidak pernah
-# menulis audit_log, jadi `terpakai` = seed tidak selesai tapi orang sudah mengisi sesuatu
+# isi_site <site>: kosong | berisi | setengah. Seed menandai baris site_profile `seeding` sampai langkah
+# terakhirnya (packages/db/src/seed/run.ts). Tanpa tanda itu = selesai, termasuk site hasil impor
 isi_site() {
   as_site "$1" "SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile' AND value ? 'seeding')
-      THEN CASE WHEN EXISTS (SELECT 1 FROM $1.audit_log) THEN 'terpakai' ELSE 'setengah' END
+    WHEN EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile' AND value ? 'seeding') THEN 'setengah'
     WHEN EXISTS (SELECT 1 FROM $1.unit) OR EXISTS (SELECT 1 FROM $1.site_setting)
       OR EXISTS (SELECT 1 FROM $1.audit_log) THEN 'berisi' ELSE 'kosong' END"
 }
@@ -252,15 +250,13 @@ cek_isi() {
   local id isi
   id=$(active)
   isi=$(isi_site "$id")
-  case "$isi" in
-    setengah | terpakai)
-      echo "PERHATIAN: seed site $id tidak selesai, datanya tidak lengkap. Ulangi: make seed, di server make seed-prod (isi site ini diganti)." >&2 ;;
-    *)
-      if [ "$(as_site "$id" "SELECT EXISTS (SELECT 1 FROM $id.unit)")" != t ]; then
-        echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Isi data awal: make site-add SITE=$id, atau tambah unit di Master Data." >&2
-      fi
-      ;;
-  esac
+  if [ "$isi" = setengah ]; then
+    echo "PERHATIAN: seed site $id tidak selesai, datanya tidak lengkap. Ulangi: make seed, di server make seed-prod. Semua isi site ini dihapus dulu, termasuk yang sudah diisi orang." >&2
+  elif [ "$isi" = kosong ]; then
+    echo "PERHATIAN: site $id masih kosong. Isi data awal: make site-add SITE=$id, atau tambah unit di Master Data." >&2
+  elif [ "$(as_site "$id" "SELECT EXISTS (SELECT 1 FROM $id.unit)")" != t ]; then
+    echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Tambah unit di Master Data." >&2
+  fi
 }
 
 cek_reset() {
@@ -341,15 +337,20 @@ add_site() {
   if [ "${SEED:-}" != 0 ]; then
     isi=$(isi_site "$1")
     case "$isi" in
-      kosong) seed_site "$1" ;;
-      setengah)
-        echo "== seed site $1 sebelumnya tidak selesai, diulang dari awal"
+      kosong)
+        ULANG="Perbaiki lalu ulangi perintah yang sama. Kalau lalu ditolak karena seed tidak selesai, ikuti perintah yang dicetak di sana."
         seed_site "$1"
         ;;
       berisi) echo "== site $1 sudah berisi data, tidak di-seed" ;;
+      setengah)
+        # tidak diulang sendiri: tablet bisa sudah mengisi sesi, P2H, dan HM, dan itu tidak terbedakan dari isi seed
+        ULANG="Seed site $1 sebelumnya tidak selesai, datanya tidak lengkap. Skrip ini tidak mengulangnya: seed menghapus semua isi site,
+termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: SEED=0 make site SITE=$1, lalu make seed
+(di server: SEED=0 make site-prod SITE=$1, lalu make seed-prod)."
+        exit 1
+        ;;
       *)
-        ULANG="Seed site $1 tidak selesai, tapi sesudahnya sudah ada perubahan dari aplikasi. Seed ulang menghapus isi site itu.
-Kalau boleh: SEED=0 make site SITE=$1, lalu make seed (di server: site-prod dan seed-prod)."
+        ULANG="Isi site $1 tidak bisa diperiksa, jadi tidak di-seed."
         exit 1
         ;;
     esac

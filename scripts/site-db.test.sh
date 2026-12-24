@@ -244,6 +244,7 @@ seed_nyasar wbn
 eq "seed site aktif: tujuan" "localhost:55433/fms_app wbn wbn redis=redis://localhost:56380" "$(cat "$TARGET")"
 eq "seed masuk ke fms-dbtest" t "$(sebagai fms_site_wbn "SELECT count(*) > 0 FROM unit")"
 eq "histori tidak ikut (SEED_ARGS)" 0 "$(sebagai fms_site_wbn "SELECT count(*) FROM cycle")"
+eq "seed selesai: tanda belum selesai hilang" '{"id": "wbn"}' "$(sebagai fms_site_wbn "SELECT value FROM site_setting WHERE key = 'site_profile'")"
 seed_nyasar mbma
 eq "seed site lain: Redis tidak disentuh" "localhost:55433/fms_app mbma mbma redis=" "$(cat "$TARGET")"
 rm "$TARGET"
@@ -251,25 +252,31 @@ sdb add wbn
 [ ! -e "$TARGET" ] || gagal "site yang sudah berisi di-seed ulang"
 ok "site yang sudah berisi tidak di-seed ulang"
 
-# seed yang gagal sesudah master ter-commit: diulang tidak boleh dianggap berhasil, dan site tidak boleh jadi aktif
+# seed yang gagal sesudah master ter-commit: `add` tidak boleh menganggapnya berhasil, dan tidak boleh mengulangnya
+# sendiri karena isian tablet (di sini operator_session) tidak meninggalkan audit_log
 kosongkan
-env_isi FMS_SITE wbn
+env_isi FMS_SITE ''
 SEED=0 sdb add mbma
+env_isi FMS_SITE ''
 sebagai fms_site_mbma "CREATE FUNCTION gagal() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'histori gagal'; END \$\$;
   CREATE TRIGGER gagal BEFORE INSERT ON cycle FOR EACH ROW EXECUTE FUNCTION gagal()"
 fails "histori gagal" scripts/site-db.sh add mbma
 eq "master sudah masuk" t "$(sebagai fms_site_mbma "SELECT count(*) > 0 FROM unit")"
-fails "histori gagal" scripts/site-db.sh add mbma
-sebagai fms_site_mbma "DROP TRIGGER gagal ON cycle; DROP FUNCTION gagal(); INSERT INTO audit_log (action) VALUES ('uji')"
+eq "seed gagal: site tidak jadi aktif" "" "$(env_nilai FMS_SITE)"
+sebagai fms_site_mbma "DROP TRIGGER gagal ON cycle; DROP FUNCTION gagal()"
 fails "SEED=0 make site SITE=mbma" scripts/site-db.sh add mbma
-eq "isian orang tidak dihapus" 1 "$(sebagai fms_site_mbma "SELECT count(*) FROM audit_log WHERE action = 'uji'")"
-sebagai fms_site_mbma "DELETE FROM audit_log"
-SEED_ARGS=--only=master sdb add mbma
-grep -qF "diulang dari awal" "$LOG.last" || gagal "seed tidak diulang"
-eq "tanda belum selesai hilang" '{"id": "mbma"}' "$(sebagai fms_site_mbma "SELECT value FROM site_setting WHERE key = 'site_profile'")"
-sdb add mbma
-grep -qF "sudah berisi data, tidak di-seed" "$LOG.last" || gagal "seed yang selesai diulang lagi"
-ok "seed yang selesai tidak diulang"
+sebagai fms_site_mbma "INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
+  SELECT (SELECT min(id) FROM unit), (SELECT min(id) FROM operator), current_date, 'DS', now()"
+SESI="SELECT count(*) FROM operator_session"
+eq "ada sesi operator, tanpa audit_log" "1 0" "$(sebagai fms_site_mbma "SELECT ($SESI), (SELECT count(*) FROM audit_log)")"
+fails "SEED=0 make site SITE=mbma" scripts/site-db.sh add mbma
+eq "sesi operator tidak dihapus" 1 "$(sebagai fms_site_mbma "$SESI")"
+# jalan manualnya: aktifkan tanpa seed, lalu seed
+SEED=0 sdb add mbma
+eq "SEED=0 mengaktifkan site setengah" mbma "$(aktif)"
+sdb cek-isi
+grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
+env_isi FMS_SITE wbn
 
 # server: folder yang sama tanpa node_modules
 mkdir "$TMP/server"
@@ -614,7 +621,7 @@ eq "site (laptop) tidak menyalakan app" "mbma compose --profile app stop worker 
 fails "pakai: make site" make site SITE=abc
 mk up-prod
 eq "up-prod" "pull up prune" "$(app | sed -E 's/.*(pull|up|prune) .*/\1/' | xargs)"
-grep -qF "site mbma belum punya unit" "$LOG.last" || gagal "up-prod: site kosong tidak diperingatkan"
+grep -qF "site mbma masih kosong" "$LOG.last" || gagal "up-prod: site kosong tidak diperingatkan"
 sebagai fms_site_mbma "INSERT INTO site_setting (key, value) VALUES ('site_profile', '{\"id\": \"mbma\", \"seeding\": true}')"
 sdb cek-isi
 grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
