@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHANNELS, KEYS } from './channels'
+import { CHANNELS, channelsFor, KEYS } from './channels'
 import { opsEventSchema, simCommandSchema } from './events'
 import { telemetryV1Schema } from './telemetry'
 
@@ -7,6 +7,14 @@ describe('channels', () => {
   it('nama dinamis', () => {
     expect(CHANNELS.uiUnit('DT-204')).toBe('ui:unit:DT-204')
     expect(KEYS.liveUnit('DT-204')).toBe('live:unit:DT-204')
+  })
+
+  it('channel per site', () => {
+    expect(channelsFor('mbma').uiEvents).toBe('mbma:ui:events')
+    expect(channelsFor('wbn').uiUnit('DT-01')).toBe('wbn:ui:unit:DT-01')
+    expect(channelsFor('wbn').simCommand).toBe('wbn:cmd:sim')
+    expect(channelsFor('wbn').workerCommand).toBe('wbn:cmd:worker')
+    expect(() => channelsFor('')).toThrow()
   })
 })
 

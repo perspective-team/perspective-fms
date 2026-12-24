@@ -28,7 +28,7 @@ const TZ_LABELS: Record<string, string> = {
 }
 
 // globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses (sama dengan jadwal shift)
-type TzHolder = typeof globalThis & { __fmsSiteTz?: string }
+type TzHolder = typeof globalThis & { __fmsSiteTz?: string; __fmsSiteTzResolver?: (() => string) | null }
 
 /**
  * Zona waktu operasi site dari profil aktif (`site.json > site.timezone`). Dipasang sekali per proses saat
@@ -40,7 +40,13 @@ export function setSiteTimeZone(tz: string): void {
 }
 
 export function siteTimeZone(): string {
-  return (globalThis as TzHolder).__fmsSiteTz ?? DEFAULT_SITE_TZ
+  const g = globalThis as TzHolder
+  return g.__fmsSiteTzResolver?.() ?? g.__fmsSiteTz ?? DEFAULT_SITE_TZ
+}
+
+/** Zona per request (web multi site). null = balik ke `setSiteTimeZone` (worker, simulator, browser, tes). */
+export function setSiteTimeZoneResolver(r: (() => string) | null): void {
+  ;(globalThis as TzHolder).__fmsSiteTzResolver = r
 }
 
 /** Label zona: `WITA`, `WIB`, `WIT`. Default zona site aktif. */

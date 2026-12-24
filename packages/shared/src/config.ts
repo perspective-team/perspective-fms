@@ -57,7 +57,10 @@ export function readValidated<S extends z.ZodType>(relPath: string, schema: S): 
 }
 
 // globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses
-type ProfileHolder = typeof globalThis & { __fmsSiteProfile?: SiteProfileId }
+type ProfileHolder = typeof globalThis & {
+  __fmsSiteProfile?: SiteProfileId
+  __fmsSiteProfileResolver?: (() => SiteProfileId) | null
+}
 
 /**
  * Pasang profil site proses ini. Seed memasang dari env/DB sebelum membaca data; worker, simulator, dan web
@@ -68,7 +71,28 @@ export function setActiveSiteProfile(id: SiteProfileId): void {
 }
 
 export function activeSiteProfile(): SiteProfileId {
-  return (globalThis as ProfileHolder).__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+  const g = globalThis as ProfileHolder
+  return g.__fmsSiteProfileResolver?.() ?? g.__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+}
+
+/** Profil per request (web multi site). null = balik ke `setActiveSiteProfile`. */
+export function setSiteProfileResolver(r: (() => SiteProfileId) | null): void {
+  ;(globalThis as ProfileHolder).__fmsSiteProfileResolver = r
+}
+
+/**
+ * Site proses satu site (worker, simulator, mapconv, seed). Tanpa bawaan: salah site atau salah nomor Redis
+ * berarti menimpa data site lain.
+ */
+export function processSite(env: NodeJS.ProcessEnv = process.env): { id: SiteProfileId; redisDb: number } {
+  const id = siteProfileIdSchema.safeParse(env.FMS_SITE?.trim())
+  const redisDb = env.FMS_REDIS_DB?.trim() ?? ''
+  if (!id.success || !/^([1-9]|1[0-5])$/.test(redisDb)) {
+    throw new Error(
+      `FMS_SITE "${env.FMS_SITE ?? ''}" atau FMS_REDIS_DB "${redisDb}" di .env tidak sah (nomor Redis 1 sampai 15). Jalankan make site SITE=<id>.`,
+    )
+  }
+  return { id: id.data, redisDb: Number(redisDb) }
 }
 
 /** Profil kalau database belum punya baris `site_profile` (site terdaftar yang belum di-seed): site aktif. */
@@ -161,14 +185,12 @@ const BRAND_ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/
 const brandDir = (id: string) => `data/brands/${id}`
 
 /**
- * Merek aktif: env `FMS_BRAND` (satu server, semua site) > `brand.profile` di site.json profil aktif > `btp`.
+ * Merek aktif: env `FMS_BRAND` (satu server, semua site), selain itu `btp`.
  * Folder yang tidak ada atau nama yang tidak sah jatuh ke `btp`, supaya salah ketik tidak membuat web mogok.
  */
 export function activeBrandId(): string {
-  const candidates = [process.env.FMS_BRAND?.trim(), loadSiteConfig().brand.profile?.trim()]
-  for (const id of candidates) {
-    if (id && BRAND_ID_RE.test(id) && existsSync(resolveRepoPath(`${brandDir(id)}/brand.json`))) return id
-  }
+  const id = process.env.FMS_BRAND?.trim()
+  if (id && BRAND_ID_RE.test(id) && existsSync(resolveRepoPath(`${brandDir(id)}/brand.json`))) return id
   return DEFAULT_BRAND
 }
 

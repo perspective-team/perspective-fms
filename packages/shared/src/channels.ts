@@ -24,13 +24,28 @@ export const CONSUMER_GROUPS = {
   mapconv: 'mapconv',
 } as const
 
-export const CHANNELS = {
+const CHANNELS_SHAPE = {
   simCommand: 'cmd:sim',
   /** perintah ke worker (ganti profil site = seed ulang), lihat `workerCommandSchema` */
   workerCommand: 'cmd:worker',
   uiEvents: 'ui:events',
   uiUnit: (unitId: string) => `ui:unit:${unitId}`,
-} as const
+}
+
+export const CHANNELS = CHANNELS_SHAPE
+
+/** Channel pub/sub milik satu site: pub/sub Redis tidak terpisah per nomor database, jadi diberi awalan. */
+export function channelsFor(siteId: string): typeof CHANNELS_SHAPE {
+  if (!siteId) throw new Error('channelsFor: id site kosong')
+  return {
+    simCommand: `${siteId}:${CHANNELS_SHAPE.simCommand}`,
+    workerCommand: `${siteId}:${CHANNELS_SHAPE.workerCommand}`,
+    uiEvents: `${siteId}:${CHANNELS_SHAPE.uiEvents}`,
+    uiUnit: (unitId: string) => `${siteId}:${CHANNELS_SHAPE.uiUnit(unitId)}`,
+  }
+}
+
+export type SiteChannels = ReturnType<typeof channelsFor>
 
 export const KEYS = {
   liveUnit: (unitId: string) => `live:unit:${unitId}`,

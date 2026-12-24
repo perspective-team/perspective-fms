@@ -2,10 +2,14 @@ import { existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   activeBrandId,
+  activeSiteProfile,
   brandFilePath,
   loadBrand,
   loadSiteConfig,
+  processSite,
   resolveRepoPath,
+  setActiveSiteProfile,
+  setSiteProfileResolver,
   siteMapsDir,
 } from './config'
 
@@ -90,5 +94,45 @@ describe('merek (data/brands)', () => {
       expect(brandFilePath('brand.json', b)).toBeNull()
       expect(brandFilePath('../../.env', b)).toBeNull()
     }
+  })
+})
+
+describe('site per proses dan per request', () => {
+  const asli = process.env.FMS_BRAND
+  afterEach(() => {
+    setSiteProfileResolver(null)
+    setActiveSiteProfile('bka')
+    if (asli === undefined) delete process.env.FMS_BRAND
+    else process.env.FMS_BRAND = asli
+  })
+
+  it('resolver profil menang atas setActiveSiteProfile', () => {
+    setActiveSiteProfile('wbn')
+    setSiteProfileResolver(() => 'mbma')
+    expect(activeSiteProfile()).toBe('mbma')
+    setSiteProfileResolver(null)
+    expect(activeSiteProfile()).toBe('wbn')
+  })
+
+  it('processSite', () => {
+    expect(processSite({ FMS_SITE: 'mbma', FMS_REDIS_DB: '2' })).toEqual({ id: 'mbma', redisDb: 2 })
+    expect(processSite({ FMS_SITE: 'bka', FMS_REDIS_DB: '15' })).toEqual({ id: 'bka', redisDb: 15 })
+    for (const env of [
+      { FMS_REDIS_DB: '2' },
+      { FMS_SITE: '', FMS_REDIS_DB: '2' },
+      { FMS_SITE: 'xyz', FMS_REDIS_DB: '2' },
+      { FMS_SITE: 'mbma' },
+      ...['', '0', '16', '1.5'].map((v) => ({ FMS_SITE: 'mbma', FMS_REDIS_DB: v })),
+    ]) {
+      expect(() => processSite(env)).toThrow(/make site SITE=/)
+    }
+  })
+
+  it('activeBrandId tidak membaca profil site', () => {
+    process.env.FMS_BRAND = ''
+    setSiteProfileResolver(() => {
+      throw new Error('profil site tidak boleh dibaca')
+    })
+    expect(activeBrandId()).toBe('btp')
   })
 })

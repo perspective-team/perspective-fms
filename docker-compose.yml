@@ -15,7 +15,7 @@ x-app-env: &app-env
   POSTGRES_PASSWORD: ""
   DATABASE_URL: ""
   FMS_SITE: ${FMS_SITE:-}
-  # merek (nama + logo) di data/brands; kosong = brand.profile site.json, lalu btp
+  # merek (nama + logo) di data/brands; kosong = btp
   FMS_BRAND: ${FMS_BRAND:-}
   REDIS_URL: redis://redis:6379
   TZ: UTC

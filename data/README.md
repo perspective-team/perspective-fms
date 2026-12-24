@@ -29,7 +29,7 @@ Ringkasan jaringan jalan:
 
 | File | Isi |
 |---|---|
-| `site.json` | brand (opsional `brand.profile`: merek di `data/brands` untuk site ini, env `FMS_BRAND` menang), site, zona waktu WITA, shift (kode, nama, crew; jam mulai sekarang di tabel `shift_schedule`, menu Jam shift), jadwal (serah terima, P2H, safety talk, lebar jendela dan jumlah grup ISHOMA; opsional `standby_at_park`: simulator membawa truk kosong ke Parkir Unit saat ISHOMA dan serah terima, dipakai MBMA), target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
+| `site.json` | brand, site, zona waktu WITA, shift (kode, nama, crew; jam mulai sekarang di tabel `shift_schedule`, menu Jam shift), jadwal (serah terima, P2H, safety talk, lebar jendela dan jumlah grup ISHOMA; opsional `standby_at_park`: simulator membawa truk kosong ke Parkir Unit saat ISHOMA dan serah terima, dipakai MBMA), target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
 | `commodity-profiles.json` | profil `coal` (aktif) dan `nickel` (cadangan) |
 | `equipment-models.json` | 12 model alat: payload, kecepatan, BBM (kerja, idle, aliran balik), pass excavator, MTBF |
 | `units.json` | 35 unit: 8 HD785, 14 HD465 (DT-108 dan DT-214 cadangan standby di PARK tanpa fleet), 6 Volvo FMX, 2 dozer, grader, water truck, fuel truck, 2 LV. Excavator bukan unit sejak 9 Des (fleet dikunci area front). Perangkat terpasang & operator crew A/B |

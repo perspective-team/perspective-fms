@@ -10,8 +10,6 @@ export const siteConfigSchema = z.object({
     product: z.string(),
     short: z.string(),
     logo_mark: z.string(),
-    /** folder merek di `data/brands` untuk site ini (nama + logo); env `FMS_BRAND` menang. Kosong = `btp` */
-    profile: z.string().optional(),
   }),
   site: z.object({
     code: z.string(),

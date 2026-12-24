@@ -36,7 +36,7 @@ Ubah di `.env` sebelum lanjut:
 | `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                |
 | `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                           |
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama. Di dalam Docker diisi `docker-compose.yml` |
-| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)                     |
+| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                        |
 
 `DATABASE_URL` dan `APP_DB` dari `.env` versi lama tidak dipakai aplikasi lagi.
 
@@ -322,5 +322,5 @@ make brand BRAND=enigma
 
 Command ini menulis `FMS_BRAND` di `.env` lalu membuat ulang container web (sekitar 10 detik). Balik ke BTP:
 `make brand BRAND=btp`. Tidak perlu seed, data tidak berubah. Di laptop (`make dev`): sesudah `make brand`,
-Ctrl+C lalu `make dev` lagi. Merek per site (tanpa env): isi `"profile": "enigma"` di bagian `brand` site.json profil itu. Format
+Ctrl+C lalu `make dev` lagi. Format
 folder merek: `data/brands/README.md`. APK Android punya nama dan ikon sendiri (belum ikut).
