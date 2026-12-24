@@ -8,12 +8,6 @@ import { pageTitle } from '@/server/i18n'
 export const generateMetadata = localized(localized(pageTitle('Pengaturan')))
 
 export default async function SettingsPage() {
-  const { user } = await enterSite()
-  return (
-    <SettingsView
-      nav={<SettingsNav />}
-      demo={env().DEMO_PANEL_ENABLED}
-      developer={user.role === 'developer'}
-    />
-  )
+  await enterSite()
+  return <SettingsView nav={<SettingsNav />} demo={env().DEMO_PANEL_ENABLED} />
 }

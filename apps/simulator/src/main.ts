@@ -14,7 +14,7 @@ import { loadConfig } from './config'
 import { SimEngine } from './engine'
 import { createFleetSource, loadInitialFleetData, watchSite } from './fleet-source'
 import { Publisher } from './publisher'
-import { readSimSchedule, waitForSiteProfileSeed } from './schedule'
+import { readSimSchedule } from './schedule'
 import { loadWorld } from './world'
 
 loadRootEnv()
@@ -79,8 +79,6 @@ async function main() {
   }
 
   if (!dbUp) stopWatch = watchSite(fleetSource, refuse)
-  // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
-  await waitForSiteProfileSeed(redis, log)
   const fleetData = await loadInitialFleetData(fleetSource, log, dbUp ? {} : { tries: 1 })
   const world = loadWorld(fleetData)
   await pub.ensureGroups()
@@ -193,14 +191,6 @@ async function main() {
     try {
       for (const c of commands.splice(0)) {
         log.info({ cmd: c.cmd }, 'perintah diterima')
-        if (c.cmd === 'site_profile_reload') {
-          // worker seed ulang profil lain: berhenti tanpa snapshot (state lama tidak cocok dengan peta baru);
-          // Docker menyalakan lagi, start menunggu seed selesai (make dev: jalankan ulang manual)
-          engine = null
-          running = false
-          process.kill(process.pid, 'SIGTERM')
-          return
-        }
         if (c.cmd === 'shift_schedule') {
           const s = await readSimSchedule(redis, { waitMs: 0, pollMs: 0 })
           if (s) eng.setSchedule(s)

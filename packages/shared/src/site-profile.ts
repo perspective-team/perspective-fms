@@ -2,7 +2,7 @@
  * Profil site: set data master + peta yang dipakai seed, worker, simulator, dan web.
  * `bka` = Site Bukit Arang (batubara, fiktif, default), `wbn` = nikel WBN (data asli klien), `mbma` = site MBMA
  * (sementara data dummy bka, peta klien menyusul). Profil aktif disimpan di `site_setting` key `site_profile`
- * ({ id }); tidak ada baris = site di `FMS_SITE` (`fallbackSiteProfile`). Tiap site punya schema sendiri di database `fms_app` (`make site`), jadi pindah
+ * ({ id }); tidak ada baris = site di `FMS_SITE` (`fallbackSiteProfile`). Tiap site punya schema sendiri di database `fms_app` (`make site-add`), jadi pindah
  * site tidak menghapus data site lain.
  * Isomorfik (tanpa IO). Path file dan profil aktif proses ada di `./config` (server).
  */
@@ -43,36 +43,3 @@ export function resolveSiteProfileId(
   }
   return fromDb ?? DEFAULT_SITE_PROFILE
 }
-
-/** Tahap ganti profil yang ditulis worker (label tampil diterjemahkan web). */
-export const SITE_PROFILE_STEPS = ['queued', 'stopping', 'master', 'history', 'summary'] as const
-export type SiteProfileStep = (typeof SITE_PROFILE_STEPS)[number]
-
-/** Status ganti profil di Redis (`KEYS.siteProfileJob`), ditulis web (antri) dan worker (proses, hasil). */
-export const siteProfileJobSchema = z.object({
-  state: z.enum(['queued', 'running', 'done', 'error']),
-  profile: siteProfileIdSchema,
-  /** profil sebelum ganti */
-  from: siteProfileIdSchema,
-  actor: z.string(),
-  step: z.enum(SITE_PROFILE_STEPS),
-  /** pesan error seed (teks mentah dari proses seed) */
-  message: z.string().nullable(),
-  requestedAt: z.string(),
-  finishedAt: z.string().nullable(),
-})
-export type SiteProfileJob = z.infer<typeof siteProfileJobSchema>
-
-/** Antrian/proses yang lebih tua dari ini dianggap macet (worker mati di tengah seed): boleh diminta lagi. */
-export const SITE_PROFILE_JOB_STALE_MS = 30 * 60_000
-
-export function siteProfileJobBusy(job: SiteProfileJob | null, nowMs: number): boolean {
-  if (!job || (job.state !== 'queued' && job.state !== 'running')) return false
-  return nowMs - Date.parse(job.requestedAt) < SITE_PROFILE_JOB_STALE_MS
-}
-
-/** Perintah ke worker (pub/sub, channel `workerCommand` di `channelsFor`). */
-export const workerCommandSchema = z.discriminatedUnion('cmd', [
-  z.object({ cmd: z.literal('site_profile_switch'), profile: siteProfileIdSchema, actor: z.string() }),
-])
-export type WorkerCommand = z.infer<typeof workerCommandSchema>

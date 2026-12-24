@@ -16,7 +16,6 @@ import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 import { useSettingsTab } from './settings-tabs'
-import { SiteProfileSection } from './site-profile-section'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -154,16 +153,7 @@ function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
 
-export function SettingsView({
-  nav,
-  demo = false,
-  developer = false,
-}: {
-  nav?: React.ReactNode
-  demo?: boolean
-  /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
-  developer?: boolean
-}) {
+export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; demo?: boolean }) {
   const qc = useQueryClient()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
@@ -403,7 +393,6 @@ export function SettingsView({
               </dl>
             </section>
           ) : null}
-          {tab === 'general' && developer ? <SiteProfileSection /> : null}
           {tab === 'demo' && demo ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
               <header className="border-b border-line-subtle px-5 py-3">
