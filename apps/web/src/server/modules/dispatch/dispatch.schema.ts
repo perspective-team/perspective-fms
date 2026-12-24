@@ -46,5 +46,8 @@ export const createOrderSchema = z
   })
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
 
-export const activateFleetSchema = z.object({ unitIds: z.array(unitIdSchema).max(12).default([]) })
+/** Batas sama dengan `truckIds` di fleets.schema.ts. */
+export const activateFleetSchema = z.object({
+  unitIds: z.array(unitIdSchema).max(60, 'Satu fleet maksimal 60 hauler.').default([]),
+})
 export const idSchema = z.coerce.number().int().positive()

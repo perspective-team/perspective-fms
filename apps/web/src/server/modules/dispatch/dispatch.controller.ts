@@ -1,7 +1,7 @@
 import 'server-only'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { ok, parseJson } from '../../http'
+import { ok, parseJson, parseJsonOrEmpty } from '../../http'
 import {
   activateFleetSchema,
   createOrderSchema,
@@ -52,9 +52,6 @@ export async function decideSuggestionController(rawId: string, decision: string
 export async function fleetActiveController(req: Request, rawId: string, action: string) {
   const user = await requireAccess('dispatch')
   const id = fleetIdSchema.parse(rawId)
-  const body =
-    action === 'activate'
-      ? await parseJson(req, activateFleetSchema).catch(() => ({ unitIds: [] }))
-      : { unitIds: [] }
+  const body = action === 'activate' ? await parseJsonOrEmpty(req, activateFleetSchema) : { unitIds: [] }
   return ok(await service.setFleet(id, action === 'activate', user.userId, body.unitIds))
 }

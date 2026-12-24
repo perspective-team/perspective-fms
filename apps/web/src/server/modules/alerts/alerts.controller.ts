@@ -1,7 +1,7 @@
 import 'server-only'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { ok, parseJson } from '../../http'
+import { ok, parseJsonOrEmpty } from '../../http'
 import { alertActionSchema, alertIdSchema, listAlertsQuery } from './alerts.schema'
 import * as service from './alerts.service'
 
@@ -23,7 +23,6 @@ export async function actionController(req: Request, rawId: string, kind: string
     const { Errors } = await import('../../http')
     throw Errors.notFound(tr('Aksi alert'))
   }
-  const body =
-    req.headers.get('content-length') === '0' ? {} : await parseJson(req, alertActionSchema).catch(() => ({}))
+  const body = await parseJsonOrEmpty(req, alertActionSchema)
   return ok(await service.act(id, kind as 'ack', body, user.userId, user.baseRole))
 }

@@ -592,6 +592,7 @@ export const EN: Record<string, string> = {
   'Produksi shift': 'Shift production',
   '{0} {1}, {2} rit': '{0} {1}, {2} trips',
   'Hauler tersedia': 'Available haulers',
+  'Satu fleet maksimal 60 hauler.': 'A fleet can have at most 60 haulers.',
   Hauler: 'Hauler',
   '{0} truk, muatan {1} {2}/rit': '{0} trucks, payload {1} {2}/trip',
   'Di fleet ini': 'In this fleet',
