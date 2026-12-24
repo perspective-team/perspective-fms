@@ -27,8 +27,9 @@ export function isGlobalPath(path: string): boolean {
 /** Query dan hash ikut di `path`. Segmen pertama yang tidak sah atau terlarang (`/live`) = tanpa site. */
 export function splitSite(pathname: string): { site: string | null; path: string } {
   const [, site = '', rest = ''] = /^\/([^/?#]+)(.*)$/.exec(pathname) ?? []
-  if (!SITE_ID_RE.test(site) || RESERVED_SITE_IDS.includes(site)) return { site: null, path: pathname }
-  // satu `/` di depan: sisa `//host` atau `/\host` dibaca browser sebagai alamat host lain
+  // satu `/` di depan: `//host` atau `/\host` dibaca browser sebagai alamat host lain
+  if (!SITE_ID_RE.test(site) || RESERVED_SITE_IDS.includes(site))
+    return { site: null, path: pathname.replace(/^[/\\]+/, '/') }
   return { site, path: rest.replace(/^[/\\]*/, '/') }
 }
 

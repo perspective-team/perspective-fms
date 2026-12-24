@@ -13,10 +13,12 @@ describe('alamat per site', () => {
     expect(splitSite('/site/editor')).toEqual({ site: null, path: '/site/editor' })
     expect(splitSite('/')).toEqual({ site: null, path: '/' })
     expect(splitSite('/MBMA/live').site).toBeNull()
-    expect(splitSite('//evil.com').site).toBeNull()
     // `//evil.com` dan `/\\evil.com` dibaca browser sebagai alamat host lain
     for (const p of ['/mbma//evil.com', '/mbma/\\evil.com', '/mbma/\\/evil.com'])
       expect(splitSite(p), p).toEqual({ site: 'mbma', path: '/evil.com' })
+    for (const p of ['//evil.com', '/\\evil.com', '\\\\evil.com'])
+      expect(splitSite(p), p).toEqual({ site: null, path: '/evil.com' })
+    for (const p of ['', '?tab=x', 'https://a.b//c']) expect(splitSite(p).path).toBe(p)
   })
 
   it('withSite', () => {
@@ -49,7 +51,8 @@ describe('alamat per site', () => {
   it('stripSite', () => {
     expect(stripSite('/mbma/live')).toBe('/live')
     expect(stripSite('/live')).toBe('/live')
-    expect(stripSite('/mbma//evil.com')).toBe('/evil.com')
+    for (const p of ['/mbma//evil.com', '//evil.com', '/\\evil.com'])
+      expect(stripSite(p), p).toBe('/evil.com')
   })
 
   it('sitePath dan siteKey: site dari alamat tab, tanpa window apa adanya', () => {

@@ -1,7 +1,7 @@
 import 'server-only'
 import { safeNextPath } from '@/lib/nav'
 import { withSite } from '@/lib/site-path'
-import { controlSession, currentAccount, lastSite } from '../../auth/session'
+import { controlSession, currentAccess, lastSite } from '../../auth/session'
 import { env } from '../../env'
 import { Errors, ok, parseJson } from '../../http'
 import { accountSites, landingSite } from '../../sites'
@@ -46,9 +46,8 @@ export async function logoutController(req: Request) {
 }
 
 export async function meController() {
-  const account = await currentAccount()
+  const { account, sites } = await currentAccess()
   if (!account) throw Errors.unauthorized()
-  const { sites } = await accountSites(account.id)
   return ok({
     user: { id: account.id, name: account.fullName },
     sites: sites.map(({ id, name, roleId }) => ({ id, name, roleId })),

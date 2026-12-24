@@ -26,6 +26,11 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/live')).toEqual({ site: null, path: '/live' })
     expect(safeNextPath('/mbma/units/ADT%20108')).toEqual({ site: 'mbma', path: '/units/ADT%20108' })
     expect(safeNextPath('/reports?from=a%2Fb')).toEqual({ site: null, path: '/reports?from=a%2Fb' })
+    expect(safeNextPath('/dispatch?tab=setting&q=FLEET+01')).toEqual({
+      site: null,
+      path: '/dispatch?tab=setting&q=FLEET+01',
+    })
+    expect(safeNextPath('/mbma/reports?at=10:30,(a)?b')?.path).toBe('/reports?at=10:30,(a)?b')
     expect(safeNextPath('/mbma')).toEqual({ site: 'mbma', path: '/' })
   })
   it('tolak alamat keluar origin, keluar dari site, dan halaman tidak dikenal', () => {
@@ -48,6 +53,11 @@ describe('safeNextPath', () => {
       '/\t/evil.com',
       '/live\n',
       '/live/%0d%0aSet-Cookie',
+      '/live+x',
+      '/live?a=\\evil.com',
+      '/live?a=\tb',
+      '/live?a=b\n',
+      '/live?a=é',
       ' /live',
       '/',
       '',

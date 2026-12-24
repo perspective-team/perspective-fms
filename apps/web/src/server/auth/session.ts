@@ -55,7 +55,7 @@ export async function lastSite(): Promise<string | undefined> {
 }
 
 /** Akun di cookie dan site yang boleh dibukanya, dibaca dari core tiap request. */
-async function currentAccess() {
+export async function currentAccess() {
   const { userId } = await controlSession()
   return userId ? accountSites(userId) : { account: null, sites: [] }
 }

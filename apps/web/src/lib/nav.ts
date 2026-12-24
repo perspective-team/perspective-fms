@@ -116,11 +116,13 @@ const UNSAFE_PATH = /\/\/|\/\.{1,2}(?:\/|$)|%(?:[01]|2[ef]|5c|7f)/i
 
 /**
  * Validasi parameter `next` setelah login: cuma halaman menu, dengan atau tanpa awalan site, atau `/<site>` saja.
- * Mencegah open redirect (`//host`, `/\host`) dan pindah ke site lain lewat `..`. Akses ke site-nya dicek pemanggil.
+ * Query bebas (ASCII tanpa `\`): cuma path yang menentukan tujuan. Mencegah open redirect (`//host`, `/\host`) dan
+ * pindah ke site lain lewat `..`. Akses ke site-nya dicek pemanggil.
  */
 export function safeNextPath(raw: unknown): { site: string | null; path: string } | null {
   if (typeof raw !== 'string' || raw.length > 300) return null
-  if (!/^\/[A-Za-z0-9/_\-?=&.%]*$/.test(raw) || UNSAFE_PATH.test(raw.split('?')[0] ?? '')) return null
+  const [, rawPath = ''] = /^(\/[A-Za-z0-9/_\-=&.%]*)(?:\?[ -[\]-~]*)?$/.exec(raw) ?? []
+  if (!rawPath || UNSAFE_PATH.test(rawPath)) return null
   const next = splitSite(raw)
   const pathname = next.path.split('?')[0] ?? ''
   return menuForPath(pathname) || (next.site && pathname === '/') ? next : null

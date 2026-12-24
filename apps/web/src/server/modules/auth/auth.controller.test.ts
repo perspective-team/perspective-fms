@@ -40,6 +40,7 @@ async function redirectAfterLogin(next?: string): Promise<string> {
 }
 
 beforeEach(() => {
+  accountSites.mockClear()
   jar.clear()
   access(['mbma'])
 })
@@ -108,4 +109,5 @@ it('me: akun dan daftar site, tanpa cookie 401', async () => {
     user: { id: 'u1', name: 'Uji' },
     sites: [{ id: 'mbma', name: 'MBMA', roleId: 'safety' }],
   })
+  expect(accountSites).toHaveBeenCalledTimes(1)
 })
