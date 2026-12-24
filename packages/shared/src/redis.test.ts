@@ -13,7 +13,7 @@ describe('createRedis', () => {
   )
 
   // db: 3 sengaja sama dengan sebagian alamat: nomor di alamat ditolak walau kebetulan cocok
-  it.each(['/0', '/3', '/3/', '//3', '/abc', '?db=4', '/?db=0', '/?db=', '/?%64b=3'])(
+  it.each(['/0', '/3', '/3/', '//3', '/abc', '?db=4', '/?db=0', '/?db=', '/?%64b=3', '/-1', '?db=-1'])(
     'REDIS_URL yang memuat nomor database ditolak tanpa membocorkan password: %s',
     (suffix) => {
       vi.stubEnv('REDIS_URL', `redis://:rahasia@localhost:6380${suffix}`)

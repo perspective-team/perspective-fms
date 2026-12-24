@@ -34,8 +34,8 @@ export function applySiteProfile(id: SiteProfileId): void {
 }
 
 /**
- * Baca profil (env `SITE_PROFILE` menang kalau `env` diisi, lalu DB, lalu site di `FMS_SITE`), pasang, kembalikan id.
- * Proses runtime (worker, simulator, web) tidak mengoper env: profil selalu dari DB yang ditulis seed.
+ * Baca profil (`env` menang kalau diisi, lalu DB, lalu site di `FMS_SITE`), pasang, kembalikan id.
+ * Seed dan worker mengoper site di `FMS_SITE`, jadi isi DB tidak bisa mengganti profilnya.
  */
 export async function activateSiteProfile(sql: Db | DbTx, env?: string): Promise<SiteProfileId> {
   const id = resolveSiteProfileId(env, (await loadSiteProfileId(sql)) ?? fallbackSiteProfile())

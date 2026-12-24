@@ -6,8 +6,9 @@ export function createRedis(name: string, opts: RedisOptions & { db: number }): 
   const url = process.env.REDIS_URL
   if (!url) throw new Error('REDIS_URL belum di-set. Salin .env.example ke .env lalu jalankan `make infra`.')
   // ioredis mengutamakan nomor di alamat daripada opsi `db`, jadi site ini akan diam-diam memakai nomor lain.
-  // Ditanyakan ke ioredis sendiri supaya semua bentuk alamat (`/3`, `?db=3`) tertangkap.
-  if (new Redis(url, { lazyConnect: true, db: -1 }).options.db !== -1)
+  // Ditanyakan ke ioredis sendiri supaya semua bentuk alamat (`/3`, `?db=3`) tertangkap. 0.5: nomor di alamat selalu
+  // dibaca parseInt, jadi tidak mungkin sama.
+  if (new Redis(url, { lazyConnect: true, db: 0.5 }).options.db !== 0.5)
     throw new Error(
       'REDIS_URL di .env tidak boleh memuat nomor database. Hapus `/<nomor>` atau `?db=` di ujungnya.',
     )

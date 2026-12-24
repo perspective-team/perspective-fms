@@ -1,16 +1,21 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
-import { insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
-import { dbReady, resetSeedFleetState, testDbUrl, withFleetRollback } from '@fms/db/test-db'
+import { applySiteProfile, insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
+import { dbReady, resetSeedFleetState, testDbUrl, withFleetRollback, withRollback } from '@fms/db/test-db'
 import type { FleetCalibration } from '@fms/shared'
+import { readJsonFile } from '@fms/shared/config'
 import pino from 'pino'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SimEngine } from './engine'
-import { createFleetSource } from './fleet-source'
+import { createFleetSource, loadInitialFleetData } from './fleet-source'
 import { loadWorld } from './world'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 const log = pino({ level: 'silent' })
+const ownRedisDb = () =>
+  withRollback(
+    async (sql) => (await sql<{ redisDb: number }[]>`SELECT redis_db FROM site_self`)[0]?.redisDb ?? -1,
+  )
 const AT = new Date('2026-11-05T00:00:00Z')
 
 describe.skipIf(skip)('sumber fleet simulator', () => {
@@ -66,9 +71,11 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
   it('sumber database ikut membawa jalan (graf simulator dari DB)', async () => {
     const src = createFleetSource({
       databaseUrl: testDbUrl(),
+      site: { id: 'bka', redisDb: await ownRedisDb() },
       log,
     })
     try {
+      expect(await src.verify()).toBe(true)
       const d = await src.load()
       expect(d?.roads?.edges.length ?? 0).toBeGreaterThanOrEqual(21)
       expect(d?.roads?.nodes.some((n) => n.id === 'ROM')).toBe(true)
@@ -79,11 +86,33 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
     }
   })
 
-  it('tanpa databaseUrl: sumber file', async () => {
-    const src = createFleetSource({ databaseUrl: undefined, log })
-    expect(src.kind).toBe('files')
-    const d = await src.load()
-    expect(d?.fleets).toHaveLength(5)
+  it('nomor Redis milik site lain: menolak, saat start maupun saat memuat ulang', async () => {
+    const src = createFleetSource({ databaseUrl: testDbUrl(), site: { id: 'bka', redisDb: 0 }, log })
+    try {
+      await expect(src.verify()).rejects.toThrow(/make site SITE=bka/)
+      await expect(src.load()).rejects.toThrow(/make site SITE=bka/)
+    } finally {
+      await src.close()
+    }
+  })
+})
+
+describe('database mati', () => {
+  afterEach(() => applySiteProfile('bka'))
+
+  it('simulator lanjut dengan file milik site-nya, bukan bka', async () => {
+    applySiteProfile('mbma')
+    const warn = vi.fn()
+    const src = createFleetSource({
+      databaseUrl: 'postgres://x@localhost:1/x',
+      site: { id: 'mbma', redisDb: 2 },
+      log: { ...log, error: vi.fn(), warn } as unknown as typeof log,
+    })
+    expect(await src.verify({ tries: 2, delayMs: 1 })).toBe(false)
+    expect(warn).toHaveBeenCalledTimes(1)
+    const d = await loadInitialFleetData(src, log, { tries: 1 })
     await src.close()
+    const own = readJsonFile<{ fleets: { id: string; name: string }[] }>('data/profiles/mbma/fleets.json')
+    expect(d.fleets.map((f) => [f.id, f.name])).toEqual(own.fleets.map((f) => [f.id, f.name]))
   })
 })

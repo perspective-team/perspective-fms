@@ -5,7 +5,7 @@
  */
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { closeAllDb, getDb } from '@fms/db'
+import { checkSiteRedis, closeAllDb, getDb } from '@fms/db'
 import { channelsFor, type MapconvJob } from '@fms/shared'
 import { loadRootEnv, processSite, siteMapsDir } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
@@ -20,12 +20,13 @@ const CLEAN_INTERVAL_MS = 24 * 3600_000
 
 async function main() {
   const site = processSite()
+  const sql = getDb({ max: 2, applicationName: 'fms-mapconv' })
+  await checkSiteRedis(sql, site)
   const dir = siteMapsDir()
   // tmp/ cuma dipakai job yang sedang jalan: sisa proses yang mati dibuang
   await rm(join(dir, 'tmp'), { recursive: true, force: true })
   for (const sub of ['uploads', 'tiles', 'tmp']) await mkdir(join(dir, sub), { recursive: true })
 
-  const sql = getDb({ max: 2, applicationName: 'fms-mapconv' })
   const redis = createRedis('mapconv', { db: site.redisDb })
   const blocker = createRedis('mapconv-reader', { db: site.redisDb })
   let running = true

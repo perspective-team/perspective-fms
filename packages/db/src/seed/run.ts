@@ -13,8 +13,8 @@ import { siteTimeZone } from '@fms/domain'
 import { loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
 import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
-import { listSites } from '../repo/core'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
+import { checkSiteRedis } from '../repo/site-self'
 import { refreshStateDaily } from '../repo/state-daily'
 import { closeAllDb, coreDb, siteDb } from '../site-db'
 import { seedAccounts } from './accounts'
@@ -66,13 +66,7 @@ async function main() {
   const t0 = performance.now()
 
   // FMS_SITE dari terminal dengan FMS_REDIS_DB dari .env: yang dikosongkan data live site aktif, bukan site ini
-  if (redisDb !== null) {
-    const row = (await listSites(coreDb({ max: 1, applicationName: 'fms-seed' }))).find((s) => s.id === site)
-    if (row?.redisDb !== redisDb)
-      throw new Error(
-        `FMS_REDIS_DB=${redisDb} bukan nomor Redis site ${site} (di core.site: ${row?.redisDb ?? 'tidak terdaftar'}). Jalankan make site SITE=${site}.`,
-      )
-  }
+  if (redisDb !== null) await checkSiteRedis(sql, { id: site, redisDb })
 
   // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain
   const asked = process.env.SITE_PROFILE?.trim()

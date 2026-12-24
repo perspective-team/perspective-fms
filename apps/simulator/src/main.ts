@@ -3,7 +3,7 @@
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
-import { applySiteProfile, siteDbUrl } from '@fms/db'
+import { applySiteProfile, SiteRedisError, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
 import { channelsFor, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
 import { loadRootEnv, processSite } from '@fms/shared/config'
@@ -33,6 +33,9 @@ async function main() {
   // sebelum data apa pun dibaca: kalau database mati, file cadangan yang dipakai milik site ini
   applySiteProfile(site.id)
   log.info({ profile: site.id, tz: siteTimeZone() }, 'profil site dimuat')
+  const fleetSource = createFleetSource({ databaseUrl: siteDbUrl(site.id), site, log })
+  // sebelum Redis disentuh
+  const dbUp = await fleetSource.verify()
   const redis = createRedis('simulator', { db: site.redisDb })
   const sub = createRedis('simulator-sub', { db: site.redisDb })
   const commands: SimCommand[] = []
@@ -40,7 +43,6 @@ async function main() {
   let loopTimer: NodeJS.Timeout | null = null
   let engine: SimEngine | null = null
   const pub = new Publisher(redis, channels)
-  const fleetSource = createFleetSource({ databaseUrl: siteDbUrl(site.id), log })
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())
@@ -70,7 +72,7 @@ async function main() {
 
   // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
   await waitForSiteProfileSeed(redis, log)
-  const fleetData = await loadInitialFleetData(fleetSource, log)
+  const fleetData = await loadInitialFleetData(fleetSource, log, dbUp ? {} : { tries: 1 })
   const world = loadWorld(fleetData)
   await pub.ensureGroups()
 
@@ -206,7 +208,7 @@ async function main() {
             const dropped = eng.applyFleetData(d)
             if (dropped.length > 0)
               log.warn({ routes: dropped }, 'rute tidak tersambung di jaringan jalan baru, dibuang')
-            log.info({ source: fleetSource.kind, fleets: d.fleets.length }, 'fleet dimuat ulang')
+            log.info({ fleets: d.fleets.length }, 'fleet dimuat ulang')
           } else log.error({}, 'fleet gagal dimuat ulang, data lama dipakai')
           if (c.cmd !== 'reset') continue
         }
@@ -226,6 +228,11 @@ async function main() {
         await saveSnapshot()
       }
     } catch (err) {
+      if (err instanceof SiteRedisError) {
+        // langsung keluar: shutdown biasa masih menulis snapshot ke nomor Redis yang salah
+        log.fatal({ err }, 'nomor Redis bukan milik site ini, simulator berhenti')
+        process.exit(1)
+      }
       log.error({ err }, 'tick gagal')
     }
     next += 1000

@@ -4,6 +4,7 @@
  */
 import {
   activateSiteProfile,
+  checkSiteRedis,
   closeAllDb,
   closeEndedSimSessions,
   getDb,
@@ -60,6 +61,7 @@ async function main() {
   const site = processSite()
   const channels = channelsFor(site.id)
   const sql = getDb({ max: 6, applicationName: 'fms-worker' })
+  await checkSiteRedis(sql, site)
   const redis = createRedis('worker', { db: site.redisDb })
   const blocker = createRedis('worker-reader', { db: site.redisDb })
   const writer = new DbWriter(sql, log)
