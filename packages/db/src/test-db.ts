@@ -117,6 +117,7 @@ export function asRootDb(tx: Db): Db {
 export async function dbReady(): Promise<boolean> {
   let sql: Db | undefined
   let ready = false
+  let cause = 'site bka belum lengkap atau belum di-seed'
   try {
     // di dalam try: CI tidak punya password site
     sql = createDb(testDbUrl(), { max: 1 })
@@ -130,11 +131,17 @@ export async function dbReady(): Promise<boolean> {
       ) AND EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass('app_user') AND relkind = 'v')
         AND EXISTS (SELECT 1 FROM unit WHERE id = 'DT-101') AS ok`
     ready = row?.ok === true
-  } catch {
-    // tidak bisa konek, atau site/skemanya belum ada
+  } catch (e) {
+    // localhost dengan dua alamat: AggregateError tanpa message, cuma code
+    const err = e as Error & { code?: string }
+    cause = err.message || err.code || String(e)
   } finally {
     await sql?.end({ timeout: 5 }).catch(() => {})
   }
-  if (!ready) console.warn('Tes database dilewati: make site-add SITE=bka')
+  // di luar CI tes yang butuh database gagal, bukan dilewati
+  if (!ready)
+    console.warn(
+      `Database tes belum siap (${cause})${process.env.CI ? ', tes dilewati' : ''}. Jalankan: make site-add SITE=bka`,
+    )
   return ready
 }
