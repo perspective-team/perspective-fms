@@ -1,22 +1,21 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed (`make migrate && make seed`).
-// Semua di dalam withRollback. Tabel temp `role` dan `role_access` menutupi tabel asli di transaksi ini,
-// jadi blok default migration bisa dijalankan ulang tanpa menyentuh data sungguhan.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed (`make infra && make seed`).
+// Semua di dalam withCoreRollback. Tabel temp `role` dan `role_access` menutupi tabel asli di transaksi ini,
+// jadi blok default migrasi core bisa dijalankan ulang tanpa menyentuh data sungguhan.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { accessMapFromSeed } from '@fms/shared'
+import { accessMapFromSeed, ROLE_NAMES, ROLES } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { roleSeedRows } from '../seed/access'
-import { dbReady, withRollback } from '../test-db'
+import { dbReady, withCoreRollback } from '../test-db'
 import { loadAccessMap } from './access'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
-const MIGRATIONS = join(import.meta.dirname, '../../../../infra/db/migrations')
+const MIGRATIONS = join(import.meta.dirname, '../../../../infra/db/core')
 
-/** Blok `-- access-defaults:start` .. `-- access-defaults:end` dari semua migration, urut nama file. */
+/** Blok `-- access-defaults:start` .. `-- access-defaults:end` dari semua migrasi core, urut nama file. */
 function defaultBlocks(): string[] {
   return readdirSync(MIGRATIONS)
     .filter((f) => f.endsWith('.sql'))
@@ -30,45 +29,37 @@ function defaultBlocks(): string[] {
 }
 
 async function shadowTables(sql: Db) {
-  await sql`CREATE TEMP TABLE role (LIKE public.role INCLUDING ALL)`
-  await sql`CREATE TEMP TABLE role_access (LIKE public.role_access INCLUDING ALL)`
+  await sql`CREATE TEMP TABLE role (LIKE core.role INCLUDING ALL)`
+  await sql`CREATE TEMP TABLE role_access (LIKE core.role_access INCLUDING ALL)`
+  for (const b of defaultBlocks()) await sql.unsafe(b)
 }
 
 describe.skipIf(skip)('hak akses di DB', () => {
-  beforeAll(async () => {
-    if (!ready) throw new Error('DB belum siap. Jalankan `make migrate && make seed`, lalu ulangi tes ini.')
-    const ok = await withRollback(async (sql) => {
-      const [r] = await sql<{ t: string | null }[]>`SELECT to_regclass('role')::text AS t`
-      return r?.t !== null && r?.t !== undefined
-    })
-    if (!ok)
-      throw new Error('Tabel role belum ada. Jalankan `make migrate && make seed`, lalu ulangi tes ini.')
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
   })
 
-  it('default migration sama dengan seed', async () => {
-    const users = masterFiles.users()
-    const expected = roleSeedRows(users)
-    const result = await withRollback(async (sql) => {
+  it('default migrasi core sama dengan users.json', async () => {
+    expect(defaultBlocks().length).toBeGreaterThan(0)
+    const { roles, map } = await withCoreRollback(async (sql) => {
       await shadowTables(sql)
-      const blocks = defaultBlocks()
-      expect(blocks.length).toBeGreaterThan(0)
-      for (const b of blocks) await sql.unsafe(b)
-      const roles = await sql`SELECT id, name, sort, full_access, home_key FROM role ORDER BY sort`
-      const access = await sql`SELECT role_id, access_key FROM role_access ORDER BY role_id, access_key`
-      const map = await loadAccessMap(sql)
-      return { roles: [...roles], access: [...access], map }
+      const roles = await sql`SELECT id, name, sort, base_role FROM role ORDER BY sort`
+      return { roles: [...roles], map: await loadAccessMap(sql) }
     })
-    expect(result.roles).toEqual([...expected.roles].sort((a, b) => a.sort - b.sort))
-    const byRoleKey = (a: { roleId: string; accessKey: string }, b: { roleId: string; accessKey: string }) =>
-      a.roleId === b.roleId ? (a.accessKey < b.accessKey ? -1 : 1) : a.roleId < b.roleId ? -1 : 1
-    expect(result.access).toEqual([...expected.access].sort(byRoleKey))
-    expect(result.map).toEqual(accessMapFromSeed(users.role_access))
+    expect(roles).toEqual(
+      ROLES.map((id, i) => ({
+        id,
+        name: ROLE_NAMES[id],
+        sort: i + 1,
+        baseRole: id === 'admin_pusat' ? 'admin' : id,
+      })),
+    )
+    expect(map).toEqual(accessMapFromSeed(masterFiles.users().role_access))
   })
 
   it('kunci tak dikenal diabaikan', async () => {
-    const map = await withRollback(async (sql) => {
+    const map = await withCoreRollback(async (sql) => {
       await shadowTables(sql)
-      for (const b of defaultBlocks()) await sql.unsafe(b)
       await sql`INSERT INTO role_access (role_id, access_key) VALUES ('safety', 'attendance_x')`
       return loadAccessMap(sql)
     })

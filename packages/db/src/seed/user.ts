@@ -5,6 +5,7 @@ import { ROLES } from '@fms/shared'
 import type { UsersFile } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
+import { insertCoreAudit } from '../repo/core'
 
 const MIN_LENGTH = 12
 /** batas bcrypt: byte setelah ke-72 diabaikan diam-diam */
@@ -60,9 +61,21 @@ export function selectSeedUsers(
 
 const USERNAME = /^[a-z0-9._-]{3,32}$/
 
-/** Buat atau perbarui satu akun control room (hash bcrypt, aktif), dicatat di audit_log sebagai `cli`. */
+/** Role yang membuka semua site: disimpan di `account.global_role`, tanpa baris `account_site`. */
+export const isGlobalRole = (role: string): boolean => role === 'developer' || role === 'admin_pusat'
+
+export async function requireSite(core: Db, siteId: string): Promise<void> {
+  const [site] = await core`SELECT 1 FROM core.site WHERE id = ${siteId}`
+  if (!site) throw new Error(`Site ${siteId} belum terdaftar. Jalankan \`make site-add SITE=${siteId}\`.`)
+}
+
+/**
+ * Buat atau perbarui satu akun control room (hash bcrypt, aktif) dengan akses ke satu site, dicatat di
+ * `core.audit_log` sebagai `cli`. Akses akun itu ke site lain tidak berubah, kecuali dia turun dari role global.
+ */
 export async function addUser(
-  sql: Db,
+  core: Db,
+  siteId: string,
   p: { username: string; role: string; name: string; title: string | null; password: string },
 ): Promise<'created' | 'updated'> {
   const id = p.username.trim().toLowerCase()
@@ -77,16 +90,38 @@ export async function addUser(
   const name = p.name.trim()
   if (!name) throw new Error('Nama wajib diisi.')
   const hash = await bcrypt.hash(p.password, 10)
-  const [row] = await sql<{ inserted: boolean }[]>`
-    INSERT INTO app_user (id, full_name, role, title, password_hash, is_active)
-    VALUES (${id}, ${name}, ${p.role}, ${p.title}, ${hash}, true)
-    ON CONFLICT (id) DO UPDATE SET
-      full_name = EXCLUDED.full_name, role = EXCLUDED.role, title = EXCLUDED.title,
-      password_hash = EXCLUDED.password_hash, is_active = true
-    RETURNING (xmax = 0) AS inserted`
-  const result = row?.inserted ? 'created' : 'updated'
-  await sql`INSERT INTO audit_log (actor, action, entity, entity_id, data)
-    VALUES ('cli', ${result === 'created' ? 'user_add' : 'user_update'}, 'app_user', ${id},
-            ${sql.json({ role: p.role, name })})`
-  return result
+  const globalRole = isGlobalRole(p.role) ? p.role : null
+
+  return core.begin(async (t) => {
+    const tx = t as unknown as Db
+    await requireSite(tx, siteId)
+    const [old] = await tx<{ globalRole: string | null }[]>`
+      SELECT global_role FROM core.account WHERE id = ${id} FOR UPDATE`
+    await tx`
+      INSERT INTO core.account (id, full_name, title, password_hash, global_role)
+      VALUES (${id}, ${name}, ${p.title}, ${hash}, ${globalRole})
+      ON CONFLICT (id) DO UPDATE SET
+        full_name = EXCLUDED.full_name, title = EXCLUDED.title, password_hash = EXCLUDED.password_hash,
+        global_role = EXCLUDED.global_role, is_active = true, is_demo = false`
+    if (!globalRole) {
+      // turun dari role global: baris nonaktif di semua site supaya namanya tetap tampil di riwayat site itu.
+      // Akses dari sebelum jadi global ikut dimatikan, tidak hidup lagi diam-diam
+      if (old?.globalRole)
+        await tx`INSERT INTO core.account_site (account_id, site_id, role_id, is_active)
+          SELECT ${id}, id, ${p.role}, false FROM core.site
+          ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = false`
+      await tx`INSERT INTO core.account_site (account_id, site_id, role_id)
+        VALUES (${id}, ${siteId}, ${p.role})
+        ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = true`
+    }
+    await insertCoreAudit(tx, {
+      siteId: globalRole || old?.globalRole ? null : siteId,
+      actor: 'cli',
+      action: old ? 'user_update' : 'user_add',
+      entity: 'app_user',
+      entityId: id,
+      data: { role: p.role, name },
+    })
+    return old ? 'updated' : 'created'
+  })
 }

@@ -12,10 +12,8 @@ import { rebuildRouteGeom } from '../repo/fleets'
 import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { upsertDestinationBox } from '../repo/site-geo'
 import { geomFromGeoJson } from '../sql-helpers'
-import { seedRoles } from './access'
 import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
 import { p2hSeedRows } from './p2h-rows'
-import { selectSeedUsers } from './user'
 
 type GeoFeature = {
   geometry: { type: string; coordinates: unknown }
@@ -81,9 +79,6 @@ export const ALL_TABLES = [
   'equipment_model',
   'material',
   'shift_schedule',
-  'app_user',
-  'role_access',
-  'role',
 ] as const
 
 export async function truncateAll(sql: Db): Promise<void> {
@@ -94,35 +89,9 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const cfg = loadSiteConfig()
   const counts: Record<string, number> = {}
 
-  // --- role + role_access (sebelum app_user: app_user.role FK ke role)
-  const users = masterFiles.users()
-  Object.assign(counts, await seedRoles(sql, users))
-
   // --- jadwal shift: versi awal saja (DS 06:00, NS 18:00); histori seed dihitung dengan versi ini
   await insertInitialShiftSchedule(sql)
   counts.shift_schedule = 1
-
-  // --- app_user (akun dengan password_env cuma dibuat kalau env-nya terisi)
-  const pw = await hashOnce(users.password_demo)
-  const picked = selectSeedUsers(users.users, process.env)
-  for (const s of picked.skipped) {
-    console.info(
-      `Akun ${s.username} dilewati: ${s.reason}. Isi lalu make seed lagi, atau pakai make user-add.`,
-    )
-  }
-  const userRows = []
-  for (const { user: u, password } of picked.create) {
-    userRows.push({
-      id: u.username,
-      fullName: u.name,
-      role: u.role,
-      title: u.title,
-      // password sendiri di-hash terpisah, tidak masuk cache password demo
-      passwordHash: password === null ? pw : await bcrypt.hash(password, 10),
-    })
-  }
-  await sql`INSERT INTO app_user ${sql(userRows)}`
-  counts.app_user = userRows.length
 
   // --- material (profil aktif)
   const profile = masterFiles.commodityProfiles()[cfg.commodity_profile]

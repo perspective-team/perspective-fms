@@ -1,8 +1,9 @@
 /**
  * `pnpm seed`: kosongkan tabel lalu isi ulang master, peta, dan (nanti) histori. Aman diulang.
  *   --only=master   hanya master + peta
- *   SITE_PROFILE=wbn  profil site yang di-seed (bka|wbn|mbma); kosong = profil yang tersimpan di DB (default bka)
- *                     Dengan `FMS_SITE` (database per site, `make site`) profil harus sama dengan site itu.
+ * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
+ * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
+ * `REDIS_URL` kosong = data live di Redis tidak disentuh (seed site yang tidak sedang aktif).
  * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
@@ -11,26 +12,30 @@
 import { siteTimeZone } from '@fms/domain'
 import { KEYS, STREAMS } from '@fms/shared'
 import { loadRootEnv, loadSiteConfig } from '@fms/shared/config'
+import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { refreshStateDaily } from '../repo/state-daily'
-import { closeAllDb, getDb } from '../site-db'
+import { closeAllDb, coreDb, siteDb } from '../site-db'
+import { seedAccounts } from './accounts'
 import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
 import { hasImportedHistory, seedImportedHistory } from './import'
 import { seedMaster, truncateAll } from './master'
-import { addUser, checkNewPassword } from './user'
+import { addUser, checkNewPassword, isGlobalRole } from './user'
 
 loadRootEnv()
 
 async function main() {
   // paling awal, sebelum konek DB: argumen salah tidak boleh jatuh ke seed penuh
   const command = parseSeedCommand(process.argv.slice(2))
+  const site = (command.cmd === 'user' && command.site) || process.env.FMS_SITE?.trim()
+  if (!site) throw new Error('FMS_SITE belum diisi di .env. Jalankan `make infra`.')
   if (command.cmd === 'user') {
     const problem = checkNewPassword(process.env.FMS_NEW_PASSWORD)
     if (problem) throw new Error(problem)
-    const result = await addUser(getDb({ max: 1, applicationName: 'fms-user-add' }), {
+    const result = await addUser(coreDb({ max: 1, applicationName: 'fms-user-add' }), site, {
       username: command.username,
       role: command.role,
       name: command.name,
@@ -38,24 +43,37 @@ async function main() {
       password: process.env.FMS_NEW_PASSWORD as string,
     })
     const id = command.username.trim().toLowerCase()
-    console.info(`Akun ${id} (${command.role}) ${result === 'created' ? 'dibuat' : 'diperbarui'}`)
+    const scope = isGlobalRole(command.role) ? 'semua site' : `site ${site}`
+    console.info(`Akun ${id} (${command.role}, ${scope}) ${result === 'created' ? 'dibuat' : 'diperbarui'}`)
     return
   }
   const only = command.only
   const historyDays = Number(process.env.HISTORY_DAYS ?? 30)
-  const sql = getDb({ max: 4, applicationName: 'fms-seed' })
+  const sql = siteDb(site, { max: 4, applicationName: 'fms-seed' })
   const t0 = performance.now()
 
-  // profil site: env SITE_PROFILE, kalau kosong profil yang tersimpan di DB (seed ulang tidak mengganti profil)
-  // database per site: seed profil lain ke database site ini akan menimpa site itu dengan data site lain
-  const own = process.env.FMS_SITE?.trim()
+  // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain
   const asked = process.env.SITE_PROFILE?.trim()
-  if (own && asked && asked !== own)
+  if (asked && asked !== site)
     throw new Error(
-      `SITE_PROFILE=${asked} tapi database aktif milik site ${own}. Pindah dulu: make site SITE=${asked}.`,
+      `SITE_PROFILE=${asked} tapi database aktif milik site ${site}. Pindah dulu: make site SITE=${asked}.`,
     )
-  const profile = await activateSiteProfile(sql, asked || own)
+  const profile = await activateSiteProfile(sql, site)
   console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
+
+  // di luar transaksi seed: baris site merujuk akun ini lewat koneksi lain, jadi harus sudah commit
+  const accounts = await seedAccounts(
+    coreDb({ max: 1, applicationName: 'fms-seed' }),
+    site,
+    masterFiles.users(),
+    process.env,
+  )
+  console.info(`Akun baru: ${accounts.created}`)
+  for (const s of accounts.skipped) {
+    console.info(
+      `Akun ${s.username} dilewati: ${s.reason}. Isi lalu make seed lagi, atau pakai make user-add.`,
+    )
+  }
 
   const counts = await sql.begin(async (tx) => {
     await truncateAll(tx as never)

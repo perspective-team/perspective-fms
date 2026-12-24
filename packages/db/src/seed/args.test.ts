@@ -23,7 +23,17 @@ describe('parseSeedCommand', () => {
       role: 'developer',
       name: 'Developer',
       title: null,
+      site: null,
     })
+  })
+
+  it('user dengan --site; kosong sama dengan tidak diisi', () => {
+    expect(parseSeedCommand([...USER, '--site=wbn'])).toMatchObject({ site: 'wbn' })
+    expect(parseSeedCommand([...USER, '--site='])).toMatchObject({ site: null })
+  })
+
+  it('--site tanpa subcommand user ditolak', () => {
+    expect(() => parseSeedCommand(['--site=wbn'])).toThrow(/--site/)
   })
 
   it('user dengan title berspasi', () => {
