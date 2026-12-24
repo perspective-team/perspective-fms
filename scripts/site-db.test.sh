@@ -289,6 +289,7 @@ kosongkan
 cd "$TMP/server"
 seed_nyasar mbma
 cd "$REPO"
+grep -qF "seed memakai image worker" "$LOG.last" || gagal "seed lewat image tidak disebut"
 eq "seed lewat image: tujuan" "db:5432/fms_app mbma mbma redis=" "$(head -1 "$TARGET")"
 eq "seed lewat image: password sampai lewat env" "key=48,48" "$(sed -n '2s/.* //p' "$TARGET")"
 tail -1 "$TARGET" >>"$LOG" # argumennya ikut dicek tidak memuat password
@@ -341,8 +342,16 @@ sql fms_bka "INSERT INTO role_access VALUES ('safety', 'fuel')"
 for db in fms_wbn fms_bka; do
   sql "$db" "INSERT INTO app_user (id, full_name, role, password_hash) VALUES ('dev', 'Dev', 'developer', 'hash-$db')"
 done
-JEJAK=$(jejak fms_wbn)
 ISI=$(isi_tabel fms_wbn public)
+# riwayat hak akses: site pertama pindah ke core, site berikutnya tetap di log site. Id 99: urutan nomor tidak ikut maju
+for db in fms_wbn fms_mbma; do
+  sql "$db" "INSERT INTO audit_log (id, ts, actor, action, entity, entity_id, data) OVERRIDING SYSTEM VALUE
+    VALUES (99, '2026-11-20T01:00:00Z', 'budi', 'access_update', 'role', 'safety', '{\"changes\": [{\"roleId\": \"safety\"}]}')"
+done
+JEJAK=$(jejak fms_wbn)
+riwayat_core() { q "SELECT string_agg(concat_ws('|', extract(epoch FROM ts)::bigint, site_id IS NULL, actor, entity_id, data->'changes'->0->>'roleId'), ' ')
+  FROM core.audit_log WHERE action = 'access_update'"; }
+RIWAYAT="$(sql fms_wbn "SELECT extract(epoch FROM timestamptz '2026-11-20T01:00:00Z')::bigint")|t|budi|safety|safety"
 mkdir -p "$FMS_MAPS_DIR/uploads"
 echo peta >"$FMS_MAPS_DIR/uploads/peta.txt"
 docker volume create fms-dbtest_site_maps >/dev/null
@@ -366,7 +375,8 @@ eq "menu admin_pusat di core" 21 "$(q "SELECT count(*) FROM core.role_access WHE
 eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
   WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'wbn'::regnamespace")"
 eq "impor: tabel" 48 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
-eq "baris audit_log" 2 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
+eq "riwayat hak akses pindah ke core" "$RIWAYAT" "$(riwayat_core)"
+eq "baris audit_log, tanpa yang pindah" 2 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
 eq "isi semua tabel sama" "$ISI" "$(isi_tabel fms_app wbn)"
 eq "semua milik akun site" "" "$(q "SELECT string_agg(relname, ' ') FROM pg_class WHERE relnamespace = 'wbn'::regnamespace
   AND relkind IN ('r', 'S', 'v') AND relowner <> 'fms_site_wbn'::regrole AND relname NOT IN ('app_user', 'role', 'role_access')")"
@@ -402,7 +412,7 @@ SAME='budi dev' fails "make site-import SITE=mbma FROM=fms_mbma SAME=\"budi dev 
 sql fms_mbma "UPDATE app_user SET full_name = 'Rizky Pratama' WHERE id = 'dispatcher'"
 
 sql fms_mbma "DELETE FROM schema_migrations WHERE version = '20261101000000'"
-fails "ketinggalan migrasi" scripts/site-db.sh import mbma fms_mbma
+fails "make migrate APP_DB=fms_mbma" scripts/site-db.sh import mbma fms_mbma
 sql fms_mbma "INSERT INTO schema_migrations (version) VALUES ('20261101000000')"
 
 dc exec -T -e PGAPPNAME=fms-worker db psql -U fms -d fms_mbma -c "SELECT pg_sleep(120)" >/dev/null 2>&1 </dev/null &
@@ -439,7 +449,12 @@ if grep -q DETAIL "$LOG.last"; then gagal "galat SQL mencetak isi baris"; fi
 ok "galat SQL tanpa isi baris"
 sql fms_mbma "DELETE FROM app_user WHERE id = 'tamu'; DELETE FROM role WHERE id = 'tamu'"
 
+# data lama belum diimpor: SEED=0 pun ditolak. Site kosong untuk tes berikut dibuat selagi database lamanya disembunyikan
+SEED=0 fails "make site-import SITE=mbma FROM=fms_mbma" scripts/site-db.sh add mbma
+eq "SEED=0 tidak mendaftarkan site" wbn "$(terdaftar)"
+sql postgres "ALTER DATABASE fms_mbma RENAME TO sembunyi"
 SEED=0 sdb add mbma
+sql postgres "ALTER DATABASE sembunyi RENAME TO fms_mbma"
 # view buatan akun site yang melepas SET ROLE lalu menaikkan akunnya: pemeriksaan di transaksi tidak boleh menjalankannya
 # dengan hak superuser
 sebagai fms_site_mbma "ALTER TABLE unit RENAME TO unit_asli;
@@ -486,6 +501,8 @@ sdb maps mbma
 [ -d "$FMS_MAPS_DIR/mbma/uploads" ] || gagal "peta mbma tidak pindah"
 sdb maps mbma
 fails "belum terdaftar" scripts/site-db.sh maps bka
+eq "riwayat hak akses site kedua tetap di site" "$RIWAYAT 1" \
+  "$(riwayat_core) $(sebagai fms_site_mbma "SELECT count(*) FROM audit_log WHERE action = 'access_update'")"
 eq "developer nonaktif tidak menaikkan budi" "t t" "$(q "SELECT global_role IS NULL, is_active FROM core.account WHERE id = 'budi'")"
 eq "budi di mbma nonaktif, tetap terlihat" f "$(sebagai fms_site_mbma "SELECT is_active FROM app_user WHERE id = 'budi'")"
 eq "budi di wbn tetap" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'budi'")"
@@ -637,6 +654,9 @@ ok "seed untuk site yang bukan aktif ditolak"
 mk seed-prod SITE=mbma
 eq "seed-prod tidak menyalakan app yang mati" 0 "$(app | grep -c ' restart ' || true)"
 eq "psql memakai akun site" 1 "$(make -n psql | grep -c -- '-U fms_site_mbma -d fms_app')"
+env_isi FMS_SITE bka
+fails "Site bka (FMS_SITE di" make psql
+env_isi FMS_SITE mbma
 mk migrate-status
 eq "migrate-status: core dan dua site" 3 "$(grep -c '^Pending: 0' "$LOG.last")"
 catat_rahasia
@@ -663,11 +683,16 @@ fails "make site-import SITE=mbma FROM=fms" make up-prod
 fails "make site-import SITE=wbn FROM=fms_wbn" make seed-prod
 fails "make site-import SITE=wbn FROM=fms_wbn" make site-prod SITE=wbn
 fails "make site-import SITE=mbma FROM=fms" make site-add SITE=mbma
+SEED=0 fails "make site-import SITE=mbma FROM=fms" make site-add SITE=mbma
 eq "data lama belum diimpor: tidak ada site baru, app tidak disentuh" " " "$(terdaftar) $(app)"
 fails "FORCE=1" make db-reset
 grep -qF "make site-import SITE=mbma FROM=fms" "$LOG.last" || gagal "db-reset tidak menyebut perintah impor"
 FORCE=1 fails "FORCE=1" make reset
 eq "database lama masih ada" 2 "$(sql postgres "SELECT count(*) FROM pg_database WHERE datname IN ('fms', 'fms_wbn')")"
+env_isi FMS_DB_NAME fms_wbn
+fails "menunjuk ke database lama (fms_wbn)" make migrate
+fails "make site-import SITE=wbn FROM=fms_wbn" make db-reset
+env_isi FMS_DB_NAME fms_app
 mk site-import SITE=wbn FROM=fms_wbn
 eq "site-import mengaktifkan site pertama" wbn "$(aktif)"
 mk infra
@@ -685,6 +710,12 @@ eq "yang sudah diimpor tidak disebut" "FROM=fms_bekas" "$(grep -o 'FROM=.*' "$LO
 mk db-reset FORCE=1
 eq "reset: tinggal bka kosong" "bka bka" "$(terdaftar) $(aktif)"
 mk db-reset
+env_isi FMS_DB_NAME fms_lain
+mk migrate
+eq "FMS_DB_NAME dipakai skrip dan make psql" "1 1" "$(sql fms_lain "SELECT count(*) FROM pg_tables WHERE schemaname = 'core' AND tablename = 'site'") $(make -n psql | grep -c -- '-d fms_lain')"
+env_isi FMS_DB_NAME 'x;y'
+fails "tidak sah" make migrate
+env_isi FMS_DB_NAME fms_app
 
 # --same cuma dari SAME=1 di baris perintah
 akun_n() { make -n user-add USERNAME=u ROLE=manager NAME=N "$@" | grep -c -- '--same' || true; }

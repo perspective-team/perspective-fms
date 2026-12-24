@@ -24,7 +24,7 @@ if [ "$MODE" != dev ] && [ "$MODE" != prod ]; then
 fi
 [ -f .env ] || { echo ".env belum ada: jalankan make infra dulu"; exit 1; }
 # satu .env untuk skrip ini, compose, dan site-db.sh
-unset FMS_ENV_FILE FMS_SITE FMS_DB_PASSWORD
+unset FMS_ENV_FILE FMS_SITE FMS_DB_NAME FMS_DB_PASSWORD
 
 echo "== db dan redis"
 docker compose up -d --wait db redis >/dev/null

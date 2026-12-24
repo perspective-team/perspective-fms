@@ -33,6 +33,11 @@ BEGIN
     DELETE FROM core.role_access WHERE role_id IN (SELECT id FROM role);
     INSERT INTO core.role_access SELECT role_id, access_key FROM role_access;
     UPDATE core.role c SET home_key = r.home_key FROM role r WHERE r.id = c.id;
+    -- riwayat perubahannya ikut pindah: panel Hak akses membaca core. Dihapus dari log site, karena Log aktivitas
+    -- menampilkan dua-duanya
+    INSERT INTO core.audit_log (ts, actor, action, entity, entity_id, data)
+      SELECT ts, actor, action, entity, entity_id, data FROM audit_log WHERE action = 'access_update' ORDER BY id;
+    DELETE FROM audit_log WHERE action = 'access_update';
   ELSIF current_setting('fms.roles') <> 'core' THEN
     SELECT string_agg(d, '; ') INTO bad FROM (
       (SELECT 'cuma di site: ' || role_id || ' ' || access_key AS d FROM (SELECT role_id, access_key FROM role_access

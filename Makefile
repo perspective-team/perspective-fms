@@ -78,7 +78,8 @@ ps: ## Status container
 
 # akun site aktif, bukan superuser: objek milik akun site tidak boleh dibaca sebagai superuser
 psql: ## Masuk ke database site aktif (psql). Belum ada site aktif: schema core
-	$(COMPOSE) exec $(if $(FMS_SITE),,-e PGOPTIONS="-c search_path=core") db psql -U $(if $(FMS_SITE),fms_site_$(FMS_SITE),$(or $(POSTGRES_USER),fms)) -d fms_app
+	$(if $(FMS_SITE),@scripts/site-db.sh active >/dev/null)
+	$(COMPOSE) exec $(if $(FMS_SITE),,-e PGOPTIONS="-c search_path=core") db psql -U $(if $(FMS_SITE),fms_site_$(FMS_SITE),$(or $(POSTGRES_USER),fms)) -d $(or $(FMS_DB_NAME),fms_app)
 
 redis-cli: ## Masuk ke Redis
 	$(COMPOSE) exec redis redis-cli

@@ -18,7 +18,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DB=fms_app
 ENV_FILE="${FMS_ENV_FILE:-.env}"
 [ -f "$ENV_FILE" ] || { echo "$ENV_FILE belum ada: jalankan make .env dulu" >&2; exit 1; }
 
@@ -52,6 +51,10 @@ envset() {
   fi
 }
 
+# cuma dari .env, seperti password akunnya
+DB=$(envget FMS_DB_NAME); DB=${DB:-fms_app}
+[[ $DB =~ ^[a-z_][a-z0-9_]*$ ]] || { echo "FMS_DB_NAME di $ENV_FILE tidak sah: '$DB' (huruf kecil, angka, garis bawah)" >&2; exit 1; }
+
 # urutan sama dengan compose: variabel shell menang atas .env
 PGUSER_=${POSTGRES_USER:-$(envget POSTGRES_USER)}; PGUSER_=${PGUSER_:-fms}
 PGPASS_=${POSTGRES_PASSWORD:-$(envget POSTGRES_PASSWORD)}; PGPASS_=${PGPASS_:-fms_dev_pw}
@@ -79,8 +82,10 @@ tunggu_db() { dc exec -T db sh -c 'for i in $(seq 30); do pg_isready -q -h 127.0
 ensure_db() {
   tunggu_db
   db_psql postgres <<SQL
-SELECT 'CREATE DATABASE $DB' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB') \gexec
+SELECT 'CREATE DATABASE "$DB"' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB') \gexec
 SQL
+  [ "$(q "SELECT to_regclass('public.app_user') IS NULL")" = t ] ||
+    { echo "FMS_DB_NAME di $ENV_FILE menunjuk ke database lama ($DB). Isi dengan nama lain, contoh fms_app." >&2; exit 1; }
   db_psql "$DB" <<'SQL'
 SET client_min_messages = warning;
 CREATE EXTENSION IF NOT EXISTS postgis SCHEMA public;
@@ -183,7 +188,6 @@ database_lama() {
     sudah=$(q "SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE obj_description(oid, 'pg_namespace') IS NOT NULL") || return 1
   fi
   for db in $dbs; do
-    [ "$db" != "$DB" ] || continue
     jenis=$(db_psql "$db" -tAc "SELECT CASE WHEN to_regclass('public.app_user') IS NULL THEN 'bukan'
       WHEN to_regclass('public.site_setting') IS NULL THEN 'tanpa_profil' ELSE 'profil' END" </dev/null) || return 1
     setting=
@@ -221,7 +225,7 @@ perintah_impor() {
 active() {
   local aktif ada lama diminta
   aktif=$(envget FMS_SITE)
-  ada=$(sites) || return 1
+  ada=$(sites) || { echo "Daftar site di database $DB tidak terbaca. Jalankan dulu: make infra, di server make infra-base" >&2; return 1; }
   if [ -n "$aktif" ] && grep -qxF "$aktif" <<<"$ada"; then
     for diminta in "$@"; do
       [ "$diminta" != "$aktif" ] || continue
@@ -253,9 +257,9 @@ cek_isi() {
   if [ "$isi" = setengah ]; then
     echo "PERHATIAN: seed site $id tidak selesai, datanya tidak lengkap. Ulangi: make seed, di server make seed-prod. Semua isi site ini dihapus dulu, termasuk yang sudah diisi orang." >&2
   elif [ "$isi" = kosong ]; then
-    echo "PERHATIAN: site $id masih kosong. Isi data awal: make site-add SITE=$id, atau tambah unit di Master Data." >&2
+    echo "PERHATIAN: site $id masih kosong. Isi data awal: make seed, di server make seed-prod. Punya database lama: make site-import SITE=$id FROM=<db lama>" >&2
   elif [ "$(as_site "$id" "SELECT EXISTS (SELECT 1 FROM $id.unit)")" != t ]; then
-    echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Tambah unit di Master Data." >&2
+    echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Isi data awal: make seed, di server make seed-prod. Semua isi site ini diganti." >&2
   fi
 }
 
@@ -308,6 +312,7 @@ seed_site() {
       if [ -n "$redis" ]; then REDIS_URL=$(envget REDIS_URL); fi
       pnpm seed ${SEED_ARGS:-} </dev/null
     else
+      echo "Tidak ada node_modules: seed memakai image worker (FMS_IMAGE_TAG, kosong = latest), yang bisa lebih lama dari kode di folder ini."
       export FMS_DB_HOST=db FMS_DB_PORT=5432
       if [ -n "$redis" ]; then REDIS_URL=redis://redis:6379; fi
       dc --profile app run --rm -T -e FMS_SITE -e SITE_PROFILE -e FMS_DB_HOST -e FMS_DB_PORT -e FMS_DB_NAME \
@@ -321,14 +326,13 @@ site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/
 add_site() {
   local sitejson lama isi
   sitejson=$(site_json "$1")
-  if [ "${SEED:-}" != 0 ]; then
-    lama=$(database_lama)
-    lama=$(grep "^$1 " <<<"$lama" || true)
-    if [ -n "$lama" ]; then
-      echo "Data lama site $1 belum diimpor, jadi site ini tidak diisi data baru. Jalankan:" >&2
-      perintah_impor "$lama" >&2
-      exit 1
-    fi
+  # juga dengan SEED=0: site yang sudah terdaftar tidak ditawari impor lagi, dan mapconv menghapus file peta tanpa baris
+  lama=$(database_lama)
+  lama=$(grep "^$1 " <<<"$lama" || true)
+  if [ -n "$lama" ]; then
+    echo "Data lama site $1 belum diimpor, jadi site ini tidak dibuat. Jalankan:" >&2
+    perintah_impor "$lama" >&2
+    exit 1
   fi
   migrate_site "$1"
   STEP="site $1"
@@ -360,8 +364,10 @@ termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: SEED=0 make 
   STEP=
 }
 
-# versi migrasi terakhir sebelum fms_app: database lama harus sudah sampai sini
+# versi migrasi terakhir sebelum fms_app: database lama harus sudah sampai sini. LEGACY_COMMIT: kode terakhir sebelum
+# fms_app, `make migrate` di sana memigrasi satu database (APP_DB)
 LEGACY_LAST=20261214000100
+LEGACY_COMMIT=f17cba9
 
 # Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Aman diulang, folder yang sudah
 # ada tidak ditimpa
@@ -415,7 +421,11 @@ Di laptop, hentikan juga make dev."
   kurang=
   for v in $versi; do [ "$v" -gt "$LEGACY_LAST" ] || kurang="$kurang,('$v')"; done
   kurang=$(lama_q "SELECT string_agg(v, ' ') FROM (VALUES ${kurang#,}) x(v) WHERE v NOT IN (SELECT version FROM public.schema_migrations)")
-  [ -z "$kurang" ] || tolak "$lama ketinggalan migrasi: $kurang. Jalankan dulu migrasi versi aplikasi lama"
+  [ -z "$kurang" ] || tolak "$lama ketinggalan migrasi: $kurang. Jalankan dulu migrasi versi aplikasi lama:
+  git checkout $LEGACY_COMMIT
+  make migrate APP_DB=$lama
+  git checkout -
+Lalu ulangi perintah impor yang sama."
   profil=$(profil_lama "$lama")
   [ "$profil" = "$id" ] || tolak "$lama berisi site $profil, bukan $id"
   if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan.
