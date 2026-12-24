@@ -330,6 +330,16 @@ seed_site() {
   )
 }
 
+# Image dari sebelum ada nomor Redis per site membuang data live di nomor 0, milik app yang sedang jalan. Namanya ada di
+# pesan error processSite, jadi tetap ada di bundle
+cek_image() {
+  dc --profile app run --rm -T --no-deps worker grep -q FMS_REDIS_DB dist/seed.js </dev/null || {
+    echo "Image worker di mesin ini belum mengenal FMS_REDIS_DB (atau tidak bisa dijalankan), jadi site $1 tidak dibuat dan tidak di-seed." >&2
+    echo "Ambil yang baru: docker compose --profile app pull worker. Lalu ulangi perintah yang sama." >&2
+    exit 1
+  }
+}
+
 site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }
 
 add_site() {
@@ -342,6 +352,10 @@ add_site() {
     echo "Data lama site $1 belum diimpor, jadi site ini tidak dibuat. Jalankan:" >&2
     perintah_impor "$lama" >&2
     exit 1
+  fi
+  # sebelum ada yang ditulis. Site yang sudah berisi tidak di-seed, jadi tidak butuh image
+  if [ "${SEED:-}" != 0 ] && [ ! -d node_modules ]; then
+    case "$(isi_site "$1" 2>/dev/null || true)" in berisi|setengah) ;; *) cek_image "$1" ;; esac
   fi
   migrate_site "$1"
   STEP="site $1"
