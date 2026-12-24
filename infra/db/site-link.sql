@@ -2,14 +2,19 @@
 -- (psql -1 -v site=<id>), aman diulang. FK ke akun dialihkan ke core.account, dan app_user, role, role_access
 -- jadi view. Bukan migrasi biasa karena view ke core harus dimiliki superuser, bukan akun site.
 SET LOCAL lock_timeout = '10s';
-SELECT set_config('fms.site', :'site', true);
+\if :{?import}
+\else
+  \set import 0
+\endif
+SELECT set_config('fms.site', :'site', true), set_config('fms.import', :'import', true);
 DO $$
 DECLARE s text := current_setting('fms.site'); acc text := 'fms_site_' || s; r record; missing text;
 BEGIN
   IF (SELECT relkind FROM pg_class WHERE oid = to_regclass(format('%I.app_user', s))) = 'r' THEN
     -- cuma wajar di site yang belum terdaftar. Sesudah itu berarti buatan akun site, dan membacanya sebagai
-    -- superuser bisa menjalankan fungsinya (mis. lewat index), apa pun tipe kolomnya
-    IF EXISTS (SELECT 1 FROM core.site WHERE id = s) THEN
+    -- superuser bisa menjalankan fungsinya (mis. lewat index), apa pun tipe kolomnya. Pengecualian: `-v import=1`,
+    -- cuma dikirim transaksi impor, yang baru saja membuat tabel ini dari dump milik superuser
+    IF current_setting('fms.import') <> '1' AND EXISTS (SELECT 1 FROM core.site WHERE id = s) THEN
       RAISE EXCEPTION '%.app_user berupa tabel padahal site sudah terdaftar, tabel ini tidak dibaca', s;
     END IF;
     -- tabel ini milik akun site: tipe id buatan sendiri bisa membawa fungsi yang ikut jalan sebagai superuser

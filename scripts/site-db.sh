@@ -3,6 +3,8 @@
 #   scripts/site-db.sh migrate      migrasi core, lalu semua site terdaftar (tidak pernah membuat site)
 #   scripts/site-db.sh status       status migrasi core dan tiap site
 #   scripts/site-db.sh add <site>   buat dan daftarkan site, lalu seed (SEED=0: tanpa seed). Aman diulang
+#   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
+#                                   SAME="budi": username itu memang orang yang sama. ROLES=core: pakai menu role di core
 # Butuh Docker dan bash saja (seed di laptop: juga Node). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
 set -euo pipefail
@@ -14,8 +16,12 @@ ENV_FILE="${FMS_ENV_FILE:-.env}"
 
 # set -e tetap berlaku di dalam fungsi (tidak seperti `migrate_site x || ...`), nama yang gagal disebut di sini
 STEP=
+ULANG='ulangi perintah yang sama'
+DUMP=
 selesai() {
-  [ $? = 0 ] || [ -z "$STEP" ] || echo "Gagal di $STEP. Perbaiki lalu ulangi perintah yang sama." >&2
+  [ $? = 0 ] || [ -z "$STEP" ] || echo "Gagal di $STEP. Perbaiki lalu $ULANG." >&2
+  # isinya memuat hash password
+  [ -z "$DUMP" ] || dc exec -T db rm -r "$DUMP" </dev/null || echo "Hapus manual di container db: $DUMP" >&2
 }
 trap selesai EXIT
 
@@ -113,11 +119,14 @@ SQL
 
 sites() { q "SELECT id FROM core.site ORDER BY sort, id"; }
 
+# as_site <site> <sql>: jalan sebagai akun site.
+as_site() { dc exec -T db psql -q -v ON_ERROR_STOP=1 -U "fms_site_$1" -d "$DB" -tAc "$2" </dev/null; }
+
 # sudah di-seed = ada baris profil site dan unit (seed yang gagal di tengah tidak menulisnya).
 # Superuser tidak pernah SELECT dari objek milik site: isinya bisa view dengan fungsi buatan akun itu
 seeded() {
-  [ "$(dc exec -T db psql -q -v ON_ERROR_STOP=1 -U "fms_site_$1" -d "$DB" -tAc \
-    "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)" </dev/null)" = t ]
+  [ "$(as_site "$1" \
+    "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)")" = t ]
 }
 
 seed_site() {
@@ -126,16 +135,107 @@ seed_site() {
     FMS_SITE="$1" SITE_PROFILE="$1" pnpm seed
 }
 
+site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }
+
 add_site() {
-  local json="data/profiles/$1/site.json" sitejson
-  [ "$1" != bka ] || json=data/master/site.json
-  sitejson=$(cat "$json")
+  local sitejson
+  sitejson=$(site_json "$1")
   migrate_site "$1"
   STEP="site $1"
   # terakhir: site yang gagal di tengah tidak terdaftar, jadi tidak ikut `migrate` dan `add` tinggal diulang
   db_psql "$DB" -v site="$1" -v sitejson="$sitejson" -f - <infra/db/site-register.sql
   if [ "${SEED:-}" != 0 ] && ! seeded "$1"; then seed_site "$1"; fi
   STEP=
+}
+
+# versi migrasi terakhir sebelum fms_app: database lama harus sudah sampai sini
+LEGACY_LAST=20261214000100
+
+# Impor menghapus schema yang ada, jadi cuma boleh kalau pasti kosong: gagal memeriksa dianggap berisi.
+# Lebih ketat dari `seeded`: data yang diisi orang selalu punya baris di salah satu tabel ini
+berisi() {
+  [ "$(q "SELECT to_regnamespace('$1') IS NULL")" != t ] || return 1
+  [ "$(as_site "$1" "SELECT EXISTS (SELECT 1 FROM $1.unit) OR EXISTS (SELECT 1 FROM $1.site_setting)
+    OR EXISTS (SELECT 1 FROM $1.audit_log)")" != f ]
+}
+
+# Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Folder yang sudah ada tidak ditimpa
+move_maps() {
+  local dir="${FMS_MAPS_DIR:-data/local/site-maps}" vol pindah
+  pindah='set -e; cd "$1"; for x in uploads tiles tmp; do
+    [ -e "$x" ] || continue
+    if [ -e "$2/$x" ]; then echo "$1/$2/$x sudah ada" >&2; exit 1; fi
+    mkdir -p "$2"; mv "$x" "$2/"
+  done'
+  if [ -d "$dir" ]; then sh -c "$pindah" sh "$dir" "$1" || return 1; fi
+  vol="$(dc config | sed -n 's/^name: //p')_site_maps"
+  if docker volume inspect "$vol" >/dev/null 2>&1; then
+    # image redis sudah pasti ada di mesin ini. uid 1000 = user node di image app
+    docker run --rm -v "$vol:/d" redis:7-alpine sh -c "$pindah; [ ! -d \"\$2\" ] || chown -R 1000:1000 \"\$2\"" sh /d "$1" || return 1
+  fi
+}
+
+# import_site <site> <db lama>
+import_site() {
+  local id="$1" lama="$2" profil versi v kurang sitejson users counts n
+  lama_q() { db_psql "$lama" -tAc "$1" </dev/null; }
+  tolak() { echo "$1" >&2; exit 1; }
+
+  if ! [[ $lama =~ ^[A-Za-z0-9_-]+$ ]] || [ "$(db_psql postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$lama'" </dev/null)" != 1 ]; then
+    tolak "database lama '$lama' tidak ada"
+  fi
+  [ "$(lama_q "SELECT relkind FROM pg_class WHERE oid = to_regclass('public.app_user')")" = r ] ||
+    tolak "$lama bukan database FMS lama (tidak punya tabel app_user)"
+  versi=$(ls infra/db/migrations | sed -n 's/^\([0-9]\{14\}\)_.*\.sql$/\1/p')
+  kurang=
+  for v in $versi; do [ "$v" -gt "$LEGACY_LAST" ] || kurang="$kurang,('$v')"; done
+  kurang=$(lama_q "SELECT string_agg(v, ' ') FROM (VALUES ${kurang#,}) x(v) WHERE v NOT IN (SELECT version FROM public.schema_migrations)")
+  [ -z "$kurang" ] || tolak "$lama ketinggalan migrasi: $kurang. Jalankan dulu migrasi versi aplikasi lama"
+  profil=$(lama_q "SELECT coalesce((SELECT value->>'id' FROM public.site_setting WHERE key = 'site_profile'), 'bka')")
+  [ "$profil" = "$id" ] || tolak "$lama berisi site $profil, bukan $id"
+  if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan"; fi
+  if [ "$(lama_q "SELECT count(*) FROM pg_stat_activity WHERE datname = '$lama' AND application_name LIKE 'fms%'")" != 0 ]; then
+    tolak "masih ada aplikasi yang tersambung ke $lama. Matikan dulu: docker compose --profile app stop web worker simulator mapconv
+Di laptop, hentikan juga make dev."
+  fi
+
+  STEP="impor $lama ke site $id"
+  echo "== $STEP"
+  sitejson=$(site_json "$id")
+  users=$(cat data/master/users.json)
+  ensure_role "fms_site_$id" "$(pw_key "$id")" "$id, public"
+  DUMP=$(dc exec -T db mktemp -d /tmp/fms-import.XXXXXX </dev/null)
+  dc exec -T db sh -c 'umask 077; pg_dump -U "$1" -Fc -f "$3/lama.dump" "$2" &&
+    pg_restore -n public --no-owner --no-privileges -f "$3/lama.sql" "$3/lama.dump"' sh "$PGUSER_" "$lama" "$DUMP" </dev/null
+  # dihitung sesudah dump: baris yang masuk di antaranya membuat jumlahnya beda, jadi impor batal
+  counts=$(lama_q "SELECT count(*) || '|' || string_agg(format('(%L,%s)', relname, (xpath('/row/c/text()', query_to_xml(
+      format('SELECT count(*) AS c FROM public.%I', relname), false, true, '')))[1]::text), ',')
+    FROM pg_class c WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace AND NOT EXISTS (
+      SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')")
+  n=${counts%%|*}
+  # berkas, bukan stdin: stdin yang putus di tengah (Ctrl+C) dibaca psql sebagai selesai, lalu setengahnya di-commit
+  cat infra/db/site-import.sql infra/db/site-register.sql infra/db/site-accounts.sql infra/db/site-link.sql |
+    dc exec -T db sh -c 'cat >"$1/pindah.sql"' sh "$DUMP"
+  db_psql "$DB" -1 -v import=1 -v site="$id" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
+    -v users="$users" -v sitejson="$sitejson" -f "$DUMP/lama.sql" -f "$DUMP/pindah.sql" </dev/null >/dev/null
+  ULANG='jalankan scripts/site-db.sh migrate (impornya sendiri sudah tersimpan)'
+
+  if [ -z "$(envget FMS_SITE)" ] && ! move_maps "$id"; then
+    echo "PERHATIAN: peta upload belum pindah semua. Pindahkan manual uploads, tiles, dan tmp ke subfolder $id." >&2
+  fi
+  migrate_site "$id"
+  as_site "$id" "SET client_min_messages = error; ANALYZE"
+  echo "Site $id: $n tabel cocok jumlah barisnya, $(q "SELECT count(*) FROM core.account_site WHERE site_id = '$id'") akun."
+  echo "Database lama $lama tidak diubah."
+}
+
+# cek_id <site>
+cek_id() {
+  valid_id "$1" || { echo "id site tidak boleh dipakai: '$1' (huruf kecil dan angka, 2 sampai 16, bukan nama halaman)" >&2; exit 1; }
+  if ! printf ' %s ' $PROFILES | grep -q " $1 "; then
+    echo "site $1 belum punya profil. pilihan:$(printf ' %s' $PROFILES)" >&2
+    exit 1
+  fi
 }
 
 case "${1:-}" in
@@ -154,16 +254,15 @@ case "${1:-}" in
     done
     ;;
   add)
-    id="${2:-}"
-    valid_id "$id" || { echo "id site tidak boleh dipakai: '$id' (huruf kecil dan angka, 2 sampai 16, bukan nama halaman)" >&2; exit 1; }
-    if ! printf ' %s ' $PROFILES | grep -q " $id "; then
-      echo "site $id belum punya profil. pilihan:$(printf ' %s' $PROFILES)" >&2
-      exit 1
-    fi
-    add_site "$id"
+    cek_id "${2:-}"
+    add_site "$2"
+    ;;
+  import)
+    cek_id "${2:-}"
+    import_site "$2" "${3:-}"
     ;;
   *)
-    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>)" >&2
+    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>)" >&2
     exit 1
     ;;
 esac

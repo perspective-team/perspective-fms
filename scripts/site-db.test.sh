@@ -15,8 +15,9 @@ printf 'FMS_DB_PASSWORD_CORE=\nSESSION_SECRET=abc' >"$FMS_ENV_FILE"
 dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "$@"; }
 bersih() {
   dc down -v >/dev/null 2>&1 || true
-  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE"
-  rmdir "$TMP" 2>/dev/null || true
+  docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
+  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/site-maps/wbn/uploads/peta.txt"
+  rmdir "$TMP/bin" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps" "$TMP" 2>/dev/null || true
 }
 trap bersih EXIT
 
@@ -126,6 +127,8 @@ sebagai fms_site_bka "DROP VIEW app_user, role, role_access;
   CREATE FUNCTION tetap() RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS \$\$ BEGIN RETURN bka.naik(); END \$\$;
   CREATE INDEX ON app_user ((tetap()))"
 fails "bka.app_user berupa tabel padahal site sudah terdaftar" scripts/site-db.sh migrate
+# pengecualian impor cuma dari transaksi impor: tidak terbuka lewat `add` atau variabel shell
+import=1 SEED=0 fails "bka.app_user berupa tabel padahal site sudah terdaftar" scripts/site-db.sh add bka
 eq "akun site tetap bukan superuser" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_bka'")"
 sebagai fms_site_bka "DROP TABLE app_user, role, role_access; DROP FUNCTION tetap(); DROP FUNCTION naik()"
 # izin dari versi lama: harus dicabut lagi oleh migrate
@@ -174,9 +177,150 @@ if grep -q wbn "$LOG.last"; then gagal "migrate lanjut ke wbn sesudah bka gagal"
 ok "migrate berhenti di kegagalan pertama"
 q "INSERT INTO bka.schema_migrations (version) VALUES ('20261101000000')"
 
+# ----------------------------------------------------------------- impor ---
+# mulai dari fms_app kosong. node dan pnpm palsu: impor harus jalan di server tanpa Node
+sql() { dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d "$1" -qtA -F ' ' -c "$2" </dev/null; }
+sql postgres "DROP DATABASE fms_app WITH (FORCE)"
+sdb migrate
+mkdir "$TMP/bin"
+printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
+chmod +x "$TMP/bin/node" "$TMP/bin/pnpm"
+PATH_ASLI=$PATH
+export PATH="$TMP/bin:$PATH"
+
+# buat_lama <db> <profil> <nama budi>: database per site seperti sebelum fms_app, data karangan
+buat_lama() {
+  DATABASE_URL="postgres://fms:dbtest@db:5432/$1?sslmode=disable" dc run --rm -T -e DATABASE_URL migrate --wait up \
+    >"$LOG.last" 2>&1 </dev/null || { cat "$LOG.last"; gagal "membuat database lama $1"; }
+  sql "$1" "INSERT INTO app_user (id, full_name, role, password_hash) VALUES
+      ('dispatcher', 'Rizky Pratama', 'dispatcher', 'hash-$1'), ('budi', '$3', 'manager', 'hash-$1');
+    INSERT INTO site_setting (key, value, updated_by) VALUES ('site_profile', '{\"id\": \"$2\"}', 'budi');
+    INSERT INTO audit_log (actor, action, entity_id) VALUES ('budi', 'uji', '$1'), (NULL, 'uji', 'baris' || chr(10) || 'dua');
+    INSERT INTO geofence (id, name, type, geom)
+      VALUES ('G-$2', 'Uji $2', 'loading', ST_GeomFromText('MULTIPOLYGON(((117 0, 117.01 0, 117.01 0.01, 117 0)))', 4326));
+    DELETE FROM role_access WHERE role_id = 'safety' AND access_key = 'reports'"
+}
+# isi_tabel <db> <schema>: md5 isi tiap tabel, tanpa tiga tabel yang jadi view
+isi_tabel() {
+  sql "$1" "SELECT string_agg(relname || ':' || (xpath('/row/m/text()', query_to_xml(format(
+      'SELECT count(*) || md5(coalesce(string_agg(t::text, chr(10) ORDER BY t::text), '''')) AS m FROM %I.%I t', '$2', relname),
+      false, true, '')))[1]::text, ' ' ORDER BY relname) FROM pg_class c
+    WHERE relkind = 'r' AND relnamespace = '$2'::regnamespace AND relname NOT IN ('app_user', 'role', 'role_access')
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')"
+}
+# pg_dump versi baru menulis token acak di baris \restrict
+jejak() { dc exec -T db pg_dump -U fms --data-only "$1" </dev/null 2>/dev/null | grep -vE '^\\(un)?restrict ' | cksum; }
+akun() { q "SELECT count(*) FROM core.account"; }
+terdaftar() { q "SELECT string_agg(id, ' ' ORDER BY sort) FROM core.site"; }
+tanpa_sisa() { # tanpa_sisa <nama> <site terdaftar>
+  eq "$1: site terdaftar" "$2" "$(terdaftar)"
+  eq "$1: public bersih" 0 "$(q "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'spatial_ref_sys'")"
+  eq "$1: dump di container terhapus" "" "$(dc exec -T db sh -c 'ls -d /tmp/fms-import* 2>/dev/null || true' </dev/null)"
+}
+
+buat_lama fms_wbn wbn 'Budi Santoso'
+buat_lama fms_mbma mbma 'Budi Hartono'
+buat_lama fms_bka bka 'Budi Santoso'
+sql fms_bka "INSERT INTO role_access VALUES ('safety', 'fuel')"
+JEJAK=$(jejak fms_wbn)
+ISI=$(isi_tabel fms_wbn public)
+mkdir -p "$FMS_MAPS_DIR/uploads"
+echo peta >"$FMS_MAPS_DIR/uploads/peta.txt"
+docker volume create fms-dbtest_site_maps >/dev/null
+di_volume() { docker run --rm -v fms-dbtest_site_maps:/d redis:7-alpine sh -c "$1"; }
+di_volume 'mkdir /d/tiles && echo ubin >/d/tiles/a'
+
+fails "tidak ada" scripts/site-db.sh import wbn fms_hilang
+fails "id site tidak boleh dipakai" scripts/site-db.sh import live fms_wbn
+fails "berisi site wbn" scripts/site-db.sh import mbma fms_wbn
+
+sdb import wbn fms_wbn
+grep -qF "Database lama fms_wbn tidak diubah." "$LOG.last" || gagal "ringkasan impor"
+tanpa_sisa "impor wbn" wbn
+eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'budi'")"
+eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
+eq "budi is_demo" f "$(q "SELECT is_demo FROM core.account WHERE id = 'budi'")"
+eq "safety punya reports di core" 0 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'safety' AND access_key = 'reports'")"
+eq "menu admin_pusat di core" 21 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'admin_pusat'")"
+eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+  WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'wbn'::regnamespace")"
+eq "impor: tabel" 48 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
+eq "baris audit_log" 2 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
+eq "isi semua tabel sama" "$ISI" "$(isi_tabel fms_app wbn)"
+eq "semua milik akun site" "" "$(q "SELECT string_agg(relname, ' ') FROM pg_class WHERE relnamespace = 'wbn'::regnamespace
+  AND relkind IN ('r', 'S', 'v') AND relowner <> 'fms_site_wbn'::regrole AND relname NOT IN ('app_user', 'role', 'role_access')")"
+eq "nomor id lanjut" 3 "$(sebagai fms_site_wbn "INSERT INTO audit_log (action) VALUES ('uji') RETURNING id")"
+eq "fungsi dan view jalan" 0 "$(sebagai fms_site_wbn "SELECT count(fms_destination_box('x')) + (SELECT count(*) FROM v_production_shift)")"
+eq "database lama tidak berubah" "$JEJAK" "$(jejak fms_wbn)"
+eq "peta di folder pindah" peta "$(cat "$FMS_MAPS_DIR/wbn/uploads/peta.txt")"
+eq "peta di volume pindah" "ubin 1000" "$(di_volume 'echo $(cat /d/wbn/tiles/a) $(stat -c %u /d/wbn/tiles/a)')"
+
+fails "sudah berisi data" scripts/site-db.sh import wbn fms_wbn
+eq "impor ulang tidak menyentuh data" 3 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
+
+# site kedua
+fails "username sama" scripts/site-db.sh import mbma fms_mbma
+eq "schema mbma tidak ada" t "$(q "SELECT to_regnamespace('mbma') IS NULL")"
+eq "jumlah akun tetap" 2 "$(akun)"
+tanpa_sisa "impor mbma gagal" wbn
+sql fms_mbma "UPDATE app_user SET full_name = 'Budi Santoso', role = 'developer' WHERE id = 'budi'"
+fails "username sama" scripts/site-db.sh import mbma fms_mbma
+eq "budi tidak jadi developer" t "$(q "SELECT global_role IS NULL FROM core.account WHERE id = 'budi'")"
+sql fms_mbma "UPDATE app_user SET full_name = 'Budi Hartono', role = 'manager' WHERE id = 'budi'"
+
+sql fms_mbma "DELETE FROM schema_migrations WHERE version = '20261101000000'"
+fails "ketinggalan migrasi" scripts/site-db.sh import mbma fms_mbma
+sql fms_mbma "INSERT INTO schema_migrations (version) VALUES ('20261101000000')"
+
+dc exec -T -e PGAPPNAME=fms-worker db psql -U fms -d fms_mbma -c "SELECT pg_sleep(120)" >/dev/null 2>&1 </dev/null &
+APP=$!
+buka() { sql postgres "SELECT count(*) FROM pg_stat_activity WHERE datname = 'fms_mbma' AND application_name = 'fms-worker'"; }
+for _ in $(seq 20); do [ "$(buka)" = 0 ] || break; sleep 0.5; done
+eq "aplikasi pura-pura tersambung" 1 "$(buka)"
+fails "masih ada aplikasi" scripts/site-db.sh import mbma fms_mbma
+sql postgres "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'fms-worker'" >/dev/null
+wait "$APP" || true
+
+# objek yang tidak dikenal impor: gagal, bukan tertinggal di public
+sql fms_mbma "CREATE MATERIALIZED VIEW titipan AS SELECT 1 AS id"
+SAME=budi fails "tertinggal di public: titipan" scripts/site-db.sh import mbma fms_mbma
+sql fms_mbma "DROP MATERIALIZED VIEW titipan"
+
+SEED=0 sdb add mbma
+sebagai fms_site_mbma "INSERT INTO audit_log (action) VALUES ('uji')"
+SAME=budi fails "sudah berisi data" scripts/site-db.sh import mbma fms_mbma
+sebagai fms_site_mbma "DELETE FROM audit_log"
+SAME=budi sdb import mbma fms_mbma
+eq "nama dan password budi dari site pertama" "Budi Santoso hash-fms_wbn" \
+  "$(q "SELECT full_name, password_hash FROM core.account WHERE id = 'budi'")"
+eq "data tidak tercampur" "G-mbma G-wbn" \
+  "$(sebagai fms_site_mbma "SELECT string_agg(id, ' ') FROM geofence") $(sebagai fms_site_wbn "SELECT string_agg(id, ' ') FROM geofence")"
+
+fails "menu per role beda" scripts/site-db.sh import bka fms_bka
+grep -qF "cuma di site: safety fuel" "$LOG.last" || gagal "beda menu tidak disebut"
+if grep -q admin_pusat "$LOG.last"; then gagal "admin_pusat ikut dibandingkan"; fi
+ok "beda menu disebut, tanpa admin_pusat"
+tanpa_sisa "impor bka gagal" "wbn mbma"
+mkdir -p "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads"
+ROLES=core sdb import bka fms_bka
+grep -qF "peta upload belum pindah" "$LOG.last" || gagal "folder peta yang bentrok tidak disebut"
+[ -d "$FMS_MAPS_DIR/uploads" ] || gagal "folder peta tertimpa"
+ok "folder peta yang sudah ada tidak ditimpa"
+rmdir "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads" "$FMS_MAPS_DIR/bka"
+eq "menu core tetap" 0 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'safety' AND access_key = 'fuel'")"
+sdb migrate
+export PATH=$PATH_ASLI
+
+# pengaman di dalam transaksinya, dijalankan langsung di database lama karangan
+impor_sql() { dc exec -T db psql -q -v ON_ERROR_STOP=1 -U fms -d fms_bka -1 "$@"; }
+fails "jumlah baris beda: audit_log: lama 3, baru 2" impor_sql -v site=bka -v counts="('unit',0),('audit_log',3)" -f - <infra/db/site-import.sql
+# skrip dihentikan di tengah: berkas SQL kedua sudah terhapus, yang pertama tidak boleh ter-commit
+fails "No such file" impor_sql -c "CREATE TABLE sisa (id int)" -f /tmp/tidak-ada.sql
+eq "transaksi yang gagal batal semua" "t t" "$(sql fms_bka "SELECT to_regclass('sisa') IS NULL, to_regclass('public.audit_log') IS NOT NULL")"
+
 # --------------------------------------------------------------- rahasia ---
 sed -n 's/^FMS_DB_PASSWORD_[A-Z0-9]*=//p' "$FMS_ENV_FILE" >"$TMP/rahasia"
-eq "password core, bka, wbn: 48 hex" 3 "$(grep -cE '^[0-9a-f]{48}$' "$TMP/rahasia")"
+eq "password core, bka, wbn, mbma: 48 hex" 4 "$(grep -cE '^[0-9a-f]{48}$' "$TMP/rahasia")"
 bocor=$(grep -cFf "$TMP/rahasia" "$LOG" || true)
 rm -f "$TMP/rahasia"
 eq "tidak ada password di keluaran" 0 "$bocor"
