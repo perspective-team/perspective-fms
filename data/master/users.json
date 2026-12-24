@@ -162,6 +162,25 @@
     "developer": {
       "full_access": true,
       "home": "live"
+    },
+    "owner": {
+      "home": "overview",
+      "keys": [
+        "live",
+        "units",
+        "overview",
+        "alerts",
+        "attendance",
+        "operators",
+        "cameras",
+        "geofences",
+        "maintenance",
+        "production",
+        "fuel",
+        "safety",
+        "playback",
+        "reports"
+      ]
     }
   }
 }

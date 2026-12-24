@@ -33,6 +33,7 @@ import { RequiredMark } from '@/components/ui/label'
 import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import type { CorrectiveActionDto } from '@/server/modules/corrective-actions/corrective-actions.service'
 
@@ -111,6 +112,7 @@ export function ParetoActions({
   onAdd: (row: ParetoRow) => void
   onShow: (key: string) => void
 }) {
+  const readOnly = useReadOnly()
   const keyed = rows.filter((r): r is ParetoRow & { key: string } => r.key !== null)
   if (keyed.length === 0) return null
   return (
@@ -137,15 +139,17 @@ export function ParetoActions({
               >
                 {tr('{0} tindakan', n)}
               </Button>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => onAdd(r)}
-                title={tr('Tambah tindakan')}
-                aria-label={tr('Tambah tindakan untuk {0}', r.label)}
-              >
-                <Plus aria-hidden />
-              </Button>
+              {readOnly ? null : (
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => onAdd(r)}
+                  title={tr('Tambah tindakan')}
+                  aria-label={tr('Tambah tindakan untuk {0}', r.label)}
+                >
+                  <Plus aria-hidden />
+                </Button>
+              )}
             </li>
           )
         })}
@@ -165,6 +169,7 @@ export function ActionsSection({
   onEdit: (a: CorrectiveActionDto) => void
 }) {
   const q = useCorrectiveActions()
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const close = useMutation({
     mutationFn: (id: number) =>
@@ -210,9 +215,11 @@ export function ActionsSection({
       ) : list.length === 0 ? (
         <EmptyState
           title={tr('Belum ada tindakan perbaikan')}
-          description={tr(
-            'Pilih kendala di Pareto kendala lalu tekan tombol tambah untuk mencatat tindakannya.',
-          )}
+          description={
+            readOnly
+              ? undefined
+              : tr('Pilih kendala di Pareto kendala lalu tekan tombol tambah untuk mencatat tindakannya.')
+          }
         />
       ) : (
         <div className="overflow-x-auto rounded-control border border-line">
@@ -224,9 +231,11 @@ export function ActionsSection({
                 <th className="px-3 py-2 text-left font-medium">{tr('Jatuh tempo')}</th>
                 <th className="px-3 py-2 text-left font-medium">Status</th>
                 <th className="px-3 py-2 text-left font-medium">{tr('Peningkatan')}</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  <span className="sr-only">{tr('Aksi')}</span>
-                </th>
+                {readOnly ? null : (
+                  <th className="px-3 py-2 text-right font-medium">
+                    <span className="sr-only">{tr('Aksi')}</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-line-subtle">
@@ -256,25 +265,27 @@ export function ActionsSection({
                   <td className="px-3 py-2">
                     <ImprovementCell a={a} />
                   </td>
-                  <td className="px-3 py-2">
-                    <div className="flex justify-end gap-1.5">
-                      <Button variant="edit" size="sm" onClick={() => onEdit(a)}>
-                        <Pencil aria-hidden />
-                        {tr('Ubah')}
-                      </Button>
-                      {a.status !== 'done' ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={close.isPending}
-                          onClick={() => close.mutate(a.id)}
-                        >
-                          <CircleCheck aria-hidden />
-                          {tr('Selesai')}
+                  {readOnly ? null : (
+                    <td className="px-3 py-2">
+                      <div className="flex justify-end gap-1.5">
+                        <Button variant="edit" size="sm" onClick={() => onEdit(a)}>
+                          <Pencil aria-hidden />
+                          {tr('Ubah')}
                         </Button>
-                      ) : null}
-                    </div>
-                  </td>
+                        {a.status !== 'done' ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={close.isPending}
+                            onClick={() => close.mutate(a.id)}
+                          >
+                            <CircleCheck aria-hidden />
+                            {tr('Selesai')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

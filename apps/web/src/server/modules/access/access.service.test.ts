@@ -308,7 +308,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       ).rejects.toMatchObject(taken)
     }))
 
-  it.each(['MANAGER', 'manajemen', 'Management', 'admin_pusat', 'Central Admin', 'Operator'])(
+  it.each(['MANAGER', 'manajemen', 'Management', 'admin_pusat', 'Central Admin', 'Operator', 'Owner'])(
     'nama role bawaan %s ditolak 409',
     (name) =>
       open(async () => {

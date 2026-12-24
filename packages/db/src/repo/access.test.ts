@@ -85,6 +85,7 @@ describe.skipIf(skip)('hak akses di DB', () => {
       'admin',
       'admin_pusat',
       'developer',
+      'owner',
     ])
     expect(map.c_1).toEqual({ fullAccess: false, homeKey: 'alerts', keys: ['live', 'alerts'] })
     expect(map.manager).toBeUndefined()

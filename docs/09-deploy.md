@@ -157,6 +157,7 @@ unset FMS_NEW_PASSWORD
 
 - Password 12 karakter ke atas. Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database tidak tersentuh. Di laptop: `make user-add` dengan argumen sama.
 - Role lain (`dispatcher`, `admin`, dan seterusnya) dapat akses ke site aktif saja, atau ke site yang disebut `SITE=<id>`.
+- `ROLE=owner` = cuma bisa melihat, semua perubahan ditolak server. Aksesnya per site: untuk site kedua dan seterusnya ulangi dengan `SITE=<id>` dan `SAME=1` (nama dan password ikut diganti untuk semua site).
 - Username yang masih aktif di site lain ditolak. Orang lain: pakai username lain. Orangnya memang sama: ulangi dengan `SAME=1`; akses di site lain tetap, nama dan password berubah untuk semua site.
 - `DEVELOPER_PASSWORD` di `.env` cuma dipakai seed waktu akun `developer` belum ada. Seed tidak pernah mengganti password akun yang sudah ada, jadi mengubah nilai itu tidak berpengaruh: pakai `make user-add`.
 

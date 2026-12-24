@@ -6,7 +6,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bindTx } from '@/server/test-db-mock'
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/headers', () => ({ cookies: async () => ({}), headers: async () => new Headers() }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers(),
+}))
 let cookie: Record<string, unknown> = {}
 vi.mock('iron-session', () => ({ getIronSession: async () => cookie }))
 vi.mock('../env', () => ({ env: () => ({ SESSION_SECRET: 'x'.repeat(32), COOKIE_SECURE: false }) }))
@@ -18,7 +21,7 @@ vi.mock('../site-context', async (orig) => ({
 }))
 
 const { currentAccount, currentUser, requireUser } = await import('./session')
-const { toErrorResponse } = await import('../http')
+const { handleGlobal, ok, toErrorResponse } = await import('../http')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -138,6 +141,47 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
       }
     }),
   )
+
+  describe('owner cuma melihat', () => {
+    const call = (method: string) =>
+      handleGlobal(async (_req: Request) => ok(await requireUser()))(
+        new Request('http://x/api/y', { method }),
+      )
+    const asOwner = (fn: () => Promise<void>) =>
+      open(async (sql) => {
+        await sql`UPDATE core.account_site SET role_id = 'owner' WHERE account_id = 'uji.disp'`
+        await fn()
+      })
+
+    it.each(['GET', 'HEAD'])('%s boleh', (method) =>
+      asOwner(async () => expect((await call(method)).status).toBe(200)),
+    )
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('%s ditolak 403', (method) =>
+      asOwner(async () => {
+        const res = await call(method)
+        expect(res.status).toBe(403)
+        expect((await res.json()).error).toEqual({
+          code: 'FORBIDDEN',
+          message: 'Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.',
+        })
+      }),
+    )
+
+    it('di luar handle(), method tidak diketahui: ditolak', () =>
+      asOwner(async () => expect(await refusal()).toMatchObject({ status: 403 })))
+
+    it('role lain tetap boleh menulis', () => open(async () => expect((await call('POST')).status).toBe(200)))
+
+    it('owner di satu site, dispatcher di site lain: cuma ditahan di site pertama', () =>
+      open(async (sql) => {
+        await sql`UPDATE core.account_site SET role_id = 'owner' WHERE account_id = 'uji.disp'`
+        await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.disp', 'ujb', 'dispatcher')`
+        expect((await call('POST')).status).toBe(403)
+        site = 'ujb'
+        expect((await call('POST')).status).toBe(200)
+      }))
+  })
 
   it('currentAccount tidak membawa hash password', () =>
     open(async () => {

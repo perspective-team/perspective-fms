@@ -112,5 +112,12 @@ export function canManageRoles(role: RoleId): boolean {
 
 /** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). Role buatan sendiri memakai role dasarnya. */
 export function seesAllAlerts(baseRole: BuiltinRole): boolean {
-  return baseRole === 'admin' || baseRole === 'admin_pusat' || baseRole === 'developer'
+  return (
+    baseRole === 'admin' || baseRole === 'admin_pusat' || baseRole === 'developer' || baseRole === 'owner'
+  )
+}
+
+/** Role yang cuma melihat: semua request yang mengubah data ditolak server, apa pun menu yang dicentang. */
+export function isReadOnlyRole(role: RoleId): boolean {
+  return role === 'owner'
 }

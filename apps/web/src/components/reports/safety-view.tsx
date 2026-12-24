@@ -22,6 +22,7 @@ import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMeta } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -85,6 +86,7 @@ const FOLLOW_UP = [
 const SELECT = 'h-8 w-auto min-w-36 text-dense'
 
 export function SafetyView() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   // bawaan 7 hari: skor safety operator butuh beberapa shift supaya bermakna
   const [period, setPeriod] = useState<PeriodValue>(() => {
@@ -388,7 +390,7 @@ export function SafetyView() {
                           </span>
                         </td>
                         <td className="px-4 py-2">
-                          {e.status === 'new' || e.status === 'acknowledged' ? (
+                          {!readOnly && (e.status === 'new' || e.status === 'acknowledged') ? (
                             <div className="flex flex-col gap-1.5">
                               <input
                                 value={note[e.id] ?? ''}

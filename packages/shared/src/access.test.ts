@@ -7,6 +7,7 @@ import {
   accessLockedFor,
   accessLockedTo,
   accessMapFromSeed,
+  CUSTOM_BASE_ROLES,
   ROLE_NAMES,
   type RoleAccessSeedEntry,
   roleAccessSeedEntrySchema,
@@ -23,6 +24,7 @@ const SEED: Record<BuiltinRole, RoleAccessSeedEntry> = {
   admin: { home: 'live', keys: ['live'] },
   admin_pusat: { home: 'live', keys: ['live'] },
   developer: { full_access: true, home: 'live' },
+  owner: { home: 'overview', keys: ['overview'] },
 }
 
 describe('katalog hak akses', () => {
@@ -46,6 +48,7 @@ describe('katalog hak akses', () => {
   it('nama role lengkap untuk semua role, termasuk developer', () => {
     expect(Object.keys(ROLE_NAMES)).toEqual([...BUILTIN_ROLES])
     expect(BUILTIN_ROLES).toContain('developer')
+    expect(CUSTOM_BASE_ROLES).not.toContain('owner')
   })
 
   it('skema entri seed', () => {
@@ -141,6 +144,26 @@ describe('katalog hak akses', () => {
         keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
+      owner: {
+        fullAccess: false,
+        homeKey: 'overview',
+        keys: [
+          'live',
+          'units',
+          'overview',
+          'alerts',
+          'attendance',
+          'operators',
+          'cameras',
+          'geofences',
+          'maintenance',
+          'production',
+          'fuel',
+          'safety',
+          'playback',
+          'reports',
+        ],
+      },
     })
     expect(map.admin.keys).toHaveLength(21)
     expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')

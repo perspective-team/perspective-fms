@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { useReadOnly } from '@/lib/read-only'
 import { useSiteRouter } from '@/lib/site-router'
 import { allowedTabs, pickPeriod, pickTab, TAB_LABEL } from '@/lib/units'
 import { TabFuel } from './tab-fuel'
@@ -23,6 +24,7 @@ import { UnitLiveColumn } from './unit-live-column'
 
 /** Halaman detail unit: kolom kiri live, kanan periode + tab. Tab dan periode disimpan di URL. */
 export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessKey[] }) {
+  const readOnly = useReadOnly()
   const sp = useSearchParams()
   const router = useSiteRouter()
   const tabs = allowedTabs(keys)
@@ -54,7 +56,7 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
         <UnitLiveColumn
           unitId={unitId}
           canChat={keys.includes('chat')}
-          canDispatch={keys.includes('dispatch')}
+          canDispatch={!readOnly && keys.includes('dispatch')}
           canPlayback={keys.includes('playback')}
         />
 

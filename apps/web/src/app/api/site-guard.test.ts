@@ -1,5 +1,8 @@
 // Semua route API dipanggil dengan sesi yang cuma berlaku di MBMA. Route baru ikut dites sendiri.
+import { readFileSync } from 'node:fs'
 import type { SiteRow } from '@fms/db'
+import { accessMapFromSeed } from '@fms/shared'
+import { masterFiles } from '@fms/shared/master'
 import { sealData } from 'iron-session'
 import { NextRequest } from 'next/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -46,13 +49,20 @@ const site = (id: string, redisDb: number): SiteRow => ({
   sort: redisDb,
   isActive: true,
 })
+let role = 'dispatcher'
+const seed = accessMapFromSeed(masterFiles.users().role_access)
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   listSites: async () => [site('mbma', 2), site('wbn', 3)],
   findAccount: async (_: unknown, id: string) => ({ id, fullName: 'Uji', isActive: true, passwordHash: 'x' }),
-  listGrants: async () => [{ siteId: 'mbma', roleId: 'dispatcher', baseRole: 'dispatcher', isActive: true }],
-  loadAccessMap: async () => ({}),
+  listGrants: async () => [{ siteId: 'mbma', roleId: role, baseRole: role, isActive: true }],
+  // owner dengan menu bawaan + Pengaturan yang diberikan lewat Hak akses
+  loadAccessMap: async () => ({ owner: { ...seed.owner, keys: [...seed.owner.keys, 'settings'] } }),
+  loadRoles: async () => [],
 }))
+// dua GET yang boleh sampai ke service: menu bawaan owner, dan menu yang diberikan
+vi.mock('@/server/modules/operators/operators.service', () => ({ list: async () => [] }))
+vi.mock('@/server/modules/settings/settings.service', () => ({ get: async () => ({}) }))
 
 const { proxy } = await import('@/proxy')
 
@@ -84,14 +94,18 @@ const cases = (skip: string[]) =>
   routes.filter((r) => !skip.includes(r.path)).flatMap((r) => r.methods.map((m) => [m, r.path] as const))
 const guarded = cases([...GLOBAL, ...TABLET_BEFORE_LOGIN])
 
+// aksi yang tidak dikenal dijawab 404 sebelum akses dicek, jadi contohnya harus aksi yang benar-benar ada
+const sampleOf = (path: string, k: string) =>
+  k === 'action' && path.startsWith('/api/fleets/') ? 'activate' : SAMPLE[k]
 const paramsOf = (path: string) =>
   Object.fromEntries(
     [...path.matchAll(/\[(\w+)\]/g)].map(([, k = '']) => {
-      if (!SAMPLE[k]) throw new Error(`Tambahkan contoh [${k}] di SAMPLE`)
-      return [k, SAMPLE[k]]
+      const value = sampleOf(path, k)
+      if (!value) throw new Error(`Tambahkan contoh [${k}] di SAMPLE`)
+      return [k, value]
     }),
   )
-const fill = (path: string) => path.replace(/\[(\w+)\]/g, (_, k: string) => SAMPLE[k] ?? '')
+const fill = (path: string) => path.replace(/\[(\w+)\]/g, (_, k: string) => sampleOf(path, k) ?? '')
 
 let cookie = ''
 beforeAll(async () => {
@@ -139,6 +153,43 @@ describe('sesi MBMA di site WBN', () => {
     expect((await direct(method, path, 'wbn')).status).toBe(expected(path))
     expect(touched).not.toHaveBeenCalled()
   })
+})
+
+describe('owner cuma melihat', () => {
+  beforeAll(() => {
+    role = 'owner'
+    return () => {
+      role = 'dispatcher'
+    }
+  })
+  // tablet punya sesi sendiri, dan logout harus tetap bisa
+  const writes = cases([]).filter(([m, p]) => m !== 'GET' && !/^\/api\/(?:tablet|auth)\//.test(p))
+
+  it.each(writes)('%s %s ditolak 403', async (method, path) => {
+    const res = await viaProxy(method, path, 'mbma')
+    expect(res.status).toBe(403)
+    expect((await res.json()).error.message).toMatch(/^Role Owner cuma bisa melihat/)
+    expect(touched).not.toHaveBeenCalled()
+  })
+
+  it('GET untuk menu yang dicentang tetap 200, menu lain 403', async () => {
+    expect((await viaProxy('GET', '/api/operators', 'mbma')).status).toBe(200)
+    expect((await viaProxy('GET', '/api/conversations', 'mbma')).status).toBe(403)
+  })
+
+  it('diberi menu Pengaturan lewat Hak akses: GET 200, PUT 403', async () => {
+    expect((await viaProxy('GET', '/api/settings', 'mbma')).status).toBe(200)
+    expect((await viaProxy('PUT', '/api/settings', 'mbma')).status).toBe(403)
+  })
+})
+
+it('route tanpa handle() atau handleGlobal() cuma GET', () => {
+  // method request dicatat di sana: di luar itu penjaga owner tidak tahu request-nya menulis
+  const bare = routes.filter((r) => !/= handle(?:Global)?\(/.test(readFileSync(r.file, 'utf8')))
+  expect(bare.map((r) => [r.path, r.methods])).toEqual([
+    ['/api/health', ['GET']],
+    ['/api/map/tiles/[id]/[z]/[x]/[y]', ['GET']],
+  ])
 })
 
 describe('tanpa site yang sah langsung ke handler: 404 yang sama', () => {

@@ -29,6 +29,7 @@ const map: AccessMap = {
   admin: { fullAccess: true, homeKey: 'live', keys: [] },
   admin_pusat: { fullAccess: true, homeKey: 'live', keys: [] },
   developer: { fullAccess: true, homeKey: 'live', keys: [] },
+  owner: role(['live', 'alerts']),
   c_1: role(['live']),
 }
 const who = (id: BuiltinRole) => ({ role: id, baseRole: id === 'admin_pusat' ? 'admin' : id }) as const
@@ -53,9 +54,10 @@ describe('filter SSE per role', () => {
     expect(filterForRole(ev, who('maintenance'), map)).toBe(false)
     expect(filterForRole(ev, who('admin'), map)).toBe(true)
   })
-  it('developer dan admin pusat melihat semua alert seperti admin', () => {
+  it('developer, admin pusat, dan owner melihat semua alert seperti admin', () => {
     expect(filterForRole(alert(['dispatcher']), who('developer'), map)).toBe(true)
     expect(filterForRole(alert(['dispatcher']), who('admin_pusat'), map)).toBe(true)
+    expect(filterForRole(alert(['dispatcher']), who('owner'), map)).toBe(true)
   })
   it('posisi unit, jam, dan KPI diteruskan ke semua role', () => {
     const clock: UiEvent = { type: 'clock', data: { simTime: 'x', speed: 1, paused: false } }

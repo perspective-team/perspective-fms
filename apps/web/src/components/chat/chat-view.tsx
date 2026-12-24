@@ -15,6 +15,7 @@ import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
@@ -282,6 +283,7 @@ function Thread({
   conv: Conversation | undefined
 }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   const isBroadcast = id.startsWith('broadcast:')
   const unitId = id.startsWith('unit:') ? id.slice(5) : null
   const unit = useUnits((s) => (unitId ? s.units[unitId] : undefined))
@@ -311,11 +313,11 @@ function Thread({
 
   // tandai pesan operator dibaca saat thread terbuka
   useEffect(() => {
-    if (!unitId || !messages.data?.some((m) => m.senderKind === 'operator' && !m.readAt)) return
+    if (readOnly || !unitId || !messages.data?.some((m) => m.senderKind === 'operator' && !m.readAt)) return
     void api(`/api/conversations/${encodeURIComponent(id)}/read`, { method: 'POST' }).then(() =>
       qc.invalidateQueries({ queryKey: ['conversations'] }),
     )
-  }, [id, unitId, messages.data, qc])
+  }, [id, unitId, messages.data, qc, readOnly])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: gulir saat jumlah pesan berubah
   useEffect(() => {

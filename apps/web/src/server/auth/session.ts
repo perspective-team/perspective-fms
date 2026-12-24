@@ -1,12 +1,13 @@
 import 'server-only'
 import type { AccountRow } from '@fms/db'
+import { isReadOnlyRole } from '@fms/domain'
 import type { BuiltinRole, RoleId } from '@fms/shared'
 import { getIronSession, type SessionOptions } from 'iron-session'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { tr } from '@/lib/i18n'
 import { env } from '../env'
-import { Errors } from '../http'
+import { Errors, isReadRequest } from '../http'
 import { applyRequestSite, requestSite } from '../site-context'
 import { type AccountSite, accountSites, landingSite } from '../sites'
 
@@ -110,10 +111,14 @@ export async function currentUser(): Promise<ControlSession | null> {
   return typeof u === 'number' ? null : u
 }
 
-/** Wajib login dan punya akses ke site request ini (untuk controller API). */
+/**
+ * Wajib login dan punya akses ke site request ini (untuk controller API). Satu-satunya tempat role yang cuma
+ * melihat ditahan: semua method selain GET dan HEAD ditolak 403. Rute auth dan tablet tidak lewat sini.
+ */
 export async function requireUser(): Promise<ControlSession> {
   const u = await resolveUser()
   if (u === 401) throw Errors.unauthorized()
   if (u === 404) throw Errors.notFound(tr('Site'))
+  if (isReadOnlyRole(u.role) && !isReadRequest()) throw Errors.readOnly()
   return u
 }

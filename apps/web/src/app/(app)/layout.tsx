@@ -1,4 +1,4 @@
-import { canAccess, scheduleToWire, siteTimeZone, trimSchedule } from '@fms/domain'
+import { canAccess, isReadOnlyRole, scheduleToWire, siteTimeZone, trimSchedule } from '@fms/domain'
 import { Suspense } from 'react'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
@@ -12,6 +12,7 @@ import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { roleLabel } from '@/lib/access-text'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
+import { ReadOnlyProvider } from '@/lib/read-only'
 import { getRoleAccess, getRoles } from '@/server/auth/access'
 import { enterSite } from '@/server/auth/session'
 import { env } from '@/server/env'
@@ -27,45 +28,48 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   await applyRequestLocale()
   const access = await getRoleAccess()
   const roleName = (await getRoles()).find((r) => r.id === user.role)?.name
+  const readOnly = isReadOnlyRole(user.role)
   const items = menuFor(access, user.role)
   // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
   const schedule = await syncShiftSchedule()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
-      <SiteTimeZoneSync siteTz={siteTimeZone()} />
-      <LiveConnector />
-      <Suspense fallback={null}>
-        <AccessWatcher
+    <ReadOnlyProvider value={readOnly}>
+      <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+        <SiteTimeZoneSync siteTz={siteTimeZone()} />
+        <LiveConnector />
+        <Suspense fallback={null}>
+          <AccessWatcher
+            siteId={siteId}
+            userId={user.userId}
+            menuKeys={items.map((i) => i.key)}
+            homeHref={homeFor(access, user.role) ?? '/live'}
+          />
+        </Suspense>
+        <AlertToaster />
+        <ConfirmHost />
+        {env().DEMO_PANEL_ENABLED && !readOnly ? (
+          <>
+            <DemoPanel />
+            <TourRunner />
+          </>
+        ) : null}
+        <ShiftScheduleSync initial={scheduleWire} />
+        <TopBar
+          user={{ name: user.name, roleName: roleLabel(user.role, roleName) }}
           siteId={siteId}
-          userId={user.userId}
+          sites={sites.map(({ id, name }) => ({ id, name }))}
+          canSetWeather={!readOnly && canAccess(access, user.role, 'dispatch')}
           menuKeys={items.map((i) => i.key)}
-          homeHref={homeFor(access, user.role) ?? '/live'}
         />
-      </Suspense>
-      <AlertToaster />
-      <ConfirmHost />
-      {env().DEMO_PANEL_ENABLED ? (
-        <>
-          <DemoPanel />
-          <TourRunner />
-        </>
-      ) : null}
-      <ShiftScheduleSync initial={scheduleWire} />
-      <TopBar
-        user={{ name: user.name, roleName: roleLabel(user.role, roleName) }}
-        siteId={siteId}
-        sites={sites.map(({ id, name }) => ({ id, name }))}
-        canSetWeather={canAccess(access, user.role, 'dispatch')}
-        menuKeys={items.map((i) => i.key)}
-      />
-      <div className="flex min-h-0 flex-1 print:block">
-        <Rail items={items} />
-        <main id="main" className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">
-          {children}
-        </main>
+        <div className="flex min-h-0 flex-1 print:block">
+          <Rail items={items} />
+          <main id="main" className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </ReadOnlyProvider>
   )
 }

@@ -21,6 +21,7 @@ import {
   type PhotoFilter,
 } from '@/lib/operator-list'
 import { photoUrl } from '@/lib/operator-photo'
+import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import { OperatorAvatar } from './operator-avatar'
 import { type OperatorCardData, OperatorDialog } from './operator-dialog'
@@ -29,7 +30,8 @@ import { type OperatorCardData, OperatorDialog } from './operator-dialog'
 const NO_FILTER: OperatorFilter = { crew: 'all', role: 'all', photo: 'all' }
 const toolSelect = 'h-8 w-auto min-w-36 text-dense'
 
-export function OperatorsView({ canEdit }: { canEdit: boolean }) {
+export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
+  const canEdit = !useReadOnly() && hasMaster
   // `?q=` dari Cari cepat mengisi kotak cari (juga saat halaman ini sudah terbuka)
   const urlQ = useSearchParams().get('q') ?? ''
   const [q, setQ] = useState(urlQ)

@@ -19,6 +19,7 @@ import {
   useUnitAssign,
   useUnitStats,
 } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
@@ -52,6 +53,7 @@ function FuelLevelRow({ unitId }: { unitId: string }) {
 
 /** Front loading + titik buang yang berlaku (Assign) + baris "Menunggu ..." dump truck. */
 function AssignRows({ unitId }: { unitId: string }) {
+  const readOnly = useReadOnly()
   const q = useUnitAssign(unitId)
   const a = q.data?.assignment
   if (q.isError) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
@@ -62,7 +64,7 @@ function AssignRows({ unitId }: { unitId: string }) {
         {q.isPending ? tr('Memuat') : (a?.dump?.name ?? '-')}
         {a?.dumpOverridden ? <span className="text-ink-3"> {tr('(diubah)')}</span> : null}
       </Row>
-      {a?.pending ? <PendingAssignLine pending={a.pending} canCancel className="py-2" /> : null}
+      {a?.pending ? <PendingAssignLine pending={a.pending} canCancel={!readOnly} className="py-2" /> : null}
     </>
   )
 }
@@ -79,6 +81,7 @@ export function UnitDetail({
   /** boleh membuka halaman detail unit (tombol Buka detail) */
   canUnits: boolean
 }) {
+  const readOnly = useReadOnly()
   const u = useUnits((s) => s.units[unitId])
   const follow = useLive((s) => s.followUnit)
   const select = useLive((s) => s.select)
@@ -211,16 +214,20 @@ export function UnitDetail({
       </div>
 
       <footer className="grid grid-cols-2 gap-2 border-t border-line p-3">
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={`/chat?unit=${unitId}`}>
-            <MessageSquare /> Chat
-          </Link>
-        </Button>
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={`/dispatch?unit=${unitId}`}>
-            <Send /> {tr('Kirim perintah')}
-          </Link>
-        </Button>
+        {readOnly ? null : (
+          <>
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/chat?unit=${unitId}`}>
+                <MessageSquare /> Chat
+              </Link>
+            </Button>
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/dispatch?unit=${unitId}`}>
+                <Send /> {tr('Kirim perintah')}
+              </Link>
+            </Button>
+          </>
+        )}
         <Button variant="secondary" size="sm" asChild>
           <Link href={`/playback?unit=${unitId}`}>
             <History /> Playback

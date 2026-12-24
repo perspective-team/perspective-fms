@@ -88,6 +88,7 @@ describe('nilai per proses di server', () => {
     'server/auth/access.ts',
     'server/core-db.ts',
     'server/env.ts',
+    'server/http.ts',
     'server/i18n.ts',
     'server/modules/auth/auth.service.ts',
     'server/modules/site-map/basemap.controller.ts',

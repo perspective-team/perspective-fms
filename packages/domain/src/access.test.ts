@@ -11,6 +11,7 @@ import {
   accessKeysOf,
   canAccess,
   canManageRoles,
+  isReadOnlyRole,
   nextHomeKey,
   seesAllAlerts,
   validateAccessSave,
@@ -45,6 +46,7 @@ const MAP = accessMapFromSeed({
   admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   admin_pusat: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   developer: { full_access: true, home: 'live' },
+  owner: { home: 'overview', keys: ['live', 'overview', 'alerts'] },
 })
 
 const PAGE: AccessKey[] = ACCESS_KEYS.filter((k) => k !== 'shifts')
@@ -208,11 +210,19 @@ describe('validateAccessSave', () => {
 })
 
 describe('seesAllAlerts', () => {
-  it('admin, admin pusat, dan developer', () => {
+  it('admin, admin pusat, developer, dan owner', () => {
     expect(seesAllAlerts('admin')).toBe(true)
     expect(seesAllAlerts('admin_pusat')).toBe(true)
     expect(seesAllAlerts('developer')).toBe(true)
+    expect(seesAllAlerts('owner')).toBe(true)
     expect(seesAllAlerts('dispatcher')).toBe(false)
+  })
+})
+
+describe('isReadOnlyRole', () => {
+  it('cuma owner', () => {
+    expect(BUILTIN_ROLES.filter(isReadOnlyRole)).toEqual(['owner'])
+    expect(isReadOnlyRole('c_1')).toBe(false)
   })
 })
 

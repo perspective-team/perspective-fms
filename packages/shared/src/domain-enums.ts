@@ -77,6 +77,7 @@ export const BUILTIN_ROLES = [
   'admin',
   'admin_pusat',
   'developer',
+  'owner',
 ] as const
 export type BuiltinRole = (typeof BUILTIN_ROLES)[number]
 /** Id baris `core.role`: role bawaan atau role buatan sendiri. */

@@ -58,6 +58,7 @@ import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
@@ -153,6 +154,7 @@ const sortTime = (b: Breakdown) => new Date(b.resolvedAt ?? b.reportedAt).getTim
 
 export function BreakdownBoard() {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   useTick(1000)
   const board = useQuery({
     queryKey: ['breakdowns'],
@@ -246,12 +248,16 @@ export function BreakdownBoard() {
       <PageHeader
         title="Breakdown & Maintenance"
         description={tr(
-          'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.',
+          readOnly
+            ? 'Laporan breakdown dari tablet operator, dipantau sampai unit kembali beroperasi.'
+            : 'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.',
         )}
         actions={
-          <Button onClick={() => setReportOpen(true)}>
-            <Plus /> {tr('Lapor breakdown')}
-          </Button>
+          readOnly ? undefined : (
+            <Button onClick={() => setReportOpen(true)}>
+              <Plus /> {tr('Lapor breakdown')}
+            </Button>
+          )
         }
       />
       {board.isPending ? (
@@ -487,6 +493,7 @@ function Card({
   onReturn: (fleetId: string) => void
   returning: boolean
 }) {
+  const readOnly = useReadOnly()
   const canReplace =
     b.status !== 'resolved' && !b.replacementUnitId && (isHauler(b.unitClass) || isLoader(b.unitClass))
   const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
@@ -535,18 +542,22 @@ function Card({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Wrench className="size-4 shrink-0 text-ink-3" aria-hidden />
-            <SearchSelect
-              aria-label={tr('Kategori')}
-              value={b.categoryCode}
-              disabled={busy}
-              onChange={(v) => onAction({ action: 'set_category', categoryCode: v })}
-              className={cn(
-                'h-8 w-auto min-w-[7rem] flex-1 bg-surface-1 px-1.5 text-dense',
-                uncategorized && 'border-accent-line',
-              )}
-              options={categories.map((c) => ({ value: c.code, label: c.name }))}
-            />
-            {suggested && suggestedName ? (
+            {readOnly ? (
+              <span className="text-dense text-ink">{b.categoryName}</span>
+            ) : (
+              <SearchSelect
+                aria-label={tr('Kategori')}
+                value={b.categoryCode}
+                disabled={busy}
+                onChange={(v) => onAction({ action: 'set_category', categoryCode: v })}
+                className={cn(
+                  'h-8 w-auto min-w-[7rem] flex-1 bg-surface-1 px-1.5 text-dense',
+                  uncategorized && 'border-accent-line',
+                )}
+                options={categories.map((c) => ({ value: c.code, label: c.name }))}
+              />
+            )}
+            {!readOnly && suggested && suggestedName ? (
               <button
                 type="button"
                 disabled={busy}
@@ -560,7 +571,7 @@ function Card({
               </button>
             ) : null}
           </div>
-          {uncategorized ? (
+          {uncategorized && !readOnly ? (
             <span className="text-label text-accent-text">
               {tr('Belum dikategorikan, pilih kategori setelah cek mekanik')}
             </span>
@@ -606,14 +617,16 @@ function Card({
                 {b.hmAtReport != null ? fmtNumber(b.hmAtReport, 1) : tr('Belum ada')}
               </span>
               {b.hmSource === 'manual' ? <span className="text-label text-ink-3">{tr('manual')}</span> : null}
-              <button
-                type="button"
-                onClick={onHm}
-                disabled={busy}
-                className="text-label text-ink-2 underline underline-offset-2 hover:text-ink"
-              >
-                {b.hmAtReport != null ? tr('Ubah HM') : tr('Isi HM')}
-              </button>
+              {readOnly ? null : (
+                <button
+                  type="button"
+                  onClick={onHm}
+                  disabled={busy}
+                  className="text-label text-ink-2 underline underline-offset-2 hover:text-ink"
+                >
+                  {b.hmAtReport != null ? tr('Ubah HM') : tr('Isi HM')}
+                </button>
+              )}
             </span>
           </Row>
           {b.status === 'resolved' ? (
@@ -632,7 +645,7 @@ function Card({
             <Row icon={Truck} label={tr('Mekanik')}>
               <span className="flex flex-wrap items-baseline gap-x-2">
                 <span>{b.assignedTo}</span>
-                {assignMode === 'reassign' && !reassigning ? (
+                {assignMode === 'reassign' && !reassigning && !readOnly ? (
                   <button
                     type="button"
                     onClick={() => setReassigning(true)}
@@ -673,7 +686,7 @@ function Card({
         </dl>
       </div>
 
-      {active || returnFleet ? (
+      {!readOnly && (active || returnFleet) ? (
         <footer className="flex flex-col gap-1.5 border-t border-line-subtle p-2">
           {showAssign ? (
             <div className="flex gap-1.5">

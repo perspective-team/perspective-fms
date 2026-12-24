@@ -1,4 +1,5 @@
 import 'server-only'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { currentLocale } from '@fms/domain'
 import { NextResponse } from 'next/server'
 import { ZodError, z } from 'zod'
@@ -31,6 +32,12 @@ export const Errors = {
       403,
       'FORBIDDEN',
       tr('Akun ini tidak punya akses ke fitur tersebut. Minta admin menambah akses.'),
+    ),
+  readOnly: () =>
+    new AppError(
+      403,
+      'FORBIDDEN',
+      tr('Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.'),
     ),
   notFound: (what: string) =>
     new AppError(404, 'NOT_FOUND', tr('{0} tidak ditemukan. Muat ulang halaman lalu coba lagi.', what)),
@@ -79,16 +86,31 @@ export function toErrorResponse(err: unknown): NextResponse {
   )
 }
 
-/** Bungkus handler route tanpa site (login, merek): konteks bahasa, semua error jadi respon JSON yang rapi. */
+// globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses (sama dengan server/i18n.ts)
+const holder = globalThis as typeof globalThis & { __fmsMethodStore?: AsyncLocalStorage<string | undefined> }
+holder.__fmsMethodStore ??= new AsyncLocalStorage<string | undefined>()
+const methodStore = holder.__fmsMethodStore
+
+/** Request ini cuma membaca. Di luar `handle()`/`handleGlobal()` methodnya tidak diketahui: dianggap menulis. */
+export function isReadRequest(): boolean {
+  const method = methodStore.getStore()
+  return method === 'GET' || method === 'HEAD'
+}
+
+/** Bungkus handler route tanpa site (login, merek): konteks bahasa dan method, semua error jadi respon JSON yang rapi. */
 export function handleGlobal<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
-    return runWithLocale(await requestLocale(), async () => {
-      try {
-        return await fn(...args)
-      } catch (err) {
-        return toErrorResponse(err)
-      }
-    })
+    // Next selalu mengirim request sebagai argumen pertama
+    const method = (args[0] as Request | undefined)?.method
+    return runWithLocale(await requestLocale(), () =>
+      methodStore.run(method, async () => {
+        try {
+          return await fn(...args)
+        } catch (err) {
+          return toErrorResponse(err)
+        }
+      }),
+    )
   }
 }
 

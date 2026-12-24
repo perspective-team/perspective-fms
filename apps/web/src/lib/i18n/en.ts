@@ -76,6 +76,7 @@ export const EN: Record<string, string> = {
   Admin: 'Admin',
   'Admin pusat': 'Central admin',
   Developer: 'Developer',
+  Owner: 'Owner',
   Dispatcher: 'Dispatcher',
   Maintenance: 'Maintenance',
   'Alert Center': 'Alert Center',
@@ -141,6 +142,10 @@ export const EN: Record<string, string> = {
     'This geofence was just changed by another user. Reload, then redo your change.',
   'Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
     '{0} was just changed by another user. Reload, then redo your change.',
+
+  // role yang cuma melihat (server/auth/session.ts)
+  'Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.':
+    'The Owner role is view only. Ask an admin if any data needs to change.',
 
   // role buatan sendiri (modul access, components/access/role-dialog.tsx)
   Role: 'Role',
@@ -279,6 +284,8 @@ export const EN: Record<string, string> = {
   'LV-02 Mekanik': 'LV-02 Mechanic',
   'Tim Safety': 'Safety team',
   'Pengawas LV-01': 'Supervisor LV-01',
+  'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail.':
+    'Events that need follow-up. Click a row to view details.',
   'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.':
     'Events that need follow-up. Click a row to view details, acknowledge, assign, or resolve.',
   '{0} terbuka': '{0} open',
@@ -336,6 +343,8 @@ export const EN: Record<string, string> = {
   'Perbaikan dimulai': 'Repair started',
   'Laporan diterima': 'Report acknowledged',
   'Gagal memperbarui. Coba lagi.': 'Update failed. Try again.',
+  'Laporan breakdown dari tablet operator, dipantau sampai unit kembali beroperasi.':
+    'Breakdown reports from operator tablets, tracked until the unit is back in operation.',
   'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.':
     'Breakdown reports from operator tablets. Acknowledge, assign a mechanic, and track until the unit is back in operation.',
   'Lapor breakdown': 'Report breakdown',

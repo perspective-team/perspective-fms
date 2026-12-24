@@ -30,6 +30,7 @@ import { localized, tr } from '@/lib/i18n'
 import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { useReadOnly } from '@/lib/read-only'
 import { useSiteRouter } from '@/lib/site-router'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -147,6 +148,7 @@ export function AlertsView() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu perubahan alert live
   useEffect(() => reload.trigger(), [liveAlerts, reload])
 
+  const readOnly = useReadOnly()
   const items = (list.data?.items ?? [])
     .filter((a) => matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]))
     .sort(SORT_FN[sort])
@@ -158,7 +160,9 @@ export function AlertsView() {
       <PageHeader
         title="Alert Center"
         description={tr(
-          'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
+          readOnly
+            ? 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail.'
+            : 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
         )}
         actions={
           list.data ? (
@@ -317,6 +321,7 @@ export function AlertsView() {
 
 /** Pintasan chat ke tablet unit (halaman Chat, percakapan unit). Klik tidak membuka detail baris. */
 function ChatLink({ unitId }: { unitId: string }) {
+  if (useReadOnly()) return null
   return (
     <Button asChild size="icon-sm" variant="ghost" className="size-7">
       <Link
@@ -334,6 +339,7 @@ function ChatLink({ unitId }: { unitId: string }) {
 
 function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   const [note, setNote] = useState('')
   const [assignee, setAssignee] = useState('')
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
@@ -388,6 +394,11 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
     : OTHER_ASSIGNEES.map((a) => ({ value: a, label: a }))
   const pick = options.some((o) => o.value === assignee) ? assignee : (options[0]?.value ?? '')
   const canAssign = !bd || assignMode !== null
+  const mechanicNow = bd?.assignedTo ? (
+    <p className="text-dense text-ink-2">
+      {tr('Mekanik saat ini')}: <span className="font-semibold text-ink">{bd.assignedTo}</span>
+    </p>
+  ) : null
 
   return (
     <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()}>
@@ -458,7 +469,9 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 <PayloadRows type={d.type} payload={d.payload} />
               </dl>
 
-              {!done ? (
+              {done ? null : readOnly ? (
+                mechanicNow
+              ) : (
                 <div className="flex flex-col gap-3 rounded-control border border-line p-3">
                   <div className="flex flex-wrap gap-2">
                     {d.status === 'open' ? (
@@ -484,12 +497,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       </Button>
                     ) : null}
                   </div>
-                  {bd?.assignedTo ? (
-                    <p className="text-dense text-ink-2">
-                      {tr('Mekanik saat ini')}:{' '}
-                      <span className="font-semibold text-ink">{bd.assignedTo}</span>
-                    </p>
-                  ) : null}
+                  {mechanicNow}
                   {canAssign ? (
                     <div className="flex gap-2">
                       <SearchSelect<string>
@@ -523,26 +531,33 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     </p>
                   ) : null}
                 </div>
-              ) : null}
+              )}
 
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
-                }}
-              >
-                <input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder={tr('Tambah catatan penanganan')}
-                  aria-label={tr('Catatan')}
-                  className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
-                />
-                <Button type="submit" size="sm" variant="secondary" disabled={!note.trim() || act.isPending}>
-                  <MessageSquarePlus /> {tr('Catat')}
-                </Button>
-              </form>
+              {readOnly ? null : (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
+                  }}
+                >
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={tr('Tambah catatan penanganan')}
+                    aria-label={tr('Catatan')}
+                    className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="secondary"
+                    disabled={!note.trim() || act.isPending}
+                  >
+                    <MessageSquarePlus /> {tr('Catat')}
+                  </Button>
+                </form>
+              )}
 
               <section aria-label="Timeline">
                 <h3 className="mb-2 text-ui font-semibold text-ink">Timeline</h3>

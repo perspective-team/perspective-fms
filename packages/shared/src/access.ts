@@ -224,6 +224,7 @@ export const ROLE_NAMES: Record<BuiltinRole, string> = {
   admin: 'Admin',
   admin_pusat: 'Admin pusat',
   developer: 'Developer',
+  owner: 'Owner',
 }
 
 /** Role bawaan yang boleh jadi dasar role buatan sendiri. Sama dengan CHECK `role_base_role_check` di core. */

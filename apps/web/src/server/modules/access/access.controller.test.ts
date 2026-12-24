@@ -81,6 +81,7 @@ describe('access controller', () => {
     { baseRole: 'admin' },
     { baseRole: 'admin_pusat' },
     { baseRole: 'developer' },
+    { baseRole: 'owner' },
     { baseRole: 'c_1' },
     { name: '   ' },
     { name: 'x'.repeat(41) },
