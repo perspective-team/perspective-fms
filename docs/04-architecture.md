@@ -304,7 +304,8 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?period=shift|t
           GET  /api/units/:id/(performance|fuel|safety|maintenance)?period=shift|today|custom&fromAt=&toAt= (`periodQuery`, juga 7d/30d/mtd dan `yesterday` lama; hari produksi; butuh `units` dan kunci tab: production / fuel / safety / maintenance;
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
-          (activate: 409 `FLEET_FRONT_IN_USE` kalau area muat (front) dipakai fleet aktif lain)
+          (activate: 409 `FLEET_FRONT_IN_USE` kalau area muat (front) dipakai fleet aktif lain; body `{ unitIds? }` maks 60,
+          boleh kosong, isi tidak valid = 400)
           GET  /api/fleets/import/template | POST /api/fleets/import/preview | POST /api/fleets/import   (F-4, akses `dispatch`:
            template .xlsx (sheet Fleet + Petunjuk berisi kode site); preview multipart `file` (maks 2 MB, maks 50 baris, tidak
            menulis) -> `{ rows: [{ n, ..., status: new|skip|error, errors }], summary }`, 400 `FLEET_IMPORT_FILE` / 413
@@ -337,7 +338,8 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           POST /api/dispatch/replace/return { breakdownId } (kembalikan excavator asli setelah breakdown selesai;
            409 `REPLACE_RETURN_NOT_READY` masih rusak, `REPLACE_RETURN_CHANGED` fleet sudah diubah lewat Setting
            fleet atau sudah dikembalikan; 404 tanpa penggantian terbuka; audit `fleet_loader_return`)
-Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve)
+Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve|dismiss)
+          (body `{ note?, assignee? }` boleh kosong, isi tidak valid = 400)
           (GET /api/alerts: `period`/`fromAt`/`toAt` seperti laporan, maks 92 hari, bawaan Hari ini; `?hours=` lama
            dipakai lonceng topbar dan menang kalau dikirim)
           (ack/assign/resolve untuk alert breakdown menjalankan breakdowns.update acknowledge / dispatch / resolve,
