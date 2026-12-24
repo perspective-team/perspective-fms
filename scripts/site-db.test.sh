@@ -408,8 +408,28 @@ sebagai fms_site_mbma "ALTER TABLE unit RENAME TO unit_asli;
 fails "site mbma sudah berisi data" dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d fms_app -1 -v site=mbma \
   -v counts="('unit',0)" -f - <infra/db/site-import.sql
 eq "pemeriksaan tidak menaikkan akun site" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_mbma'")"
-sebagai fms_site_mbma "DROP VIEW unit; DROP FUNCTION naik(); ALTER TABLE unit_asli RENAME TO unit;
-  INSERT INTO audit_log (action) VALUES ('uji')"
+sebagai fms_site_mbma "DROP VIEW unit; DROP FUNCTION naik(); ALTER TABLE unit_asli RENAME TO unit"
+
+# kunci eksklusif yang antre di belakang impor menahan pemeriksaan itu: harus menyerah, bukan menunggu selamanya.
+# kunci1 menahan impor di audit_log, supaya kunci2 sempat antre di unit yang sudah dipegang impor
+tunggu_kunci() { # tunggu_kunci <tabel> <granted> <mode>
+  for _ in $(seq 40); do
+    [ "$(q "SELECT count(*) > 0 FROM pg_locks WHERE relation = 'mbma.$1'::regclass AND granted = $2 AND mode = '$3'")" != t ] || return 0
+    sleep 0.2
+  done
+  gagal "kunci $1 tidak muncul"
+}
+sebagai fms_site_mbma "BEGIN; LOCK TABLE audit_log IN ROW EXCLUSIVE MODE; SELECT pg_sleep(4)" >/dev/null &
+KUNCI1=$!
+tunggu_kunci audit_log true RowExclusiveLock
+{ tunggu_kunci unit true ShareRowExclusiveLock
+  sebagai fms_site_mbma "SET lock_timeout = '20s'; LOCK TABLE unit IN ACCESS EXCLUSIVE MODE" >/dev/null 2>&1 || true; } &
+KUNCI2=$!
+fails "site mbma sudah berisi data (atau isinya tidak bisa diperiksa)" dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d fms_app -1 \
+  -v site=mbma -v counts="('unit',0)" -f - <infra/db/site-import.sql
+wait "$KUNCI1" "$KUNCI2"
+
+sebagai fms_site_mbma "INSERT INTO audit_log (action) VALUES ('uji')"
 SAME=budi fails "sudah berisi data" scripts/site-db.sh import mbma fms_mbma
 sebagai fms_site_mbma "DELETE FROM audit_log"
 # skrip mati tepat sesudah commit: hasilnya disebut belum pasti, mengulang ditolak dengan perintah lanjutannya
