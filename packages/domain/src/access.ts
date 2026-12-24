@@ -9,9 +9,9 @@ import {
   type AccessMap,
   type AccessRoleInput,
   accessLockedFor,
-  ROLES,
-  type Role,
+  type BuiltinRole,
   type RoleChange,
+  type RoleId,
 } from '@fms/shared'
 
 const ORDER = new Map<AccessKey, number>(ACCESS_KEYS.map((k, i) => [k, i]))
@@ -21,7 +21,7 @@ function byCatalog(keys: Iterable<AccessKey>): AccessKey[] {
 }
 
 /** Kunci terkunci ke role lain selalu false; selain itu full access atau kunci tercantum. */
-export function canAccess(map: AccessMap, role: Role, key: AccessKey): boolean {
+export function canAccess(map: AccessMap, role: RoleId, key: AccessKey): boolean {
   if (accessLockedFor(key, role)) return false
   const entry = map[role]
   if (!entry) return false
@@ -29,7 +29,7 @@ export function canAccess(map: AccessMap, role: Role, key: AccessKey): boolean {
 }
 
 /** Semua kunci yang boleh dibuka role, urut katalog. */
-export function accessKeysOf(map: AccessMap, role: Role): AccessKey[] {
+export function accessKeysOf(map: AccessMap, role: RoleId): AccessKey[] {
   return ACCESS_KEYS.filter((k) => canAccess(map, role, k))
 }
 
@@ -47,18 +47,16 @@ export function nextHomeKey(
   return pages[0] ?? null
 }
 
-/** Perubahan per role dibanding map sekarang (urut `ROLES`, role tanpa perubahan tidak ikut). */
+/** Perubahan per role dibanding map sekarang (urut input, role tanpa perubahan tidak ikut). */
 export function diffAccess(current: AccessMap, roles: readonly AccessRoleInput[]): RoleChange[] {
   const out: RoleChange[] = []
-  for (const role of ROLES) {
-    const input = roles.find((r) => r.id === role)
-    if (!input) continue
-    const before = current[role] ?? { fullAccess: false, homeKey: input.homeKey, keys: [] }
+  for (const input of roles) {
+    const before = current[input.id] ?? { fullAccess: false, homeKey: input.homeKey, keys: [] }
     const next = byCatalog(input.keys)
     const added = next.filter((k) => !before.keys.includes(k))
     const removed = byCatalog(before.keys).filter((k) => !next.includes(k))
     if (added.length === 0 && removed.length === 0 && before.homeKey === input.homeKey) continue
-    out.push({ roleId: role, added, removed, homeFrom: before.homeKey, homeTo: input.homeKey })
+    out.push({ roleId: input.id, added, removed, homeFrom: before.homeKey, homeTo: input.homeKey })
   }
   return out
 }
@@ -71,14 +69,19 @@ export function validateAccessSave(
   pageKeys: readonly AccessKey[],
 ): AccessSaveResult {
   const issues: AccessIssue[] = []
-  const count = new Map<Role, number>()
+  const count = new Map<RoleId, number>()
   for (const r of roles) count.set(r.id, (count.get(r.id) ?? 0) + 1)
-  const reported = new Set<Role>()
+  const reported = new Set<RoleId>()
   for (const r of roles) {
     if (reported.has(r.id)) continue
     reported.add(r.id)
     if ((count.get(r.id) ?? 0) > 1) {
       issues.push({ roleId: r.id, code: 'duplicate_role' })
+      continue
+    }
+    // hasOwn: id dari klien, `constructor` bukan role
+    if (!Object.hasOwn(current, r.id)) {
+      issues.push({ roleId: r.id, code: 'unknown_role' })
       continue
     }
     if (current[r.id]?.fullAccess) {
@@ -103,11 +106,11 @@ export function validateAccessSave(
 }
 
 /** Role berlaku di semua site, jadi admin satu site cuma boleh melihat menu per role, bukan mengubahnya. */
-export function canManageRoles(role: Role): boolean {
+export function canManageRoles(role: RoleId): boolean {
   return role === 'admin_pusat' || role === 'developer'
 }
 
-/** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). */
-export function seesAllAlerts(role: Role): boolean {
-  return role === 'admin' || role === 'admin_pusat' || role === 'developer'
+/** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). Role buatan sendiri memakai role dasarnya. */
+export function seesAllAlerts(baseRole: BuiltinRole): boolean {
+  return baseRole === 'admin' || baseRole === 'admin_pusat' || baseRole === 'developer'
 }

@@ -12,10 +12,10 @@ import {
   roleAccessSeedEntrySchema,
 } from './access'
 import { KEYS } from './channels'
-import { ROLES, type Role } from './domain-enums'
+import { BUILTIN_ROLES, type BuiltinRole } from './domain-enums'
 import { usersFileSchema } from './master'
 
-const SEED: Record<Role, RoleAccessSeedEntry> = {
+const SEED: Record<BuiltinRole, RoleAccessSeedEntry> = {
   dispatcher: { home: 'live', keys: ['live', 'overview'] },
   safety: { home: 'live', keys: ['live', 'alerts'] },
   manager: { home: 'overview', keys: ['live', 'overview'] },
@@ -44,8 +44,8 @@ describe('katalog hak akses', () => {
   })
 
   it('nama role lengkap untuk semua role, termasuk developer', () => {
-    expect(Object.keys(ROLE_NAMES)).toEqual([...ROLES])
-    expect(ROLES).toContain('developer')
+    expect(Object.keys(ROLE_NAMES)).toEqual([...BUILTIN_ROLES])
+    expect(BUILTIN_ROLES).toContain('developer')
   })
 
   it('skema entri seed', () => {

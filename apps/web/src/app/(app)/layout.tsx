@@ -10,11 +10,13 @@ import { ShiftScheduleSync } from '@/components/shell/shift-schedule-sync'
 import { SiteTimeZoneSync } from '@/components/shell/site-tz-sync'
 import { TopBar } from '@/components/shell/topbar'
 import { ConfirmHost } from '@/components/ui/confirm-dialog'
+import { roleLabel } from '@/lib/access-text'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
-import { getRoleAccess } from '@/server/auth/access'
+import { getRoleAccess, getRoles } from '@/server/auth/access'
 import { enterSite } from '@/server/auth/session'
 import { env } from '@/server/env'
+import { applyRequestLocale } from '@/server/i18n'
 import { siteNow } from '@/server/modules/units/units.controller'
 import { syncShiftSchedule } from '@/server/shift-schedule'
 
@@ -22,7 +24,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await enterSite()
+  // layout induk bisa dilewati saat pindah halaman, bahasa nama role dipasang di sini juga
+  await applyRequestLocale()
   const access = await getRoleAccess()
+  const roleName = (await getRoles()).find((r) => r.id === user.role)?.name
   const items = menuFor(access, user.role)
   // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
   const schedule = await syncShiftSchedule()
@@ -50,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ) : null}
       <ShiftScheduleSync initial={scheduleWire} />
       <TopBar
-        user={{ name: user.name, role: user.role }}
+        user={{ name: user.name, roleName: roleLabel(user.role, roleName) }}
         siteName={cfg.site.name}
         canSetWeather={canAccess(access, user.role, 'dispatch')}
         menuKeys={items.map((i) => i.key)}

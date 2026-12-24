@@ -1,6 +1,6 @@
 import 'server-only'
 import { canAccess } from '@fms/domain'
-import { type AccessKey, KEYS, type Role } from '@fms/shared'
+import { type AccessKey, KEYS, type RoleId } from '@fms/shared'
 import { NextResponse } from 'next/server'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
@@ -13,7 +13,7 @@ import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
 import { exportIdsSchema, exportUnits, idSchema } from './units-export'
 
 /** Hak lihat kolom Produksi dan Fuel untuk role pemanggil. */
-async function columnAccess(role: Role) {
+async function columnAccess(role: RoleId) {
   const access = await getRoleAccess()
   return { production: canAccess(access, role, 'production'), fuel: canAccess(access, role, 'fuel') }
 }

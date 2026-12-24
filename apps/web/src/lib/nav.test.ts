@@ -3,7 +3,7 @@ import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
 import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
 
-const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
+const MAP = accessMapFromSeed(masterFiles.users().role_access)
 
 function withSafety(entry: AccessMap['safety']): AccessMap {
   return { ...MAP, safety: entry }

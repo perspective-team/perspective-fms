@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { roleAccessFileSchema } from './access'
 import { profilePath, readValidated } from './config'
-import { ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
+import { BUILTIN_ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
 
 const fuelSpec = z.looseObject({
   working_lph: z.number(),
@@ -107,7 +107,7 @@ export const usersFileSchema = z.object({
     z.object({
       username: z.string(),
       name: z.string(),
-      role: z.enum(ROLES),
+      role: z.enum(BUILTIN_ROLES),
       title: z.string(),
       /** false = tidak tampil di Masuk cepat */
       quick_login: z.boolean().optional(),

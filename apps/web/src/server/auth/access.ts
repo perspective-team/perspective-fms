@@ -1,7 +1,7 @@
 import 'server-only'
-import { loadAccessMap } from '@fms/db'
+import { loadAccessMap, loadRoles } from '@fms/db'
 import { canAccess } from '@fms/domain'
-import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type Role } from '@fms/shared'
+import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type RoleInfo } from '@fms/shared'
 import { currentUser } from '@/server/auth/session'
 import { core } from '@/server/core-db'
 import { logger } from '@/server/logger'
@@ -13,11 +13,11 @@ export const ACCESS_FALLBACK_MS = 30_000
 export const ACCESS_VERSION_TIMEOUT_MS = 300
 
 /** `version: undefined` = dimuat saat Redis tidak tersedia. */
-type Cache = { map: AccessMap; version: string | null | undefined; loadedAt: number }
+type Cache = { map: AccessMap; roles: RoleInfo[]; version: string | null | undefined; loadedAt: number }
 
 const g = globalThis as unknown as {
   __fmsAccess?: Cache | null
-  __fmsAccessLoading?: Promise<AccessMap> | null
+  __fmsAccessLoading?: Promise<Cache> | null
 }
 
 const UNAVAILABLE = Symbol('unavailable')
@@ -48,30 +48,41 @@ function needsReload(cache: Cache | null | undefined, v: string | null | typeof 
 }
 
 /**
- * Hak akses semua role dari DB lewat cache per proses. Tiap panggilan mengecek versi di Redis
+ * Role dan hak aksesnya dari DB lewat cache per proses. Tiap panggilan mengecek versi di Redis
  * (`KEYS.accessVersion`, dinaikkan tiap simpan); DB cuma dibaca kalau versinya berubah.
  */
-export async function getRoleAccess(): Promise<AccessMap> {
+async function load(): Promise<Cache> {
   const v = await readVersion()
   const cache = g.__fmsAccess
-  if (cache && !needsReload(cache, v)) return cache.map
+  if (cache && !needsReload(cache, v)) return cache
   if (g.__fmsAccessLoading) return g.__fmsAccessLoading
 
   const loading = (async () => {
     try {
-      const map = await loadAccessMap(core())
-      g.__fmsAccess = { map, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
-      return map
+      const [map, roles] = await Promise.all([loadAccessMap(core()), loadRoles(core())])
+      const fresh = { map, roles, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
+      g.__fmsAccess = fresh
+      return fresh
     } catch (err) {
       if (!cache) throw err
       logger.warn({ err }, 'hak akses gagal dimuat ulang, pakai cache lama')
-      return cache.map
+      return cache
     } finally {
       g.__fmsAccessLoading = null
     }
   })()
   g.__fmsAccessLoading = loading
   return loading
+}
+
+/** Hak akses semua role. Id role yang tidak ada di sini = tanpa akses. */
+export async function getRoleAccess(): Promise<AccessMap> {
+  return (await load()).map
+}
+
+/** Semua role (nama, role dasar), urut `sort`. Cache sama dengan `getRoleAccess()`. */
+export async function getRoles(): Promise<RoleInfo[]> {
+  return (await load()).roles
 }
 
 /** Kunci hak akses user yang sedang login, `[]` kalau belum login. */
@@ -86,5 +97,3 @@ export async function currentKeys(): Promise<AccessKey[]> {
 export function invalidateRoleAccess(): void {
   g.__fmsAccess = null
 }
-
-export type { Role }

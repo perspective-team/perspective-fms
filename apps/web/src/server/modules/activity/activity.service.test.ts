@@ -15,6 +15,7 @@ vi.mock('@/server/redis', () => ({ coreRedis: () => null }))
 vi.mock('@/server/redis-ready', () => ({ readyRedis: () => null }))
 
 const service = await import('./activity.service')
+const { invalidateRoleAccess } = await import('@/server/auth/access')
 const auth = await import('../auth/auth.service')
 const { activityQuery } = await import('./activity.schema')
 
@@ -88,6 +89,19 @@ describe.skipIf(skip)('log aktivitas', () => {
       expect(tablet?.data).toMatchObject({ shift: 'DS', hm: 108 })
       expect(d.summary).toEqual({ logins: 1, failed: 1, users: 1, changes: 1, tablet: 1 })
       expect(d.users.some((u) => u.id === 'admin')).toBe(true)
+    }))
+
+  it('role buatan sendiri tampil dengan namanya', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.role (id, name, sort, home_key, base_role)
+                VALUES ('c_uji_log', 'Pengawas uji', 99, 'live', 'safety')`
+      await sql`INSERT INTO core.account (id, full_name, password_hash) VALUES ('uji.custom', 'Uji', 'x')`
+      await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.custom', 'bka', 'c_uji_log')`
+      await sql`INSERT INTO core.audit_log (ts, actor, action) VALUES (${at(1)}, 'uji.custom', 'login')`
+      invalidateRoleAccess()
+      const d = await service.activity(query(), NOW)
+      expect(d.items[0]?.actor).toMatchObject({ id: 'uji.custom', role: 'Pengawas uji' })
+      invalidateRoleAccess()
     }))
 
   it('filter jenis, pengguna, cari (% bukan wildcard), dan batas baris', () =>

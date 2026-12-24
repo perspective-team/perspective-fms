@@ -1,5 +1,6 @@
 import 'server-only'
 import { type ActivityData, FILTER_KINDS } from '@/lib/activity'
+import { getRoles } from '../../auth/access'
 import { currentSite } from '../../site-context'
 import { resolvePeriod } from '../reports/period'
 import { listActivity, listCoreEvents, listUsers, summarize } from './activity.repository'
@@ -13,7 +14,7 @@ export async function activity(q: ActivityQuery, now: Date = new Date()): Promis
   const p = resolvePeriod(q, now)
   const range = { from: p.from, to: p.to }
   const coreEvents = await listCoreEvents(range, currentSite().id)
-  const [list, summary, users] = await Promise.all([
+  const [list, summary, users, roles] = await Promise.all([
     listActivity(range, coreEvents, {
       kinds: FILTER_KINDS[q.kind],
       user: q.user || undefined,
@@ -22,6 +23,12 @@ export async function activity(q: ActivityQuery, now: Date = new Date()): Promis
     }),
     summarize(range, coreEvents),
     listUsers(),
+    getRoles(),
   ])
-  return { periodLabel: p.label, ...list, summary, users }
+  const customName = new Map(roles.filter((r) => !r.isBuiltin).map((r) => [r.id, r.name]))
+  const items = list.items.map((it) => {
+    const role = it.actor?.role && customName.get(it.actor.role)
+    return it.actor && role ? { ...it, actor: { ...it.actor, role } } : it
+  })
+  return { periodLabel: p.label, total: list.total, items, summary, users }
 }

@@ -1,6 +1,6 @@
 import 'server-only'
 import type { AccountRow } from '@fms/db'
-import type { BuiltinRole, Role } from '@fms/shared'
+import type { BuiltinRole, RoleId } from '@fms/shared'
 import { getIronSession, type SessionOptions } from 'iron-session'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
@@ -10,7 +10,7 @@ import { Errors } from '../http'
 import { applyRequestSite, requestSite } from '../site-context'
 import { type AccountSite, accountSites, landingSite } from '../sites'
 
-export type ControlSession = { userId: string; name: string; role: Role; baseRole: BuiltinRole }
+export type ControlSession = { userId: string; name: string; role: RoleId; baseRole: BuiltinRole }
 /** Isi cookie `fms_session`. Cookie lama masih memuat role dan nama: tidak pernah dibaca. */
 export type ControlCookie = Partial<Pick<ControlSession, 'userId'>>
 export type TabletSession = { siteId: string; unitId: string; operatorId: string; sessionId: number }
@@ -78,7 +78,7 @@ function userAt(siteId: string, account: AccountRow, sites: AccountSite[]): Cont
   return {
     userId: account.id,
     name: account.fullName,
-    role: site.roleId as Role,
+    role: site.roleId,
     baseRole: site.baseRole as BuiltinRole,
   }
 }

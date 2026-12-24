@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtDateTime, validateAccessSave } from '@fms/domain'
-import type { AccessData, AccessKey, Role } from '@fms/shared'
+import type { AccessData, AccessKey, RoleId } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, History, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -51,10 +51,10 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
     return res.ok ? [] : res.issues
   }, [d, draft, dirty])
   const issueByRole = useMemo(() => {
-    const out: Partial<Record<Role, string>> = {}
-    for (const i of issues) out[i.roleId] ??= issueText(i)
+    const out: Partial<Record<RoleId, string>> = {}
+    for (const i of issues) out[i.roleId] ??= issueText(i, d?.roles.find((r) => r.id === i.roleId)?.name)
     return out
-  }, [issues])
+  }, [d, issues])
 
   const discard = useCallback(() => {
     setDraft(EMPTY_DRAFT)
@@ -128,8 +128,8 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
               changed={changed}
               issues={issueByRole}
               readOnly={!canEdit}
-              onToggle={(role: Role, key: AccessKey) => setDraft((cur) => toggleKey(d, cur, role, key))}
-              onHome={(role: Role, key: AccessKey) => setDraft((cur) => setHome(d, cur, role, key))}
+              onToggle={(role: RoleId, key: AccessKey) => setDraft((cur) => toggleKey(d, cur, role, key))}
+              onHome={(role: RoleId, key: AccessKey) => setDraft((cur) => setHome(d, cur, role, key))}
             />
           </div>
           <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
@@ -156,7 +156,7 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
               {issues[0] ? (
                 <p className="flex min-w-0 items-center gap-1.5 text-dense text-st-breakdown">
                   <CircleAlert className="size-4 shrink-0" aria-hidden />
-                  {issueText(issues[0])}
+                  {issueByRole[issues[0].roleId]}
                 </p>
               ) : null}
               <div className="ml-auto flex items-center gap-2">

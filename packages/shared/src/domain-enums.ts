@@ -69,7 +69,7 @@ export const UNIT_ID_RE = /^[A-Z0-9]{1,10}(?:[ -][A-Z0-9]{1,8}){1,3}$/
 /** Kode operator: batubara `OPR-0001`, nikel per site `OPR-W0001` (WBN) / `OPR-M0001` (MBMA), staf `STF-01`. */
 export const OPERATOR_ID_RE = /^(?:OPR-[A-Z]?\d{4}|STF-\d{2})$/
 
-export const ROLES = [
+export const BUILTIN_ROLES = [
   'dispatcher',
   'safety',
   'manager',
@@ -78,9 +78,9 @@ export const ROLES = [
   'admin_pusat',
   'developer',
 ] as const
-export type Role = (typeof ROLES)[number]
-/** Role bawaan, dasar dari role buatan sendiri. */
-export type BuiltinRole = Role
+export type BuiltinRole = (typeof BUILTIN_ROLES)[number]
+/** Id baris `core.role`: role bawaan atau role buatan sendiri. */
+export type RoleId = string
 
 export const SHIFT_CODES = ['DS', 'NS'] as const
 export type ShiftCode = (typeof SHIFT_CODES)[number]

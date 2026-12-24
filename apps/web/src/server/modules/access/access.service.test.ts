@@ -104,6 +104,26 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
     })
   })
 
+  it('role buatan sendiri: tampil, bisa disimpan, namanya ikut riwayat', async () => {
+    await open(async (sql) => {
+      await sql`INSERT INTO core.role (id, name, sort, home_key, base_role)
+                VALUES ('c_uji', 'Pengawas uji', 99, 'live', 'safety')`
+      await sql`INSERT INTO core.role_access (role_id, access_key) VALUES ('c_uji', 'live'), ('c_uji', 'access')`
+      const before = await service.get()
+      // `access` di database tidak pernah berlaku untuk role buatan sendiri
+      expect(before.roles.at(-1)).toMatchObject({ id: 'c_uji', name: 'Pengawas uji', keys: ['live'] })
+      const roles = [{ id: 'c_uji', keys: ['live' as const, 'fuel' as const], homeKey: 'live' as const }]
+      await service.save({ version: before.version, roles }, 'admin')
+      expect((await service.history())[0]?.changes).toMatchObject([
+        { roleId: 'c_uji', roleName: 'Pengawas uji', added: ['fuel'] },
+      ])
+      const { version } = await service.get()
+      await expect(
+        service.save({ version, roles: [{ id: 'c_uji', keys: [], homeKey: 'live' }] }, 'admin'),
+      ).rejects.toMatchObject({ status: 400, message: 'Pengawas uji: pilih minimal satu menu.' })
+    })
+  })
+
   it('versi lama ditolak', async () => {
     await open(async (sql) => {
       const before = await service.get()

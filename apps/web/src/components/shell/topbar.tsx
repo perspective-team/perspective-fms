@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtDateTime, fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
-import type { AccessKey, AlertLite, Role } from '@fms/shared'
+import type { AccessKey, AlertLite } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -25,7 +25,6 @@ import {
 import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
-import { ROLE_LABEL } from '@/lib/nav'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -155,7 +154,7 @@ export function TopBar({
   canSetWeather,
   menuKeys,
 }: {
-  user: { name: string; role: Role }
+  user: { name: string; roleName: string }
   siteName: string
   canSetWeather: boolean
   /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
@@ -237,7 +236,7 @@ export function TopBar({
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="flex flex-col gap-0.5">
               <span className="text-ui text-ink">{user.name}</span>
-              <span className="text-label font-normal text-ink-2">{ROLE_LABEL[user.role]}</span>
+              <span className="text-label font-normal text-ink-2">{user.roleName}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void logout()}>

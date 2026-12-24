@@ -3,12 +3,12 @@
 // jadi blok default migrasi core bisa dijalankan ulang tanpa menyentuh data sungguhan.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { accessMapFromSeed, ROLE_NAMES, ROLES } from '@fms/shared'
+import { accessMapFromSeed, BUILTIN_ROLES, ROLE_NAMES } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
 import { dbReady, withCoreRollback } from '../test-db'
-import { loadAccessMap } from './access'
+import { loadAccessMap, loadRoles } from './access'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -43,15 +43,16 @@ describe.skipIf(skip)('hak akses di DB', () => {
     expect(defaultBlocks().length).toBeGreaterThan(0)
     const { roles, map } = await withCoreRollback(async (sql) => {
       await shadowTables(sql)
-      const roles = await sql`SELECT id, name, sort, base_role FROM role ORDER BY sort`
+      const roles = await sql`SELECT id, name, sort, base_role, is_builtin FROM role ORDER BY sort`
       return { roles: [...roles], map: await loadAccessMap(sql) }
     })
     expect(roles).toEqual(
-      ROLES.map((id, i) => ({
+      BUILTIN_ROLES.map((id, i) => ({
         id,
         name: ROLE_NAMES[id],
         sort: i + 1,
         baseRole: id === 'admin_pusat' ? 'admin' : id,
+        isBuiltin: true,
       })),
     )
     expect(map).toEqual(accessMapFromSeed(masterFiles.users().role_access))
@@ -63,7 +64,47 @@ describe.skipIf(skip)('hak akses di DB', () => {
       await sql`INSERT INTO role_access (role_id, access_key) VALUES ('safety', 'attendance_x')`
       return loadAccessMap(sql)
     })
-    expect(map.safety.keys).not.toContain('attendance_x')
-    expect(map.safety.keys).toContain('live')
+    expect(map.safety?.keys).not.toContain('attendance_x')
+    expect(map.safety?.keys).toContain('live')
+  })
+
+  it('role buatan sendiri ikut dimuat urut sort, role yang dihapus hilang', async () => {
+    const map = await withCoreRollback(async (sql) => {
+      await shadowTables(sql)
+      await sql`INSERT INTO role (id, name, sort, home_key, base_role) VALUES ('c_1', 'Pengawas', 3, 'alerts', 'safety')`
+      await sql`INSERT INTO role_access (role_id, access_key) VALUES ('c_1', 'live'), ('c_1', 'alerts')`
+      await sql`DELETE FROM role_access WHERE role_id = 'manager'`
+      await sql`DELETE FROM role WHERE id = 'manager'`
+      return loadAccessMap(sql)
+    })
+    expect(Object.keys(map)).toEqual([
+      'dispatcher',
+      'safety',
+      'c_1',
+      'maintenance',
+      'admin',
+      'admin_pusat',
+      'developer',
+    ])
+    expect(map.c_1).toEqual({ fullAccess: false, homeKey: 'alerts', keys: ['live', 'alerts'] })
+    expect(map.manager).toBeUndefined()
+  })
+
+  it('loadRoles: role dasar dan penanda bawaan, urut sort', async () => {
+    const roles = await withCoreRollback(async (sql) => {
+      await sql`INSERT INTO core.role (id, name, sort, home_key, base_role)
+                VALUES ('c_uji_db', 'Pengawas', 99, 'live', 'safety')`
+      return loadRoles(sql)
+    })
+    const pick = (id: string) => roles.find((r) => r.id === id)
+    expect(pick('admin_pusat')).toMatchObject({ baseRole: 'admin', isBuiltin: true })
+    expect(pick('c_uji_db')).toEqual({
+      id: 'c_uji_db',
+      name: 'Pengawas',
+      sort: 99,
+      baseRole: 'safety',
+      isBuiltin: false,
+    })
+    expect(roles.map((r) => r.sort)).toEqual(roles.map((r) => r.sort).sort((a, b) => a - b))
   })
 })

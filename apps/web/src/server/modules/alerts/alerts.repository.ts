@@ -1,7 +1,7 @@
 import 'server-only'
 import { ALERT_COLUMNS, toAlertLite } from '@fms/db'
 import { seesAllAlerts } from '@fms/domain'
-import type { AlertLite, Role } from '@fms/shared'
+import type { AlertLite, BuiltinRole } from '@fms/shared'
 import { db } from '../../db'
 import type { ListAlertsQuery } from './alerts.schema'
 
@@ -20,7 +20,7 @@ export type AlertDetail = AlertLite & {
 
 export async function listAlerts(
   q: ListAlertsQuery,
-  role: Role,
+  baseRole: BuiltinRole,
   win: { from: Date; to: Date },
 ): Promise<AlertLite[]> {
   const sql = db()
@@ -30,7 +30,7 @@ export async function listAlerts(
   const rows = await sql<Row[]>`
     SELECT ${sql.unsafe(ALERT_COLUMNS)} FROM alert
     WHERE ${onlyOpen ? sql`true` : sql`created_at >= ${win.from} AND created_at <= ${win.to}`}
-      ${seesAllAlerts(role) ? sql`` : sql`AND ${role} = ANY(target_roles)`}
+      ${seesAllAlerts(baseRole) ? sql`` : sql`AND ${baseRole} = ANY(target_roles)`}
       ${q.status.length ? sql`AND status = ANY(${q.status}::text[])` : sql``}
       ${q.type.length ? sql`AND type = ANY(${q.type}::text[])` : sql``}
       ${q.severity.length ? sql`AND severity = ANY(${q.severity}::text[])` : sql``}
@@ -40,11 +40,11 @@ export async function listAlerts(
   return rows.map(toAlertLite)
 }
 
-export async function countOpen(role: Role): Promise<number> {
+export async function countOpen(baseRole: BuiltinRole): Promise<number> {
   const sql = db()
   const [r] = await sql<{ n: number }[]>`
     SELECT count(*)::int AS n FROM alert WHERE status IN ('open', 'acknowledged', 'in_progress')
-      ${seesAllAlerts(role) ? sql`` : sql`AND ${role} = ANY(target_roles)`}`
+      ${seesAllAlerts(baseRole) ? sql`` : sql`AND ${baseRole} = ANY(target_roles)`}`
   return r?.n ?? 0
 }
 

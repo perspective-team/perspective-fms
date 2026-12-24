@@ -1,11 +1,12 @@
 import { accessKeysOf, validateAccessSave } from '@fms/domain'
-import { ACCESS_CATALOG, type AccessData, accessMapFromSeed, ROLE_NAMES, ROLES } from '@fms/shared'
+import { ACCESS_CATALOG, type AccessData, accessMapFromSeed, BUILTIN_ROLES, ROLE_NAMES } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
 import { PAGE_KEYS } from '@/lib/nav'
 import {
   changedCells,
   type Draft,
+  draftChanges,
   draftPayload,
   EMPTY_DRAFT,
   effectiveRole,
@@ -19,7 +20,7 @@ const MAP = accessMapFromSeed(masterFiles.users().role_access)
 
 function data(version: number): AccessData {
   return {
-    roles: ROLES.map((id) => ({
+    roles: BUILTIN_ROLES.map((id) => ({
       id,
       name: ROLE_NAMES[id],
       fullAccess: MAP[id].fullAccess,
@@ -105,6 +106,23 @@ describe('draft hak akses', () => {
     const d1 = toggleKey(D, toggleKey(D, EMPTY_DRAFT, 'safety', 'fuel'), 'safety', 'alerts')
     expect(pruneDraft(data(8), d1)).toBe(d1)
     expect(pruneDraft(D, EMPTY_DRAFT)).toBe(EMPTY_DRAFT)
+  })
+
+  it('role buatan sendiri bisa diubah, draftnya dibuang kalau role-nya dihapus', () => {
+    const withCustom: AccessData = {
+      ...D,
+      roles: [
+        ...D.roles,
+        { id: 'c_1', name: 'Pengawas', fullAccess: false, homeKey: 'live', userCount: 0, keys: ['live'] },
+      ],
+    }
+    const d1 = toggleKey(withCustom, EMPTY_DRAFT, 'c_1', 'fuel')
+    expect(changedCells(withCustom, d1)).toEqual(new Set(['c_1:fuel']))
+    expect(draftChanges(withCustom, d1)).toMatchObject([
+      { roleId: 'c_1', roleName: 'Pengawas', added: ['fuel'] },
+    ])
+    expect(toggleKey(withCustom, d1, 'c_1', 'access')).toBe(d1)
+    expect(pruneDraft(D, d1)).toEqual(EMPTY_DRAFT)
   })
 
   it('cabut semua menu safety: validasi no_menu', () => {

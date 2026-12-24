@@ -1,5 +1,5 @@
 import 'server-only'
-import { insertCoreAudit, loadAccessMap } from '@fms/db'
+import { insertCoreAudit, loadAccessMap, loadRoles } from '@fms/db'
 import { accessKeysOf, validateAccessSave } from '@fms/domain'
 import { ACCESS_CATALOG, type AccessData, type AccessHistoryItem, KEYS, type RoleChange } from '@fms/shared'
 import { issueText } from '@/lib/access-text'
@@ -22,7 +22,7 @@ export async function get(): Promise<AccessData> {
   const sql = core()
   const [map, roles, counts, last] = await Promise.all([
     loadAccessMap(sql),
-    repo.roleRows(),
+    loadRoles(sql),
     repo.userCounts(),
     repo.lastChange(sql),
   ])
@@ -72,24 +72,34 @@ export async function save(input: SaveAccessInput, actor: string): Promise<Acces
       )
     }
     const current = await loadAccessMap(tx)
+    const customName = new Map((await loadRoles(tx)).filter((r) => !r.isBuiltin).map((r) => [r.id, r.name]))
     const result = validateAccessSave(current, input.roles, PAGE_KEYS)
-    if (!result.ok) throw new AppError(400, 'ACCESS_INVALID', result.issues.map(issueText).join(' '))
-    for (const c of result.changes) {
+    if (!result.ok)
+      throw new AppError(
+        400,
+        'ACCESS_INVALID',
+        result.issues.map((i) => issueText(i, customName.get(i.roleId))).join(' '),
+      )
+    const changes = result.changes.map((c) => {
+      const roleName = customName.get(c.roleId)
+      return roleName ? { ...c, roleName } : c
+    })
+    for (const c of changes) {
       const r = input.roles.find((x) => x.id === c.roleId)
       if (!r) continue
       await repo.writeRoleAccess(tx, { roleId: c.roleId, keys: r.keys, homeKey: r.homeKey, actor })
     }
-    if (result.changes.length > 0) {
+    if (changes.length > 0) {
       await insertCoreAudit(tx, {
         siteId: null,
         actor,
         action: 'access_update',
         entity: 'role',
-        entityId: result.changes.map((c) => c.roleId).join(','),
-        data: { changes: result.changes },
+        entityId: changes.map((c) => c.roleId).join(','),
+        data: { changes },
       })
     }
-    return result.changes
+    return changes
   })
 
   if (changes.length > 0) {

@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Db } from '@fms/db'
-import type { AccessKey, Role, RoleChange } from '@fms/shared'
+import type { AccessKey, RoleChange, RoleId } from '@fms/shared'
 import { core } from '../../core-db'
 import { db, type Tx } from '../../db'
 
@@ -16,15 +16,9 @@ export async function lastChange(
   return r ? { version: r.id, at: r.ts, byName: r.fullName } : { version: 0, at: null, byName: null }
 }
 
-export async function roleRows(): Promise<{ id: Role; name: string; sort: number }[]> {
-  return core()<
-    { id: Role; name: string; sort: number }[]
-  >`SELECT id, name, sort FROM core.role ORDER BY sort`
-}
-
 /** Pengguna aktif di site ini saja, jadi lewat koneksi site. */
-export async function userCounts(): Promise<Partial<Record<Role, number>>> {
-  const rows = await db()<{ role: Role; n: number }[]>`
+export async function userCounts(): Promise<Partial<Record<RoleId, number>>> {
+  const rows = await db()<{ role: RoleId; n: number }[]>`
     SELECT role, count(*)::int AS n FROM app_user WHERE is_active GROUP BY role`
   return Object.fromEntries(rows.map((r) => [r.role, r.n]))
 }
@@ -36,7 +30,7 @@ export async function lockRoles(tx: Tx): Promise<void> {
 
 export async function writeRoleAccess(
   tx: Tx,
-  p: { roleId: Role; keys: readonly AccessKey[]; homeKey: AccessKey; actor: string },
+  p: { roleId: RoleId; keys: readonly AccessKey[]; homeKey: AccessKey; actor: string },
 ): Promise<void> {
   await tx`DELETE FROM core.role_access WHERE role_id = ${p.roleId}`
   if (p.keys.length > 0) {

@@ -4,7 +4,7 @@
  * Lihat docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md.
  */
 import { z } from 'zod'
-import { ROLES, type Role } from './domain-enums'
+import { BUILTIN_ROLES, type BuiltinRole, type RoleId } from './domain-enums'
 
 export const ACCESS_GROUPS = ['monitoring', 'controlling', 'reporting', 'system'] as const
 export type AccessGroup = (typeof ACCESS_GROUPS)[number]
@@ -42,7 +42,7 @@ export type AccessCatalogItem = {
   label: string
   description: string
   /** kunci yang cuma boleh dimiliki role tertentu, tidak bisa diberikan ke role lain */
-  lockedTo: readonly Role[] | null
+  lockedTo: readonly BuiltinRole[] | null
 }
 
 export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
@@ -205,18 +205,18 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
 
 const LOCKED = new Map(ACCESS_CATALOG.map((c) => [c.key, c.lockedTo]))
 
-export function accessLockedTo(key: AccessKey): readonly Role[] | null {
+export function accessLockedTo(key: AccessKey): readonly BuiltinRole[] | null {
   return LOCKED.get(key) ?? null
 }
 
 /** true kalau kunci terkunci dan role ini tidak termasuk yang boleh memilikinya. */
-export function accessLockedFor(key: AccessKey, role: Role): boolean {
+export function accessLockedFor(key: AccessKey, role: RoleId): boolean {
   const to = LOCKED.get(key)
-  return !!to && !to.includes(role)
+  return !!to && !(to as readonly RoleId[]).includes(role)
 }
 
 /** Nama role (kolom `role.name`, diterjemahkan lewat kamus EN di web). */
-export const ROLE_NAMES: Record<Role, string> = {
+export const ROLE_NAMES: Record<BuiltinRole, string> = {
   dispatcher: 'Dispatcher',
   safety: 'Safety',
   manager: 'Manajemen',
@@ -227,7 +227,10 @@ export const ROLE_NAMES: Record<Role, string> = {
 }
 
 export type RoleAccessEntry = { fullAccess: boolean; homeKey: AccessKey; keys: readonly AccessKey[] }
-export type AccessMap = Record<Role, RoleAccessEntry>
+/** Kunci = id role. Role yang tidak ada di sini (dihapus, cache lama) berarti tanpa akses. */
+export type AccessMap = Record<RoleId, RoleAccessEntry>
+/** Baris `core.role`. `baseRole` menentukan alert yang diterima. */
+export type RoleInfo = { id: RoleId; name: string; baseRole: BuiltinRole; isBuiltin: boolean; sort: number }
 
 /** Bentuk `users.json > role_access`: `{ home, keys }` atau `{ full_access: true, home }`. */
 export const roleAccessSeedEntrySchema = z.union([
@@ -236,11 +239,13 @@ export const roleAccessSeedEntrySchema = z.union([
 ])
 export type RoleAccessSeedEntry = z.infer<typeof roleAccessSeedEntrySchema>
 
-export const roleAccessFileSchema = z.record(z.enum(ROLES), roleAccessSeedEntrySchema)
+export const roleAccessFileSchema = z.record(z.enum(BUILTIN_ROLES), roleAccessSeedEntrySchema)
 
-export function accessMapFromSeed(file: Record<Role, RoleAccessSeedEntry>): AccessMap {
-  const out = {} as AccessMap
-  for (const role of ROLES) {
+export function accessMapFromSeed(
+  file: Record<BuiltinRole, RoleAccessSeedEntry>,
+): Record<BuiltinRole, RoleAccessEntry> {
+  const out = {} as Record<BuiltinRole, RoleAccessEntry>
+  for (const role of BUILTIN_ROLES) {
     const e = file[role]
     out[role] =
       'full_access' in e
@@ -250,10 +255,12 @@ export function accessMapFromSeed(file: Record<Role, RoleAccessSeedEntry>): Acce
   return out
 }
 
-export type AccessRoleInput = { id: Role; keys: readonly AccessKey[]; homeKey: AccessKey }
+export type AccessRoleInput = { id: RoleId; keys: readonly AccessKey[]; homeKey: AccessKey }
 
 export type RoleChange = {
-  roleId: Role
+  roleId: RoleId
+  /** nama role buatan sendiri saat diubah, supaya riwayat tetap terbaca sesudah role dihapus */
+  roleName?: string
   added: AccessKey[]
   removed: AccessKey[]
   homeFrom: AccessKey
@@ -266,11 +273,12 @@ export type AccessIssueCode =
   | 'locked_key'
   | 'full_access_role'
   | 'duplicate_role'
-export type AccessIssue = { roleId: Role; code: AccessIssueCode; key?: AccessKey }
+  | 'unknown_role'
+export type AccessIssue = { roleId: RoleId; code: AccessIssueCode; key?: AccessKey }
 
 /** Kontrak `GET /api/access`. */
 export type AccessRoleData = {
-  id: Role
+  id: RoleId
   name: string
   fullAccess: boolean
   homeKey: AccessKey

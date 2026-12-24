@@ -5,8 +5,8 @@ import {
   type AccessIssue,
   type AccessKey,
   accessLockedTo,
-  type Role,
   type RoleChange,
+  type RoleId,
 } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { ROLE_LABEL } from '@/lib/nav'
@@ -17,13 +17,14 @@ export function keyLabel(key: AccessKey): string {
   return tr(LABELS.get(key) ?? key)
 }
 
-export function roleLabel(role: Role): string {
-  return ROLE_LABEL[role] ?? role
+/** Role bawaan: nama terjemahan. Role buatan sendiri: `name`, atau id kalau namanya tidak ada. */
+export function roleLabel(role: RoleId, name?: string): string {
+  return ROLE_LABEL[role] ?? name ?? role
 }
 
 /** Role yang boleh memegang menu terkunci: `Admin, Admin pusat, dan Developer`. */
 export function lockedRoles(key: AccessKey): string {
-  return fmtList((accessLockedTo(key) ?? []).map(roleLabel))
+  return fmtList((accessLockedTo(key) ?? []).map((r) => roleLabel(r)))
 }
 
 /** `Safety: tambah Fuel, hapus Kamera; halaman awal jadi Safety` */
@@ -38,11 +39,11 @@ export function changeText(c: RoleChange & { homeAuto?: boolean }): string {
       : tr('halaman awal jadi {0}', keyLabel(c.homeTo))
     body = body ? `${body}; ${home}` : home
   }
-  return `${roleLabel(c.roleId)}: ${body}`
+  return `${roleLabel(c.roleId, c.roleName)}: ${body}`
 }
 
-export function issueText(i: AccessIssue): string {
-  const role = roleLabel(i.roleId)
+export function issueText(i: AccessIssue, roleName?: string): string {
+  const role = roleLabel(i.roleId, roleName)
   switch (i.code) {
     case 'no_menu':
       return tr('{0}: pilih minimal satu menu.', role)
@@ -54,6 +55,8 @@ export function issueText(i: AccessIssue): string {
       return tr('{0} selalu punya semua akses dan tidak bisa diubah.', role)
     case 'duplicate_role':
       return tr('{0} dikirim dua kali. Muat ulang lalu coba lagi.', role)
+    case 'unknown_role':
+      return tr('Role {0} sudah tidak ada. Muat ulang lalu coba lagi.', role)
   }
 }
 

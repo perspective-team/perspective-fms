@@ -1,5 +1,4 @@
 import { canAccess } from '@fms/domain'
-import type { Role } from '@fms/shared'
 import { getIronSession, nextProxyCookies } from 'iron-session'
 import { type NextRequest, NextResponse } from 'next/server'
 import { localeFromCookieHeader, translate } from '@/lib/i18n'
@@ -95,7 +94,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (!site) return notFound()
   if (isApi) return toSite(id)
 
-  const role = site.roleId as Role
+  const role = site.roleId
   const access = await runWithSite(site, getRoleAccess)
   const home = homeFor(access, role)
   // role tanpa satu pun halaman: jangan redirect (cegah redirect berulang)

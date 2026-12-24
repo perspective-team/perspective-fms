@@ -21,7 +21,7 @@ export const GET = handle(async (req: Request) => {
       logger.warn({ err }, 'snapshot awal gagal')
       return null
     })
-    if (snap) {
+    if (snap && access[user.role]) {
       send(JSON.stringify({ type: 'snapshot', data: { units: snap.units, kpi: snap.kpi } }))
       if (snap.clock) send(JSON.stringify(snap.clock))
     }
@@ -34,7 +34,7 @@ export const GET = handle(async (req: Request) => {
             access = m
           })
           .catch((err) => logger.warn({ err }, 'hak akses SSE gagal dimuat ulang'))
-      if (filterForRole(ev, user.role, access)) send(raw)
+      if (filterForRole(ev, user, access)) send(raw)
     })
   })
 })

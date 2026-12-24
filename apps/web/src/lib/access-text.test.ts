@@ -1,6 +1,6 @@
 import { setLocaleResolver } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
-import { changeText, issueText } from './access-text'
+import { changeText, issueText, roleLabel } from './access-text'
 
 afterEach(() => setLocaleResolver(() => 'id'))
 
@@ -53,6 +53,26 @@ describe('changeText', () => {
         homeTo: 'safety',
       }),
     ).toBe('Safety: add Fuel, remove Cameras; home page becomes Safety')
+  })
+})
+
+describe('role buatan sendiri', () => {
+  it('nama role: bawaan diterjemahkan, custom pakai nama, tanpa nama pakai id', () => {
+    setLocaleResolver(() => 'en')
+    expect(roleLabel('manager', 'x')).toBe('Management')
+    expect(roleLabel('c_1', 'Pengawas')).toBe('Pengawas')
+    expect(roleLabel('c_1')).toBe('c_1')
+  })
+
+  it('nama tampil di perubahan dan masalah', () => {
+    const c = { added: ['fuel' as const], removed: [], homeFrom: 'live' as const, homeTo: 'live' as const }
+    expect(changeText({ roleId: 'c_1', roleName: 'Pengawas', ...c })).toBe('Pengawas: tambah Fuel')
+    expect(issueText({ roleId: 'c_1', code: 'no_menu' }, 'Pengawas')).toBe(
+      'Pengawas: pilih minimal satu menu.',
+    )
+    expect(issueText({ roleId: 'c_x', code: 'unknown_role' })).toBe(
+      'Role c_x sudah tidak ada. Muat ulang lalu coba lagi.',
+    )
   })
 })
 

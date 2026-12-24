@@ -133,6 +133,7 @@ export const EN: Record<string, string> = {
   '{0}: menu {1} khusus {2}.': '{0}: the {1} menu is only for {2}.',
   '{0} selalu punya semua akses dan tidak bisa diubah.': '{0} always has full access and cannot be changed.',
   '{0} dikirim dua kali. Muat ulang lalu coba lagi.': '{0} was sent twice. Reload and try again.',
+  'Role {0} sudah tidak ada. Muat ulang lalu coba lagi.': 'Role {0} no longer exists. Reload and try again.',
   'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
     'Access rights were just changed by {0}. Reload to see the latest version.',
   'pengguna lain': 'another user',

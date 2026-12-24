@@ -1,7 +1,7 @@
 /**
  * Akun dengan password sendiri (bukan password demo): akun developer di seed, dan `make user-add`.
  */
-import { ROLES } from '@fms/shared'
+import { BUILTIN_ROLES } from '@fms/shared'
 import type { UsersFile } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
@@ -86,8 +86,8 @@ export async function addUser(
       `Username ${id} tidak valid. Pakai 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip.`,
     )
   }
-  if (!(ROLES as readonly string[]).includes(p.role)) {
-    throw new Error(`Role ${p.role} tidak dikenal. Pilih salah satu: ${ROLES.join(', ')}.`)
+  if (!(BUILTIN_ROLES as readonly string[]).includes(p.role)) {
+    throw new Error(`Role ${p.role} tidak dikenal. Pilih salah satu: ${BUILTIN_ROLES.join(', ')}.`)
   }
   const name = p.name.trim()
   if (!name) throw new Error('Nama wajib diisi.')

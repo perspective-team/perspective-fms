@@ -1,4 +1,4 @@
-import { ACCESS_KEYS, ROLES } from '@fms/shared'
+import { ACCESS_KEYS } from '@fms/shared'
 import { z } from 'zod'
 
 export const saveAccessSchema = z.object({
@@ -6,12 +6,12 @@ export const saveAccessSchema = z.object({
   roles: z
     .array(
       z.object({
-        id: z.enum(ROLES),
+        id: z.string().min(1).max(64),
         keys: z.array(z.enum(ACCESS_KEYS)).max(ACCESS_KEYS.length),
         homeKey: z.enum(ACCESS_KEYS),
       }),
     )
     .min(1)
-    .max(ROLES.length),
+    .max(100),
 })
 export type SaveAccessInput = z.infer<typeof saveAccessSchema>

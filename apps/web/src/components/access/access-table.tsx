@@ -1,6 +1,6 @@
 'use client'
 
-import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type Role } from '@fms/shared'
+import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type RoleId } from '@fms/shared'
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
@@ -28,10 +28,10 @@ export function AccessTable({
   draft: Draft
   changed: Set<string>
   /** pesan masalah per role (validasi klien) */
-  issues: Partial<Record<Role, string>>
+  issues: Partial<Record<RoleId, string>>
   readOnly: boolean
-  onToggle: (role: Role, key: AccessKey) => void
-  onHome: (role: Role, key: AccessKey) => void
+  onToggle: (role: RoleId, key: AccessKey) => void
+  onHome: (role: RoleId, key: AccessKey) => void
 }) {
   const roles = data.roles
   const groups = ACCESS_GROUPS.map((g) => ({ g, items: data.catalog.filter((c) => c.group === g) })).filter(
@@ -61,7 +61,7 @@ export function AccessTable({
                 className="w-[128px] min-w-[128px] border-b border-line-subtle bg-surface-1 px-3 pt-3 pb-2 text-left align-top font-normal"
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-ui font-semibold text-ink">{roleLabel(r.id)}</span>
+                  <span className="text-ui font-semibold text-ink">{roleLabel(r.id, r.name)}</span>
                   <span className="tabular-nums text-label text-ink-3">
                     {tr('{0} pengguna', r.userCount)}
                   </span>
@@ -94,6 +94,7 @@ export function AccessTable({
               data={data}
               draft={draft}
               role={r.id}
+              roleName={roleLabel(r.id, r.name)}
               changed={changed.has(`${r.id}:home`)}
               readOnly={readOnly}
               onHome={onHome}
@@ -130,6 +131,7 @@ export function AccessTable({
                       data={data}
                       draft={draft}
                       role={r.id}
+                      roleName={roleLabel(r.id, r.name)}
                       accessKey={c.key}
                       label={label}
                       changed={changed.has(`${r.id}:${c.key}`)}
@@ -184,6 +186,7 @@ function AccessCell({
   data,
   draft,
   role,
+  roleName,
   accessKey,
   label,
   changed,
@@ -193,16 +196,17 @@ function AccessCell({
 }: {
   data: AccessData
   draft: Draft
-  role: Role
+  role: RoleId
+  roleName: string
   accessKey: AccessKey
   label: string
   changed: boolean
   describedBy?: string
   readOnly: boolean
-  onToggle: (role: Role, key: AccessKey) => void
+  onToggle: (role: RoleId, key: AccessKey) => void
 }) {
   const eff = effectiveRole(data, draft, role)
-  const name = tr('{0} untuk {1}', label, roleLabel(role))
+  const name = tr('{0} untuk {1}', label, roleName)
   const lockedReason = eff.fullAccess
     ? tr('Developer selalu punya semua akses')
     : accessLockedFor(accessKey, role)
@@ -269,20 +273,22 @@ function HomeCell({
   data,
   draft,
   role,
+  roleName,
   changed,
   readOnly,
   onHome,
 }: {
   data: AccessData
   draft: Draft
-  role: Role
+  role: RoleId
+  roleName: string
   changed: boolean
   readOnly: boolean
-  onHome: (role: Role, key: AccessKey) => void
+  onHome: (role: RoleId, key: AccessKey) => void
 }) {
   const eff = effectiveRole(data, draft, role)
   const options = eff.fullAccess ? [] : eff.keys.filter((k) => PAGE_KEYS.includes(k))
-  const name = tr('Halaman awal {0}', roleLabel(role))
+  const name = tr('Halaman awal {0}', roleName)
 
   return (
     <th

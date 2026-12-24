@@ -5,7 +5,7 @@ import {
   type AccessKey,
   type AccessMap,
   ROLE_NAMES,
-  type Role,
+  type RoleId,
 } from '@fms/shared'
 import type { Route } from 'next'
 import { localized } from '@/lib/i18n'
@@ -81,9 +81,9 @@ export const GROUP_LABEL: Record<AccessGroup, string> = localized(
   ),
 )
 
-export const ROLE_LABEL: Record<Role, string> = localized(localized(localized({ ...ROLE_NAMES })))
+export const ROLE_LABEL: Record<RoleId, string> = localized(localized(localized({ ...ROLE_NAMES })))
 
-export function menuFor(access: AccessMap, role: Role): MenuItem[] {
+export function menuFor(access: AccessMap, role: RoleId): MenuItem[] {
   return MENU.filter((m) => canAccess(access, role, m.key))
 }
 
@@ -91,7 +91,7 @@ export function menuFor(access: AccessMap, role: Role): MenuItem[] {
  * Halaman pertama setelah login: halaman awal role kalau boleh dibuka, selain itu menu pertama yang boleh.
  * Role tanpa halaman sama sekali: null (jangan redirect, cegah redirect berulang).
  */
-export function homeFor(access: AccessMap, role: Role): Route | null {
+export function homeFor(access: AccessMap, role: RoleId): Route | null {
   const entry = access[role]
   if (!entry) return null
   const home = MENU.find((m) => m.key === entry.homeKey)
