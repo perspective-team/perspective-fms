@@ -85,13 +85,25 @@ site_compose() {
 rev() { docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true; }
 
 up() {
-  local id="$1" image web vol="${FMS_STACK}_site_maps"
+  local id="$1" project="$AWALAN-$1" image web isi images i vol="${FMS_STACK}_site_maps"
+  # worktree lain bisa punya stack bernama sama dengan project site ini: --remove-orphans akan menghapus db dan web-nya
+  isi=$(docker ps -a --filter "label=com.docker.compose.project=$project" \
+    --format '{{.Label "perspective-fms.stack"}}/{{.Label "perspective-fms.site"}}')
+  if [ -n "$isi" ] && grep -qvxF "$FMS_STACK/$id" <<<"$isi"; then
+    gagal "Project Docker $project sudah dipakai stack lain, jadi site $id tidak dinyalakan. Ganti COMPOSE_PROJECT_NAME salah satunya."
+  fi
   image=$(site_compose "$id" config --images worker </dev/null)
   docker volume inspect "$vol" >/dev/null 2>&1 || gagal "Volume $vol belum ada: jalankan make up atau make up-prod dulu"
   # image lokal tidak punya label revision: dua-duanya kosong, jadi lolos
-  web=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web)
-  if [ -n "$web" ] && [ "$(rev "$web")" != "$(rev "$image")" ]; then
-    gagal "Versi web dan worker beda. Jalankan make up-prod supaya semua naik bareng."
+  web=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web \
+    --filter label=com.docker.compose.oneoff=False | head -1)
+  if [ -n "$web" ]; then
+    web=$(rev "$web")
+    [ "$web" = "$(rev "$image")" ] || gagal "Versi web dan worker beda. Jalankan make up-prod supaya semua naik bareng."
+    images=$(site_compose "$id" config --images simulator </dev/null) # ikut mencetak image worker (depends_on)
+    for i in $images; do
+      [ "$web" = "$(rev "$i")" ] || gagal "Versi web dan simulator beda. Jalankan make up-prod supaya semua naik bareng."
+    done
   fi
   # subpath tidak dibuat sendiri oleh Docker. uid 1000 = user node di image app
   docker run --rm --pull never --user 0 --entrypoint sh -v "$vol:/d" "$image" \
@@ -102,6 +114,7 @@ up() {
 up_all() {
   local daftar id rusak=
   daftar=$(list)
+  [ -n "$daftar" ] || { echo "Belum ada site aktif, tidak ada yang dinyalakan. Buat dulu: make site-add SITE=<id>"; return; }
   # proses sendiri: set -e tidak berlaku di fungsi yang dipanggil dengan `||`
   for id in $(cut -d' ' -f1 <<<"$daftar"); do
     echo "== site $id"
@@ -114,6 +127,7 @@ up_all() {
 matikan() {
   local ids
   ids=$(docker ps -aq --filter "$L_STACK" --filter "label=$1")
+  echo "stack $FMS_STACK: $(wc -w <<<"$ids" | tr -d ' ') container service site dimatikan"
   [ -n "$ids" ] || return 0
   docker stop -t 15 $ids >/dev/null
   docker rm $ids >/dev/null
@@ -124,7 +138,7 @@ flush() {
   b=$(baris "$1")
   jalan=$(docker ps -q --filter "$L_STACK" --filter "label=perspective-fms.site=$1" --filter label=com.docker.compose.service=worker)
   [ -z "$jalan" ] || gagal "Worker site $1 masih jalan. Matikan dulu: make site-down SITE=$1"
-  docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T redis redis-cli -n "${b#* }" FLUSHDB </dev/null
+  docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T redis redis-cli -e -n "${b#* }" FLUSHDB </dev/null
 }
 
 case "${1:-}" in

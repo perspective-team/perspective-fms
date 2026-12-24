@@ -18,7 +18,7 @@ x-site: &site
     - REDIS_URL=redis://redis:6379
     - SITE_MAPS_DIR=/data/site-maps
     - TZ=UTC
-    - LOG_LEVEL
+    - LOG_LEVEL=${LOG_LEVEL:-info} # kosong = level tidak sah untuk pino
     - TELEMETRY_RETENTION_DAYS
     - TELEMETRY_SAVE_INTERVAL_S
     - SIM_ENABLED
