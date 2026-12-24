@@ -90,7 +90,7 @@ db-reset: ## HAPUS database (volume) lalu bikin ulang + migrate. Data SEMUA site
 
 # ----------------------------------------------------------------- data ---
 # Seed mengganti isi DB dan Redis. App Docker yang lagi jalan di-restart biar nggak pegang state lama
-# (`restart` diam aja kalau container-nya belum ada). Mode `make dev`: restart sendiri (Ctrl+C, make dev).
+# (yang mati tidak dinyalakan: container lama bisa masih menunjuk ke database lama). Mode `make dev`: restart sendiri.
 # Yang di-seed selalu site aktif (FMS_SITE di .env). `SITE_PROFILE` boleh kosong, kalau diisi harus sama.
 # Tiap site punya schema sendiri di database fms_app: `make site SITE=mbma` pindah site tanpa menghapus data site lain.
 # Database lama (fms, fms_wbn, ...) dipindah sekali lewat `make site-import`. Lihat docs/09-deploy.md bagian Ganti site.
@@ -114,14 +114,19 @@ site-db-test: ## Tes skema dan impor multi-site di project Docker terpisah
 brand: ## Ganti nama + logo web: make brand BRAND=enigma (balik: BRAND=btp)
 	@scripts/brand.sh "$(BRAND)"
 
+define restart_app
+	@app=$$($(COMPOSE) --profile app ps --services --status running worker simulator web) && \
+	  if [ -n "$$app" ]; then $(COMPOSE) --profile app restart $$app; fi
+endef
+
 seed: infra ## Isi master data, peta, histori 30 hari site aktif (laptop, butuh Node). Data site ini hilang!
 	pnpm seed
-	$(COMPOSE) --profile app restart worker simulator web
+	$(restart_app)
 
 seed-prod: infra-base ## Server: seed site aktif lewat image worker (tanpa Node). Data site ini hilang!
 	@scripts/site-db.sh active >/dev/null
 	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
-	$(COMPOSE) --profile app restart worker simulator web
+	$(restart_app)
 
 # Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:
 #   read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
