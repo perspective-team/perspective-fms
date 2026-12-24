@@ -10,6 +10,7 @@ import { useBrand } from '@/components/brand/brand-context'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { QuickSearch } from '@/components/shell/quick-search'
+import { SiteSwitcher } from '@/components/shell/site-switcher'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { WeatherControl } from '@/components/shell/weather-control'
 import { SiteLink as Link } from '@/components/site-link'
@@ -26,6 +27,7 @@ import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 
 const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = localized(
@@ -50,15 +52,13 @@ function useTicker(ms: number) {
 function ShiftClock() {
   useTicker(1000)
   useLive((s) => s.clock)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="h-8 w-64" aria-hidden />
+  if (!useMounted()) return <div className="h-8 w-64 shrink-0" aria-hidden />
 
   const now = siteNow()
   const shift = shiftAt(now)
   const progress = shiftProgress(shift, now)
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex shrink-0 items-center gap-4 whitespace-nowrap">
       <div className="flex items-center gap-3">
         <span className="text-ui text-ink">{trData(shift.name)}</span>
         <div
@@ -145,17 +145,20 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
 }
 
 function Divider() {
-  return <span aria-hidden className="h-5 w-px bg-line" />
+  return <span aria-hidden className="h-5 w-px shrink-0 bg-line" />
 }
 
 export function TopBar({
   user,
-  siteName,
+  siteId,
+  sites,
   canSetWeather,
   menuKeys,
 }: {
   user: { name: string; roleName: string }
-  siteName: string
+  siteId: string
+  /** site yang boleh dibuka akun ini */
+  sites: { id: string; name: string }[]
   canSetWeather: boolean
   /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
   menuKeys: AccessKey[]
@@ -180,11 +183,15 @@ export function TopBar({
 
   return (
     <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
-      <Link href="/" className="rounded-control" aria-label={tr('{0}, ke halaman utama', brand.name)}>
+      <Link
+        href="/"
+        className="shrink-0 rounded-control"
+        aria-label={tr('{0}, ke halaman utama', brand.name)}
+      >
         <Wordmark />
       </Link>
       <Divider />
-      <span className="text-ui text-ink-2">{siteName}</span>
+      <SiteSwitcher siteId={siteId} sites={sites} />
       <Divider />
       <ShiftClock />
 
@@ -213,7 +220,7 @@ export function TopBar({
             type="button"
             // bunyi pendek sebagai tanda suara sudah aktif
             onClick={() => void unlock().then((ok) => ok && play('message'))}
-            className="flex h-8 items-center gap-1.5 rounded-control border border-accent-line/50 px-2.5 text-dense text-ink hover:bg-surface-2"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-accent-line/50 whitespace-nowrap px-2.5 text-dense text-ink hover:bg-surface-2"
           >
             <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
           </button>

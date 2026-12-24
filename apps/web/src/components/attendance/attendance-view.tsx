@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { siteNow } from '@/lib/live/store'
 import { useSitePath, useSiteRouter } from '@/lib/site-router'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 import { AttendanceCards, AttendanceCardsSkeleton, FilterChip } from './attendance-cards'
 import { AttendanceDrawer } from './attendance-drawer'
@@ -59,9 +60,9 @@ export function AttendanceView() {
 
   const d = view.data
   // shift yang sedang dilihat (dari server) jadi dasar pilihan tanggal/shift
-  const curDate = d?.shift.date ?? date ?? siteDate(siteNow())
+  const today = useMounted() ? siteDate(siteNow()) : ''
+  const curDate = d?.shift.date ?? date ?? today
   const curShift = (d?.shift.code ?? shift ?? 'DS') as ShiftCode
-  const today = siteDate(siteNow())
   const viewingOther = Boolean(date || shift)
   const shiftQuery = `date=${curDate}&shift=${curShift}`
 

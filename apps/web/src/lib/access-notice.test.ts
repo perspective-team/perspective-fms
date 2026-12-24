@@ -39,8 +39,8 @@ describe('deniedNotice', () => {
 })
 
 describe('kunci sessionStorage', () => {
-  it('per pengguna', () => {
-    expect(ACCESS_SEEN_KEY('u1')).toBe('fms.access.u1')
-    expect(ACCESS_REVOKED_KEY('u1')).toBe('fms.access.revoked.u1')
+  it('per site dan pengguna', () => {
+    expect(ACCESS_SEEN_KEY('mbma', 'u1')).toBe('fms.access.mbma.u1')
+    expect(ACCESS_REVOKED_KEY('mbma', 'u1')).toBe('fms.access.revoked.mbma.u1')
   })
 })
