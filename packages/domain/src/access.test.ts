@@ -7,7 +7,14 @@ import {
   ROLES,
 } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { accessKeysOf, canAccess, nextHomeKey, seesAllAlerts, validateAccessSave } from './access'
+import {
+  accessKeysOf,
+  canAccess,
+  canManageRoles,
+  nextHomeKey,
+  seesAllAlerts,
+  validateAccessSave,
+} from './access'
 
 const MAP: AccessMap = accessMapFromSeed({
   dispatcher: {
@@ -163,5 +170,11 @@ describe('seesAllAlerts', () => {
     expect(seesAllAlerts('admin_pusat')).toBe(true)
     expect(seesAllAlerts('developer')).toBe(true)
     expect(seesAllAlerts('dispatcher')).toBe(false)
+  })
+})
+
+describe('canManageRoles', () => {
+  it('cuma admin pusat dan developer', () => {
+    expect(ROLES.filter(canManageRoles)).toEqual(['admin_pusat', 'developer'])
   })
 })

@@ -102,6 +102,11 @@ export function validateAccessSave(
   return { ok: true, changes: diffAccess(current, roles) }
 }
 
+/** Role berlaku di semua site, jadi admin satu site cuma boleh melihat menu per role, bukan mengubahnya. */
+export function canManageRoles(role: Role): boolean {
+  return role === 'admin_pusat' || role === 'developer'
+}
+
 /** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). */
 export function seesAllAlerts(role: Role): boolean {
   return role === 'admin' || role === 'admin_pusat' || role === 'developer'

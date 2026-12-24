@@ -1,10 +1,12 @@
 import 'server-only'
+import { findAccount, insertCoreAudit } from '@fms/db'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
+import { core } from '../../core-db'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
 import { readyRedis } from '../../redis-ready'
-import { findUserById, insertAudit, type UserRow } from './auth.repository'
+import { findUserById, type UserRow } from './auth.repository'
 import type { LoginInput } from './auth.schema'
 
 const WINDOW_S = 300
@@ -53,6 +55,18 @@ function getDummyHash(): string {
 /** Alasan login gagal di log aktivitas. Pesan ke pengguna tetap sama (hindari user enumeration). */
 export type LoginFailReason = 'unknown_user' | 'wrong_password' | 'inactive' | 'rate_limited'
 
+/** Akun berlaku untuk semua site, jadi masuk dan keluar dicatat di core tanpa site. */
+function insertAudit(actor: string | null, action: string, data: Record<string, unknown>) {
+  return insertCoreAudit(core(), {
+    siteId: null,
+    actor,
+    action,
+    entity: 'app_user',
+    entityId: actor ?? undefined,
+    data,
+  })
+}
+
 /** Log aktivitas tidak boleh menggagalkan login: kalau DB gagal menulis, cukup dicatat di log server. */
 async function auditSafe(actor: string | null, action: string, data: Record<string, unknown>) {
   try {
@@ -82,10 +96,12 @@ export async function login(
     throw err
   }
 
-  const user = await findUserById(username)
-  const valid = await bcrypt.compare(input.password, user?.passwordHash ?? getDummyHash())
-  if (!user || !valid || !user.isActive) {
-    await fail(user?.id ?? null, !user ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
+  const account = await findAccount(core(), username)
+  const valid = await bcrypt.compare(input.password, account?.passwordHash ?? getDummyHash())
+  // akun yang benar tapi tidak punya akses ke site ini: null, ditolak sama seperti akun nonaktif
+  const user = account && valid ? await findUserById(account.id) : null
+  if (!user?.isActive) {
+    await fail(account?.id ?? null, !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
     throw new AppError(
       401,
       'INVALID_CREDENTIALS',

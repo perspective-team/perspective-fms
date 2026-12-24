@@ -28,7 +28,7 @@ import {
   toggleKey,
 } from './draft'
 
-export function AccessView({ nav }: { nav?: React.ReactNode }) {
+export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: boolean }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['access'], queryFn: () => api<AccessData>('/api/access') })
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -113,6 +113,13 @@ export function AccessView({ nav }: { nav?: React.ReactNode }) {
               </Button>
             </div>
           ) : null}
+          {canEdit ? null : (
+            <p className="text-ui text-ink-2">
+              {tr(
+                'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.',
+              )}
+            </p>
+          )}
           <div
             data-testid="access-table"
             className="min-h-0 flex-1 overflow-auto rounded-control border border-line bg-surface-1"
@@ -122,6 +129,7 @@ export function AccessView({ nav }: { nav?: React.ReactNode }) {
               draft={draft}
               changed={changed}
               issues={issueByRole}
+              readOnly={!canEdit}
               onToggle={(role: Role, key: AccessKey) => setDraft((cur) => toggleKey(d, cur, role, key))}
               onHome={(role: Role, key: AccessKey) => setDraft((cur) => setHome(d, cur, role, key))}
             />

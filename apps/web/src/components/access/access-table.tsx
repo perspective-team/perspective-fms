@@ -27,6 +27,7 @@ export function AccessTable({
   draft,
   changed,
   issues,
+  readOnly,
   onToggle,
   onHome,
 }: {
@@ -35,6 +36,7 @@ export function AccessTable({
   changed: Set<string>
   /** pesan masalah per role (validasi klien) */
   issues: Partial<Record<Role, string>>
+  readOnly: boolean
   onToggle: (role: Role, key: AccessKey) => void
   onHome: (role: Role, key: AccessKey) => void
 }) {
@@ -100,6 +102,7 @@ export function AccessTable({
               draft={draft}
               role={r.id}
               changed={changed.has(`${r.id}:home`)}
+              readOnly={readOnly}
               onHome={onHome}
             />
           ))}
@@ -138,6 +141,7 @@ export function AccessTable({
                       label={label}
                       changed={changed.has(`${r.id}:${c.key}`)}
                       describedBy={issues[r.id] ? `access-issue-${r.id}` : undefined}
+                      readOnly={readOnly}
                       onToggle={onToggle}
                     />
                   ))}
@@ -191,6 +195,7 @@ function AccessCell({
   label,
   changed,
   describedBy,
+  readOnly,
   onToggle,
 }: {
   data: AccessData
@@ -200,6 +205,7 @@ function AccessCell({
   label: string
   changed: boolean
   describedBy?: string
+  readOnly: boolean
   onToggle: (role: Role, key: AccessKey) => void
 }) {
   const eff = effectiveRole(data, draft, role)
@@ -247,10 +253,11 @@ function AccessCell({
       ) : (
         <CheckboxPrimitive.Root
           checked={checked}
+          disabled={readOnly}
           onCheckedChange={() => onToggle(role, accessKey)}
           aria-label={name}
           aria-describedby={described}
-          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent-line"
+          className="group/cb grid size-8 place-items-center rounded-control outline-none enabled:hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent-line disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span
             aria-hidden
@@ -272,12 +279,14 @@ function HomeCell({
   draft,
   role,
   changed,
+  readOnly,
   onHome,
 }: {
   data: AccessData
   draft: Draft
   role: Role
   changed: boolean
+  readOnly: boolean
   onHome: (role: Role, key: AccessKey) => void
 }) {
   const eff = effectiveRole(data, draft, role)
@@ -304,6 +313,7 @@ function HomeCell({
           <SearchSelect
             aria-label={name}
             className="h-8 text-dense"
+            disabled={readOnly}
             value={eff.homeKey}
             onChange={(v) => onHome(role, v)}
             options={(options.includes(eff.homeKey) ? options : [eff.homeKey, ...options]).map((k) => ({

@@ -145,6 +145,8 @@ export const EN: Record<string, string> = {
   Akses: 'Access',
   'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':
     'Choose which menus each role may open. Changes apply right away to everyone who is signed in.',
+  'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.':
+    'Only central admins and developers can change the menus of each role, because it applies to every site.',
   Menu: 'Menu',
   '{0} pengguna': 'Users: {0}',
   'Halaman awal': 'Home page',

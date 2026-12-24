@@ -6,7 +6,7 @@ import { issueText } from '@/lib/access-text'
 import { tr } from '@/lib/i18n'
 import { PAGE_KEYS } from '@/lib/nav'
 import { invalidateRoleAccess } from '../../auth/access'
-import { db } from '../../db'
+import { core } from '../../core-db'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
 import { publishUi } from '../../ops'
@@ -19,7 +19,7 @@ const HISTORY_LIMIT = 20
 const NOTIFY_TIMEOUT_MS = 1_000
 
 export async function get(): Promise<AccessData> {
-  const sql = db()
+  const sql = core()
   const [map, roles, counts, last] = await Promise.all([
     loadAccessMap(sql),
     repo.roleRows(),
@@ -58,7 +58,7 @@ function withTimeout<T>(p: Promise<T>, what: string): Promise<void> {
  * Tanpa perubahan: tidak menulis apa pun.
  */
 export async function save(input: SaveAccessInput, actor: string): Promise<AccessData> {
-  const changes: RoleChange[] = await db().begin(async (tx) => {
+  const changes: RoleChange[] = await core().begin(async (tx) => {
     await repo.lockRoles(tx)
     const last = await repo.lastChange(tx)
     if (last.version !== input.version) {

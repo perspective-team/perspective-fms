@@ -1,24 +1,15 @@
 // Tes API hak akses: simpan, cek versi, validasi, riwayat. Redis, publish, dan cache di-mock;
-// DB lokal lewat withRollback (butuh `make migrate && make seed`). `db().begin` jadi savepoint.
-import type { Db, DbTx } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+// DB lokal lewat withCoreRollback (butuh `make site-add SITE=bka`). `begin` jadi savepoint.
+import type { Db } from '@fms/db'
+import { dbReady, withCoreRollback } from '@fms/db/test-db'
 import { KEYS } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { bindTx } from '@/server/test-db-mock'
 
 vi.mock('server-only', () => ({}))
 
-let current: Db | null = null
-vi.mock('@/server/db', () => ({
-  db: () => {
-    if (!current) throw new Error('transaksi tes belum dibuka')
-    return new Proxy(current, {
-      get: (t, k, r) =>
-        k === 'begin'
-          ? (fn: (tx: Db) => Promise<unknown>) => (t as unknown as DbTx).savepoint(fn as never)
-          : Reflect.get(t, k, r),
-    })
-  },
-}))
+vi.mock('@/server/db', () => import('@/server/test-db-mock'))
+vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
 
 const redisMock = { status: 'ready', incr: vi.fn(async () => 1), get: vi.fn(async () => null) }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
@@ -48,26 +39,29 @@ const SAFETY = [
 ] as const
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
-    current = sql
+  return withCoreRollback(async (sql) => {
+    // pelaku simpan harus ada di core (FK updated_by, nama di riwayat), di-seed atau belum
+    await sql`INSERT INTO core.account (id, full_name, password_hash) VALUES ('admin', 'Admin Sistem', 'x')
+              ON CONFLICT (id) DO NOTHING`
+    bindTx(sql)
     try {
       return await fn(sql)
     } finally {
-      current = null
+      bindTx(null)
     }
   })
 }
 
 async function safetyKeys(sql: Db): Promise<string[]> {
   const rows = await sql<{ accessKey: string }[]>`
-    SELECT access_key FROM role_access WHERE role_id = 'safety' ORDER BY access_key`
+    SELECT access_key FROM core.role_access WHERE role_id = 'safety' ORDER BY access_key`
   return rows.map((r) => r.accessKey)
 }
 
 async function auditCount(sql: Db): Promise<number> {
   const [r] = await sql<
     { n: number }[]
-  >`SELECT count(*)::int AS n FROM audit_log WHERE action = 'access_update'`
+  >`SELECT count(*)::int AS n FROM core.audit_log WHERE action = 'access_update'`
   return r?.n ?? 0
 }
 
@@ -79,7 +73,7 @@ beforeEach(() => {
 
 describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
   beforeAll(() => {
-    if (!ready) throw new Error('DB belum siap. Jalankan `make migrate && make seed`, lalu ulangi tes ini.')
+    if (!ready) throw new Error('DB belum siap. Jalankan `make site-add SITE=bka`, lalu ulangi tes ini.')
   })
 
   it('simpan menambah BBM ke Safety', async () => {
@@ -92,11 +86,12 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       expect(await safetyKeys(sql)).toContain('fuel')
       const [role] = await sql<
         { updatedBy: string | null }[]
-      >`SELECT updated_by FROM role WHERE id = 'safety'`
+      >`SELECT updated_by FROM core.role WHERE id = 'safety'`
       expect(role?.updatedBy).toBe('admin')
-      const [audit] = await sql<{ action: string; data: { changes: unknown } }[]>`
-        SELECT action, data FROM audit_log ORDER BY id DESC LIMIT 1`
+      const [audit] = await sql<{ siteId: string | null; action: string; data: { changes: unknown } }[]>`
+        SELECT site_id, action, data FROM core.audit_log ORDER BY id DESC LIMIT 1`
       expect(audit?.action).toBe('access_update')
+      expect(audit?.siteId).toBeNull()
       expect(audit?.data.changes).toEqual([
         { roleId: 'safety', added: ['fuel'], removed: [], homeFrom: 'live', homeTo: 'live' },
       ])
@@ -111,7 +106,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
   it('versi lama ditolak', async () => {
     await open(async (sql) => {
       const before = await service.get()
-      await sql`INSERT INTO audit_log (actor, action, entity, entity_id, data)
+      await sql`INSERT INTO core.audit_log (actor, action, entity, entity_id, data)
                 VALUES ('admin', 'access_update', 'role', 'safety', '{"changes": []}')`
       const err = await service
         .save(

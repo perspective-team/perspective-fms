@@ -33,13 +33,17 @@ test.describe('tanpa akun developer', () => {
     expect(res.status()).toBe(403)
   })
 
-  // Abel 14 Nov: admin boleh membuka Hak akses dan Jam shift
-  test('admin bisa membuka Hak akses dan Jam shift', async ({ page }) => {
+  // Abel 14 Nov: admin boleh membuka Hak akses dan Jam shift. Role berlaku di semua site, jadi admin cuma melihat
+  test('admin bisa membuka Hak akses (cuma lihat) dan Jam shift', async ({ page }) => {
     await login(page, 'admin')
     await page.goto('/access')
     await expect(page).toHaveURL(/\/access/)
-    await expect(page.getByRole('checkbox', { name: 'Fuel untuk Safety' })).toBeVisible({ timeout: 60_000 })
+    const cell = page.getByRole('checkbox', { name: 'Fuel untuk Safety' })
+    await expect(cell).toBeVisible({ timeout: 60_000 })
+    await expect(cell).toBeDisabled()
     expect((await page.request.get('/api/access')).status()).toBe(200)
+    const res = await page.request.put('/api/access', { data: { version: 0, roles: [] } })
+    expect(res.status()).toBe(403)
     expect((await page.request.get('/api/shifts')).status()).toBe(200)
   })
 })
