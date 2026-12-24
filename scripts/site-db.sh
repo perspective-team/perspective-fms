@@ -2,11 +2,12 @@
 # Database fms_app: schema core (akun, role, daftar site) dan satu schema per site dengan akun database sendiri.
 #   scripts/site-db.sh migrate      migrasi core, lalu semua site terdaftar (tidak pernah membuat site)
 #   scripts/site-db.sh status       status migrasi core dan tiap site
-#   scripts/site-db.sh add <site>   buat dan daftarkan site, lalu seed (SEED=0: tanpa seed). Aman diulang
+#   scripts/site-db.sh add <site>   buat dan daftarkan site, lalu seed (SEED=0: tanpa seed, SEED_ARGS=--only=master: tanpa
+#                                   histori). Aman diulang
 #   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
 #                                   SAME="budi": orang yang sama dengan budi di core, bisa login ke kedua site. ROLES=core: pakai menu role di core
 #   scripts/site-db.sh maps <site>  pindahkan peta upload lama ke folder site. Dipanggil import, aman diulang
-# Butuh Docker dan bash saja (seed di laptop: juga Node). Service db harus sudah nyala.
+# Butuh Docker dan bash saja. Seed: pnpm kalau ada node_modules (laptop), selain itu image worker (server). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -137,10 +138,30 @@ seeded() {
     "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)")" = t ]
 }
 
+# Seed mengosongkan tabel, dan nilai yang tidak dikirim diambilnya sendiri dari .env repo: semua alamat disebut di sini.
+# Password lewat env, tidak pernah di argumen perintah
 seed_site() {
+  local key redis= aktif
   echo "== seed site $1 (master, peta, histori)"
-  DATABASE_URL="postgres://fms_site_$1:$(envget "$(pw_key "$1")")@localhost:$PGPORT_/$DB?sslmode=disable" \
-    FMS_SITE="$1" SITE_PROFILE="$1" pnpm seed
+  key=$(pw_key "$1")
+  aktif=$(envget FMS_SITE)
+  # site lain yang sedang aktif: data live di Redis miliknya, REDIS_URL kosong membuat seed tidak menyentuhnya
+  if [ -z "$aktif" ] || [ "$aktif" = "$1" ]; then redis=1; fi
+  [ -d node_modules ] || ULANG="Kalau image worker masih versi lama: docker compose --profile app pull worker. $ULANG"
+  (
+    export FMS_SITE="$1" SITE_PROFILE="$1" FMS_DB_NAME="$DB" REDIS_URL=
+    export FMS_DB_PASSWORD_CORE="$(envget FMS_DB_PASSWORD_CORE)" "$key=$(envget "$key")"
+    if [ -d node_modules ]; then
+      export FMS_DB_HOST=localhost FMS_DB_PORT="$PGPORT_"
+      if [ -n "$redis" ]; then REDIS_URL=$(envget REDIS_URL); fi
+      pnpm seed ${SEED_ARGS:-} </dev/null
+    else
+      export FMS_DB_HOST=db FMS_DB_PORT=5432
+      if [ -n "$redis" ]; then REDIS_URL=redis://redis:6379; fi
+      dc --profile app run --rm -T -e FMS_SITE -e SITE_PROFILE -e FMS_DB_HOST -e FMS_DB_PORT -e FMS_DB_NAME \
+        -e FMS_DB_PASSWORD_CORE -e "$key" -e REDIS_URL worker node dist/seed.js ${SEED_ARGS:-} </dev/null
+    fi
+  )
 }
 
 site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }

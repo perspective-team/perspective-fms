@@ -9,14 +9,15 @@ export COMPOSE_PROJECT_NAME=fms-dbtest POSTGRES_PORT=55433 REDIS_PORT=56380
 export POSTGRES_USER=fms POSTGRES_PASSWORD=dbtest POSTGRES_DB=fms
 export FMS_ENV_FILE="$TMP/env" FMS_MAPS_DIR="$TMP/site-maps"
 # key kosong seperti di .env.example, dan baris terakhir tanpa newline
-printf 'FMS_DB_PASSWORD_CORE=\nSESSION_SECRET=abc' >"$FMS_ENV_FILE"
+printf 'REDIS_URL=redis://localhost:56380\nFMS_DB_PASSWORD_CORE=\nSESSION_SECRET=abc' >"$FMS_ENV_FILE"
 : >"$LOG"
 
 dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "$@"; }
 bersih() {
   dc down -v >/dev/null 2>&1 || true
   docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
-  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt"
+  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/target" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt"
+  if [ -d "$TMP/server" ]; then find "$TMP/server" -type l -delete; rm -r "$TMP/server"; fi
   rmdir "$TMP/bin" "$TMP/site-maps/mbma/uploads" "$TMP/site-maps/mbma" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps" "$TMP" 2>/dev/null || true
 }
 trap bersih EXIT
@@ -42,7 +43,7 @@ q() { sebagai fms "$1"; }
 denied() { fails "permission denied" sebagai "$1" "$2"; }
 
 dc down -v >/dev/null 2>&1 || true
-dc up -d --wait db >/dev/null 2>&1
+dc up -d --wait db redis >/dev/null 2>&1
 
 # ------------------------------------------------------- migrate dan add ---
 sdb migrate
@@ -177,19 +178,38 @@ if grep -q wbn "$LOG.last"; then gagal "migrate lanjut ke wbn sesudah bka gagal"
 ok "migrate berhenti di kegagalan pertama"
 q "INSERT INTO bka.schema_migrations (version) VALUES ('20261101000000')"
 
-# ----------------------------------------------------------------- impor ---
-# mulai dari fms_app kosong. node dan pnpm palsu: impor harus jalan di server tanpa Node
+# ------------------------------------------------------------------ seed ---
 sql() { dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d "$1" -qtA -F ' ' -c "$2" </dev/null; }
-sql postgres "DROP DATABASE fms_app WITH (FORCE)"
-sdb migrate
+kosongkan() { sql postgres "DROP DATABASE fms_app WITH (FORCE)"; sdb migrate; }
+kosongkan
+# env_isi <key> <nilai>: seperti orang mengubah .env
+env_isi() {
+  grep -v "^$1=" "$FMS_ENV_FILE" >"$LOG.last" || true
+  printf '%s=%s\n' "$1" "$2" >>"$LOG.last"
+  cat "$LOG.last" >"$FMS_ENV_FILE"
+}
 mkdir "$TMP/bin"
-printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
-# docker dibungkus untuk gangguan di tengah impor. SELA: SQL ke database lama sesudah dump. PUTUS: docker mati sesudah
-# transaksi selesai di container. CONFIG_GAGAL: `docker compose config` gagal
+# pnpm asli yang mencatat tujuannya. docker dibungkus untuk mencatat seed lewat image worker (tidak dijalankan), dan
+# untuk gangguan di tengah impor. SELA: SQL ke database lama sesudah dump. PUTUS: docker mati sesudah transaksi
+# selesai di container. CONFIG_GAGAL: `docker compose config` gagal
 DOCKER_ASLI=$(command -v docker)
-export DOCKER_ASLI
-cat >"$TMP/bin/docker" <<'SH'
+PNPM_ASLI=$(command -v pnpm)
+export DOCKER_ASLI PNPM_ASLI TARGET="$TMP/target"
+CATAT='echo "$FMS_DB_HOST:$FMS_DB_PORT/$FMS_DB_NAME $FMS_SITE $SITE_PROFILE redis=$REDIS_URL" >"$TARGET"'
+cat >"$TMP/bin/pnpm" <<SH
 #!/bin/sh
+$CATAT
+exec "\$PNPM_ASLI" "\$@"
+SH
+cat >"$TMP/bin/docker" <<SH
+#!/bin/sh
+case "\$*" in *" worker node dist/seed.js"*)
+  $CATAT
+  echo "\$* key=\${#FMS_DB_PASSWORD_CORE},\${#FMS_DB_PASSWORD_MBMA}" >>"\$TARGET"
+  exit 0 ;;
+esac
+SH
+cat >>"$TMP/bin/docker" <<'SH'
 case "$*" in *" config") [ -z "$CONFIG_GAGAL" ] || exit 1 ;; esac
 "$DOCKER_ASLI" "$@"
 rc=$?
@@ -199,9 +219,49 @@ case "$*" in
 esac
 exit $rc
 SH
-chmod +x "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker"
+chmod +x "$TMP/bin/pnpm" "$TMP/bin/docker"
 PATH_ASLI=$PATH
 export PATH="$TMP/bin:$PATH"
+
+# seed sungguhan. Alamat di shell sengaja salah semua, dan .env repo menunjuk project lain: yang dipakai cuma FMS_ENV_FILE
+seed_nyasar() {
+  DATABASE_URL=postgres://x:x@localhost:1/x FMS_DB_HOST=salah FMS_DB_PORT=1 FMS_DB_NAME=salah FMS_DB_PASSWORD=salah \
+    FMS_DB_PASSWORD_CORE=salah FMS_DB_PASSWORD_WBN=salah FMS_DB_PASSWORD_MBMA=salah FMS_SITE=bka SITE_PROFILE=bka \
+    REDIS_URL=redis://localhost:1 SEED_ARGS=--only=master sdb add "$1"
+}
+env_isi FMS_SITE wbn
+seed_nyasar wbn
+eq "seed site aktif: tujuan" "localhost:55433/fms_app wbn wbn redis=redis://localhost:56380" "$(cat "$TARGET")"
+eq "seed masuk ke fms-dbtest" t "$(sebagai fms_site_wbn "SELECT count(*) > 0 FROM unit")"
+eq "histori tidak ikut (SEED_ARGS)" 0 "$(sebagai fms_site_wbn "SELECT count(*) FROM cycle")"
+seed_nyasar mbma
+eq "seed site lain: Redis tidak disentuh" "localhost:55433/fms_app mbma mbma redis=" "$(cat "$TARGET")"
+rm "$TARGET"
+sdb add wbn
+[ ! -e "$TARGET" ] || gagal "site yang sudah berisi di-seed ulang"
+ok "site yang sudah berisi tidak di-seed ulang"
+
+# server: folder yang sama tanpa node_modules
+mkdir "$TMP/server"
+for f in "$PWD"/*; do
+  case "${f##*/}" in node_modules) ;; infra) cp -R "$f" "$TMP/server/" ;; *) ln -s "$f" "$TMP/server/" ;; esac
+done
+ln -s "$FMS_ENV_FILE" "$TMP/server/.env"
+REPO=$PWD
+kosongkan
+cd "$TMP/server"
+seed_nyasar mbma
+cd "$REPO"
+eq "seed lewat image: tujuan" "db:5432/fms_app mbma mbma redis=" "$(head -1 "$TARGET")"
+eq "seed lewat image: password sampai lewat env" "key=48,48" "$(sed -n '2s/.* //p' "$TARGET")"
+tail -1 "$TARGET" >>"$LOG" # argumennya ikut dicek tidak memuat password
+
+# ----------------------------------------------------------------- impor ---
+# mulai dari fms_app kosong. node dan pnpm palsu: impor harus jalan di server tanpa Node
+env_isi FMS_SITE ''
+kosongkan
+printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
+chmod +x "$TMP/bin/node"
 
 # buat_lama <db> <profil> <nama budi>: database per site seperti sebelum fms_app, data karangan
 buat_lama() {
