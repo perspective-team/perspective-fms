@@ -4,7 +4,6 @@
  * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
  * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
  * `REDIS_URL` kosong = data live di Redis tidak disentuh, `FMS_REDIS_DB` tidak dibaca.
- * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
  */
@@ -71,9 +70,7 @@ async function main() {
   // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain
   const asked = process.env.SITE_PROFILE?.trim()
   if (asked && asked !== site)
-    throw new Error(
-      `SITE_PROFILE=${asked} tapi database aktif milik site ${site}. Pindah dulu: make site SITE=${asked}.`,
-    )
+    throw new Error(`SITE_PROFILE=${asked} tapi database aktif milik site ${site}. Pakai SITE=${asked}.`)
   const profile = await activateSiteProfile(sql, site)
   console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
 

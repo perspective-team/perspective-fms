@@ -26,8 +26,6 @@ export const CONSUMER_GROUPS = {
 
 const CHANNELS_SHAPE = {
   simCommand: 'cmd:sim',
-  /** perintah ke worker (ganti profil site = seed ulang), lihat `workerCommandSchema` */
-  workerCommand: 'cmd:worker',
   uiEvents: 'ui:events',
   uiUnit: (unitId: string) => `ui:unit:${unitId}`,
 }
@@ -37,7 +35,6 @@ export function channelsFor(siteId: string): typeof CHANNELS_SHAPE {
   if (!siteId) throw new Error('channelsFor: id site kosong')
   return {
     simCommand: `${siteId}:${CHANNELS_SHAPE.simCommand}`,
-    workerCommand: `${siteId}:${CHANNELS_SHAPE.workerCommand}`,
     uiEvents: `${siteId}:${CHANNELS_SHAPE.uiEvents}`,
     uiUnit: (unitId: string) => `${siteId}:${CHANNELS_SHAPE.uiUnit(unitId)}`,
   }
@@ -71,9 +68,4 @@ export const KEYS = {
   shiftSchedule: 'shift:schedule',
   /** counter versi jadwal shift (`INCR` tiap simpan/batal/seed); web memuat ulang cache jadwal kalau berubah */
   shiftScheduleVersion: 'shift:schedule:version',
-  /**
-   * Status ganti profil site, JSON `SiteProfileJob`. Ditulis web (antri) dan worker (proses, hasil); dibaca
-   * Pengaturan > Umum dan simulator (menunggu seed selesai sebelum memuat peta). Tidak dihapus seed.
-   */
-  siteProfileJob: 'site_profile:job',
 } as const
