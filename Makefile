@@ -3,11 +3,17 @@ SHELL := /bin/bash
 COMPOSE := docker compose
 .DEFAULT_GOAL := help
 
+# dibaca sebelum .env menimpanya: site yang disebut orang di perintah, lewat SITE atau FMS_SITE
+SITE_DIMINTA := $(SITE) $(FMS_SITE)
+
 -include .env
 export
 # ditulis skrip di tengah jalannya make: nilai lama jangan sampai menimpa isi .env yang baru.
 # FMS_SITE disebut langsung: `unexport` tanpa nama mematikan `export` di atas
 unexport FMS_SITE $(filter FMS_DB_%,$(.VARIABLES))
+
+# isi variabel cuma kalau ditulis di baris perintah make, bukan dari shell atau .env
+dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
 
 .PHONY: help infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
         db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data \
@@ -31,6 +37,7 @@ up-prod: infra-base ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa 
 	$(COMPOSE) --profile app pull worker simulator web
 	$(COMPOSE) --profile app up -d --no-build --remove-orphans
 	docker image prune -f
+	@scripts/site-db.sh cek-isi
 
 dev: infra mapconv ## Develop: web + worker + simulator jalan di laptop (hot reload), mapconv di Docker
 	pnpm dev
@@ -69,8 +76,9 @@ logs: ## Liat log semua container (Ctrl+C buat keluar)
 ps: ## Status container
 	$(COMPOSE) --profile app ps
 
-psql: ## Masuk ke database site aktif (psql)
-	$(COMPOSE) exec -e PGOPTIONS="-c search_path=$(or $(FMS_SITE),core),public" db psql -U $(or $(POSTGRES_USER),fms) -d fms_app
+# akun site aktif, bukan superuser: objek milik akun site tidak boleh dibaca sebagai superuser
+psql: ## Masuk ke database site aktif (psql). Belum ada site aktif: schema core
+	$(COMPOSE) exec $(if $(FMS_SITE),,-e PGOPTIONS="-c search_path=core") db psql -U $(if $(FMS_SITE),fms_site_$(FMS_SITE),$(or $(POSTGRES_USER),fms)) -d fms_app
 
 redis-cli: ## Masuk ke Redis
 	$(COMPOSE) exec redis redis-cli
@@ -84,7 +92,9 @@ migrate-new: ## Bikin file migration baru: make migrate-new name=tambah_kolom_x 
 	@test -n "$(name)" || (echo "pakai: make migrate-new name=nama_perubahan" && exit 1)
 	$(COMPOSE) run --rm $(if $(filter core,$(SCHEMA)),-e DBMATE_MIGRATIONS_DIR=/db/core) migrate new $(name)
 
-db-reset: ## HAPUS database (volume) lalu bikin ulang + migrate. Data SEMUA site hilang!
+db-reset: .env ## HAPUS database (volume) lalu bikin ulang + migrate. Data SEMUA site hilang! Database lama belum diimpor: FORCE=1
+	$(if $(filter 1,$(call dari_perintah,FORCE)),,$(COMPOSE) up -d --wait db)
+	$(if $(filter 1,$(call dari_perintah,FORCE)),,@scripts/site-db.sh cek-reset $(SITE_DIMINTA))
 	$(COMPOSE) --profile app --profile tools down -v
 	$(MAKE) --no-print-directory infra
 
@@ -120,11 +130,12 @@ define restart_app
 endef
 
 seed: infra ## Isi master data, peta, histori 30 hari site aktif (laptop, butuh Node). Data site ini hilang!
+	@scripts/site-db.sh active $(SITE_DIMINTA) >/dev/null
 	pnpm seed
 	$(restart_app)
 
 seed-prod: infra-base ## Server: seed site aktif lewat image worker (tanpa Node). Data site ini hilang!
-	@scripts/site-db.sh active >/dev/null
+	@scripts/site-db.sh active $(SITE_DIMINTA) >/dev/null
 	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
 	$(restart_app)
 
@@ -140,7 +151,7 @@ define user_add_check
 	  (echo 'FMS_NEW_PASSWORD kosong. Isi dulu: read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD'; exit 1)
 endef
 user_add_args = --username="$(USERNAME)" --role="$(ROLE)" --name="$(NAME)" $(if $(TITLE),--title="$(TITLE)") \
-  $(if $(SITE),--site="$(SITE)") $(if $(filter command,$(origin SAME)),$(if $(filter 1,$(SAME)),--same))
+  $(if $(call dari_perintah,SITE),--site="$(SITE)") $(if $(filter 1,$(call dari_perintah,SAME)),--same)
 
 user-add: infra ## Laptop: buat/perbarui satu akun: make user-add USERNAME=.. ROLE=.. NAME=".."
 	$(user_add_check)

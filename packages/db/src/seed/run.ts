@@ -80,7 +80,7 @@ async function main() {
     await truncateAll(tx as never)
     const c = await seedMaster(tx as never, { historyDays })
     // site_setting ikut dikosongkan truncateAll: profil ditulis lagi supaya worker/web/seed berikutnya memakainya
-    await saveSiteProfile(tx as never, profile, null)
+    await saveSiteProfile(tx as never, profile, null, true)
     return c
   })
   console.info(
@@ -113,6 +113,8 @@ async function main() {
   const days = await refreshStateDaily(sql, new Date())
   // statistik planner untuk data baru; tanpa ini query laporan memakai perkiraan baris yang salah
   await sql`ANALYZE`
+  // paling akhir: histori di transaksi terpisah, jadi seed yang gagal di sana tetap bertanda belum selesai
+  await saveSiteProfile(sql, profile, null)
   console.info(`Ringkasan status harian: ${days} hari`)
   console.info(`Seed selesai dalam ${((performance.now() - t0) / 1000).toFixed(1)} dtk`)
 }

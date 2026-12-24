@@ -216,7 +216,7 @@ case "\$*" in *" worker node dist/seed.js"*)
   echo "\$* key=\${#FMS_DB_PASSWORD_CORE},\${#FMS_DB_PASSWORD_MBMA}" >>"\$TARGET"
   exit \${SEED_RC:-0} ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE yang diterima compose dari shell
-*"--profile app "[ups]*|"image prune"*) echo "\$* [\$FMS_SITE]" >>"\$TARGET.app"; exit 0 ;;
+*"--profile app "[prsu]*|"image prune"*) echo "\$* [\$FMS_SITE]" >>"\$TARGET.app"; exit 0 ;;
 esac
 SH
 cat >>"$TMP/bin/docker" <<'SH'
@@ -251,6 +251,26 @@ sdb add wbn
 [ ! -e "$TARGET" ] || gagal "site yang sudah berisi di-seed ulang"
 ok "site yang sudah berisi tidak di-seed ulang"
 
+# seed yang gagal sesudah master ter-commit: diulang tidak boleh dianggap berhasil, dan site tidak boleh jadi aktif
+kosongkan
+env_isi FMS_SITE wbn
+SEED=0 sdb add mbma
+sebagai fms_site_mbma "CREATE FUNCTION gagal() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'histori gagal'; END \$\$;
+  CREATE TRIGGER gagal BEFORE INSERT ON cycle FOR EACH ROW EXECUTE FUNCTION gagal()"
+fails "histori gagal" scripts/site-db.sh add mbma
+eq "master sudah masuk" t "$(sebagai fms_site_mbma "SELECT count(*) > 0 FROM unit")"
+fails "histori gagal" scripts/site-db.sh add mbma
+sebagai fms_site_mbma "DROP TRIGGER gagal ON cycle; DROP FUNCTION gagal(); INSERT INTO audit_log (action) VALUES ('uji')"
+fails "SEED=0 make site SITE=mbma" scripts/site-db.sh add mbma
+eq "isian orang tidak dihapus" 1 "$(sebagai fms_site_mbma "SELECT count(*) FROM audit_log WHERE action = 'uji'")"
+sebagai fms_site_mbma "DELETE FROM audit_log"
+SEED_ARGS=--only=master sdb add mbma
+grep -qF "diulang dari awal" "$LOG.last" || gagal "seed tidak diulang"
+eq "tanda belum selesai hilang" '{"id": "mbma"}' "$(sebagai fms_site_mbma "SELECT value FROM site_setting WHERE key = 'site_profile'")"
+sdb add mbma
+grep -qF "sudah berisi data, tidak di-seed" "$LOG.last" || gagal "seed yang selesai diulang lagi"
+ok "seed yang selesai tidak diulang"
+
 # server: folder yang sama tanpa node_modules
 mkdir "$TMP/server"
 for f in "$PWD"/*; do
@@ -273,10 +293,14 @@ kosongkan
 printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
 chmod +x "$TMP/bin/node"
 
-# buat_lama <db> <profil> <nama budi>: database per site seperti sebelum fms_app, data karangan
-buat_lama() {
+# migrasi_lama <db>: database per site seperti sebelum fms_app, kosong
+migrasi_lama() {
   DATABASE_URL="postgres://fms:dbtest@db:5432/$1?sslmode=disable" dc run --rm -T -e DATABASE_URL migrate --wait up \
     >"$LOG.last" 2>&1 </dev/null || { cat "$LOG.last"; gagal "membuat database lama $1"; }
+}
+# buat_lama <db> <profil> <nama budi>: sama, dengan data karangan
+buat_lama() { migrasi_lama "$1"; isi_lama "$@"; }
+isi_lama() {
   sql "$1" "INSERT INTO app_user (id, full_name, role, password_hash) VALUES
       ('dispatcher', 'Rizky Pratama', 'dispatcher', 'hash-$1'), ('budi', '$3', 'manager', 'hash-$1');
     INSERT INTO site_setting (key, value, updated_by) VALUES ('site_profile', '{\"id\": \"$2\"}', 'budi');
@@ -557,7 +581,7 @@ eq "infra membuat bka dan mengaktifkannya" "bka bka" "$(terdaftar) $(aktif)"
 eq "active" bka "$(scripts/site-db.sh active)"
 mk infra
 if grep -qF "dibuat kosong" "$LOG.last"; then gagal "infra kedua membuat site lagi"; fi
-service() { docker compose --profile app config | awk -v s="  $1:" '/^[^ ]/{p=0} /^  [^ ]/{p=($0==s)} p'; }
+service() { docker compose --profile app config | awk -v s="  $1:" '/^[^ ]/{p=0} /^  [^ ]/{p=($0==s)} p'; } # bagian satu service
 eq "mapconv dapat password site aktif" 1 "$(service mapconv | grep -cF "FMS_DB_PASSWORD: $(env_nilai FMS_DB_PASSWORD)")"
 eq "password superuser tidak masuk ke app" 'POSTGRES_PASSWORD: ""' "$(service worker | grep POSTGRES_PASSWORD | xargs -0 | sed 's/^ *//;/^$/d')"
 
@@ -590,22 +614,53 @@ eq "site (laptop) tidak menyalakan app" "mbma compose --profile app stop worker 
 fails "pakai: make site" make site SITE=abc
 mk up-prod
 eq "up-prod" "pull up prune" "$(app | sed -E 's/.*(pull|up|prune) .*/\1/' | xargs)"
+grep -qF "site mbma belum punya unit" "$LOG.last" || gagal "up-prod: site kosong tidak diperingatkan"
+sebagai fms_site_mbma "INSERT INTO site_setting (key, value) VALUES ('site_profile', '{\"id\": \"mbma\", \"seeding\": true}')"
+sdb cek-isi
+grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
+sebagai fms_site_mbma "DELETE FROM site_setting"
+app >/dev/null
+rm "$TARGET"
+for v in SITE FMS_SITE; do
+  fails "Yang diminta site wbn, tapi site aktif mbma" make seed "$v=wbn"
+  fails "Yang diminta site wbn, tapi site aktif mbma" env "$v=wbn" make seed-prod
+done
+[ ! -e "$TARGET" ] || gagal "seed tetap jalan"
+ok "seed untuk site yang bukan aktif ditolak"
+mk seed-prod SITE=mbma
+eq "seed-prod tidak menyalakan app yang mati" 0 "$(app | grep -c ' restart ' || true)"
+eq "psql memakai akun site" 1 "$(make -n psql | grep -c -- '-U fms_site_mbma -d fms_app')"
 mk migrate-status
 eq "migrate-status: core dan dua site" 3 "$(grep -c '^Pending: 0' "$LOG.last")"
 catat_rahasia
 
-# laptop dan server dengan database lama
+# laptop dan server dengan database lama, dan .env dari sebelum fms_app
 env_baru
+env_isi DATABASE_URL 'postgres://fms:dbtest@localhost:55433/fms_wbn?sslmode=disable'
+env_isi APP_DB fms_wbn
+for s in web worker simulator mapconv; do
+  eq "$s: password superuser tidak ada" 0 "$(service "$s" | grep -c dbtest || true)"
+done
+eq "psql tanpa site aktif: schema core saja" 1 "$(make -n psql | grep -c -- '-c search_path=core" db psql -U fms ')"
 volume_baru
+migrasi_lama fms
 buat_lama fms_wbn wbn 'Budi Santoso'
-buat_lama fms mbma 'Budi Santoso'
+buat_lama fms_salinan wbn 'Budi Santoso'
 mk migrate
+fails "Kemungkinan besar fms_wbn" make infra
+eq "database lama yang kosong tidak ditawarkan" "FROM=fms_salinan FROM=fms_wbn" "$(grep -o 'FROM=.*' "$LOG.last" | xargs)"
+sql postgres "DROP DATABASE fms_salinan"
+isi_lama fms mbma 'Budi Santoso'
 fails "make site-import SITE=wbn FROM=fms_wbn" make infra
 fails "make site-import SITE=mbma FROM=fms" make up-prod
 fails "make site-import SITE=wbn FROM=fms_wbn" make seed-prod
 fails "make site-import SITE=wbn FROM=fms_wbn" make site-prod SITE=wbn
 fails "make site-import SITE=mbma FROM=fms" make site-add SITE=mbma
 eq "data lama belum diimpor: tidak ada site baru, app tidak disentuh" " " "$(terdaftar) $(app)"
+fails "FORCE=1" make db-reset
+grep -qF "make site-import SITE=mbma FROM=fms" "$LOG.last" || gagal "db-reset tidak menyebut perintah impor"
+FORCE=1 fails "FORCE=1" make reset
+eq "database lama masih ada" 2 "$(sql postgres "SELECT count(*) FROM pg_database WHERE datname IN ('fms', 'fms_wbn')")"
 mk site-import SITE=wbn FROM=fms_wbn
 eq "site-import mengaktifkan site pertama" wbn "$(aktif)"
 mk infra
@@ -615,12 +670,22 @@ mk site-import SITE=mbma FROM=fms SAME=budi
 eq "impor kedua tidak memindah site aktif" "wbn mbma wbn" "$(terdaftar) $(aktif)"
 env_isi FMS_SITE ''
 fails "make site SITE=<id>" make infra
+fails "Reset menghapus SEMUA site" make db-reset SITE=wbn
+# site terdaftar tapi databasenya sendiri belum pernah diimpor: tetap ditahan
+buat_lama fms_bekas wbn 'Budi Santoso'
+fails "SITE=wbn FROM=fms_bekas" make db-reset
+eq "yang sudah diimpor tidak disebut" "FROM=fms_bekas" "$(grep -o 'FROM=.*' "$LOG.last" | xargs)"
+mk db-reset FORCE=1
+eq "reset: tinggal bka kosong" "bka bka" "$(terdaftar) $(aktif)"
+mk db-reset
 
 # --same cuma dari SAME=1 di baris perintah
 akun_n() { make -n user-add USERNAME=u ROLE=manager NAME=N "$@" | grep -c -- '--same' || true; }
 eq "SAME=1" 1 "$(akun_n SAME=1)"
 eq "SAME=0" 0 "$(akun_n SAME=0)"
 eq "SAME dari shell" 0 "$(SAME=1 akun_n)"
+eq "SITE dari perintah" 1 "$(make -n user-add USERNAME=u ROLE=manager NAME=N SITE=wbn | grep -c -- '--site="wbn"' || true)"
+eq "SITE dari shell" 0 "$(SITE=wbn make -n user-add USERNAME=u ROLE=manager NAME=N | grep -c -- '--site' || true)"
 make -n up-prod >"$LOG.last" 2>&1
 grep -qF "site-db.sh active" "$LOG.last" || gagal "up-prod tidak memeriksa site aktif"
 if grep -qF "ensure-site" "$LOG.last"; then gagal "up-prod bisa membuat site"; fi

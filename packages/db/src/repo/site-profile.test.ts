@@ -49,4 +49,16 @@ describe.skipIf(skip)('site_setting site_profile', () => {
       broken: null,
     })
   })
+
+  it('tanda seed belum selesai tidak mengganggu pembacaan, dan hilang di simpan terakhir', async () => {
+    const r = await withRollback(async (sql) => {
+      const value = async () =>
+        (await sql<{ value: unknown }[]>`SELECT value FROM site_setting WHERE key = 'site_profile'`)[0]?.value
+      await saveSiteProfile(sql, 'wbn', null, true)
+      const during = { value: await value(), id: await loadSiteProfileId(sql) }
+      await saveSiteProfile(sql, 'wbn', null)
+      return { during, after: await value() }
+    })
+    expect(r).toEqual({ during: { value: { id: 'wbn', seeding: true }, id: 'wbn' }, after: { id: 'wbn' } })
+  })
 })

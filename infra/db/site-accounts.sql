@@ -58,4 +58,6 @@ BEGIN
     SELECT u.id, s, CASE WHEN u.role = 'developer' THEN 'maintenance' ELSE u.role END, u.is_active
     FROM app_user u JOIN core.account a USING (id) WHERE u.role <> 'developer' OR a.global_role IS NULL
     ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = EXCLUDED.is_active;
+  -- tanda bahwa database lama ini sudah tersalin, dibaca `site-db.sh cek-reset` sebelum volume dihapus
+  EXECUTE format('COMMENT ON SCHEMA %I IS %L', s, 'impor dari ' || current_setting('fms.from'));
 END $$;

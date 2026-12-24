@@ -14,14 +14,16 @@ export async function loadSiteProfileId(sql: Db | DbTx): Promise<SiteProfileId |
   return p.success ? p.data.id : null
 }
 
+/** `seeding`: seed belum selesai. `scripts/site-db.sh` membaca tanda ini, dan simpan tanpa tanda menghapusnya. */
 export async function saveSiteProfile(
   sql: Db | DbTx,
   id: SiteProfileId,
   actor: string | null,
+  seeding = false,
 ): Promise<void> {
   await sql`
     INSERT INTO site_setting (key, value, updated_by, updated_at)
-    VALUES ('site_profile', ${sql.json({ id })}, ${actor}, now())
+    VALUES ('site_profile', ${sql.json(seeding ? { id, seeding } : { id })}, ${actor}, now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`
 }
 
