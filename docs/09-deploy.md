@@ -202,12 +202,12 @@ Kalau web di belakang reverse proxy:
 
 - Wajib menerima body 22 MB di `/<site>/api/site/*` (upload peta dasar per potongan 8 MB, desain DXF sampai 20 MB, rambu)
   dan 3 MB di `/<site>/api/fleets/import/preview`.
-- Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori, termasuk dari yang belum login.
+- Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori.
 - SSE (`/<site>/api/stream`, `/<site>/api/tablet/stream`) tidak boleh ditahan (buffering mati, batas waktu baca lebih
   dari 15 detik, jarak ping server).
 - Path diteruskan apa adanya, awalan site jangan dibuang.
 
-Balik ke versi sebelum ini: user control room harus login ulang, dan tablet dibuka lagi di `/tablet`.
+Balik satu langkah ke versi tahap 2 (database tetap `fms_app`): user control room harus login ulang, dan tablet dibuka lagi di `/tablet`.
 
 ## Ganti site (satu database `fms_app`, satu schema per site)
 

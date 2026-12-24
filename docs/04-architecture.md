@@ -185,7 +185,7 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 - Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404.
 - `/tablet` (307) dan `/api/tablet/*` (diteruskan) tanpa awalan memakai `LEGACY_TABLET_SITE` untuk aplikasi Android lama; kosong = 404.
 - Matcher proxy cuma mengecualikan file statis (`_next/static`, `_next/image`, `map/`, `brand/`, `media/`, `favicon.ico`, `icon.svg`). `PUBLIC_PREFIXES` yang lama sudah tidak ada.
-- Body lewat proxy ditampung di memori web sampai 22 MB (`proxyClientMaxBodySize`), termasuk dari permintaan tanpa login; batas per path di reverse proxy: `docs/09-deploy.md`.
+- Body lewat proxy ditampung di memori web sampai 22 MB (`proxyClientMaxBodySize`); batas per path di reverse proxy: `docs/09-deploy.md`.
 
 Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
 
