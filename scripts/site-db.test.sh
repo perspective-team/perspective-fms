@@ -231,11 +231,13 @@ case "\$*" in *" worker node dist/seed.js"*)
   $CATAT
   echo "\$* key=\${#FMS_DB_PASSWORD_CORE},\${#FMS_DB_PASSWORD_MBMA}" >>"\$TARGET"
   exit \${SEED_RC:-0} ;;
+*" worker grep -q FMS_REDIS_DB dist/seed.js") exit \${IMAGE_RC:-0} ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE dan FMS_REDIS_DB yang diterima compose dari shell
 *"--profile app "[prsu]*|"image prune"*) echo "\$* [\$FMS_SITE\$FMS_REDIS_DB]" >>"\$TARGET.app"; exit 0 ;;
 esac
 SH
 cat >>"$TMP/bin/docker" <<'SH'
+case "$*" in *" FLUSHDB") echo "$*" >>"$TARGET.app" ;; esac
 case "$*" in *" config") [ -z "$CONFIG_GAGAL" ] || exit 1 ;; esac
 "$DOCKER_ASLI" "$@"
 rc=$?
@@ -353,6 +355,13 @@ ln -s "$FMS_ENV_FILE" "$TMP/server/.env"
 REPO=$PWD
 kosongkan
 cd "$TMP/server"
+rm -f "$TARGET"
+AWAL=$(cat "$FMS_ENV_FILE")
+IMAGE_RC=1 fails "docker compose --profile app pull worker" scripts/site-db.sh add mbma
+eq "image lama: tidak ada yang ditulis" "t 0" "$(q "SELECT to_regnamespace('mbma') IS NULL, (SELECT count(*) FROM core.site)")"
+[ "$AWAL" = "$(cat "$FMS_ENV_FILE")" ] || gagal "image lama: .env berubah"
+[ ! -e "$TARGET" ] || gagal "image lama tetap di-seed"
+IMAGE_RC=1 SEED=0 sdb add mbma
 seed_nyasar mbma
 cd "$REPO"
 grep -qF "seed memakai image worker" "$LOG.last" || gagal "seed lewat image tidak disebut"
@@ -702,7 +711,8 @@ mk migrate
 eq "migrate mengisi nomor Redis di .env lama" "wbn 1 2 7" "$(aktif) $(live 0)"
 tanpa_nomor
 mk site-prod SITE=wbn
-eq ".env lama: app dimatikan dulu" "stop up" "$(app | sed -E 's/.*(stop|up) .*/\1/' | xargs)"
+eq ".env lama: nomor 0 dikosongkan sesudah app mati, sebelum nyala" "stop FLUSHDB up" \
+  "$(app | sed -E 's/.* (stop|up|FLUSHDB)( .*)?$/\1/' | xargs)"
 eq ".env lama: cuma nomor 0 yang dikosongkan" "wbn 0 1 2 7 1 2 7" "$(aktif) $(redis -n 0 DBSIZE) $(live 1) $(live 2)"
 # make dev lama masih tersambung: nomor 0 tidak dikosongkan
 isi_live 0
@@ -725,6 +735,10 @@ fails "pakai: make site" make site SITE=abc
 mk up-prod
 eq "up-prod" "pull up prune" "$(app | sed -E 's/.*(pull|up|prune) .*/\1/' | xargs)"
 grep -qF "site mbma masih kosong" "$LOG.last" || gagal "up-prod: site kosong tidak diperingatkan"
+# nomor lama di .env dibetulkan migrate di tengah make: compose tidak boleh menerima nilai lama itu dari shell
+env_isi FMS_REDIS_DB 9
+mk up-prod
+eq "up-prod: compose membaca nomor Redis dari .env" "mbma compose --profile app up -d --no-build --remove-orphans []" "$(aktif) $(app | grep ' up ')"
 sebagai fms_site_mbma "INSERT INTO site_setting (key, value) VALUES ('site_profile', '{\"id\": \"mbma\", \"seeding\": true}')"
 sdb cek-isi
 grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"

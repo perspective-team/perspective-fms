@@ -50,8 +50,8 @@ mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder 
 	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d --build mapconv
 
 # Tes konverter peta butuh GDAL (tidak ada di Mac): jalan di stage `mapconv-test` image worker, pakai DB Docker
-# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL. Tes memakai site bka dan nomor Redis 15,
-# yang dicadangkan untuk tes.
+# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL. Tes memakai site bka dan nomor Redis 15:
+# nomor site dibagikan dari yang terkecil, jadi 15 paling akhir terpakai.
 mapconv-test: infra ## Tes konverter peta dasar (GDAL) di container
 	docker build -f apps/worker/Dockerfile --target mapconv-test -t fms-mapconv-test .
 	docker run --rm --network $(or $(COMPOSE_PROJECT_NAME),perspective-fms)_internal \
