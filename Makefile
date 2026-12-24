@@ -172,7 +172,7 @@ lan-ip: ## Tampilkan alamat yang dibuka di laptop & tablet (harus satu WiFi)
 	echo ""; \
 	PORT=$${WEB_DOCKER_PORT:-$(or $(WEB_PORT),3200)}; \
 	echo "  Control room : http://localhost:$$PORT"; \
-	echo "  Tablet       : http://$$IP:$$PORT/tablet"; \
+	echo "  Tablet       : http://$$IP:$$PORT/$(or $(FMS_SITE),<site>)/tablet"; \
 	echo ""
 
 capture: ## Ambil screenshot otomatis (Playwright) ke output/screenshots

@@ -204,7 +204,7 @@ export function useReasonNames(): Map<string, string> {
 
 export { reasonText } from './status'
 
-export function useSiteMeta() {
+export function useSiteMeta(enabled = true) {
   return useQuery({
     queryKey: ['site-meta'],
     queryFn: async () => {
@@ -212,6 +212,7 @@ export function useSiteMeta() {
       if (!res.ok) throw new Error('Data peta tidak bisa dimuat')
       return (await res.json()) as SiteMetaLite
     },
+    enabled,
     ...STATIC,
   })
 }
