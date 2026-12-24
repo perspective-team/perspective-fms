@@ -179,7 +179,18 @@ ok "migrate berhenti di kegagalan pertama"
 q "INSERT INTO bka.schema_migrations (version) VALUES ('20261101000000')"
 
 # ------------------------------------------------------------------ seed ---
-sql() { dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d "$1" -qtA -F ' ' -c "$2" </dev/null; }
+# sql <db> <sql> [akun]
+sql() { dc exec -T db psql -v ON_ERROR_STOP=1 -U "${3:-fms}" -d "$1" -qtA -F ' ' -c "$2" </dev/null; }
+redis() { dc exec -T redis redis-cli "$@" </dev/null; }
+# isi_tabel <db> <schema> [akun] [regex yang dibuang dari isinya]: md5 isi tiap tabel, tanpa tiga tabel yang jadi view
+isi_tabel() {
+  sql "$1" "SELECT string_agg(relname || ':' || (xpath('/row/m/text()', query_to_xml(format(
+      'SELECT count(*) || md5(coalesce(string_agg(x, chr(10) ORDER BY x), '''')) AS m
+        FROM (SELECT regexp_replace(t::text, ''${4:-}'', '''', ''g'') AS x FROM %I.%I t) s', '$2', relname),
+      false, true, '')))[1]::text, ' ' ORDER BY relname) FROM pg_class c
+    WHERE relkind = 'r' AND relnamespace = '$2'::regnamespace AND relname NOT IN ('app_user', 'role', 'role_access')
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')" "${3:-}"
+}
 kosongkan() { sql postgres "DROP DATABASE fms_app WITH (FORCE)"; sdb migrate; }
 kosongkan
 # env_isi <key> <nilai>: seperti orang mengubah .env
@@ -245,12 +256,53 @@ eq "seed site aktif: tujuan" "localhost:55433/fms_app wbn wbn redis=redis://loca
 eq "seed masuk ke fms-dbtest" t "$(sebagai fms_site_wbn "SELECT count(*) > 0 FROM unit")"
 eq "histori tidak ikut (SEED_ARGS)" 0 "$(sebagai fms_site_wbn "SELECT count(*) FROM cycle")"
 eq "seed selesai: tanda belum selesai hilang" '{"id": "wbn"}' "$(sebagai fms_site_wbn "SELECT value FROM site_setting WHERE key = 'site_profile'")"
+# hal yang diubah orang di site pertama: seed site kedua dan seed ulang tidak boleh mengembalikannya
+q "UPDATE core.account SET password_hash = 'milik-sendiri' WHERE id = 'dispatcher';
+   UPDATE core.account_site SET is_active = false WHERE account_id = 'manager' AND site_id = 'wbn';
+   INSERT INTO core.role (id, name, sort, home_key, base_role) VALUES ('uji', 'Uji', 8, 'live', 'dispatcher');
+   INSERT INTO core.role_access VALUES ('uji', 'live');
+   DELETE FROM core.role_access WHERE role_id = 'safety' AND access_key = 'reports'"
+sebagai fms_site_wbn "INSERT INTO audit_log (action) VALUES ('uji')"
+inti() { # inti <site>: md5 akun, role, menu, dan akses site itu
+  q "SELECT 'akun:' || (SELECT count(*) || md5(string_agg(x::text, ' ' ORDER BY id)) FROM core.account x)
+    || ' role:' || (SELECT count(*) || md5(string_agg(x::text, ' ' ORDER BY id)) FROM core.role x)
+    || ' menu:' || (SELECT count(*) || md5(string_agg(x::text, ' ' ORDER BY x::text)) FROM core.role_access x)
+    || ' akses:' || (SELECT count(*) || md5(string_agg(x::text, ' ' ORDER BY account_id)) FROM core.account_site x WHERE site_id = '$1')"
+}
+live() { redis MGET live:uji sim:state access:version | xargs; }
+eq "perubahan orang tersimpan" "milik-sendiri f" "$(q "SELECT password_hash, (SELECT is_active FROM core.account_site
+  WHERE account_id = 'manager' AND site_id = 'wbn') FROM core.account WHERE id = 'dispatcher'")"
+redis MSET live:uji 1 sim:state 2 access:version 7 >/dev/null
+INTI=$(inti wbn)
+ISI=$(isi_tabel fms_app wbn fms_site_wbn)
 seed_nyasar mbma
 eq "seed site lain: Redis tidak disentuh" "localhost:55433/fms_app mbma mbma redis=" "$(cat "$TARGET")"
+eq "seed site lain: akun demo dapat akses di sana" t "$(q "SELECT is_active FROM core.account_site WHERE account_id = 'manager' AND site_id = 'mbma'")"
+eq "seed site lain: akun, role, menu, akses site pertama tetap" "$INTI" "$(inti wbn)"
+eq "seed site lain: isi site pertama tetap" "$ISI" "$(isi_tabel fms_app wbn fms_site_wbn)"
+eq "seed site lain: data live tetap" "1 2 7" "$(live)"
 rm "$TARGET"
 sdb add wbn
 [ ! -e "$TARGET" ] || gagal "site yang sudah berisi di-seed ulang"
 ok "site yang sudah berisi tidak di-seed ulang"
+
+# seed kedua di site aktif, seperti `make seed`: `add` di atas memang menolaknya. Waktu dan hash PIN beda tiap seed
+BEDA='\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[.\d]*[+]\d\d|[$]2[aby][$]\d\d[$][./A-Za-z0-9]{53}'
+sebagai fms_site_wbn "DELETE FROM audit_log WHERE action = 'uji'"
+ISI=$(isi_tabel fms_app wbn fms_site_wbn "$BEDA")
+ISI2=$(isi_tabel fms_app mbma fms_site_mbma)
+INTI="$(inti wbn) $(inti mbma)"
+(
+  export FMS_SITE=wbn SITE_PROFILE=wbn FMS_DB_HOST=localhost FMS_DB_PORT=55433 FMS_DB_NAME=fms_app REDIS_URL=redis://localhost:56380
+  export FMS_DB_PASSWORD_CORE="$(env_nilai FMS_DB_PASSWORD_CORE)" FMS_DB_PASSWORD_WBN="$(env_nilai FMS_DB_PASSWORD_WBN)"
+  pnpm seed --only=master >"$LOG.last" 2>&1 </dev/null
+) || { cat "$LOG.last"; gagal "seed kedua"; }
+cat "$LOG.last" >>"$LOG"
+grep -qF "Akun baru: 0" "$LOG.last" || gagal "seed kedua membuat akun"
+eq "seed dua kali: isi site sama" "$ISI" "$(isi_tabel fms_app wbn fms_site_wbn "$BEDA")"
+eq "seed dua kali: akun, role, menu, akses tetap" "$INTI" "$(inti wbn) $(inti mbma)"
+eq "seed dua kali: isi site lain tetap" "$ISI2" "$(isi_tabel fms_app mbma fms_site_mbma)"
+eq "seed site aktif membersihkan data live" "0" "$(redis EXISTS live:uji sim:state)"
 
 # seed yang gagal sesudah master ter-commit: `add` tidak boleh menganggapnya berhasil, dan tidak boleh mengulangnya
 # sendiri karena isian tablet (di sini operator_session) tidak meninggalkan audit_log
@@ -317,14 +369,6 @@ isi_lama() {
       VALUES ('G-$2', 'Uji $2', 'loading', ST_GeomFromText('MULTIPOLYGON(((117 0, 117.01 0, 117.01 0.01, 117 0)))', 4326));
     DELETE FROM role_access WHERE role_id = 'safety' AND access_key = 'reports'"
 }
-# isi_tabel <db> <schema>: md5 isi tiap tabel, tanpa tiga tabel yang jadi view
-isi_tabel() {
-  sql "$1" "SELECT string_agg(relname || ':' || (xpath('/row/m/text()', query_to_xml(format(
-      'SELECT count(*) || md5(coalesce(string_agg(t::text, chr(10) ORDER BY t::text), '''')) AS m FROM %I.%I t', '$2', relname),
-      false, true, '')))[1]::text, ' ' ORDER BY relname) FROM pg_class c
-    WHERE relkind = 'r' AND relnamespace = '$2'::regnamespace AND relname NOT IN ('app_user', 'role', 'role_access')
-      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')"
-}
 # pg_dump versi baru menulis token acak di baris \restrict
 jejak() { dc exec -T db pg_dump -U fms --data-only "$1" </dev/null 2>/dev/null | grep -vE '^\\(un)?restrict ' | cksum; }
 akun() { q "SELECT count(*) FROM core.account"; }
@@ -377,7 +421,7 @@ eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_cla
 eq "impor: tabel" 48 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
 eq "riwayat hak akses pindah ke core" "$RIWAYAT" "$(riwayat_core)"
 eq "baris audit_log, tanpa yang pindah" 2 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
-eq "isi semua tabel sama" "$ISI" "$(isi_tabel fms_app wbn)"
+eq "isi semua tabel sama" "$ISI" "$(isi_tabel fms_app wbn fms_site_wbn)"
 eq "semua milik akun site" "" "$(q "SELECT string_agg(relname, ' ') FROM pg_class WHERE relnamespace = 'wbn'::regnamespace
   AND relkind IN ('r', 'S', 'v') AND relowner <> 'fms_site_wbn'::regrole AND relname NOT IN ('app_user', 'role', 'role_access')")"
 eq "nomor id lanjut" 3 "$(sebagai fms_site_wbn "INSERT INTO audit_log (action) VALUES ('uji') RETURNING id")"
@@ -589,7 +633,6 @@ login() { # lewat jaringan, memakai password (127.0.0.1 di container tidak menan
   PGPASSWORD=$(env_nilai "FMS_DB_PASSWORD_$(tr a-z A-Z <<<"$1")") dc exec -T -e PGPASSWORD db \
     psql -h db -U "fms_site_$1" -d fms_app -tAc "SELECT current_schema()" </dev/null
 }
-redis() { dc exec -T redis redis-cli "$@" </dev/null; }
 env_baru
 volume_baru
 app >/dev/null
@@ -715,6 +758,10 @@ mk migrate
 eq "FMS_DB_NAME dipakai skrip dan make psql" "1 1" "$(sql fms_lain "SELECT count(*) FROM pg_tables WHERE schemaname = 'core' AND tablename = 'site'") $(make -n psql | grep -c -- '-d fms_lain')"
 env_isi FMS_DB_NAME 'x;y'
 fails "tidak sah" make migrate
+for db in postgres template0 template1; do
+  env_isi FMS_DB_NAME "$db"
+  fails "database bawaan Postgres ($db)" make migrate
+done
 env_isi FMS_DB_NAME fms_app
 
 # --same cuma dari SAME=1 di baris perintah

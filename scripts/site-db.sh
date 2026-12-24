@@ -54,6 +54,9 @@ envset() {
 # cuma dari .env, seperti password akunnya
 DB=$(envget FMS_DB_NAME); DB=${DB:-fms_app}
 [[ $DB =~ ^[a-z_][a-z0-9_]*$ ]] || { echo "FMS_DB_NAME di $ENV_FILE tidak sah: '$DB' (huruf kecil, angka, garis bawah)" >&2; exit 1; }
+case "$DB" in postgres|template0|template1)
+  echo "FMS_DB_NAME di $ENV_FILE adalah database bawaan Postgres ($DB). Isi dengan nama lain, contoh fms_app." >&2; exit 1 ;;
+esac
 
 # urutan sama dengan compose: variabel shell menang atas .env
 PGUSER_=${POSTGRES_USER:-$(envget POSTGRES_USER)}; PGUSER_=${PGUSER_:-fms}
