@@ -73,6 +73,8 @@ git pull
 make up-prod
 ```
 
+Sesudah update, jalankan `make up-prod` (laptop: `make up`) dulu sebelum seed apa pun. `make seed-prod` dan `make seed` cuma me-restart container yang sedang jalan, dan restart tetap memakai isi `.env` yang lama.
+
 Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Versi" + 7 huruf commit dan "Build" + jam build (dari build-arg `APP_VERSION`/`BUILD_TIME` workflow `Build images`). Huruf itu harus sama dengan hasil `git rev-parse --short origin/main` di server (atau commit terakhir `main` di GitHub). Masih versi lama = image belum tertarik: cek workflow sudah hijau, lalu ulangi `make up-prod`. Tulisan "Versi dev" berarti image dibangun lokal (`make up`), bukan dari GHCR.
 
 `make up-prod` menjalankan migration schema `core`, lalu tiap site yang terdaftar (berhenti di kegagalan pertama, sebelum image baru ditarik), jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site aktif.
@@ -210,8 +212,11 @@ Yang dilakukan `scripts/site.sh`:
 3. `.env` diisi site tujuan (`FMS_SITE`, `FMS_REDIS_DB`, dan `FMS_DB_PASSWORD`).
 4. Data live tiap site (posisi, antrean telemetri, snapshot simulator) ada di nomor Redis miliknya
    (`core.site.redis_db`, 1 sampai 15) dan tidak dihapus. Balik ke site lama: simulator melanjutkan snapshot-nya kalau
-   umurnya di bawah 6 jam, selain itu mulai dari awal shift. Sekali saja, kalau `.env` belum punya `FMS_REDIS_DB`, nomor 0 dikosongkan karena berisi data live dari versi lama. Akibatnya cuma
-   hitungan percobaan login mulai dari nol lagi.
+   umurnya di bawah 6 jam, selain itu mulai dari awal shift. Nomor 0 berisi sisa data live dari versi lama. Itu
+   dikosongkan sekali, cuma kalau `make site` atau `make site-prod` jadi perintah pertama sesudah update: perintah lain
+   (`make up-prod`, `make dev`) sudah mengisi `FMS_REDIS_DB` lebih dulu. Sisa itu tidak mengganggu, cuma memakan memori.
+   Membuangnya manual, selagi app mati: `docker compose exec redis redis-cli -n 0 FLUSHDB`. Akibatnya cuma hitungan
+   percobaan login mulai dari nol lagi.
 5. App dinyalakan lagi (`make site-prod`); di laptop (`make site`) jalankan ulang `make dev` sendiri.
 
 Site baru butuh beberapa menit (seed histori 30 hari), tapi app baru dimatikan sesudah itu selesai. Selama app mati,
