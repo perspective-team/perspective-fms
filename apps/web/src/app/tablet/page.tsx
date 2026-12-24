@@ -11,7 +11,11 @@ import { applyRequestSite } from '@/server/site-context'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: translate(await requestLocale(), 'Tablet operator'), manifest: '/manifest.webmanifest' }
+  const site = await applyRequestSite()
+  return {
+    title: translate(await requestLocale(), 'Tablet operator'),
+    manifest: `/${site.id}/manifest.webmanifest`,
+  }
 }
 
 export const viewport: Viewport = {

@@ -6,7 +6,8 @@ const cookies = vi.fn(async () => ({ get: () => ({ value: 'en' }) }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers(), cookies }))
 vi.mock('@/server/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/server/shift-schedule', () => ({ syncShiftSchedule: async () => {} }))
-vi.mock('@/server/site-context', () => ({
+vi.mock('@/server/site-context', async (orig) => ({
+  ...(await orig<object>()),
   requestSite: async () => ({ id: 'bka', name: 'BKA', redisDb: 15 }),
   runWithSite: <T>(_: unknown, fn: () => T) => fn(),
 }))

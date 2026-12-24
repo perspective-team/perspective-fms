@@ -180,23 +180,24 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
           GET  /api/tablet/stream               (SSE tablet, unit dari session; tiap 60 detik cek sesi masih terbuka: ya = memperbarui
            `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
            unit tiap 5 detik (perubahan unit jauh ditampung per koneksi), koordinat 6 desimal)
-Map       GET  /api/map/layout   (tanpa login, cache 5 menit: GeoJSON mentah `site-layout` profil site aktif, nama
+Map       GET  /api/map/layout   (sesi control room atau tablet site itu, cache 5 menit: GeoJSON mentah `site-layout` profil site aktif, nama
            pit/disposal ikut profil; LinearRing jadi LineString; gambar basemap bawaan ikut profil site aktif (jatuh ke
            gambar bka kalau profil tidak punya), dipakai kalau tidak ada peta dasar upload aktif)
-          GET  /api/map/site/<file>   (tanpa login, `Cache-Control: private, max-age=300`: file peta profil site aktif dari
+          GET  /api/map/site/<file>   (sesi control room atau tablet site itu, `Cache-Control: private, max-age=300`: file peta profil site aktif dari
            daftar tetap `site-meta.json`, `road-nodes.geojson`, `road-network.geojson`, `km-markers.geojson`, `cameras.geojson`,
            `contours.geojson`, `basemap-{dark,light}[@2x].webp`; file yang tidak dipunya profil diambil dari bka, nama lain 404.
            Dulu file statis `/map/*`; dari `/map/` (salinan `data/site` buatan `sync-assets`) web sekarang cuma memakai glyph
            `/map/glyphs/`)
           GET  /api/brand/<file>?v=<merek>   (tanpa login, `Cache-Control: public, max-age=3600`: file merek aktif dari
            `data/brands/<id>/`, cuma file yang disebut `brand.json`, nama lain 404; `v` = pemecah cache saat ganti merek.
-           `/api/map/layout`, `/api/map/site`, dan `/api/brand` ada di `PUBLIC_PREFIXES` `proxy.ts`)
+           Path global: tidak pernah berawalan site)
           GET  /api/map/tiles/:id/:z/:x/:y?v=<versi>   (tile WebP peta dasar upload `BM-0001`; skema XYZ, `y` dibalik ke TMS di
            MBTiles, dibaca `node:sqlite` read-only, koneksi di-cache per id dan dibuka ulang kalau file berganti (mtime/inode).
            `v` = `processed_at` epoch ms dari `/api/site/map`, cuma pemecah cache (route tidak memakainya); id bisa dipakai
-           ulang setelah `make reset`, jadi tanpa `v` browser menampilkan tile lama. Ada di `PUBLIC_PREFIXES` `proxy.ts` karena tablet tidak
-           punya sesi control room; route memeriksa sendiri cookie iron-session `fms_session` atau `fms_tablet` (cuma buka
-           segel, tanpa query DB, jadi akun yang baru dinonaktifkan masih bisa memuat tile sampai cookie habis, 13 jam).
+           ulang setelah `make reset`, jadi tanpa `v` browser menampilkan tile lama. `proxy.ts` tidak mengecek sesinya karena tablet tidak
+           punya sesi control room; controller memeriksa sendiri (`hasSession`): `fms_session` yang akunnya boleh membuka site
+           itu, atau `fms_tablet` milik site itu. Akses akun di-cache 30 detik, jadi akses yang dicabut masih bisa memuat tile
+           paling lama 30 detik.
            401 tanpa cookie valid, 404 id/z/x/y tidak valid (z <= 20) atau file tidak ada, 204 tile kosong, 200 `image/webp`
            dengan `Cache-Control: private, max-age=31536000, immutable` (versi = id + `v`, tapi private supaya tile berizin
            cookie tidak masuk cache bersama/CDN))

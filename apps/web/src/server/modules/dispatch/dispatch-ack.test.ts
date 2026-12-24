@@ -99,7 +99,7 @@ const { ackFromTablet, setFleet, board, announceOrder, approveSuggestion } = awa
   './dispatch.service'
 )
 
-const T = { unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
+const T = { siteId: 'bka', unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
 
 function give(kind: string, p: Partial<Order> = {}) {
   order = { id: 7, unitId: 'DT-103', kind, fleetId: null, status: 'sent', target: {}, ...p }
@@ -160,6 +160,7 @@ describe('ackFromTablet: status saat Terima', () => {
     expect(recordAssignmentAck).toHaveBeenCalledWith({
       unitId: 'DT-103',
       operatorId: 'OPR-1001',
+      siteId: 'bka',
       sessionId: 42,
       at: new Date(SIM_TIME),
     })

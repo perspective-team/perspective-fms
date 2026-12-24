@@ -1,6 +1,6 @@
 import { canAccess, scheduleToWire, siteTimeZone, trimSchedule } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
@@ -14,7 +14,7 @@ import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
-import { currentUser } from '@/server/auth/session'
+import { currentAccount, currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { siteNow } from '@/server/modules/units/units.controller'
 import { syncShiftSchedule } from '@/server/shift-schedule'
@@ -25,7 +25,10 @@ export const dynamic = 'force-dynamic'
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await applyRequestSite()
   const user = await currentUser()
-  if (!user) redirect('/login')
+  if (!user) {
+    if (await currentAccount()) notFound()
+    redirect('/login')
+  }
   const access = await getRoleAccess()
   const items = menuFor(access, user.role)
   // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)

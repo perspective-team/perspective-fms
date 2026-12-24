@@ -1,0 +1,149 @@
+// Semua route API dipanggil dengan sesi yang cuma berlaku di MBMA. Route baru ikut dites sendiri.
+import type { SiteRow } from '@fms/db'
+import { sealData } from 'iron-session'
+import { NextRequest } from 'next/server'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { listApiRoutes } from '@/server/testing/api-routes'
+
+vi.mock('server-only', () => ({}))
+const SECRET = 'x'.repeat(32)
+let sent = new Headers()
+vi.mock('next/headers', () => ({
+  headers: async () => sent,
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = new RegExp(`(?:^|; )${name}=([^;]*)`).exec(sent.get('cookie') ?? '')?.[1]
+      return value === undefined ? undefined : { name, value }
+    },
+    set: () => {},
+  }),
+}))
+vi.mock('@/server/env', () => ({
+  env: () => ({
+    SESSION_SECRET: SECRET,
+    COOKIE_SECURE: false,
+    LEGACY_TABLET_SITE: '',
+    DEMO_PANEL_ENABLED: true,
+    LOG_LEVEL: 'fatal',
+  }),
+}))
+vi.mock('@/server/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
+vi.mock('@/server/shift-schedule', async (orig) => ({
+  ...(await orig<object>()),
+  syncShiftSchedule: async () => {},
+}))
+// data site tidak boleh tersentuh: handler yang lolos sampai ke sini menjawab 500, jadi tesnya gagal
+const touched = vi.fn((): never => {
+  throw new Error('data site terbaca sebelum akses dicek')
+})
+vi.mock('@/server/db', () => ({ db: touched }))
+vi.mock('@/server/redis', () => ({ redis: touched, coreRedis: () => ({ status: 'end' }) }))
+vi.mock('@/server/core-db', () => ({ core: () => null }))
+const site = (id: string, redisDb: number): SiteRow => ({
+  id,
+  name: id.toUpperCase(),
+  redisDb,
+  sort: redisDb,
+  isActive: true,
+})
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<object>()),
+  listSites: async () => [site('mbma', 2), site('wbn', 3)],
+  findAccount: async (_: unknown, id: string) => ({ id, fullName: 'Uji', isActive: true, passwordHash: 'x' }),
+  listGrants: async () => [{ siteId: 'mbma', roleId: 'dispatcher', baseRole: 'dispatcher', isActive: true }],
+  loadAccessMap: async () => ({}),
+}))
+
+const { proxy } = await import('@/proxy')
+
+const GLOBAL = ['/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/brand/[file]', '/api/health']
+/** Layar masuk tablet belum punya identitas: isinya bisa dibaca siapa pun yang tahu alamat site-nya. */
+const TABLET_BEFORE_LOGIN = [
+  '/api/tablet/login',
+  '/api/tablet/logout',
+  '/api/tablet/operators/[id]/photo',
+  '/api/tablet/roster',
+  '/api/tablet/units',
+]
+const SAMPLE: Record<string, string> = {
+  id: '1',
+  action: 'ack',
+  code: 'D01',
+  decision: 'approve',
+  file: 'site-meta.json',
+  n: '1',
+  type: 'p2h',
+  unitId: 'DT-101',
+  x: '0',
+  y: '0',
+  z: '1',
+}
+
+const routes = listApiRoutes()
+const cases = (skip: string[]) =>
+  routes.filter((r) => !skip.includes(r.path)).flatMap((r) => r.methods.map((m) => [m, r.path] as const))
+const guarded = cases([...GLOBAL, ...TABLET_BEFORE_LOGIN])
+
+const paramsOf = (path: string) =>
+  Object.fromEntries(
+    [...path.matchAll(/\[(\w+)\]/g)].map(([, k = '']) => {
+      if (!SAMPLE[k]) throw new Error(`Tambahkan contoh [${k}] di SAMPLE`)
+      return [k, SAMPLE[k]]
+    }),
+  )
+const fill = (path: string) => path.replace(/\[(\w+)\]/g, (_, k: string) => SAMPLE[k] ?? '')
+
+let cookie = ''
+beforeAll(async () => {
+  const seal = (data: object) => sealData(data, { password: SECRET })
+  const tablet = { siteId: 'mbma', unitId: 'DT-101', operatorId: 'OPR-1001', sessionId: 12 }
+  cookie = `fms_session=${await seal({ userId: 'dispatcher1' })}; fms_tablet=${await seal(tablet)}`
+})
+
+async function direct(method: string, path: string, siteId: string | null): Promise<Response> {
+  sent = new Headers({ cookie })
+  if (siteId !== null) sent.set('x-fms-site', siteId)
+  const file = routes.find((r) => r.path === path)?.file ?? ''
+  const handler = (await import(/* @vite-ignore */ file))[method]
+  const req = new NextRequest(`http://x${fill(path)}`, { method, headers: sent })
+  return handler(req, { params: Promise.resolve(paramsOf(path)) })
+}
+
+async function viaProxy(method: string, path: string, siteId: string): Promise<Response> {
+  const res = await proxy(new NextRequest(`http://x/${siteId}${fill(path)}`, { method, headers: { cookie } }))
+  if (!res.headers.has('x-middleware-rewrite')) return res
+  return direct(method, path, res.headers.get('x-middleware-request-x-fms-site'))
+}
+
+it('daftar route terbaca', () => {
+  expect(routes.length).toBeGreaterThan(130)
+  expect(routes.filter((r) => r.methods.length === 0)).toEqual([])
+})
+
+it('daftar pengecualian tidak memuat route yang sudah hilang', () => {
+  const paths = routes.map((r) => r.path)
+  expect([...GLOBAL, ...TABLET_BEFORE_LOGIN].filter((p) => !paths.includes(p))).toEqual([])
+})
+
+it('sesi tesnya sah: di MBMA file peta terbuka', async () => {
+  expect((await viaProxy('GET', '/api/map/site/[file]', 'mbma')).status).toBe(200)
+})
+
+describe('sesi MBMA di site WBN', () => {
+  it.each(guarded)('%s %s lewat proxy: 401 atau 404', async (method, path) => {
+    expect([401, 404]).toContain((await viaProxy(method, path, 'wbn')).status)
+  })
+  it.each(guarded)('%s %s langsung ke handler: 401 atau 404', async (method, path) => {
+    expect([401, 404]).toContain((await direct(method, path, 'wbn')).status)
+    expect(touched).not.toHaveBeenCalled()
+  })
+})
+
+describe('tanpa site yang sah langsung ke handler: 404 yang sama', () => {
+  it.each(cases(GLOBAL))('%s %s', async (method, path) => {
+    for (const id of [null, '', 'xyz']) {
+      const res = await direct(method, path, id)
+      expect([res.status, (await res.json()).error.code]).toEqual([404, 'NOT_FOUND'])
+    }
+  })
+})

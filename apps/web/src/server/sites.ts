@@ -1,15 +1,11 @@
 import 'server-only'
 import { type AccountRow, findAccount, listGrants, type SiteRow } from '@fms/db'
 import { core } from './core-db'
-import { type SiteCtx, sites } from './site-context'
+import { sites } from './site-context'
+
+export { findSite } from './site-context'
 
 export type AccountSite = SiteRow & { roleId: string; baseRole: string }
-
-/** Site aktif dengan id ini, dari daftar site yang di-cache 10 detik. */
-export async function findSite(id: string): Promise<SiteCtx | null> {
-  const s = (await sites()).find((r) => r.id === id && r.isActive)
-  return s ? { id: s.id, name: s.name, redisDb: s.redisDb } : null
-}
 
 /**
  * Akun aktif dan site yang boleh dibukanya, urut `sort`. Akses sengaja tidak di-cache: dicabut = berlaku di request

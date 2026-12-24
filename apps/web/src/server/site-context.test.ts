@@ -7,10 +7,10 @@ import type { SiteCtx } from './site-context'
 import { setTestSite, TEST_SITE } from './test-site'
 
 vi.mock('server-only', () => ({}))
-const headers = vi.fn(async () => new Headers())
+/** Isi `x-fms-site` request ini, null = tanpa header. */
+let incoming: string | null = 'mbma'
+const headers = vi.fn(async () => new Headers(incoming === null ? {} : { 'x-fms-site': incoming }))
 vi.mock('next/headers', () => ({ headers, cookies: vi.fn() }))
-const envMock: { FMS_SITE: string; FMS_REDIS_DB: string } = { FMS_SITE: 'mbma', FMS_REDIS_DB: '' }
-vi.mock('./env', () => ({ env: () => envMock }))
 vi.mock('./core-db', () => ({ core: () => ({}) }))
 const warn = vi.fn()
 vi.mock('./logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
@@ -27,7 +27,9 @@ vi.mock('@fms/shared/redis', () => ({
   }),
 }))
 
-const { applyRequestSite, currentSite, perSite, requestSite, runWithSite } = await import('./site-context')
+const { applyRequestSite, currentSite, perSite, requestSite, runWithSite, SiteNotFoundError } = await import(
+  './site-context'
+)
 const { db } = await import('./db')
 const { hubFor } = await import('./realtime/hub')
 
@@ -40,7 +42,7 @@ beforeEach(() => {
   // maju tiap tes: lewati simpanan 10 detik dari tes sebelumnya
   now += 60_000
   vi.useFakeTimers({ toFake: ['Date'], now })
-  Object.assign(envMock, { FMS_SITE: 'mbma', FMS_REDIS_DB: '' })
+  incoming = 'mbma'
   listSites.mockReset()
   listSites.mockResolvedValue([row(WBN), row(MBMA)])
 })
@@ -96,7 +98,7 @@ describe('konteks site', () => {
 })
 
 describe('requestSite', () => {
-  it('memakai FMS_SITE, daftar site disimpan 10 detik', async () => {
+  it('dari header x-fms-site, daftar site disimpan 10 detik', async () => {
     expect(await requestSite()).toEqual(MBMA)
     await requestSite()
     expect(listSites).toHaveBeenCalledTimes(1)
@@ -111,23 +113,15 @@ describe('requestSite', () => {
     expect(listSites).not.toHaveBeenCalled()
   })
 
-  it('menolak site yang tidak terdaftar atau nonaktif, dan nomor Redis yang beda', async () => {
-    envMock.FMS_SITE = 'bka'
-    await expect(requestSite()).rejects.toThrow(/bka/)
-    Object.assign(envMock, { FMS_SITE: 'mbma', FMS_REDIS_DB: '3' })
-    await expect(requestSite()).rejects.toThrow(/3.*2/)
-    envMock.FMS_REDIS_DB = '2'
-    expect(await requestSite()).toEqual(MBMA)
-    vi.setSystemTime(Date.now() + 10_000)
-    listSites.mockResolvedValue([row(MBMA, false)])
-    await expect(requestSite()).rejects.toThrow(/mbma/)
-  })
-
-  it('menolak FMS_SITE kosong', async () => {
-    const real = await vi.importActual<typeof import('./env')>('./env')
-    vi.stubEnv('FMS_SITE', ' ')
-    expect(() => real.env()).toThrow(/FMS_SITE/)
-    vi.unstubAllEnvs()
+  it('header kosong, site tidak terdaftar, atau nonaktif: SiteNotFoundError, halaman jadi 404', async () => {
+    listSites.mockResolvedValue([row(MBMA), row(WBN, false)])
+    for (const id of [null, '', 'xyz', 'wbn', 'MBMA']) {
+      incoming = id
+      await expect(requestSite(), String(id)).rejects.toBeInstanceOf(SiteNotFoundError)
+      await expect(applyRequestSite()).rejects.toMatchObject({
+        digest: expect.stringContaining('404'),
+      })
+    }
   })
 
   it('kegagalan tidak disimpan', async () => {

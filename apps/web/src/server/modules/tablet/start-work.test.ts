@@ -41,6 +41,7 @@ vi.mock('@/server/db', () => ({
 const cookie = {
   destroy: vi.fn(),
   save: async () => {},
+  siteId: 'bka',
   unitId: 'DT-103',
   operatorId: 'OPR-1001',
   sessionId: 0,
@@ -104,7 +105,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     const sessionId = row?.id ?? 0
     cookie.unitId = unitId
     cookie.sessionId = sessionId
-    return { unitId, operatorId: OPR, sessionId }
+    return { siteId: 'bka', unitId, operatorId: OPR, sessionId }
   }
 
   /** Template P2H uji untuk dump truck: `a` kode AA (stop), `b` kode A (boleh jalan, 1 x 24 jam). */

@@ -1,9 +1,11 @@
 // Tes alur login tablet: sesi lama ditutup 'replaced', unit lain ditahan, shift sesi mengikuti crew operator,
 // roster membuka dua crew di jendela login lebih awal. DB, Redis, ops, dan cookie sesi di-mock; yang diuji
 // adalah urutan keputusan di service.
+
 import type { OpenSessionRow } from '@fms/db'
 import type { SimCommand } from '@fms/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_SITE } from '@/server/test-site'
 
 vi.mock('server-only', () => ({}))
 
@@ -55,7 +57,13 @@ vi.mock('@/server/db', () => ({
   db: () => ({ begin: async (fn: (t: unknown) => unknown) => fn(tx) }),
 }))
 
-const cookie: { unitId?: string; operatorId?: string; sessionId?: number; save: () => Promise<void> } = {
+const cookie: {
+  siteId?: string
+  unitId?: string
+  operatorId?: string
+  sessionId?: number
+  save: () => Promise<void>
+} = {
   save: async () => {},
 }
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
@@ -246,6 +254,7 @@ describe('login: sesi lama', () => {
     await login('DT-101', 'OPR-1', '1234')
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(holds()).toEqual([])
+    expect(cookie).toMatchObject({ siteId: TEST_SITE.id, unitId: 'DT-101', sessionId: 77 })
     expect(operatorChanged()).toMatchObject([{ unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 77 }])
   })
 

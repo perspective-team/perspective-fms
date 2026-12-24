@@ -12,7 +12,7 @@ import { accountSites, landingSite } from '../sites'
 export type ControlSession = { userId: string; name: string; role: Role; baseRole: BuiltinRole }
 /** Isi cookie `fms_session`. Cookie lama masih memuat role dan nama: tidak pernah dibaca. */
 export type ControlCookie = Partial<Pick<ControlSession, 'userId'>>
-export type TabletSession = { unitId: string; operatorId: string; sessionId: number }
+export type TabletSession = { siteId: string; unitId: string; operatorId: string; sessionId: number }
 
 export const CONTROL_COOKIE = 'fms_session'
 export const TABLET_COOKIE = 'fms_tablet'
