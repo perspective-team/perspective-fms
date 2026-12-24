@@ -1,5 +1,6 @@
 import 'server-only'
 import { type AccountRow, findAccount, insertCoreAudit } from '@fms/db'
+import { KEYS } from '@fms/shared'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { core } from '../../core-db'
@@ -83,8 +84,8 @@ export async function login(
   ua = '',
 ): Promise<Pick<AccountRow, 'id' | 'fullName'>> {
   const username = input.username.toLowerCase()
-  const rlKey = `rl:login:${username}:${ip}`
-  const rlUserKey = `rl:login:${username}`
+  const rlKey = KEYS.loginAttemptsIp(username, ip)
+  const rlUserKey = KEYS.loginAttempts(username)
   const meta = { ip, ua: ua.slice(0, 300) }
   // actor cuma diisi kalau username memang ada; username asing disimpan di data (dipotong, bisa saja salah ketik)
   const fail = (actor: string | null, reason: LoginFailReason) =>
