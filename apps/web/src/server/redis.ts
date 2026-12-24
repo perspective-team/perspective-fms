@@ -6,7 +6,7 @@ const g = globalThis as unknown as { __fmsCoreRedis?: Redis }
 
 /** Koneksi Redis site yang sedang dikerjakan, untuk perintah biasa (bukan subscriber). Satu per site per proses. */
 export const redis: () => Redis = perSite('redis', () => {
-  // ikut dibuka: di login pertama proses baru, pembatas login melewati koneksi yang belum tersambung
+  // dibuka lebih awal supaya sudah tersambung saat login pertama: tanpa koneksi siap, pembatas login dilewati
   coreRedis()
   return createRedis('web', { db: currentSite().redisDb })
 })
