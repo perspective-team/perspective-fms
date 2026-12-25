@@ -360,11 +360,22 @@ Akun database tidak ikut di dalam dump, jadi dibuat dulu; `make infra-base` lalu
 ```bash
 # server
 docker compose up -d --wait db redis
-until docker compose exec -T db pg_isready -q -h 127.0.0.1; do sleep 1; done   # volume baru: tunggu Postgres selesai menyiapkan diri
+# volume baru: tunggu Postgres selesai menyiapkan diri. Diam lebih dari 5 menit: Ctrl+C, lihat `docker compose logs db`
+until docker compose exec -T db pg_isready -q -h 127.0.0.1; do sleep 1; done
 for r in fms_core fms_site_mbma fms_site_wbn; do docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "CREATE ROLE $0 LOGIN"' $r; done
 docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" fms_app'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d fms_app --exit-on-error' < fms_app.dump
 make infra-base
+```
+
+Redis di mesin kosong tidak punya jam simulasi, jadi simulator mengirim ulang data dari awal shift yang sedang berjalan,
+lalu BBM dan ritase shift itu terhitung dua kali. Sebelum `make up-prod`, untuk **setiap** site jalankan dua baris ini, lalu
+blok "cuma kalau jamnya kosong" di `docs/17-pindah-multi-site.md` langkah B6a:
+
+```bash
+# server, ulangi per site
+s=<id>
+n=$(scripts/site-service.sh one "$s" | cut -d' ' -f2); echo "site $s, nomor Redis $n"
 ```
 
 Lalu pulihkan volume `site_maps` dari waktu yang sama (bagian Peta dasar upload), dan `make up-prod`. Cocokkan jumlah baris tiap site

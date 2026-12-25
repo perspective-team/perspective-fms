@@ -60,6 +60,7 @@ docker version --format '{{.Server.Version}}'; docker compose version
 nproc; free -h; df -h /var/lib/docker
 dbq postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database ORDER BY 1"
 docker volume ls
+command -v docker-init
 ```
 
 | Harus                                                                 | Kalau tidak                               |
@@ -69,6 +70,7 @@ docker volume ls
 | Disk kosong minimal 3 kali jumlah kedua database, ditambah 5 GB       | kosongkan disk dulu                       |
 | RAM dan CPU sesuai hasil tes beban (`docs/07-simulator.md` bagian 13) | berhenti, bahas dengan Abel               |
 | Volume peta bernama `perspective-fms_site_maps`                       | ganti nama itu di semua perintah di bawah |
+| `command -v docker-init` mencetak sebuah alamat                       | pasang `docker-ce` resmi, di hari lain    |
 
 Batas memori container: db, redis, dan web masing-masing 1 GB, lalu tiap site 3,5 GB (worker 1, simulator 0,5, mapconv 2).
 Itu batas atas, bukan pemakaian biasa.
@@ -172,7 +174,8 @@ Salin `*.dump`, `*.lama.txt`, dan `count-rows.sql` ke `~/uji-restore` di laptop.
 # laptop
 cd ~/uji-restore
 docker run -d --name fms-uji-restore -e POSTGRES_USER=fms -e POSTGRES_PASSWORD=uji imresamu/postgis:16-3.4
-until docker exec fms-uji-restore pg_isready -q -h 127.0.0.1; do sleep 1; done   # tunggu Postgres selesai menyiapkan diri
+# tunggu Postgres selesai menyiapkan diri. Diam lebih dari 5 menit: Ctrl+C, lihat `docker logs fms-uji-restore`
+until docker exec fms-uji-restore pg_isready -q -h 127.0.0.1; do sleep 1; done
 for d in fms_wbn fms_mbma; do
   docker exec fms-uji-restore createdb -U fms $d
   docker exec -i fms-uji-restore pg_restore -U fms -d $d --exit-on-error < $d.dump
@@ -305,7 +308,8 @@ Web di belakang reverse proxy sendiri (A9): isi `TRUST_PROXY=true`. Kalau `false
 ### B5. Pindahkan data. Dites di laptop dengan data tiruan, belum pernah dites dengan data asli
 
 Site pertama menentukan password akun yang sama, menu per role, dan pemilik berkas peta di akar volume. Urutannya dari A3 dan A4.
-Biasanya MBMA dulu:
+Perintah impor pertama sekalian membuat ulang container `db` dan `redis` sekali (batas memori Redis naik dari 512 MB
+jadi 1 GB), datanya tetap. Biasanya MBMA dulu:
 
 ```bash
 # server
@@ -371,7 +375,7 @@ Beda satu baris pun: balik ke versi lama (bagian C). Belum ada yang hilang.
 
 Akun orang ternyata `is_demo` = `t`: buat ulang dengan `make user-add-prod` (B8), itu menjadikannya akun biasa.
 
-### B6a. Teruskan jam simulasi site yang tadi aktif. Dites di laptop dengan data tiruan
+### B6a. Teruskan jam simulasi site yang tadi aktif. Salin jam dan query cadangan dites di laptop, sisanya belum pernah
 
 Cuma untuk site yang aktif di versi lama, dan cuma kalau datanya diimpor. Site itu dibuat baru (B5 pilihan 2): lewati.
 Site lain tidak perlu, asal tidak ada yang menjalankan `make site-prod` di shift yang sama.
@@ -383,9 +387,12 @@ sendiri. Tanpa disalin, simulator mengirim ulang data dari awal shift, lalu BBM 
 # server
 s=$(sed -n 's/^FMS_SITE=//p' ~/backup-pindah/env-lama)
 n=$(scripts/site-service.sh one "$s" | cut -d' ' -f2); echo "site $s, nomor Redis $n"
-docker compose exec -T redis redis-cli -n 0 COPY sim:clock sim:clock DB "$n"
-t=$(docker compose exec -T redis redis-cli -n "$n" HGET sim:clock simTime); echo "jam: $t"
+docker compose exec -T redis redis-cli -n 0 COPY sim:clock sim:clock DB "${n:?nomor Redis kosong, berhenti}"
+t=$(docker compose exec -T redis redis-cli -n "${n:?nomor Redis kosong, berhenti}" HGET sim:clock simTime); echo "jam: $t"
 ```
+
+`nomor Redis kosong`: berhenti, betulkan sebabnya (pesan di atasnya), lalu ulangi. Tanpa nomor, `redis-cli` diam-diam
+memakai nomor 0.
 
 Harus: site yang benar, nomor 1 sampai 15, dan jam waktu aplikasi dimatikan di B2, dalam UTC (WITA dikurangi 8 jam).
 
@@ -394,7 +401,7 @@ Jamnya kosong berarti catatan lama tidak ada (Redis pernah dikosongkan). Pakai j
 ```bash
 # server, cuma kalau jamnya kosong
 t=$(docker compose exec -T db psql -U "fms_site_$s" -d fms_app -tAc "SELECT to_char(max(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM telemetry"); echo "jam: $t"
-[ -z "$t" ] || docker compose exec -T redis redis-cli -n "$n" HSET sim:clock simTime "$t" speed 1 paused 0 weather cerah
+[ -z "$t" ] || docker compose exec -T redis redis-cli -n "${n:?nomor Redis kosong, berhenti}" HSET sim:clock simTime "$t" speed 1 paused 0 weather cerah
 ```
 
 Masih kosong: database tidak punya telemetri, jadi tidak ada yang bisa terhitung dua kali. Langsung ke B7.
@@ -500,8 +507,14 @@ docker compose up -d --wait db
 dbq postgres -c "ALTER DATABASE lama_wbn RENAME TO fms_wbn"
 ```
 
-Peta upload WBN juga diambil lagi dari `site-maps.tgz` (cara: `docs/09-deploy.md` bagian Peta dasar upload), sebelum site WBN
-dinyalakan di versi lama. Lalu nyalakan:
+Peta upload WBN juga diambil lagi dari `site-maps.tgz`, sebelum site WBN dinyalakan di versi lama:
+
+```bash
+# server, cuma untuk B5 pilihan 2
+docker run --rm -v perspective-fms_site_maps:/data -v ~/backup-pindah:/backup:ro alpine tar xzf /backup/site-maps.tgz -C /data ./wbn
+```
+
+`tar` bilang `./wbn` tidak ditemukan: backup tidak punya folder peta WBN, lewati. Lalu nyalakan:
 
 ```bash
 # server
