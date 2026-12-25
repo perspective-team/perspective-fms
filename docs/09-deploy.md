@@ -135,6 +135,8 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Koreksi data control room dan Cutover shift (25 Des 2026): tiga migration, `20261227000000_ccr_corrections.sql` (per site: catatan tutup shift, `unit.hm_offset`, tipe alert `standby_moving`), `20261227010000_unit_hm_set.sql` (per site: `unit.hm_set`, `unit.hm_set_at`), dan `20261226050000_cutover_access.sql` (core: menu `cutover` untuk dispatcher, admin, dan central_admin). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web, worker, dan simulator harus naik bareng. Menu belum muncul: naikkan versi cache hak akses seperti di bagian Menu Unit.
 
+Plan hauling bulanan (26 Des 2026): migration `20261228010000_haul_plan.sql` (per site, tabel baru `haul_plan`, kosong). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Isinya diimport dari Pengaturan > Target produksi per site; seed tidak menghapusnya.
+
 Pintu akun dan password sementara: tanpa migration dan tanpa env baru. Isi cookie `fms_session` berubah, jadi sesudah `make up-prod` semua orang control room harus masuk sekali lagi (tablet tidak terpengaruh). Sejak itu mengganti password lewat `make user-add` langsung mengeluarkan semua sesi lama akun itu.
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
@@ -210,7 +212,7 @@ Sebelum dan sesudah rilis:
 Kalau web di belakang reverse proxy:
 
 - Wajib menerima body 22 MB di `/<site>/api/site/*` (upload peta dasar per potongan 8 MB, desain DXF sampai 20 MB, rambu)
-  dan 3 MB di `/<site>/api/fleets/import/preview`.
+  dan 3 MB di `/<site>/api/fleets/import/preview` dan `/<site>/api/haul-plan/preview`.
 - Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori.
 - SSE (`/<site>/api/stream`, `/<site>/api/tablet/stream`) tidak boleh ditahan (buffering mati, batas waktu baca lebih
   dari 15 detik, jarak ping server).

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { DiscardDialog } from '@/components/access/access-dialogs'
 import { useDemoPanel } from '@/components/demo/demo-panel'
+import { HaulPlanImportButton } from '@/components/reports/haul-plan-import'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -356,13 +357,16 @@ export function SettingsView({
             className="rounded-control border border-line bg-surface-1"
             aria-label={tr('Target produksi')}
           >
-            <header className="border-b border-line-subtle px-5 py-3">
-              <h2 className="text-section font-semibold text-ink">{tr('Target produksi per shift')}</h2>
-              <p className="text-dense text-ink-2">
-                {tr(
-                  'Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.',
-                )}
-              </p>
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-3">
+              <div>
+                <h2 className="text-section font-semibold text-ink">{tr('Target produksi per shift')}</h2>
+                <p className="text-dense text-ink-2">
+                  {tr(
+                    'Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.',
+                  )}
+                </p>
+              </div>
+              <HaulPlanImportButton />
             </header>
             <div className="divide-y divide-line-subtle">
               {targetRows.map((m) => {
