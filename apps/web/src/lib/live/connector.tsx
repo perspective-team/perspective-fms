@@ -3,22 +3,33 @@
 import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { localizeData, tr } from '@/lib/i18n'
 import { sitePath, splitSite } from '@/lib/site-path'
 import { useSiteRouter } from '@/lib/site-router'
-import { leaveTo } from './leave'
+import { leaveTo, roleChanged } from './leave'
 import { useLive, useUnits } from './store'
 
 type ServerEvent =
   | UiEvent
   | { type: 'snapshot'; data: { units: UnitLive[]; kpi: import('@fms/shared').KpiShift | null } }
 
-/** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
-export function LiveConnector() {
+/** Akun dan role-nya sekarang. Status kosong = server tidak terjangkau. */
+async function readMe() {
+  const res = await fetch('/api/auth/me', { credentials: 'same-origin' }).catch(() => null)
+  return { status: res?.status, me: await res?.json().catch(() => null) }
+}
+
+/**
+ * Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff.
+ * `role`: role yang dipakai layout saat ini.
+ */
+export function LiveConnector({ role }: { role: string }) {
   const qc = useQueryClient()
   const router = useSiteRouter()
+  const shownRole = useRef(role)
+  shownRole.current = role
   useEffect(() => {
     let es: EventSource | null = null
     let retry = 0
@@ -183,8 +194,12 @@ export function LiveConnector() {
         // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
         if (opened) {
           void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'settings' })
-          // role yang berubah selama putus tidak dikabari: stream baru sudah mulai dengan role baru
-          router.refresh()
+          // role yang berubah selama putus tidak dikabari. Tanpa perubahan jangan refresh: sesudah deploy itu jadi muat
+          // ulang penuh dan isian yang belum disimpan hilang
+          void readMe().then(({ me }) => {
+            if (!stopped && roleChanged(me, splitSite(window.location.pathname).site, shownRole.current))
+              router.refresh()
+          })
         }
         opened = true
       }
@@ -199,12 +214,8 @@ export function LiveConnector() {
         if (es?.readyState === EventSource.CLOSED) {
           es.close()
           // bisa ditutup server karena aksesnya dicabut: cek dulu sebelum sambung ulang
-          const res = await fetch('/api/auth/me', { credentials: 'same-origin' }).catch(() => null)
-          const to = leaveTo(
-            res?.status,
-            await res?.json().catch(() => null),
-            splitSite(window.location.pathname).site,
-          )
+          const { status, me } = await readMe()
+          const to = leaveTo(status, me, splitSite(window.location.pathname).site)
           if (to) {
             // perubahan belum disimpan: pengguna bisa memilih tetap di halaman ini, yang sudah tidak live
             useLive.getState().setConnection('offline')
