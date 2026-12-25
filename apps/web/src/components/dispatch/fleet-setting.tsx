@@ -11,6 +11,7 @@ import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-se
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
 import { FleetImport } from './fleet-import'
@@ -72,7 +73,7 @@ export function FleetSetting() {
       <FleetImport open={importing} onClose={() => setImporting(false)} />
       {q.isPending ? (
         <LoadingRows rows={6} />
-      ) : q.isError || !q.data ? (
+      ) : failed(q) || !q.data ? (
         <ErrorState
           message={q.error?.message ?? tr('Setting fleet gagal dimuat')}
           onRetry={() => void q.refetch()}

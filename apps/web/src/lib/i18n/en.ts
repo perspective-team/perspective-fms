@@ -3157,6 +3157,7 @@ export const EN: Record<string, string> = {
     'Your role at this site has no menu yet. Ask an admin to add access.',
   'Angka muncul begitu alat di site ini mengirim data.':
     'Figures appear once equipment at this site sends data.',
+  'Angka shift belum tersedia.': 'Shift figures are not available yet.',
   'Data site ini tidak bisa dibaca. Dicoba lagi otomatis.':
     'The data of this site cannot be read. Retrying automatically.',
   'Data terakhir {0} menit lalu': 'Last data {0} min ago',
@@ -3341,6 +3342,9 @@ export const EN: Record<string, string> = {
     'Demo accounts use the demo password and cannot open every site. Create a new account for this person.',
   'Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.':
     'This account is also used at another site. Ask a central admin to change it.',
+  'Akun ini belum pernah masuk dengan password-nya sendiri. Minta orangnya masuk dan mengganti password sementaranya dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.':
+    'This account still uses its temporary password. Ask the person to log in and change it first, then try again. For a new account, give all sites at once when you create it.',
+  'Pilih role untuk site ini dulu.': 'Choose a role for this site first.',
   'Cuma developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',
   'Username harus 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip':
     'Username must be 3 to 32 lowercase letters, digits, dots, underscores, or hyphens',

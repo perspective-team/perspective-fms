@@ -14,6 +14,7 @@ export type UserDenial =
   | 'target_demo'
   | 'other_site'
   | 'developer_only'
+  | 'password_pending'
 
 export type UserGrant = { siteId: string; roleId: RoleId; isActive: boolean }
 

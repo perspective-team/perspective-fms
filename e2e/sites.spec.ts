@@ -99,18 +99,34 @@ test('tanpa site: keterangan, bukan login berulang', async ({ page }) => {
 })
 
 test('server gagal: keterangan dan Coba lagi. Tab tersembunyi tidak memuat ulang', async ({ page }) => {
-  await page.route('**/api/sites', (route) =>
-    route.fulfill({
+  let broken = true
+  let waiting = 0
+  let hold: Promise<void> | null = null
+  await page.route('**/api/sites', async (route) => {
+    if (!broken) return route.continue()
+    waiting += 1
+    await hold
+    await route.fulfill({
       status: 500,
       json: { error: { code: 'INTERNAL', message: 'Server sedang bermasalah.' } },
-    }),
-  )
+    })
+  })
   await login(page, ONE, SECRET)
   await page.goto('/sites')
   await expect(page.getByRole('status', { name: 'Memuat data' })).toBeVisible()
   await expect(page.getByText('Daftar site belum bisa dimuat')).toBeVisible({ timeout: 20_000 })
   await expect(cards(page)).toHaveCount(0)
-  await page.unroute('**/api/sites')
+  // muat ulang berikutnya sedang jalan: layar galat tetap, tidak kembali ke kerangka
+  let answer = () => {}
+  hold = new Promise<void>((go) => {
+    answer = go
+  })
+  waiting = 0
+  await expect.poll(() => waiting, { timeout: 25_000 }).toBeGreaterThan(0)
+  await expect(page.getByText('Server sedang bermasalah.')).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Memuat data' })).toHaveCount(0)
+  broken = false
+  answer()
   await page.getByRole('button', { name: 'Coba lagi' }).click()
   await expect(cards(page)).toHaveCount(1)
 
@@ -126,6 +142,39 @@ test('server gagal: keterangan dan Coba lagi. Tab tersembunyi tidak memuat ulang
   const before = calls
   await page.waitForTimeout(20_000)
   expect(calls).toBe(before)
+})
+
+test('offline: kartu lama diganti keterangan galat, kembali sendiri saat tersambung', async ({ page }) => {
+  await login(page, CENTRAL, SECRET)
+  await expect(cards(page)).toHaveCount(sites.length)
+  await page.context().setOffline(true)
+  await expect(page.getByText('Daftar site belum bisa dimuat')).toBeVisible()
+  await expect(page.getByText('Koneksi ke server putus. Cek jaringan lalu coba lagi.')).toBeVisible()
+  await expect(cards(page)).toHaveCount(0)
+  await page.context().setOffline(false)
+  await expect(cards(page)).toHaveCount(sites.length)
+})
+
+test('telemetri jalan tapi angka shift belum ada: tidak menyalahkan alat', async ({ page }) => {
+  const none = { units: null, production: [], openAlerts: null, href: null, state: 'empty' }
+  await page.route('**/api/sites', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          sites: [
+            { ...none, id: 'a', name: 'Site A', ageS: 4 },
+            { ...none, id: 'b', name: 'Site B', ageS: null },
+          ],
+        },
+      },
+    }),
+  )
+  await login(page, CENTRAL, SECRET)
+  await page.goto('/sites')
+  await expect(page.getByRole('listitem', { name: 'Site A' })).toContainText('Angka shift belum tersedia.')
+  await expect(page.getByRole('listitem', { name: 'Site B' })).toContainText(
+    'Angka muncul begitu alat di site ini mengirim data.',
+  )
 })
 
 test('akun dinonaktifkan saat tab terbuka: pindah ke /login', async ({ browser }) => {

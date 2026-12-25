@@ -21,6 +21,7 @@ import {
   type PhotoFilter,
 } from '@/lib/operator-list'
 import { photoUrl } from '@/lib/operator-photo'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import { OperatorAvatar } from './operator-avatar'
@@ -120,7 +121,7 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
 
       {list.isPending ? (
         <LoadingRows rows={8} />
-      ) : list.isError ? (
+      ) : failed(list) ? (
         <ErrorState
           title={tr('Daftar operator belum bisa dimuat')}
           message={list.error.message}

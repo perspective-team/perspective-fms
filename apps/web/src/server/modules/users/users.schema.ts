@@ -35,7 +35,11 @@ export const createUserSchema = z
   )
 export type CreateUserInput = z.infer<typeof createUserSchema>
 
-export const grantSchema = z.object({ roleId, isActive: z.boolean() })
+/** Yang tidak dikirim tetap seperti barisnya sekarang (`setGrant`). */
+export const grantSchema = z
+  .object({ roleId, isActive: z.boolean() })
+  .partial()
+  .refine((g) => g.roleId !== undefined || g.isActive !== undefined, 'Isi role atau status akses')
 export type GrantInput = z.infer<typeof grantSchema>
 
 export const statusSchema = z.object({ isActive: z.boolean() })

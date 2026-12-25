@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
 import { tr, trData } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import type { PreviewResult, ShiftsOverview, ShiftVersionRow, ShiftVersionStatus } from '@/lib/shifts'
 import { cn } from '@/lib/utils'
 import { describePlan, lengthLabel } from './describe'
@@ -125,7 +126,7 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
       {nav}
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : q.data && derived ? (
         <>

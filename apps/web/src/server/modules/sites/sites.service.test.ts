@@ -117,6 +117,37 @@ it('Redis menggantung dibuka berkali-kali: perintah yang menunggu tidak bertamba
   }
 })
 
+it('bacaan yang menggantung akhirnya gagal: permintaan berikutnya membaca lagi, dan dicatat sekali saja', async () => {
+  vi.useFakeTimers()
+  try {
+    const id = newId('a')
+    let fail = () => {}
+    const fake = redis(4)
+    fake.xinfo.mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = () => reject(new Error('putus')))),
+    )
+    redisOf.set(id, fake)
+    // dua tab, masing-masing memuat ulang dua kali selama Redis menggantung
+    for (let i = 0; i < 2; i++) {
+      const rows = Promise.all([overview([site(id)], NOW), overview([site(id)], NOW)])
+      await vi.advanceTimersByTimeAsync(SITE_TIMEOUT_MS)
+      expect((await rows).map(([r]) => r?.state)).toEqual(['unavailable', 'unavailable'])
+    }
+    fail()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect((await overview([site(id)], NOW))[0]).toMatchObject({ state: 'live', ageS: 4 })
+    expect(fake.xinfo).toHaveBeenCalledTimes(2)
+
+    // gangguan berikutnya dicatat lagi
+    fake.xinfo.mockRejectedValueOnce(new Error('putus lagi'))
+    expect((await overview([site(id)], NOW))[0]?.state).toBe('unavailable')
+    expect(warn).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('KPI bukan JSON: unavailable. Stream belum ada: empty. Dua-duanya tidak melempar error', async () => {
   const ids = ['rusak', 'putus', 'baru', 'kosong', 'tanpa'].map(newId)
   const [broken = '', down = '', fresh = '', idle = '', noKpi = ''] = ids
@@ -133,7 +164,9 @@ it('KPI bukan JSON: unavailable. Stream belum ada: empty. Dua-duanya tidak melem
     NOW,
   )
   expect(rows.map((r) => r.state)).toEqual(['unavailable', 'unavailable', 'empty', 'empty', 'empty'])
-  for (const r of rows) expect(r).toMatchObject(NOTHING)
+  // telemetri baru tapi angka shift belum ditulis: umurnya ikut dikirim, supaya layar tidak menyalahkan alat
+  expect(rows.map((r) => r.ageS)).toEqual([null, null, null, null, 4])
+  for (const r of rows) expect(r).toMatchObject({ units: null, production: [], openAlerts: null })
   expect(warn).toHaveBeenCalledTimes(2)
 })
 

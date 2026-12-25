@@ -15,6 +15,7 @@ import { SortHeader } from '@/components/ui/sort-header'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import {
   nextSort,
   type ReportColumn,
@@ -132,7 +133,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
 
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : (
         <article className="flex flex-col gap-6 font-medium">

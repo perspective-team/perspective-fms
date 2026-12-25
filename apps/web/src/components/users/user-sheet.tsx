@@ -12,7 +12,6 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { roleLabel } from '@/lib/access-text'
-import { ApiError } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { denialText } from '@/lib/user-text'
 import { cn } from '@/lib/utils'
@@ -67,33 +66,31 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
   const reasonId = (code: UserDenial | undefined, id: string) =>
     code ? `${uid}-${shared ? 'all' : id}` : undefined
 
-  /** Melempar kalau gagal, supaya dialog konfirmasi tetap terbuka. */
+  /** Dibaca langsung, bukan dari `saving`: ketukan kedua bisa datang sebelum layar dirender ulang. */
+  const locked = () => qc.isMutating({ mutationKey: ['users'] }) > 0
+
+  /** Melempar kalau gagal, supaya dialog konfirmasi tetap terbuka. Pesan gagalnya dari `users-view`. */
   async function send(path: string, method: 'POST' | 'PUT', json: unknown, done?: string) {
-    try {
-      await save({ path: url + path, method, json })
-      if (done) toast.success(done)
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : tr('Perubahan belum tersimpan. Coba lagi.'))
-      throw e
-    }
+    await save({ path: url + path, method, json })
+    if (done) toast.success(done)
   }
 
-  function saveGrant(site: UsersData['sites'][number], change: { roleId?: RoleId; isActive?: boolean }) {
-    // dibaca saat dikirim: barisnya bisa berubah selama konfirmasi terbuka
-    const now = qc
-      .getQueryData<UsersData>(['users'])
-      ?.users.find((u) => u.id === user.id)
-      ?.grants.find((g) => g.siteId === site.id)
-    return send(
+  /** Cuma mengirim yang diubah: sisanya diisi server dari baris yang berlaku. */
+  async function saveGrant(
+    site: UsersData['sites'][number],
+    change: { roleId: RoleId } | { isActive: boolean },
+  ) {
+    if (locked()) return
+    await send(
       `/sites/${encodeURIComponent(site.id)}`,
       'PUT',
-      { roleId: now?.roleId, isActive: now?.isActive ?? true, ...change },
+      change,
       tr('Akses {0} di {1} disimpan', user.fullName, site.name),
     )
   }
 
   function toggleGrant(site: UsersData['sites'][number], isActive: boolean) {
-    // gagal sudah diberitahu lewat toast di `send`
+    // gagal sudah diberitahu lewat toast
     if (isActive) return void saveGrant(site, { isActive }).catch(() => {})
     void confirm({
       title: tr('Cabut akses {0} di {1}?', user.fullName, site.name),
@@ -105,7 +102,7 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
   }
 
   function changeGlobalRole(value: GlobalRole | '') {
-    if (value === (user.globalRole ?? '')) return
+    if (locked() || value === (user.globalRole ?? '')) return
     void confirm({
       title: value
         ? tr('Jadikan {0} {1}?', user.fullName, roleLabel(value))
@@ -176,12 +173,13 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
         </span>
         <UserStatus isActive={user.isActive} />
       </SheetHeader>
-      {/* klik ditahan, bukan `disabled`: tombol berfokus yang dimatikan melempar fokus ke body */}
+      {/* klik ditahan, bukan `disabled`: tombol berfokus yang dimatikan melempar fokus ke body. Enter di kolom cari
+          dropdown bukan klik, jadi `saveGrant` dan `changeGlobalRole` mengecek sendiri */}
       <div
         aria-busy={saving}
         className={cn('flex flex-col gap-6 p-4', saving && 'opacity-60')}
         onClickCapture={(e) => {
-          if (qc.isMutating({ mutationKey: ['users'] }) > 0) e.stopPropagation()
+          if (locked()) e.stopPropagation()
         }}
       >
         {shared && denied.grant ? (

@@ -23,6 +23,7 @@ import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -563,7 +564,7 @@ export function OverviewView() {
       />
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Ringkasan gagal dimuat')}
           onRetry={() => void q.refetch()}

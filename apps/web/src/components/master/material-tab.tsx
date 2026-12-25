@@ -22,6 +22,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { usageText } from '@/lib/material-text'
 import { MATERIAL_BG, MATERIAL_COLOR_NAME, useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { MaterialDialog } from './material-dialog'
 
@@ -104,7 +105,7 @@ export function MaterialTab({ search = '' }: { search?: string }) {
 
       {q.isPending ? (
         <LoadingRows rows={4} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Daftar material gagal dimuat')}
           onRetry={() => void q.refetch()}

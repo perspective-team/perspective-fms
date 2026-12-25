@@ -15,6 +15,7 @@ import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
@@ -150,7 +151,7 @@ export function ChatView() {
           <div className="p-3">
             <LoadingRows rows={8} />
           </div>
-        ) : convs.isError ? (
+        ) : failed(convs) ? (
           <div className="p-3">
             <ErrorState message={convs.error.message} onRetry={() => void convs.refetch()} />
           </div>
@@ -376,7 +377,7 @@ function Thread({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {messages.isPending ? (
           <Skeleton className="h-40" />
-        ) : messages.isError ? (
+        ) : failed(messages) ? (
           <ErrorState message={messages.error.message} onRetry={() => void messages.refetch()} />
         ) : messages.data.length === 0 ? (
           <p className="text-ui text-ink-2">

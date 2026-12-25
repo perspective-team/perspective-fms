@@ -5,6 +5,7 @@ import { Badge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
 import type { PeriodValue } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { BREAKDOWN_STATUS, BREAKDOWN_TONE } from '@/lib/status'
 import { useUnitTab } from '@/lib/units-queries'
 import type { UnitMaintenance } from '@/server/modules/units/unit-tabs.service'
@@ -18,7 +19,7 @@ export function TabMaintenance({ unitId, period }: { unitId: string; period: Per
   const d = q.data
 
   if (q.isPending) return <LoadingRows rows={6} />
-  if (q.isError || !d)
+  if (failed(q) || !d)
     return (
       <ErrorState
         message={q.error?.message ?? tr('Data perawatan gagal dimuat')}

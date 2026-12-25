@@ -88,6 +88,18 @@ it('site dinonaktifkan: stream ditutup walau sesinya masih terbuka', async () =>
   expect(touch).not.toHaveBeenCalled()
 })
 
+it('daftar site gagal dibaca: stream tablet yang sehat tetap terbuka', async () => {
+  vi.useFakeTimers()
+  unsubscribe.mockClear()
+  active.mockResolvedValue(true)
+  findSite.mockRejectedValueOnce(new Error('core putus'))
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  vi.useRealTimers()
+  expect(unsubscribe).not.toHaveBeenCalled()
+  await res.body?.cancel()
+})
+
 describe('SSE tablet: broadcast site_changed', () => {
   it('kind road diteruskan, kind geofence tidak', async () => {
     active.mockResolvedValue(true)

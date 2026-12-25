@@ -175,7 +175,7 @@ test('akun dinonaktifkan saat tab terbuka: tab pindah ke /login dalam 60 detik',
   await ctx.close()
 })
 
-test('selama menyimpan semua ubahan tertahan, dan konfirmasi mengirim role yang berlaku saat ditekan', async ({
+test('selama menyimpan semua ubahan tertahan, dan tiap ubahan cuma mengirim isian yang diubah', async ({
   browser,
 }) => {
   const { ctx, page } = await signedIn(browser, ADMIN)
@@ -192,7 +192,13 @@ test('selama menyimpan semua ubahan tertahan, dan konfirmasi mengirim role yang 
   const access = panel.getByRole('switch')
   const confirming = page.getByRole('alertdialog')
 
-  await pickOption(role, 'Manajemen')
+  // Enter dua kali cepat: bukan klik, jadi tidak tertahan oleh penahan klik panel
+  await role.click()
+  await page.getByRole('textbox', { name: 'Cari' }).fill('Manajemen')
+  await page.getByRole('textbox', { name: 'Cari' }).evaluate((input) => {
+    for (let i = 0; i < 2; i++)
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  })
   await expect.poll(() => held.length).toBe(1)
   await expect(panel.locator('[aria-busy="true"]')).toBeVisible()
   await access.click()
@@ -226,10 +232,56 @@ test('selama menyimpan semua ubahan tertahan, dan konfirmasi mengirim role yang 
   held[1]?.()
   await expect(confirming).toBeHidden()
   await expect(access).not.toBeChecked()
-  expect(sent).toEqual([
-    { roleId: 'manager', isActive: true },
-    { roleId: 'safety', isActive: false },
-  ])
+  expect(sent).toEqual([{ roleId: 'manager' }, { isActive: false }])
+  await expect(role).toContainText('Safety')
+  await ctx.close()
+})
+
+test('offline: pesan langsung tampil, panel bisa dipakai lagi, tidak ada yang terkirim sendiri saat tersambung', async ({
+  browser,
+}) => {
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  await page.goto('/users')
+  let panel = await openPanel(page, TWO_SITES)
+  const role = panel.getByRole('combobox')
+  await expect(role).toContainText('Manajemen')
+  const writes: string[] = []
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' && r.url().includes('/api/users')) writes.push(r.method())
+  })
+  const dropped = page.getByText('Koneksi ke server putus. Cek jaringan lalu coba lagi.')
+
+  await ctx.setOffline(true)
+  await pickOption(role, 'Safety')
+  await expect(dropped).toBeVisible()
+  // muncul sebelum muat ulang daftar selesai, bukan sesudahnya
+  await expect(panel.locator('[aria-busy="true"]')).toBeVisible()
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20_000 })
+  await expect(dropped).toHaveCount(1)
+  await page.keyboard.press('Escape')
+
+  // dialog tambah menulis galatnya sendiri, tanpa toast kedua
+  await page.getByRole('button', { name: 'Tambah pengguna' }).click()
+  const form = page.getByRole('dialog', { name: 'Tambah pengguna' })
+  await form.getByLabel('Nama').fill('Orang Offline')
+  await form.getByLabel('Username').fill(NEW)
+  await pickOption(form.getByRole('combobox'), 'Dispatcher')
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 20_000 })
+  await form.getByRole('button', { name: 'Buat akun' }).click()
+  await expect(form.getByRole('alert')).toContainText('Koneksi ke server putus')
+  await expect(dropped).toHaveCount(1)
+  await form.getByRole('button', { name: 'Batal' }).click()
+
+  expect(writes).toEqual(['PUT', 'POST'])
+  const reloaded = page.waitForResponse('**/api/users')
+  await ctx.setOffline(false)
+  await reloaded
+  await page.waitForTimeout(2_000)
+  expect(writes).toEqual(['PUT', 'POST'])
+  panel = await openPanel(page, TWO_SITES)
+  await expect(panel.getByRole('combobox')).toContainText('Manajemen')
+  await pickOption(panel.getByRole('combobox'), 'Safety')
+  await expect(panel.getByRole('combobox')).toContainText('Safety')
   await ctx.close()
 })
 

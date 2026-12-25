@@ -27,6 +27,7 @@ import {
 import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
@@ -111,7 +112,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
-        ) : list.isError ? (
+        ) : failed(list) ? (
           <p className="px-2 py-3 text-dense text-ink-2">
             {tr('Gagal memuat alert. Buka Alert Center untuk mencoba lagi.')}
           </p>

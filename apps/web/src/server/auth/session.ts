@@ -83,16 +83,16 @@ export async function currentAccount(): Promise<AccountRow | null> {
 }
 
 /** Wajib login (untuk API global), berikut site yang boleh dibuka. Akun yang wajib ganti password ditolak 403. */
-export async function requireAccess(): Promise<{ account: AccountRow; sites: AccountSite[] }> {
+export async function requireAccountSites(): Promise<{ account: AccountRow; sites: AccountSite[] }> {
   const { account, sites } = await currentAccess()
   if (!account) throw Errors.unauthorized()
   if (account.mustChangePassword) throw Errors.passwordChangeRequired()
   return { account, sites }
 }
 
-/** [requireAccess] untuk pemanggil yang cuma butuh akunnya. */
+/** [requireAccountSites] untuk pemanggil yang cuma butuh akunnya. */
 export async function requireAccount(): Promise<AccountRow> {
-  return (await requireAccess()).account
+  return (await requireAccountSites()).account
 }
 
 /** Halaman pertama akun yang sedang login (`landingPath`). null = belum login. */

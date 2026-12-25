@@ -36,6 +36,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
@@ -819,7 +820,7 @@ export function EditorView({
                 <div className="p-3">
                   <LoadingRows rows={8} />
                 </div>
-              ) : gfq.isError ? (
+              ) : failed(gfq) ? (
                 <div className="p-3">
                   <ErrorState message={gfq.error.message} onRetry={() => gfq.refetch()} />
                 </div>

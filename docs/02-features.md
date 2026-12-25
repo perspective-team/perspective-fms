@@ -302,7 +302,7 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 - Halaman `/users` di luar site, dibuka dari menu akun di bar atas ("Pengguna"). Yang tidak berhak mendapat 404. Admin site cuma melihat akun dan site yang dikelolanya. Aturan siapa boleh mengubah siapa ada di `docs/04-architecture.md` bagian API (Users).
 - Tabel: Nama (dan username), Status, Akses ("WBN: Manajemen", akses mati diberi "(nonaktif)", role global "Developer, semua site"). Cari nama, username, atau jabatan; saring site dan status; urut per kolom; 10, 25, 50, atau 100 baris per halaman. Semuanya bekerja untuk semua akun. Dimuat ulang tiap 30 detik; akun yang dinonaktifkan pindah ke `/login`.
 - Tombol Atur membuka panel kanan: role dan sakelar akses per site, Role semua site (cuma developer), Reset password, Nonaktifkan akun. Tiap ubahan langsung tersimpan; mencabut akses, reset, status akun, dan role semua site dikonfirmasi dulu. Tombol yang tidak boleh dipakai mati dan alasannya tertulis di panel.
-- Tambah pengguna dan Reset password menampilkan password sementara sekali, dengan tombol Salin. Wajib diganti saat masuk pertama.
+- Tambah pengguna dan Reset password menampilkan password sementara sekali, dengan tombol Salin. Wajib diganti saat masuk pertama. Sebelum itu akunnya tidak bisa diberi site tambahan atau role semua site (admin pembuatnya masih tahu password-nya): beri semua site sekaligus saat akun dibuat.
 - Mengaktifkan lagi akun yang dulu dimatikan karena sesinya dicuri: reset juga password-nya (diingatkan di dialog).
 - Kriteria: e2e `e2e/users.spec.ts` (butuh dua site aktif dan Masuk cepat menyala, selain itu dua tesnya dilewati).
 

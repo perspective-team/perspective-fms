@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
@@ -271,7 +272,7 @@ export function MasterView() {
         <MaterialTab search={q} />
       ) : query.isPending ? (
         <LoadingRows rows={10} />
-      ) : query.isError || !d ? (
+      ) : failed(query) || !d ? (
         <ErrorState
           message={query.error?.message ?? tr('Master data gagal dimuat')}
           onRetry={() => void query.refetch()}

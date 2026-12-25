@@ -55,6 +55,7 @@ import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib/orders'
 import { useOperators } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { filterFleetTrucks, matchesText } from './fleet-search'
@@ -216,7 +217,7 @@ export function DispatchBoard() {
   }, [data?.orders])
 
   if (board.isPending || materials.isPending) return <LoadingRows rows={8} />
-  if (board.isError || materials.isError || !data)
+  if (failed(board) || failed(materials) || !data)
     return (
       <ErrorState
         message={board.error?.message ?? materials.error?.message ?? tr('Papan dispatch gagal dimuat')}

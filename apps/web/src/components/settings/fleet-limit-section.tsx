@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 
 /** Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site. */
@@ -51,7 +52,7 @@ export function FleetLimitSection() {
       <div className="px-5 py-3">
         {q.isPending ? (
           <LoadingRows rows={1} />
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <ErrorState
             message={q.error.message || tr('Batas hauler gagal dimuat')}
             onRetry={() => void q.refetch()}

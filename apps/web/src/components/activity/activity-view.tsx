@@ -25,6 +25,7 @@ import { ACTIVITY_FILTERS, type ActivityData, type ActivityFilter, FILTER_LABEL 
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { ActivityTable } from './activity-table'
@@ -203,7 +204,7 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
 
       {query.isPending ? (
         <LoadingRows rows={10} />
-      ) : query.isError ? (
+      ) : failed(query) ? (
         <ErrorState
           title={tr('Log aktivitas belum bisa dimuat')}
           message={query.error.message}

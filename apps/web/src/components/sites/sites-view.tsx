@@ -4,6 +4,7 @@ import { fmtNumber } from '@fms/domain'
 import type { SiteSummary } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { MapPinned } from 'lucide-react'
+import { useRef } from 'react'
 import { Badge, StatusDot } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
@@ -32,6 +33,9 @@ export function SitesView() {
     refetchOnWindowFocus: true,
   })
   useAccountGuard(query.error)
+  // muat ulang sesudah gagal mengosongkan `error` dan kembali `pending`: layar galatnya tetap, tidak berkedip
+  const lastError = useRef('')
+  if (query.error) lastError.current = query.error.message
 
   return (
     <PageBody className="min-h-full">
@@ -39,16 +43,16 @@ export function SitesView() {
         title={tr('Semua site')}
         description={tr('Kondisi shift berjalan di tiap site yang bisa kamu buka.')}
       />
-      {query.isPending ? (
+      {query.isPending && !lastError.current ? (
         <div role="status" aria-busy="true" aria-label={tr('Memuat data')} className={GRID}>
           <Skeleton className="h-60" />
           <Skeleton className="h-60" />
         </div>
-      ) : query.isError ? (
+      ) : query.isPending || query.isError ? (
         // data lama tidak ditampilkan: lencana "Live" yang tidak diperbarui lagi menyesatkan
         <ErrorState
           title={tr('Daftar site belum bisa dimuat')}
-          message={query.error.message}
+          message={lastError.current}
           onRetry={() => void query.refetch()}
         />
       ) : query.data.sites.length === 0 ? (
@@ -107,7 +111,9 @@ function SiteFigures({ site: { state, ageS, units, production, openAlerts } }: {
         {state === 'stale'
           ? dataAge(ageS ?? 0)
           : state === 'empty'
-            ? tr('Angka muncul begitu alat di site ini mengirim data.')
+            ? ageS === null
+              ? tr('Angka muncul begitu alat di site ini mengirim data.')
+              : tr('Angka shift belum tersedia.')
             : tr('Data site ini tidak bisa dibaca. Dicoba lagi otomatis.')}
       </p>
     )

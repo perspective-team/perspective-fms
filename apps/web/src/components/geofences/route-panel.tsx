@@ -15,6 +15,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { sitePath } from '@/lib/site-path'
 import { cn } from '@/lib/utils'
 import { notify } from './notify'
@@ -188,7 +189,7 @@ export function RouteList({ editor: e, readOnly = false }: { editor: RouteEditor
           <div className="p-3">
             <LoadingRows rows={8} />
           </div>
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <div className="p-3">
             <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
           </div>

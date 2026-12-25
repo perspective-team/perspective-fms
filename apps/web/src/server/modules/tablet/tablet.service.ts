@@ -49,6 +49,7 @@ import { tr } from '@/lib/i18n'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
+import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { readyRedis } from '../../redis-ready'
@@ -203,7 +204,10 @@ export async function login(unitId: string, operatorId: string, pin: string) {
         .expire(failKey, PIN_COOLDOWN_S, 'NX')
         .exec()
         .then((res) => Number(res?.[0]?.[1] ?? 0))
-        .catch(() => 0)
+        .catch((err) => {
+          logger.warn({ err }, 'batas PIN dilewati: redis menolak')
+          return 0
+        })
     : 0
   if (r && n > PIN_MAX_FAILS) {
     const ttl = await r.ttl(failKey).catch(() => PIN_COOLDOWN_S)

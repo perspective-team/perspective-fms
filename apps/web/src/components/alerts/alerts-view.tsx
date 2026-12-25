@@ -30,6 +30,7 @@ import { localized, tr } from '@/lib/i18n'
 import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { useSiteRouter } from '@/lib/site-router'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
@@ -238,7 +239,7 @@ export function AlertsView() {
 
       {list.isPending ? (
         <LoadingRows rows={8} />
-      ) : list.isError ? (
+      ) : failed(list) ? (
         <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
       ) : list.data.items.length === 0 ? (
         <EmptyState

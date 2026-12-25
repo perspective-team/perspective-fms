@@ -16,6 +16,7 @@ import { Chart } from '@/components/charts/chart'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
 import type { PeriodValue } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { useUnitTab } from '@/lib/units-queries'
 import type { UnitFuel } from '@/server/modules/units/unit-tabs.service'
@@ -52,7 +53,7 @@ export function TabFuel({ unitId, period }: { unitId: string; period: PeriodValu
   )
 
   if (q.isPending) return <LoadingRows rows={6} />
-  if (q.isError || !d)
+  if (failed(q) || !d)
     return (
       <ErrorState
         message={q.error?.message ?? tr('Data fuel gagal dimuat')}

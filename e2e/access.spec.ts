@@ -221,7 +221,7 @@ test.describe
       await safety.screenshot({ path: `${SHOTS}/e2e-access-safety-granted.png` })
       await safety.locator(`nav a[href="${s('/fuel')}"]`).click()
       await expect(safety).toHaveURL(/\/fuel/)
-      expect((await safety.request.get(s('/api/reports/fuel'))).status()).toBe(200)
+      expect((await safety.request.get(s('/api/fuel'))).status()).toBe(200)
 
       // cabut lagi saat safety sedang di /fuel
       await page.getByRole('checkbox', { name: 'Fuel untuk Safety' }).click()

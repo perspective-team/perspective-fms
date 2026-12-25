@@ -21,6 +21,7 @@ import { localized, tr } from '@/lib/i18n'
 import { useUnits } from '@/lib/live/store'
 import { pendingAssignText } from '@/lib/orders'
 import { type UnitAssign, useUnitAssign } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 
 const KIND_LABEL: Record<UnitAssignKind, string> = localized({
@@ -150,7 +151,7 @@ export function AssignDialog({
           <p className="flex items-center gap-2 text-dense text-ink-2">
             <Loader2 className="size-4 animate-spin" aria-hidden /> {tr('Memuat penugasan')}
           </p>
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <div className="flex items-center justify-between gap-3 text-dense text-sev-serious">
             <span>{errText(q.error, tr('Penugasan belum bisa dimuat.'))}</span>
             <Button size="sm" variant="outline" onClick={() => void q.refetch()}>

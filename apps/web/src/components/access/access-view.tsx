@@ -14,6 +14,7 @@ import { issueText, manageRolesNotice } from '@/lib/access-text'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { PAGE_KEYS } from '@/lib/nav'
+import { failed } from '@/lib/query-client'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { DiscardDialog, HistorySheet, SaveDialog } from './access-dialogs'
 import { AccessTable } from './access-table'
@@ -147,7 +148,7 @@ export function AccessView({ nav }: { nav?: React.ReactNode }) {
       {nav}
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : d ? (
         <>

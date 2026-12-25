@@ -21,6 +21,8 @@ import { ApiError } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import type { SaveUser } from './user-sheet'
 
+export const CREATE_PATH = '/api/users'
+
 type Props = { data: UsersData; save: SaveUser; onClose: () => void }
 
 export function UserCreateDialog({ open, ...props }: Props & { open: boolean }) {
@@ -79,7 +81,7 @@ function CreateForm({
     setBusy(true)
     try {
       await save({
-        path: '/api/users',
+        path: CREATE_PATH,
         method: 'POST',
         json: { username, fullName, title, globalRole: globalRole || null, grants: globalRole ? [] : chosen },
       })

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import type { PeriodValue } from '@/lib/period-range'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { BREAKDOWN_STATUS, BREAKDOWN_TONE, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +60,7 @@ export function TabHistory({
       </div>
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <HistoryBody h={q.data} />
