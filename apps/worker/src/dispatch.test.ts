@@ -192,6 +192,81 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
     })
   })
 
+  it('dump_now, Isi BBM, dan Ke Workshop: cuma ditutup kalau benar digantikan', async () => {
+    await withFleetRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const ack = async (kind: string, hhmm: string, o: { fleetId?: string; dump?: string } = {}) => {
+        const id = await insertOrder(sql, {
+          kind,
+          fleetId: o.fleetId,
+          target: o.dump ? { dumpGeofenceId: o.dump } : {},
+        })
+        s.dispatch.onOrderAcked(id, DT, at(hhmm).getTime(), OPR)
+        await s.flush()
+        return id
+      }
+      const status = async (...ids: number[]) =>
+        Promise.all(ids.map(async (id) => (await order(sql, id))?.status))
+      const dump1 = await ack('dump_now', '02:00', { dump: 'GF-DZ-T1' })
+      const fuel1 = await ack('refuel', '02:01')
+      const shop1 = await ack('go_to_workshop', '02:02')
+      await ack('standby', '02:03')
+      expect(await status(dump1, fuel1, shop1)).toEqual(['in_progress', 'in_progress', 'in_progress'])
+      const dump2 = await ack('dump_now', '02:04', { dump: 'GF-DZ-B1' })
+      expect(await status(dump1, dump2)).toEqual(['cancelled', 'in_progress'])
+      expect(s.dispatch.pendingFor(DT)).toEqual({ orderId: dump2, kind: 'dump_now' })
+      // pindah fleet melepas titik buang khusus, tapi truk tetap harus ke workshop dan isi BBM
+      await ack('assign_fleet', '02:05', { fleetId: 'F1' })
+      expect(await status(dump2, fuel1, shop1)).toEqual(['cancelled', 'in_progress', 'in_progress'])
+      const fuel2 = await ack('refuel', '02:06')
+      const shop2 = await ack('go_to_workshop', '02:07')
+      expect(await status(fuel1, fuel2, shop1, shop2)).toEqual([
+        'cancelled',
+        'in_progress',
+        'cancelled',
+        'in_progress',
+      ])
+      // tablet tidak dikabari soal perintah lama
+      expect(s.publish.mock.calls.some(([ev]) => ev.data.status === 'cancelled')).toBe(false)
+    })
+  })
+
+  // buang di tujuan = selesai; buang di tempat lain = dump_now sudah tidak berlaku. Juga sesudah worker restart.
+  it.each([
+    ['next_load', false, 'GF-DZ-B1', 'completed'],
+    ['next_load', false, 'GF-DZ-T1', 'cancelled'],
+    ['next_load', true, 'GF-DZ-B1', 'completed'],
+    ['next_dump', false, 'GF-DZ-T1', 'cancelled'],
+    ['next_dump', true, 'GF-DZ-B1', 'completed'],
+  ])('dump_now lalu %s berlaku (restart %s), buang di %s: %s', async (kind, restart, dumpedAt, want) => {
+    await withFleetRollback(async (sql) => {
+      await openF2(sql)
+      let s = setup(sql)
+      const dump = await insertOrder(sql, { kind: 'dump_now', target: { dumpGeofenceId: 'GF-DZ-B1' } })
+      s.dispatch.onOrderAcked(dump, DT, at('02:00').getTime(), OPR)
+      const next = await insertOrder(sql, {
+        kind,
+        fleetId: 'F1',
+        target: kind === 'next_dump' ? { dumpGeofenceId: 'GF-DZ-T1' } : {},
+      })
+      s.dispatch.onOrderAcked(next, DT, at('02:01').getTime(), OPR)
+      await s.flush()
+      if (restart) {
+        s = setup(sql)
+        await s.dispatch.init()
+      }
+      s.dispatch.onLoadState(DT, true, at('02:02').getTime())
+      s.dispatch.onCycle(DT, 'F2', at('02:10').getTime(), dumpedAt)
+      s.dispatch.onLoadState(DT, false, at('02:11').getTime())
+      s.dispatch.onLoadState(DT, true, at('02:30').getTime())
+      await s.flush()
+      expect((await order(sql, next))?.status).toBe('completed')
+      expect((await order(sql, dump))?.status).toBe(want)
+      expect(s.dispatch.pendingFor(DT)).toBeNull()
+    })
+  })
+
   it('next_load berlaku: pindah fleet lama yang belum sempat ritase ikut ditutup', async () => {
     await withFleetRollback(async (sql) => {
       const s = setup(sql)
