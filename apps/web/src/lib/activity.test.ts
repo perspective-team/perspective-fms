@@ -43,6 +43,18 @@ describe('label log aktivitas', () => {
     expect(actionLabel('role_delete')).toBe('Hapus role')
   })
 
+  it('batas hauler per fleet: label dan angka lama ke baru', () => {
+    expect(actionLabel('fleet_limit_update')).toBe('Ubah batas hauler per fleet')
+    expect(
+      activityDetail({
+        kind: 'change',
+        entity: 'site_setting',
+        entityId: 'fleet_limit',
+        data: { from: 60, to: 80 },
+      }),
+    ).toBe('60 jadi 80')
+  })
+
   it('saklar Masuk cepat punya label, percobaan yang ditolaknya punya alasan', () => {
     expect(actionLabel('quick_login_update')).toBe('Ubah saklar Masuk cepat')
     const base = { kind: 'change' as const, entity: 'app_setting', entityId: 'quick_login' }

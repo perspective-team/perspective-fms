@@ -58,7 +58,7 @@ vi.mock('./dispatch.repository', () => ({
   setFleetActive: (id: string, active: boolean, p: unknown) => setFleetActive(id, active, p),
   fleets: () => fleetsMock(),
   trucks: () => trucksMock(),
-  fleetTruckCount: async () => 0,
+  fleetTruckIds: async () => [],
   activeFleetConflict: async () => null,
   recentOrders: async () => [],
   suggestions: async () => [],
@@ -93,6 +93,7 @@ const openTruckSessions = vi.fn(async (_sql: unknown) => [
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   openTruckSessions: (sql: unknown) => openTruckSessions(sql),
+  loadFleetLimit: async () => 60,
 }))
 
 const { ackFromTablet, setFleet, board, announceOrder, approveSuggestion } = await import(

@@ -102,6 +102,8 @@ export function FleetEditor({
   const ctx: FleetDraftContext = useMemo(
     () => ({
       editingId: card?.id ?? null,
+      maxTrucks: data.maxTrucks,
+      moves: data.moves,
       fleets: data.fleets.map((f) => ({
         id: f.id,
         name: f.name,
@@ -684,7 +686,7 @@ export function FleetEditor({
             <DialogTitle>{tr('Ubah rute {0}?', card?.name ?? '')}</DialogTitle>
             <DialogDescription>
               {tr(
-                '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
+                'Sampai {0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
                 card?.truckIds.length ?? 0,
               )}
               {areaMaterialChanges && front && material

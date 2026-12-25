@@ -131,6 +131,12 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
       expect(card?.unitClass).toBe('dump_truck')
       expect(card?.replacementUnitId).toBe('DT-107')
       expect(card?.returnFleetId).toBe('F2')
+
+      // DT-107 dipindah lagi sebelum ritase pertama: worker menutup perintahnya sebagai selesai, kartunya tetap
+      await sql`UPDATE dispatch_order SET status = 'completed' WHERE unit_id = 'DT-107' AND status = 'sent'`
+      await sql`UPDATE fleet_assignment SET fleet_id = 'F1' WHERE unit_id = 'DT-107' AND ended_at IS NULL`
+      const moved = (await listBoard(new Date('2000-01-01T00:00:00Z'))).find((b) => b.id === bd)
+      expect(moved?.replacementUnitId).toBe('DT-107')
     })
   })
 

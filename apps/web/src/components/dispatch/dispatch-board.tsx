@@ -47,7 +47,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
-import { FLEET_LIMIT_MESSAGE, initialTrucks, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
+import { fleetLimitMessage, initialTrucks } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
@@ -102,7 +102,15 @@ type Suggestion = {
     unit: string
   }
 }
-type Board = { now: string; fleets: Fleet[]; trucks: Truck[]; orders: OrderLite[]; suggestions: Suggestion[] }
+type Board = {
+  now: string
+  fleets: Fleet[]
+  trucks: Truck[]
+  orders: OrderLite[]
+  suggestions: Suggestion[]
+  /** hauler terbanyak per fleet di site ini */
+  maxTrucks: number
+}
 type Preview = {
   from: { fleetId: string; before: Fig; after: Fig } | null
   to: { fleetId: string; before: Fig; after: Fig } | null
@@ -518,6 +526,7 @@ export function DispatchBoard() {
       <ActivateDialog
         fleet={activate}
         unassigned={trucksIn(null)}
+        maxTrucks={board.data?.maxTrucks ?? 0}
         onClose={() => setActivate(null)}
         busy={fleetAction.isPending}
         onConfirm={(ids) =>
@@ -888,12 +897,14 @@ function MoveDialog({
 function ActivateDialog({
   fleet,
   unassigned,
+  maxTrucks,
   onClose,
   onConfirm,
   busy,
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
+  maxTrucks: number
   onClose: () => void
   onConfirm: (ids: string[]) => void
   busy: boolean
@@ -903,11 +914,11 @@ function ActivateDialog({
   // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
   // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
   useEffect(() => {
-    if (fleet) setPicked(initialTrucks(unassigned, fleet.calibration.truck_model))
+    if (fleet) setPicked(initialTrucks(unassigned, fleet.calibration.truck_model, maxTrucks))
   }, [fleet?.id])
   // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
   const ids = picked.filter((id) => unassigned.some((t) => t.id === id))
-  const over = ids.length > MAX_FLEET_TRUCKS
+  const over = ids.length > maxTrucks
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -947,7 +958,7 @@ function ActivateDialog({
         </ul>
         {over ? (
           <p role="alert" className="text-dense text-st-breakdown">
-            {tr(FLEET_LIMIT_MESSAGE)}
+            {fleetLimitMessage(maxTrucks)}
           </p>
         ) : null}
         <DialogFooter>

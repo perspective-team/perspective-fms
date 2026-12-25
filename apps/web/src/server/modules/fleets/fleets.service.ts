@@ -6,6 +6,7 @@ import {
   type FleetRouteWrite,
   haulRouteId,
   insertFleet,
+  loadFleetLimit,
   loadMaterials,
   loadModelPayloads,
   type MaterialRow,
@@ -19,6 +20,7 @@ import {
   type FleetCycleBase,
   type FleetDraft,
   type FleetDraftContext,
+  type FleetMove,
   fleetCycleBase,
   fleetPlanFigures,
   loaderSwapCalibration,
@@ -44,13 +46,16 @@ import {
   type RouteGeo,
 } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { openMoves } from '../dispatch/dispatch.repository'
 import { createOrder, isUniqueViolation } from '../dispatch/dispatch.service'
 import { type RouteBetween, roadGraph, routeBetween } from '../routes/road-graph'
+import { notifyAssignmentChanged } from '../tablet/tablet-assignment'
 import { siteNow } from '../units/units.controller'
 import { buildTemplate, type ImportLookups, readFleetSheet, rowToDraft } from './fleet-import'
 import * as repo from './fleets.repository'
@@ -69,6 +74,8 @@ type EditorData = {
   materials: MaterialRow[]
   payloads: Record<string, Record<string, number>>
   status: Record<string, UnitStatus>
+  maxTrucks: number
+  moves: FleetMove[]
 }
 
 async function liveStatus(): Promise<Record<string, UnitStatus>> {
@@ -79,23 +86,29 @@ async function liveStatus(): Promise<Record<string, UnitStatus>> {
 
 async function loadEditorData(): Promise<EditorData> {
   const sql = db()
-  const [fleets, fronts, dumps, trucks, materials, payloadRows, status] = await Promise.all([
-    repo.fleetRows(),
-    repo.frontRows(),
-    repo.dumpRows(),
-    repo.truckRows(),
-    loadMaterials(sql),
-    loadModelPayloads(sql),
-    liveStatus(),
-  ])
+  const [fleets, fronts, dumps, trucks, materials, payloadRows, status, maxTrucks, moves] = await Promise.all(
+    [
+      repo.fleetRows(),
+      repo.frontRows(),
+      repo.dumpRows(),
+      repo.truckRows(),
+      loadMaterials(sql),
+      loadModelPayloads(sql),
+      liveStatus(),
+      loadFleetLimit(sql),
+      openMoves(sql),
+    ],
+  )
   const payloads: Record<string, Record<string, number>> = {}
   for (const p of payloadRows) payloads[p.modelId] = { ...payloads[p.modelId], [p.materialCode]: p.payload }
-  return { fleets, fronts, dumps, trucks, materials, payloads, status }
+  return { fleets, fronts, dumps, trucks, materials, payloads, status, maxTrucks, moves }
 }
 
 function draftContext(d: EditorData, editingId: string | null): FleetDraftContext {
   return {
     editingId,
+    maxTrucks: d.maxTrucks,
+    moves: d.moves,
     fleets: d.fleets.map((f) => ({
       id: f.id,
       name: f.name,
@@ -322,7 +335,11 @@ async function announce(
   if (area) await publishUi({ type: 'site_changed', data: { kind: 'geofence', id: area } })
 }
 
-/** Perintah `assign_fleet` biasa per truk; truk yang ditolak masuk `skipped` dengan alasannya. */
+/**
+ * Perintah `assign_fleet` biasa per truk; truk yang ditolak masuk `skipped` dengan alasannya. Penyegaran yang
+ * dilewati (`createOrder`) tidak dilaporkan: tablet truk itu cuma disuruh memuat ulang rute dan titik buangnya, karena
+ * `site_changed fleets` dari `announce` tidak diteruskan ke tablet.
+ */
 async function moveTrucks(
   moves: { unitId: string; fleetId: string | null; refresh?: boolean }[],
   actor: string,
@@ -333,8 +350,11 @@ async function moveTrucks(
     try {
       const o = await createOrder({ unitId: m.unitId, kind: 'assign_fleet', fleetId: m.fleetId }, actor, {
         refresh: m.refresh,
+        // penyegaran tidak menambah truk
+        limited: !m.refresh,
       })
-      orders.push({ id: o.id, unitId: o.unitId })
+      if (o) orders.push({ id: o.id, unitId: o.unitId })
+      else await afterCommit('kabar rute baru ke tablet', () => notifyAssignmentChanged(m.unitId))
     } catch (e) {
       // fleet sudah tersimpan: error apa pun cukup melewatkan truk ini, jangan jadi 500 dengan truk setengah pindah
       if (!(e instanceof AppError)) logger.error({ err: e, unitId: m.unitId }, 'perintah pindah fleet gagal')
@@ -380,6 +400,8 @@ export async function fleetSetting(): Promise<FleetSetting> {
     updatedByName: f.updatedByName,
   }))
   return {
+    maxTrucks: d.maxTrucks,
+    moves: d.moves,
     fleets,
     fronts: d.fronts.map((g) => {
       const used = d.fleets.find((f) => f.isActive && f.loadGeofenceId === g.id)
@@ -686,7 +708,7 @@ export async function updateFleet(
       409,
       'FLEET_ROUTE_CONFIRM',
       tr(
-        'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
+        'Rute {0} berubah dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
         cur.name,
         cur.truckIds.length,
       ),
@@ -744,8 +766,9 @@ export async function updateFleet(
   const before = new Set(cur.truckIds)
   const after = new Set(draft.truckIds)
   const moves = [
-    ...draft.truckIds.filter((t) => !before.has(t)).map((unitId) => ({ unitId, fleetId: id })),
+    // yang keluar dulu, supaya tempatnya bisa diisi truk baru di fleet yang penuh
     ...cur.truckIds.filter((t) => !after.has(t)).map((unitId) => ({ unitId, fleetId: null })),
+    ...draft.truckIds.filter((t) => !before.has(t)).map((unitId) => ({ unitId, fleetId: id })),
     ...(routeChanged && draft.isActive
       ? draft.truckIds.filter((t) => before.has(t)).map((unitId) => ({ unitId, fleetId: id, refresh: true }))
       : []),
