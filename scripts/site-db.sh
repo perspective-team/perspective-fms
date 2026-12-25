@@ -78,7 +78,10 @@ new_password() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 pw_key() { echo "FMS_DB_PASSWORD_$(printf '%s' "$1" | tr a-z A-Z)"; }
 
 # volume baru: healthcheck sudah hijau di server sementara initdb (socket saja), tunggu yang asli lewat TCP
-tunggu_db() { dc exec -T db sh -c 'for i in $(seq 30); do pg_isready -q -h 127.0.0.1 && exit; sleep 1; done; exit 1' </dev/null; }
+tunggu_db() {
+  dc exec -T db sh -c 'for i in $(seq 180); do pg_isready -q -h 127.0.0.1 && exit; sleep 1; done; exit 1' </dev/null ||
+    { echo "Database belum menerima koneksi sesudah 3 menit. Lihat sebabnya: docker compose logs db" >&2; return 1; }
+}
 
 ensure_db() {
   tunggu_db

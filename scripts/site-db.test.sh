@@ -14,6 +14,9 @@ printf 'REDIS_URL=redis://localhost:56380\nFMS_DB_PASSWORD_CORE=\nSESSION_SECRET
 
 dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "$@"; }
 bersih() {
+  local rc=$? log="${TMPDIR:-/tmp}/fms-dbtest-gagal.log"
+  # sebelum container-nya dihapus: sebab database berhenti cuma ada di sini
+  if [ "$rc" != 0 ] && dc logs -t --no-color db redis >"$log" 2>&1; then echo "Log Postgres dan Redis: $log"; fi
   dc down -v >/dev/null 2>&1 || true
   docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
   rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/target" "$TMP/target.app" "$TMP/rahasia" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt" "$TMP/site-maps/uploads/peta.txt" "$TMP/site-maps/mbma/uploads/peta.txt"
@@ -48,6 +51,13 @@ dc up -d --wait db redis >/dev/null 2>&1
 # ------------------------------------------------------- migrate dan add ---
 sdb migrate
 eq "belum ada site" 0 "$(q 'SELECT count(*) FROM core.site')"
+# healthcheck yang lewat batas waktu meninggalkan pg_isready, yang lalu keluar dengan kode 2 sebagai anak PID 1. Kalau PID 1
+# itu Postgres, dia mengira prosesnya sendiri crash dan memutus semua koneksi
+penjaga() { q "SELECT pid FROM pg_stat_activity WHERE backend_type = 'checkpointer'"; }
+PID=$(penjaga)
+dc exec -T db sh -c '(sh -c "sleep 1; exit 2" >/dev/null 2>&1 &)' </dev/null
+sleep 3
+eq "proses yatim di container tidak me-restart Postgres" "$PID" "$(penjaga || true)"
 SEED=0 sdb add bka
 SEED=0 sdb add wbn
 
@@ -227,6 +237,7 @@ case "\$*" in *" seed node dist/seed.js"*)
 *"--profile tools run --rm -e FMS_SITE="*" seed") echo "\$*" >"\$TARGET"; exit 0 ;;
 *"--profile app ps "*|"volume inspect "*) exit 0 ;;
 # unduhan image di bawah cuma dicatat, jadi image di mesin ini juga tidak ikut diperiksa
+*" pg_isready -q -h 127.0.0.1 "*) [ -z "\$DB_LAMBAT" ] || exit 1 ;;
 "image inspect "*|"inspect -f {{index .Config.Labels "*) exit 0 ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE dan FMS_REDIS_DB yang diterima compose dari shell
 *" config "*) ;;
@@ -246,6 +257,8 @@ SH
 chmod +x "$TMP/bin/pnpm" "$TMP/bin/docker"
 PATH_ASLI=$PATH
 export PATH="$TMP/bin:$PATH"
+
+DB_LAMBAT=1 fails "belum menerima koneksi" scripts/site-db.sh migrate
 
 # seed sungguhan. Alamat di shell sengaja salah semua, dan .env repo menunjuk project lain: yang dipakai cuma FMS_ENV_FILE
 seed_nyasar() {

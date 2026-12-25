@@ -25,6 +25,9 @@ services:
     # imresamu/postgis = build multi-arch dari maintainer docker-postgis, isi sama (PG 16 + PostGIS 3.4).
     image: imresamu/postgis:16-3.4
     restart: unless-stopped
+    # healthcheck yang lewat batas waktu meninggalkan pg_isready ke PID 1. Tanpa init, PID 1 itu Postgres: kode keluarnya
+    # terbaca sebagai server yang crash, lalu semua koneksi diputus ("recovery mode")
+    init: true
     # default Docker 64 MB terlalu kecil untuk query paralel Postgres
     shm_size: 256mb
     # batas memori per service: satu service yang bocor tidak bikin laptop/server demo ikut berat.
