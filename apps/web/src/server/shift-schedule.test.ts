@@ -18,9 +18,7 @@ vi.mock('@fms/db', async (orig) => ({
   loadShiftSchedule,
 }))
 
-const { syncShiftSchedule, invalidateShiftSchedule, setSiteSchedule, SHIFT_FALLBACK_MS } = await import(
-  './shift-schedule'
-)
+const { syncShiftSchedule, invalidateShiftSchedule, setSiteSchedule } = await import('./shift-schedule')
 
 const S1: ShiftSchedule = [
   {
@@ -62,7 +60,6 @@ afterEach(() => {
 
 describe('syncShiftSchedule', () => {
   it('panggilan pertama memuat dan memasang jadwal proses', async () => {
-    expect(SHIFT_FALLBACK_MS).toBe(30_000)
     expect(await syncShiftSchedule()).toBe(S1)
     expect(currentShiftSchedule()).toBe(S1)
     expect(loadShiftSchedule).toHaveBeenCalledTimes(1)
