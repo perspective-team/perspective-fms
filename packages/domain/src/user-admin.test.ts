@@ -118,6 +118,12 @@ describe('userDenial', () => {
     }
     expect(userDenial(dev, fresh, { kind: 'global_role', value: 'central_admin' })).toBe('password_pending')
     expect(userDenial(dev, fresh, { kind: 'global_role', value: null })).toBeNull()
+    // turun dari developer mengurangi akses, naik ke developer menambah
+    const global = (globalRole: 'developer' | 'central_admin') => ({ ...fresh, globalRole })
+    expect(userDenial(dev, global('developer'), { kind: 'global_role', value: 'central_admin' })).toBeNull()
+    expect(userDenial(dev, global('central_admin'), { kind: 'global_role', value: 'developer' })).toBe(
+      'password_pending',
+    )
     for (const kind of ['status', 'reset'] as const) expect(userDenial(pusat, fresh, { kind })).toBeNull()
   })
 

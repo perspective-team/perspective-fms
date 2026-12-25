@@ -1,11 +1,14 @@
 // Selama offline, permintaan harus gagal saat itu juga. Ditahan lalu dikirim sendiri saat tersambung = perintah basi.
-import { MutationObserver, onlineManager, QueryObserver } from '@tanstack/react-query'
+import { environmentManager, MutationObserver, onlineManager, QueryObserver } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
-import { createQueryClient, failed } from './query-client'
+import { createQueryClient, failed, useRequestsFailing } from './query-client'
 
 const offline = () => new ApiError(0, 'NETWORK', 'putus')
 let client = createQueryClient()
+
+// di Node pustakanya menganggap diri server dan mematikan refetchInterval
+environmentManager.setIsServer(() => false)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -42,6 +45,41 @@ it('query saat offline: error sesudah dua kali coba lagi, dimuat ulang sendiri s
   onlineManager.setOnline(true)
   await vi.advanceTimersByTimeAsync(0)
   expect(query.getCurrentResult()).toMatchObject({ status: 'success', data: 'baru' })
+  stop()
+})
+
+it('tanda permintaan gagal: menyala karena jaringan putus, padam begitu server menjawab, dan pulih sendiri', async () => {
+  const answers: (() => unknown)[] = []
+  const reply = (error?: Error) =>
+    answers.push(() => {
+      if (error) throw error
+      return 'isi'
+    })
+  const queryFn = vi.fn(async () => answers.shift()?.())
+  const query = new QueryObserver(client, { queryKey: ['tanda'], queryFn, retry: false })
+  reply()
+  const stop = query.subscribe(() => {})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(useRequestsFailing.getState()).toBe(false)
+
+  reply(offline())
+  await query.refetch()
+  expect(useRequestsFailing.getState()).toBe(true)
+  // ditolak server = tersambung
+  reply(new ApiError(500, 'X', 'x'))
+  await query.refetch()
+  expect(useRequestsFailing.getState()).toBe(false)
+
+  // tanpa polling pun dicoba lagi: data lama tidak tertinggal di layar sesudah sambungan pulih
+  reply(offline())
+  await query.refetch()
+  const calls = queryFn.mock.calls.length
+  reply()
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(queryFn).toHaveBeenCalledTimes(calls + 1)
+  expect(useRequestsFailing.getState()).toBe(false)
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(queryFn).toHaveBeenCalledTimes(calls + 1)
   stop()
 })
 

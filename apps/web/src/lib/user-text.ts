@@ -14,7 +14,7 @@ const DENIAL_TEXT: Record<UserDenial, string> = localized({
   other_site: 'Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.',
   developer_only: 'Cuma developer yang bisa mengatur role semua site.',
   password_pending:
-    'Akun ini belum pernah masuk dengan password-nya sendiri. Minta orangnya masuk dan mengganti password sementaranya dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.',
+    'Password akun ini masih sementara. Minta orangnya masuk dan mengganti password dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.',
 })
 
 export function denialText(code: UserDenial): string {

@@ -21,6 +21,24 @@ test('control room offline: papan Dispatch yang sudah tampil tidak diganti layar
   await page.waitForTimeout(1_000)
   await expect(board).toBeVisible()
   await expect(page.getByText('Data belum bisa dimuat')).toHaveCount(0)
+  await expect(page.getByRole('banner').getByText('Terputus', { exact: true })).toBeVisible()
+  await page.context().setOffline(false)
+  await expect(page.getByRole('banner').getByText('Live', { exact: true })).toBeVisible()
+})
+
+test('permintaan gagal selama stream masih terbuka: bar atas menulis Terputus, lalu Live lagi', async ({
+  page,
+}) => {
+  await login(page, 'dispatcher')
+  await page.goto(s('/dispatch'))
+  const bar = page.getByRole('banner')
+  await expect(bar.getByText('Live', { exact: true })).toBeVisible()
+  // stream yang sudah terbuka tidak kena: cuma permintaan baru yang gagal
+  await page.route('**/api/**', (route) => route.abort('connectionfailed'))
+  await expect(bar.getByText('Terputus', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tanpa fleet' })).toBeVisible()
+  await page.unroute('**/api/**')
+  await expect(bar.getByText('Live', { exact: true })).toBeVisible()
 })
 
 test('tablet dibuka saat sinyal putus: layar galat, dan sesudah pulih P2H tidak terlewati', async ({

@@ -313,7 +313,7 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
       ]
       for (const r of wider) {
         expect(r.status).toBe(409)
-        expect(r.error?.message).toMatch(/masuk dan mengganti password sementaranya dulu/)
+        expect(r.error?.message).toMatch(/^Password akun ini masih sementara/)
       }
       expect(await audits()).toHaveLength(0)
       expect(await access('t5-disp')).toHaveLength(1)

@@ -13,6 +13,7 @@ import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
+import { useRequestsFailing } from '@/lib/query-client'
 import { siteKey, sitePath } from '@/lib/site-path'
 import { play } from '@/lib/sound'
 import { storedTheme } from '@/lib/theme'
@@ -79,13 +80,14 @@ export function TabletApp() {
     setStage(u ? 'loading' : 'pair')
   }, [])
 
+  const failing = useRequestsFailing()
   const state = useQuery({
     queryKey: ['tablet-state', unitId],
     queryFn: () => api<TabletState>('/api/tablet/state'),
     enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'fit' || stage === 'main'),
     retry: false,
-    // sinyal putus saat tablet dibuka: layar galat pulih sendiri
-    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
+    // sinyal putus saat tablet dibuka: layar galat pulih sendiri. Permintaan lain gagal: tanda Terputus ikut padam
+    refetchInterval: (q) => (q.state.status === 'error' || failing ? 30_000 : false),
   })
   const geofences = useQuery({
     queryKey: ['tablet-geofences'],
