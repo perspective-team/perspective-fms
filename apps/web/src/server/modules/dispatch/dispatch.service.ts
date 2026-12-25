@@ -35,6 +35,7 @@ import {
   fleets,
   fleetTruckIds,
   getOrder,
+  hasWaitingOrder,
   type InsertedOrder,
   insertOrder,
   lockFleetLimit,
@@ -314,6 +315,17 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
   })
 }
 
+/** null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, atau baru saja pindah fleet. */
+export async function createOrder(
+  input: CreateOrderInput,
+  actor: string,
+  opts?: CreateOrderOpts & { refresh?: false },
+): Promise<InsertedOrder['order']>
+export async function createOrder(
+  input: CreateOrderInput,
+  actor: string,
+  opts: CreateOrderOpts,
+): Promise<InsertedOrder['order'] | null>
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
   const inserted = await db().begin(async (tx) => {
@@ -321,6 +333,11 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
       // dispatcher lain bisa mengisi fleet yang sama sesudah cek awal
       await lockFleetLimit(tx, input.fleetId)
       await checkFleetLimit(input.fleetId, [input.unitId], tx)
+    }
+    if (opts.refresh && input.fleetId) {
+      // perintah dulu, baru isi fleet (lihat `checkFleetLimit`)
+      if (await hasWaitingOrder(input.unitId, tx)) return null
+      if (!(await fleetTruckIds(input.fleetId, tx)).includes(input.unitId)) return null
     }
     const r = await insertOrder(p.row, tx)
     if (isUnitAssign(input.kind))
@@ -332,6 +349,7 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
       })
     return r
   })
+  if (!inserted) return null
   await announceOrder(inserted, p)
   return inserted.order
 }

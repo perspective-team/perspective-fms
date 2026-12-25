@@ -323,34 +323,49 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   })
 
-  it('rute berubah: truk yang sudah diperintah keluar dari fleet ini tidak dikirimi penyegaran', async () => {
+  it('rute berubah: truk yang masih punya perintah terbuka dilewati, perintahnya tidak batal', async () => {
     await withFleetRollback(async (sql) => {
       const actor = await open(sql)
-      await incoming(sql, 'DT-201', 'F1', 'next_load', 'in_progress')
-      await incoming(sql, 'DT-202', 'F1')
-      await incoming(sql, 'DT-203', null)
-      await incoming(sql, 'DT-204', 'F2') // penyegaran lama: diganti yang baru
+      const waiting = [
+        ['DT-201', 'next_load', 'F1', 'in_progress'],
+        ['DT-202', 'assign_fleet', 'F1', 'sent'],
+        ['DT-203', 'assign_fleet', null, 'sent'],
+        ['DT-204', 'go_to_workshop', null, 'sent'],
+        ['DT-205', 'refuel', null, 'sent'],
+        ['DT-206', 'next_dump', null, 'in_progress'],
+      ] as const
+      for (const [unit, kind, fleet, status] of waiting) await incoming(sql, unit, fleet, kind, status)
+      // sudah diterima dan tidak menunggu: tetap dapat penyegaran
+      await incoming(sql, 'DT-207', null, 'refuel', 'in_progress')
       const patch = { dumpGeofenceId: 'GF-DZ-T2' }
       await expect(
         svc.updateFleet('F2', { ...patch, confirmRouteChange: false }, actor),
       ).rejects.toMatchObject({
         code: 'FLEET_ROUTE_CONFIRM',
-        message: expect.stringContaining('dan 6 truk menerima'),
+        message: expect.stringContaining('dan sampai 9 truk menerima'),
       })
       const res = await svc.updateFleet('F2', { ...patch, confirmRouteChange: true }, actor)
-      expect(res.orders.map((o) => o.unitId).sort()).toEqual([4, 5, 6, 7, 8, 9].map((n) => `DT-20${n}`))
-      const kept = await sql`
+      expect(res.orders.map((o) => o.unitId).sort()).toEqual(['DT-207', 'DT-208', 'DT-209'])
+      expect(res.skipped).toEqual([])
+      const kept = await sql<{ unitId: string; kind: string; fleetId: string | null; status: string }[]>`
         SELECT unit_id, kind, fleet_id, status FROM dispatch_order
-        WHERE unit_id IN ('DT-201', 'DT-202', 'DT-203') AND status IN ('sent', 'in_progress') ORDER BY unit_id`
-      expect(kept).toEqual([
-        { unitId: 'DT-201', kind: 'next_load', fleetId: 'F1', status: 'in_progress' },
-        { unitId: 'DT-202', kind: 'assign_fleet', fleetId: 'F1', status: 'sent' },
-        { unitId: 'DT-203', kind: 'assign_fleet', fleetId: null, status: 'sent' },
-      ])
+        WHERE unit_id BETWEEN 'DT-201' AND 'DT-206' AND status IN ('sent', 'in_progress') ORDER BY unit_id`
+      expect(kept.map((o) => [o.unitId, o.kind, o.fleetId, o.status])).toEqual(waiting)
       // muatan terakhir di fleet ini: tablet dan simulator memuat ulang fleet, jadi titik buang baru tetap sampai
       expect((await assignmentFor(sql, 'DT-201')).dump?.id).toBe('GF-DZ-T2')
       expect(uiEvents).toContainEqual({ type: 'site_changed', data: { kind: 'fleets', id: 'F2' } })
       expect(simSent).toContainEqual({ cmd: 'fleets_changed' })
+    })
+  })
+
+  it('penyegaran tidak menarik kembali truk yang baru saja pindah fleet', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await assign(sql, 'DT-201', 'F1')
+      const refresh = (unitId: string) =>
+        createOrder({ unitId, kind: 'assign_fleet', fleetId: 'F2' }, actor, { refresh: true, limited: true })
+      expect(await refresh('DT-201')).toBeNull()
+      expect(await refresh('DT-202')).toMatchObject({ unitId: 'DT-202', fleetId: 'F2' })
     })
   })
 

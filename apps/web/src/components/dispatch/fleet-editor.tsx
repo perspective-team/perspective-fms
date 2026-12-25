@@ -6,7 +6,6 @@ import {
   type FleetIssue,
   type FleetIssueField,
   fmtNumber,
-  stayingTrucks,
   truckFit,
   UNAVAILABLE_STATUSES,
   unitLabel,
@@ -156,8 +155,7 @@ export function FleetEditor({
 
   const routeChanged =
     !!card && (draft.loadGeofenceId !== card.loadGeofenceId || draft.dumpGeofenceId !== card.dumpGeofenceId)
-  const refreshed = card ? stayingTrucks(card.id, card.truckIds, data.moves).length : 0
-  const needsConfirm = routeChanged && card?.isActive && refreshed > 0
+  const needsConfirm = routeChanged && card?.isActive && card.truckIds.length > 0
   const areaMaterialChanges = !!front && !!draft.materialCode && front.materialCode !== draft.materialCode
 
   const save = useMutation({
@@ -688,8 +686,8 @@ export function FleetEditor({
             <DialogTitle>{tr('Ubah rute {0}?', card?.name ?? '')}</DialogTitle>
             <DialogDescription>
               {tr(
-                '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
-                refreshed,
+                'Sampai {0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
+                card?.truckIds.length ?? 0,
               )}
               {areaMaterialChanges && front && material
                 ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', front.name, material.name)}`

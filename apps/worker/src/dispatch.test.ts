@@ -146,10 +146,11 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       expect(s.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:10').getTime())).toBe(false)
       await s.flush()
       expect(await order(sql, go)).toEqual({ status: 'cancelled', completedAt: null })
-      expect(s.publish).toHaveBeenCalledWith(
-        { type: 'order_updated', data: expect.objectContaining({ id: go, status: 'cancelled' }) },
-        DT,
-      )
+      // tablet cuma dikabari perintah baru, tanpa popup soal perintah lama
+      expect(s.publish.mock.calls.map(([ev]) => [ev.data.id, ev.data.status])).toEqual([
+        [go, 'in_progress'],
+        [rs, 'completed'],
+      ])
     })
   })
 
@@ -180,9 +181,9 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       // standby tidak memindahkan truk: pindah ke F2 tetap menunggu ritase pertamanya
       await ack('standby', '02:02')
       expect(await status(f2)).toBe('in_progress')
+      // pindahnya sudah terjadi, jadi selesai: truk pengganti tetap tercatat di kartu breakdown
       const f1 = await ack('load_now', '02:03', 'F1')
-      expect(await status(f2)).toBe('cancelled')
-      // penyegaran ke fleet yang sama: pindahnya sudah terjadi (Cari pengganti membaca status ini)
+      expect(await order(sql, f2)).toEqual({ status: 'completed', completedAt: at('02:03') })
       const again = await ack('assign_fleet', '02:04', 'F1')
       expect(await order(sql, f1)).toEqual({ status: 'completed', completedAt: at('02:04') })
       s.dispatch.onCycle(DT, 'F1', at('02:30').getTime())
@@ -203,7 +204,8 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       s.dispatch.onCycle(DT, 'F3', at('02:20').getTime()) // muatan dari fleet sebelum F2
       await s.flush()
       expect((await order(sql, next))?.status).toBe('completed')
-      expect((await order(sql, f2))?.status).toBe('cancelled')
+      expect(await order(sql, f2)).toEqual({ status: 'completed', completedAt: at('02:20') })
+      expect(s.publish.mock.calls.filter(([ev]) => ev.data.id === f2)).toHaveLength(1)
       expect(await openAssignment(sql)).toEqual({ fleetId: 'F1', dumpGeofenceId: null })
     })
   })

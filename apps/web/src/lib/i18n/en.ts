@@ -927,8 +927,8 @@ export const EN: Record<string, string> = {
     'Point {0} is not connected by road to the other end of active fleet {1}. Pick another point.',
   'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.':
     'This area is used by active fleet {0} and needs a stop point on the road. Enlarge the area until it covers a road node.',
-  'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
-    'Route {0} will be recalculated and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} ikut dihitung ulang dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'Route {0} will be recalculated and up to {1} trucks get a new order. Confirm before saving.',
   'Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.':
     'Route {0} could not be recalculated. Save this fleet again from Fleet setup.',
   'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, seret bulatan kuning di atas kotak untuk memutar (tahan Shift: per 15 derajat), klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
@@ -2429,8 +2429,8 @@ export const EN: Record<string, string> = {
   'Fleet bawaan site tidak bisa dihapus': 'A built-in site fleet cannot be deleted',
   'Sudah punya riwayat, cukup nonaktifkan': 'Has history, deactivate instead',
   'Ubah rute {0}?': 'Change the route of {0}?',
-  '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.':
-    '{0} trucks get a new assignment order on the tablet. Loaded trucks dump at the old point first, then use the new route.',
+  'Sampai {0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.':
+    'Up to {0} trucks get a new assignment order on the tablet. Loaded trucks dump at the old point first, then use the new route.',
   'Simpan dan kirim perintah': 'Save and send orders',
   'Rute {0} dan {1} ikut dihapus.': 'Routes {0} and {1} are deleted too.',
   'Pratinjau rute: garis tebal angkut, garis putus-putus kembali':
@@ -2581,8 +2581,8 @@ export const EN: Record<string, string> = {
     'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
   '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
     '{0} or its front area was just taken by another active fleet. Reload, then pick another excavator.',
-  'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
-    'The route of {0} changes and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} berubah dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'The route of {0} changes and up to {1} trucks get a new order. Confirm before saving.',
   '{0} masih aktif. Nonaktifkan dulu sebelum menghapus.':
     '{0} is still active. Deactivate it before deleting.',
   '{0} fleet bawaan site, tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':

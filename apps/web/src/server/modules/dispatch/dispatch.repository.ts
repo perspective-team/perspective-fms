@@ -119,6 +119,21 @@ export async function getOrder(id: number) {
 /** Kunci advisory per unit untuk membuat perintah (cek + batalkan + simpan dalam satu antrean). */
 export const orderLockKey = (unitId: string) => `order:${unitId}`
 
+/** Perintah unit yang belum dijalankan: belum diterima, atau Next to dump/load yang masih menunggu. */
+const waiting = (sql: Db | Tx, unitId: string) =>
+  sql`unit_id = ${unitId} AND (status = 'sent' OR (status = 'in_progress' AND kind IN ('next_dump', 'next_load')))`
+
+// satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
+// Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
+const lockOrders = (sql: Db | Tx, unitId: string) =>
+  sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(unitId)}))) AS l`
+
+/** Ada perintah yang akan dibatalkan `insertOrder`? Unit terkunci sampai transaksi selesai. */
+export async function hasWaitingOrder(unitId: string, tx: Tx): Promise<boolean> {
+  await lockOrders(tx, unitId)
+  return (await tx`SELECT 1 FROM dispatch_order WHERE ${waiting(tx, unitId)} LIMIT 1`).length > 0
+}
+
 export async function insertOrder(
   o: {
     unitId: string
@@ -134,16 +149,11 @@ export async function insertOrder(
   sql?: Db | Tx,
 ): Promise<{ order: ReturnType<typeof toOrder>; replaced: number[] }> {
   if (!sql) return db().begin((tx) => insertOrder(o, tx))
-  // satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
-  // Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
-  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(o.unitId)}))) AS l`
+  await lockOrders(sql, o.unitId)
   // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku), juga
   // Next to dump/load yang sudah diterima tapi belum berlaku; id-nya dikembalikan supaya pembatalan diumumkan
   const replaced = await sql<{ id: number }[]>`
-    UPDATE dispatch_order SET status = 'cancelled'
-    WHERE unit_id = ${o.unitId}
-      AND (status = 'sent' OR (status = 'in_progress' AND kind IN ('next_dump', 'next_load')))
-    RETURNING id`
+    UPDATE dispatch_order SET status = 'cancelled' WHERE ${waiting(sql, o.unitId)} RETURNING id`
   const [r] = await sql<OrderRow[]>`
     INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
     VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})

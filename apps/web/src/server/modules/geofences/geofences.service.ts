@@ -457,7 +457,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           409,
           'GEOFENCE_ROUTE_CONFIRM',
           tr(
-            'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
+            'Rute {0} ikut dihitung ulang dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
             busy.map((f) => f.name).join(', '),
             busy.reduce((s, f) => s + f.trucks, 0),
           ),

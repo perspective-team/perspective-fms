@@ -142,7 +142,7 @@ export class Dispatch {
     this.writer.enqueue('order-ack', async (sql) => {
       const at = new Date(ts)
       // perintah + penugasan sekaligus: batas hauler di web membaca truk ini di salah satunya, tidak pernah di luar keduanya
-      const done = await sql.begin(async (t) => {
+      const o = await sql.begin(async (t) => {
         const tx = t as unknown as Db
         const onAck = tx`(kind IN ${tx(DONE_ON_ACK)} OR (kind = 'assign_fleet' AND fleet_id IS NULL))`
         const [row] = await tx<OrderRow[]>`
@@ -164,10 +164,10 @@ export class Dispatch {
                     WHERE unit_id = ${unitId} AND ended_at IS NULL`
         // perintah apa pun mengganti tujuan lama; pindah fleet cuma digantikan pindah fleet lain
         const kinds = ASSIGN_KINDS.includes(row.kind) ? [...ARRIVAL_KINDS, ...ASSIGN_KINDS] : ARRIVAL_KINDS
-        return { o: row, replaced: await this.closeReplaced(tx, row, kinds, at) }
+        await this.closeReplaced(tx, row, kinds, at)
+        return row
       })
-      if (!done) return
-      const { o, replaced } = done
+      if (!o) return
       if (ASSIGN_KINDS.includes(o.kind)) {
         this.setFleet(unitId, o.fleetId)
         if (o.fleetId) this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
@@ -181,28 +181,23 @@ export class Dispatch {
         const target = this.targetXY(o.target)
         if (target) this.trackArrival(unitId, o.id, target)
       }
-      for (const x of [...replaced, o]) this.publish({ type: 'order_updated', data: orderEvent(x) }, unitId)
+      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
     })
   }
 
   /**
-   * Tutup perintah unit yang sudah diterima dan digantikan `by`, supaya tidak `in_progress` selamanya: dibatalkan.
-   * Pindah ke fleet yang sama sudah terlaksana, jadi selesai (Cari pengganti membaca perintah yang tidak dibatalkan).
+   * Tutup perintah unit yang sudah diterima dan digantikan `by`, supaya tidak `in_progress` selamanya. Pindah fleet
+   * sudah terjadi saat diterima, jadi selesai; tujuan yang belum dicapai dibatalkan. Tidak diumumkan: tablet cuma
+   * menyimpan perintah yang belum diterima, popup soal perintah lama membingungkan operator.
    */
-  private closeReplaced(
-    tx: Db,
-    by: { id: number; unitId: string; fleetId: string | null },
-    kinds: string[],
-    at: Date,
-  ) {
-    const moved = tx`(kind IN ${tx(ASSIGN_KINDS)} AND fleet_id IS NOT DISTINCT FROM ${by.fleetId}::text)`
-    return tx<OrderRow[]>`
+  private async closeReplaced(tx: Db, by: { id: number; unitId: string }, kinds: string[], at: Date) {
+    const moved = tx`kind IN ${tx(ASSIGN_KINDS)}`
+    await tx`
       UPDATE dispatch_order
       SET status = CASE WHEN ${moved} THEN 'completed' ELSE 'cancelled' END,
           completed_at = CASE WHEN ${moved} THEN ${at} ELSE completed_at END
       WHERE unit_id = ${by.unitId} AND id < ${by.id} AND kind IN ${tx(kinds)}
-        AND status IN ('acknowledged', 'in_progress')
-      RETURNING ${tx.unsafe(ORDER_COLS)}`
+        AND status IN ('acknowledged', 'in_progress')`
   }
 
   /** Pantau kedatangan unit di tujuan perintah. */
@@ -354,22 +349,16 @@ export class Dispatch {
   private applyNextLoad(unitId: string, d: Deferred, ts: number) {
     this.writer.enqueue('order-next-load', async (sql) => {
       const at = new Date(ts)
-      let replaced: OrderRow[] = []
       const o = await this.applyOnce(sql, d.orderId, ts, async (tx) => {
         // sama dengan assign_fleet: assignment lama ditutup, yang baru (titik buang fleet) dibuka
         await tx`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
         await tx`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at)
                  VALUES (${unitId}, ${d.fleetId}, ${at}, ${d.createdBy}, ${`Perintah dispatch #${d.orderId}`}, ${at})`
-        replaced = await this.closeReplaced(
-          tx,
-          { id: d.orderId, unitId, fleetId: d.fleetId },
-          ASSIGN_KINDS,
-          at,
-        )
+        await this.closeReplaced(tx, { id: d.orderId, unitId }, ASSIGN_KINDS, at)
       })
       if (!o) return
       this.setFleet(unitId, d.fleetId)
-      for (const x of [...replaced, o]) this.publish({ type: 'order_updated', data: orderEvent(x) }, unitId)
+      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
       this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
     })
   }
