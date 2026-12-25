@@ -145,7 +145,66 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       await s.flush()
       expect(s.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:10').getTime())).toBe(false)
       await s.flush()
-      expect((await order(sql, go))?.status).toBe('in_progress')
+      expect(await order(sql, go)).toEqual({ status: 'cancelled', completedAt: null })
+      expect(s.publish).toHaveBeenCalledWith(
+        { type: 'order_updated', data: expect.objectContaining({ id: go, status: 'cancelled' }) },
+        DT,
+      )
+    })
+  })
+
+  it('keluar dari fleet: selesai begitu diterima, tidak menunggu ritase', async () => {
+    await withFleetRollback(async (sql) => {
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'assign_fleet', fleetId: null })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: at('02:00') })
+      expect((await openAssignment(sql))?.fleetId).toBeNull()
+    })
+  })
+
+  it('perintah yang digantikan ditutup saat penggantinya diterima', async () => {
+    await withFleetRollback(async (sql) => {
+      const s = setup(sql)
+      const ack = async (kind: string, hhmm: string, fleetId: string | null = null) => {
+        const id = await insertOrder(sql, { kind, fleetId, target: { nodeId: 'PARK' } })
+        s.dispatch.onOrderAcked(id, DT, at(hhmm).getTime(), OPR)
+        await s.flush()
+        return id
+      }
+      const status = async (id: number) => (await order(sql, id))?.status
+      const route = await ack('follow_route', '02:00')
+      const f2 = await ack('assign_fleet', '02:01', 'F2')
+      expect(await status(route)).toBe('cancelled')
+      // standby tidak memindahkan truk: pindah ke F2 tetap menunggu ritase pertamanya
+      await ack('standby', '02:02')
+      expect(await status(f2)).toBe('in_progress')
+      const f1 = await ack('load_now', '02:03', 'F1')
+      expect(await status(f2)).toBe('cancelled')
+      // penyegaran ke fleet yang sama: pindahnya sudah terjadi (Cari pengganti membaca status ini)
+      const again = await ack('assign_fleet', '02:04', 'F1')
+      expect(await order(sql, f1)).toEqual({ status: 'completed', completedAt: at('02:04') })
+      s.dispatch.onCycle(DT, 'F1', at('02:30').getTime())
+      await s.flush()
+      expect(await status(again)).toBe('completed')
+    })
+  })
+
+  it('next_load berlaku: pindah fleet lama yang belum sempat ritase ikut ditutup', async () => {
+    await withFleetRollback(async (sql) => {
+      const s = setup(sql)
+      const f2 = await insertOrder(sql, { kind: 'assign_fleet', fleetId: 'F2' })
+      s.dispatch.onOrderAcked(f2, DT, at('02:00').getTime(), OPR)
+      const next = await insertOrder(sql, { kind: 'next_load', fleetId: 'F1' })
+      s.dispatch.onOrderAcked(next, DT, at('02:01').getTime(), OPR)
+      await s.flush()
+      expect((await order(sql, f2))?.status).toBe('in_progress')
+      s.dispatch.onCycle(DT, 'F3', at('02:20').getTime()) // muatan dari fleet sebelum F2
+      await s.flush()
+      expect((await order(sql, next))?.status).toBe('completed')
+      expect((await order(sql, f2))?.status).toBe('cancelled')
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F1', dumpGeofenceId: null })
     })
   })
 

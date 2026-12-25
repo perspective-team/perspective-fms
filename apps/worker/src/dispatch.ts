@@ -58,7 +58,7 @@ export type OrderRow = {
 
 const ORDER_COLS = `id, unit_id, kind, fleet_id, status, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
 
-/** Perintah yang selesai begitu diterima; `go_to`/`follow_route` selesai saat tiba, `assign_fleet` saat ritase pertama. */
+/** Perintah yang selesai begitu diterima (juga `assign_fleet` tanpa fleet); `go_to`/`follow_route` selesai saat tiba, `assign_fleet` saat ritase pertama. */
 const DONE_ON_ACK = ['standby', 'resume']
 const ARRIVAL_KINDS = ['go_to', 'follow_route']
 /** Pindah fleet saat diterima, selesai di ritase pertama di fleet baru (Loading langsung = pindah fleet). */
@@ -104,7 +104,8 @@ export class Dispatch {
   async init() {
     const rows = await this.sql<OrderRow[]>`
       SELECT ${this.sql.unsafe(ORDER_COLS)} FROM dispatch_order
-      WHERE kind IN ${this.sql(ASSIGN_KINDS)} AND status IN ('acknowledged', 'in_progress')`
+      WHERE kind IN ${this.sql(ASSIGN_KINDS)} AND status IN ('acknowledged', 'in_progress')
+      ORDER BY id`
     for (const o of rows) this.pendingAssign.set(o.unitId, { orderId: o.id, fleetId: o.fleetId })
 
     // Assign yang sudah diterima dan belum berlaku (restart worker di tengah siklus): terbaru per unit
@@ -141,13 +142,14 @@ export class Dispatch {
     this.writer.enqueue('order-ack', async (sql) => {
       const at = new Date(ts)
       // perintah + penugasan sekaligus: batas hauler di web membaca truk ini di salah satunya, tidak pernah di luar keduanya
-      const o = await sql.begin(async (t) => {
+      const done = await sql.begin(async (t) => {
         const tx = t as unknown as Db
+        const onAck = tx`(kind IN ${tx(DONE_ON_ACK)} OR (kind = 'assign_fleet' AND fleet_id IS NULL))`
         const [row] = await tx<OrderRow[]>`
           UPDATE dispatch_order
           SET acknowledged_at = coalesce(acknowledged_at, ${at}),
-              status = CASE WHEN kind IN ${tx(DONE_ON_ACK)} THEN 'completed' ELSE 'in_progress' END,
-              completed_at = CASE WHEN kind IN ${tx(DONE_ON_ACK)} THEN ${at} ELSE completed_at END
+              status = CASE WHEN ${onAck} THEN 'completed' ELSE 'in_progress' END,
+              completed_at = CASE WHEN ${onAck} THEN ${at} ELSE completed_at END
           WHERE id = ${orderId} AND unit_id = ${unitId} AND status = 'sent'
           RETURNING ${tx.unsafe(ORDER_COLS)}`
         if (!row) return null
@@ -160,12 +162,15 @@ export class Dispatch {
         if (row.kind === 'dump_now' && row.target?.dumpGeofenceId)
           await tx`UPDATE fleet_assignment SET dump_geofence_id = ${row.target.dumpGeofenceId}
                     WHERE unit_id = ${unitId} AND ended_at IS NULL`
-        return row
+        // perintah apa pun mengganti tujuan lama; pindah fleet cuma digantikan pindah fleet lain
+        const kinds = ASSIGN_KINDS.includes(row.kind) ? [...ARRIVAL_KINDS, ...ASSIGN_KINDS] : ARRIVAL_KINDS
+        return { o: row, replaced: await this.closeReplaced(tx, row, kinds, at) }
       })
-      if (!o) return
+      if (!done) return
+      const { o, replaced } = done
       if (ASSIGN_KINDS.includes(o.kind)) {
         this.setFleet(unitId, o.fleetId)
-        this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
+        if (o.fleetId) this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
       }
       if (o.kind === 'dump_now' && o.target?.dumpGeofenceId) {
         const info = this.ctx.units.get(unitId)
@@ -176,8 +181,28 @@ export class Dispatch {
         const target = this.targetXY(o.target)
         if (target) this.trackArrival(unitId, o.id, target)
       }
-      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
+      for (const x of [...replaced, o]) this.publish({ type: 'order_updated', data: orderEvent(x) }, unitId)
     })
+  }
+
+  /**
+   * Tutup perintah unit yang sudah diterima dan digantikan `by`, supaya tidak `in_progress` selamanya: dibatalkan.
+   * Pindah ke fleet yang sama sudah terlaksana, jadi selesai (Cari pengganti membaca perintah yang tidak dibatalkan).
+   */
+  private closeReplaced(
+    tx: Db,
+    by: { id: number; unitId: string; fleetId: string | null },
+    kinds: string[],
+    at: Date,
+  ) {
+    const moved = tx`(kind IN ${tx(ASSIGN_KINDS)} AND fleet_id IS NOT DISTINCT FROM ${by.fleetId}::text)`
+    return tx<OrderRow[]>`
+      UPDATE dispatch_order
+      SET status = CASE WHEN ${moved} THEN 'completed' ELSE 'cancelled' END,
+          completed_at = CASE WHEN ${moved} THEN ${at} ELSE completed_at END
+      WHERE unit_id = ${by.unitId} AND id < ${by.id} AND kind IN ${tx(kinds)}
+        AND status IN ('acknowledged', 'in_progress')
+      RETURNING ${tx.unsafe(ORDER_COLS)}`
   }
 
   /** Pantau kedatangan unit di tujuan perintah. */
@@ -293,6 +318,7 @@ export class Dispatch {
       info.dumpGeofenceId = null
     }
     this.dumpNow.delete(unitId)
+    this.pendingAssign.delete(unitId)
   }
 
   /**
@@ -328,15 +354,22 @@ export class Dispatch {
   private applyNextLoad(unitId: string, d: Deferred, ts: number) {
     this.writer.enqueue('order-next-load', async (sql) => {
       const at = new Date(ts)
+      let replaced: OrderRow[] = []
       const o = await this.applyOnce(sql, d.orderId, ts, async (tx) => {
         // sama dengan assign_fleet: assignment lama ditutup, yang baru (titik buang fleet) dibuka
         await tx`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
         await tx`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at)
                  VALUES (${unitId}, ${d.fleetId}, ${at}, ${d.createdBy}, ${`Perintah dispatch #${d.orderId}`}, ${at})`
+        replaced = await this.closeReplaced(
+          tx,
+          { id: d.orderId, unitId, fleetId: d.fleetId },
+          ASSIGN_KINDS,
+          at,
+        )
       })
       if (!o) return
       this.setFleet(unitId, d.fleetId)
-      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
+      for (const x of [...replaced, o]) this.publish({ type: 'order_updated', data: orderEvent(x) }, unitId)
       this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
     })
   }
