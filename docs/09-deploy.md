@@ -38,6 +38,7 @@ Ubah di `.env` sebelum lanjut:
 | `FMS_REDIS_DB`                              | jangan diisi manual: nomor Redis site aktif, ditulis skrip bersama `FMS_SITE`                                                                                                                                 |
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
 | `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                                                                                    |
+| `LEGACY_TABLET_SITE`                        | isi sebelum rilis kalau masih ada aplikasi Android lama: id site untuk `/tablet` dan `/api/tablet/*` tanpa awalan. Kosong = 404, lihat Alamat per site                                                        |
 
 `DATABASE_URL` dan `APP_DB` dari `.env` versi lama tidak dipakai aplikasi lagi.
 
@@ -183,6 +184,31 @@ Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang di
 
 `20261211180000_trail_snap_road.sql` (jejak ditempel ke road) juga mengosongkan `trail_hourly` dengan akibat yang sama. Isi ulang pertama lebih berat dari biasa (sekitar 1 sampai 2 detik DB per jam data untuk 40 unit, jadi beberapa menit untuk 3 hari telemetri); worker tetap memproses telemetri selama itu.
 
+## Alamat per site dan login pusat (multi-site tahap 3)
+
+Tiap site punya alamat sendiri: control room `/<site>/live`, tablet `/<site>/tablet`, API `/<site>/api/...`. Login cuma
+satu (`/login`) untuk semua site yang boleh dibuka akun itu.
+
+Sebelum dan sesudah rilis:
+
+1. Isi `LEGACY_TABLET_SITE` di `.env` **sebelum** rilis kalau masih ada APK Android lama. Cuma `/tablet` dan
+   `/api/tablet/*` yang diteruskan ke site itu. APK lama yang memanggil `/api/map/*` tanpa site dijawab 404.
+2. Web harus mendengarkan di `0.0.0.0`; dengan `127.0.0.1` header site hilang. Image Docker sudah begitu
+   (`HOSTNAME=0.0.0.0`), jangan ditimpa lewat `.env`.
+3. Sesudah rilis, semua orang memuat ulang tab yang masih terbuka: JavaScript lama memanggil `/api/...` tanpa site dan
+   dijawab 404. Tiap tablet memilih unit dan masuk sekali lagi.
+
+Kalau web di belakang reverse proxy:
+
+- Wajib menerima body 22 MB di `/<site>/api/site/*` (upload peta dasar per potongan 8 MB, desain DXF sampai 20 MB, rambu)
+  dan 3 MB di `/<site>/api/fleets/import/preview`.
+- Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori.
+- SSE (`/<site>/api/stream`, `/<site>/api/tablet/stream`) tidak boleh ditahan (buffering mati, batas waktu baca lebih
+  dari 15 detik, jarak ping server).
+- Path diteruskan apa adanya, awalan site jangan dibuang.
+
+Balik satu langkah ke versi tahap 2 (database tetap `fms_app`): user control room harus login ulang, dan tablet dibuka lagi di `/tablet`.
+
 ## Ganti site (satu database `fms_app`, satu schema per site)
 
 Semua site ada di satu database `fms_app` di container `db`. Schema itu seperti folder di dalam database:
@@ -193,8 +219,8 @@ Semua site ada di satu database `fms_app` di container `db`. Schema itu seperti 
 | `bka`, `wbn`, `mbma` | data satu site: unit, ritase, laporan, pengaturan, peta                               | `fms_site_<id>` |
 
 Tiap akun database cuma bisa membuka schema-nya sendiri; dari `core`, akun site cuma melihat role dan akun yang boleh
-masuk ke site itu (tanpa password). Akun `fms` (superuser) cuma dipakai skrip. Aplikasi masih
-menjalankan satu site dalam satu waktu (`FMS_SITE` di `.env`). Pindah site tidak menghapus data site lain, termasuk
+masuk ke site itu (tanpa password). Akun `fms` (superuser) cuma dipakai skrip. Web melayani semua site lewat alamatnya,
+tapi worker, simulator, dan `mapconv` masih jalan untuk satu site dalam satu waktu (`FMS_SITE` di `.env`). Pindah site tidak menghapus data site lain, termasuk
 sesi operator, ritase, perubahan Site Editor, dan peta dasar upload (folder `site_maps/<site>/`).
 
 ```bash
@@ -236,11 +262,13 @@ Catatan:
 - Pengaturan > Umum > Profil site baca saja.
 - Worker, simulator, dan `mapconv` menolak menyala kalau `FMS_REDIS_DB` kosong atau bukan nomor milik `FMS_SITE`.
   Isinya dibetulkan `make infra` (laptop) atau `make up-prod` (server).
+- Kalau database mati saat simulator start, simulator cuma memperingatkan bahwa nomor Redis tidak dicek, jalan dengan
+  data fleet dari file seed, lalu mengecek lagi tiap 30 detik; ternyata nomornya salah = simulator berhenti.
 - `make redis-cli` membuka nomor Redis site aktif. Hak akses dan hitungan percobaan login ada di nomor 0.
 - Sesudah mengubah `core.site.redis_db` langsung di database, nyalakan ulang web. Nomor 15 dicadangkan untuk tes.
 - `make psql` masuk sebagai akun site aktif, jadi cuma data site itu yang terlihat.
 - `make migrate-status` menampilkan migration yang belum jalan di `core` dan tiap site.
-- Peta (basemap, jalan, KM, kontur, meta) disajikan `/api/map/site/<file>` dari profil site aktif, bukan lagi
+- Peta (basemap, jalan, KM, kontur, meta) disajikan `/<site>/api/map/site/<file>` dari profil site di alamat, bukan lagi
   `/map/*` statis. APK tablet lama masih membaca `/map/` (selalu peta bka): pakai APK baru untuk site selain bka.
 - Profil `mbma` dibuat dari data klien (191 dump truck, 4 fleet, histori produksi, HM, dan BBM 1 sampai 20 Des;
   operator karangan dengan PIN 1234). Petanya masih kerangka dari screenshot Google Earth, posisi bisa meleset

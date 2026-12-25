@@ -24,7 +24,8 @@ simulator ──raw telemetry──▶ Redis ──▶ worker ──▶ PostgreS
 
 - The simulator only sends raw data (GPS, speed, fuel), exactly what real hardware would send.
 - The worker turns it into trips (ritase), unit status, overspeed, idle time, fuel use, alerts, KPIs, and dispatch suggestions.
-- Browsers get live updates over Server-Sent Events (`/api/stream`, `/api/tablet/stream`).
+- Browsers get live updates over Server-Sent Events (`/<site>/api/stream`, `/<site>/api/tablet/stream`).
+- Every site has its own address (`/<site>/live`, `/<site>/tablet`). One login covers all sites the account may open; the worker and simulator still run for the active site only.
 
 Because the simulator never writes derived data, connecting real hardware later only means swapping the data source.
 
@@ -58,10 +59,10 @@ On first start the simulator fast-forwards from the start of the current shift. 
 
 | What                    | Where                                                                                        | Login                                               |
 | ----------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Control Room            | <http://localhost:3200>                                                                      | "Masuk cepat" (quick login), or password `demo1234` |
+| Control Room            | <http://localhost:3200> (goes to `/<site>/...` after login)                                  | "Masuk cepat" (quick login), or password `demo1234` |
 | Tablet                  | `http://<laptop IP>:3200/<site>/tablet` on the same Wi-Fi (`make lan-ip` prints the address) | Pick a unit and operator, PIN `1234`                |
 | Demo Panel              | `Ctrl+Shift+D` in the Control Room                                                           | Press "Reset" before a demo                         |
-| Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                          |                                                     |
+| Guided tour (for video) | <http://localhost:3200/bka/live?tour=1>                                                      |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                           | `status` should be `ok`                             |
 
 The `developer` account has full access, is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=admin_pusat ...`) opens every site and every menu except the activity log. Only `developer` and `admin_pusat` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
