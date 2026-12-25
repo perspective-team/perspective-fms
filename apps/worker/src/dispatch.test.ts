@@ -232,6 +232,13 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
     })
   })
 
+  /** Ritase yang tercatat: area buang, tiba, keluar. */
+  const dumpAt = (dumpGeofenceId: string, arrive: string, end: string) => ({
+    dumpGeofenceId,
+    dumpArriveAt: at(arrive).getTime(),
+    dumpEndAt: at(end).getTime(),
+  })
+
   // buang di tujuan = selesai; buang di tempat lain = dump_now sudah tidak berlaku. Juga sesudah worker restart.
   it.each([
     ['next_load', false, 'GF-DZ-B1', 'completed'],
@@ -255,9 +262,12 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       if (restart) {
         s = setup(sql)
         await s.dispatch.init()
+        const info = s.ctx.units.get(DT)
+        if (info) info.dumpGeofenceId = 'GF-DZ-B1' // dibaca loadContext
       }
       s.dispatch.onLoadState(DT, true, at('02:02').getTime())
-      s.dispatch.onCycle(DT, 'F2', at('02:10').getTime(), dumpedAt)
+      s.dispatch.onDumped(DT, dumpAt(dumpedAt, '02:08', '02:10'), null)
+      s.dispatch.onCycle(DT, 'F2', at('02:10').getTime())
       s.dispatch.onLoadState(DT, false, at('02:11').getTime())
       s.dispatch.onLoadState(DT, true, at('02:30').getTime())
       await s.flush()
@@ -337,7 +347,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: 'GF-DZ-T1' })
       expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBe('GF-DZ-T1')
       // satu muatan saja: selesai buang, kembali ke titik buang fleet
-      s.dispatch.onDumped(DT, at('02:20').getTime(), 'GF-DZ-T1')
+      s.dispatch.onDumped(DT, dumpAt('GF-DZ-T1', '02:15', '02:20'), null)
       await s.flush()
       expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: null })
       expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBeNull()
@@ -364,12 +374,72 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       await s.dispatch.init()
       const info = s.ctx.units.get(DT)
       if (info) info.dumpGeofenceId = 'GF-DZ-B1' // dibaca loadContext
-      s.dispatch.onDumped(DT, at('02:20').getTime(), dumpedAt)
+      s.dispatch.onDumped(DT, dumpAt(dumpedAt, '02:15', '02:20'), null)
       await s.flush()
       expect(await order(sql, id)).toEqual(want)
       expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: null })
       // dump_now ke titik lain bukan muatan ini
       expect((await order(sql, other))?.status).toBe('in_progress')
+    })
+  })
+
+  // diterima 02:00 dengan muatan; B1 = tujuan, T1 = area lain
+  it.each([
+    [
+      'menunggu di T1 lalu keluar masih bermuatan, tanpa sensor',
+      'GF-DZ-T1',
+      '01:50',
+      '02:05',
+      null,
+      'in_progress',
+    ],
+    [
+      'tiba di T1 sesudah diterima, sensor masih bermuatan',
+      'GF-DZ-T1',
+      '02:03',
+      '02:05',
+      true,
+      'in_progress',
+    ],
+    ['tiba di B1, sensor masih bermuatan', 'GF-DZ-B1', '02:03', '02:05', true, 'in_progress'],
+    ['telemetri telat buang sebelumnya di B1', 'GF-DZ-B1', '01:50', '01:55', null, 'in_progress'],
+    [
+      'telemetri telat buang sebelumnya di T1, sensor kosong',
+      'GF-DZ-T1',
+      '01:50',
+      '01:55',
+      false,
+      'in_progress',
+    ],
+    ['sudah menunggu di B1 saat diterima', 'GF-DZ-B1', '01:50', '02:05', null, 'completed'],
+    ['menunggu di T1, sensor kosong: tetap buang di sana', 'GF-DZ-T1', '01:50', '02:05', false, 'cancelled'],
+    ['buang di T1 sesudah diterima', 'GF-DZ-T1', '02:03', '02:05', null, 'cancelled'],
+  ] as const)('dump_now ke B1, %s', async (_name, dumpedAt, arrive, end, sensor, want) => {
+    await withFleetRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'dump_now', target: { dumpGeofenceId: 'GF-DZ-B1' } })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      const next = await insertOrder(sql, { kind: 'next_load', fleetId: 'F1' })
+      s.dispatch.onOrderAcked(next, DT, at('02:01').getTime(), OPR)
+      await s.flush()
+      s.dispatch.onDumped(DT, dumpAt(dumpedAt, arrive, end), sensor)
+      s.dispatch.onCycle(DT, 'F2', at(end).getTime())
+      await s.flush()
+      const open = want === 'in_progress'
+      expect((await order(sql, id))?.status).toBe(want)
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBe(open ? 'GF-DZ-B1' : null)
+      // Next to load menunggu muatan yang sama dibuang
+      expect((await order(sql, next))?.status).toBe(open ? 'in_progress' : 'completed')
+      expect(await openAssignment(sql)).toEqual(
+        open ? { fleetId: 'F2', dumpGeofenceId: 'GF-DZ-B1' } : { fleetId: 'F1', dumpGeofenceId: null },
+      )
+      if (!open) return
+      // sesudah itu benar buang di tujuan
+      s.dispatch.onDumped(DT, dumpAt('GF-DZ-B1', '02:20', '02:25'), null)
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: at('02:25') })
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBeNull()
     })
   })
 
@@ -380,7 +450,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       const info = s.ctx.units.get(DT)
       if (info) info.dumpGeofenceId = 'GF-DZ-T1'
       await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1' WHERE unit_id = ${DT} AND ended_at IS NULL`
-      s.dispatch.onDumped(DT, at('02:20').getTime(), 'GF-DZ-T1')
+      s.dispatch.onDumped(DT, dumpAt('GF-DZ-T1', '02:15', '02:20'), null)
       await s.flush()
       expect((await openAssignment(sql))?.dumpGeofenceId).toBe('GF-DZ-B1')
     })

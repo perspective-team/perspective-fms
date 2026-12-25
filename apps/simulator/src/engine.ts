@@ -70,6 +70,9 @@ type Phase =
   | 'work' // excavator / dozer bekerja di tempat
   | 'patrol'
 
+/** Unit berhenti sementara; fase yang dilanjutkan ada di `resume`. */
+const INTERRUPTED: Phase[] = ['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop']
+
 type Behavior = 'truck' | 'loader' | 'dozer' | 'patrol' | 'parked'
 
 export type SimUnit = {
@@ -758,14 +761,14 @@ export class SimEngine {
   }
 
   private interrupt(u: SimUnit, phase: Phase, until: number) {
-    if (
-      u.phase !== phase &&
-      !['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop'].includes(u.phase)
-    ) {
-      u.resume = u.phase
-    }
+    if (u.phase !== phase && !INTERRUPTED.includes(u.phase)) u.resume = u.phase
     u.phase = phase
     u.phaseUntil = until
+  }
+
+  /** Yang sedang dikerjakan unit, juga selama berhenti sementara. */
+  private doing(u: SimUnit): Phase | null {
+    return INTERRUPTED.includes(u.phase) ? u.resume : u.phase
   }
 
   private resumeWork(u: SimUnit) {
@@ -2364,8 +2367,9 @@ export class SimEngine {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
       u.offlineUntil = 0
-      // Assign dilupakan: titik buang fleet lagi (DB juga dikembalikan Reset demo)
-      u.dumpOverride = null
+      // Assign dilupakan: titik buang fleet lagi (DB juga dikembalikan Reset demo). Truk yang sedang buang di titik
+      // khusus menyelesaikannya dulu (`dump` yang menghapusnya)
+      if (this.doing(u) !== 'dump') u.dumpOverride = null
       u.pendingDump = null
       u.pendingLoadOrder = null
       if (u.held) {
@@ -2386,15 +2390,29 @@ export class SimEngine {
             u.fleetId = target
           } else this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: target })
         }
-        // perintah jalan yang sudah diterima (ke titik, bengkel, ikut rute) juga dibatalkan DB: kembali ke siklus fleet
-        const f = u.phase === 'travel' && u.fleetId ? this.fleets.get(u.fleetId) : undefined
-        if (f && (!u.tablet || u.status === 'operating')) {
+        // perintah jalan yang sudah diterima (ke titik, bengkel, ikut rute) dan Dumping langsung juga dibatalkan DB:
+        // kembali ke siklus fleet, juga kalau sedang diselingi Standby
+        const f = u.fleetId ? this.fleets.get(u.fleetId) : undefined
+        const doing = this.doing(u)
+        const travel = doing === 'travel'
+        const paused = doing !== u.phase
+        const astray =
+          travel || ((doing === 'haul' || doing === 'queue_dump') && u.path?.toNode !== f?.dumpNode)
+        // operator asli yang jalan tanpa status Operasi (mis. ke bengkel) menyelesaikan perjalanannya
+        if (f && astray && (!travel || paused || !u.tablet || u.status === 'operating')) {
           u.parkReason = null
           u.parkHoldMs = undefined
-          this.setOpStatus(u, 'operating', null)
+          this.leaveQueues(u)
           this.rerouteTo(u, u.loaded ? f.dumpNode : f.loadNode)
           u.stopAt = null
-          u.phase = u.loaded ? 'haul' : 'to_loader'
+          const next = u.loaded ? 'haul' : 'to_loader'
+          if (paused) u.resume = next
+          else u.phase = next
+          if (travel && !paused) this.setOpStatus(u, 'operating', null)
+          else if (travel && u.phase === 'standby' && !u.tablet) {
+            this.setOpStatus(u, 'operating', null)
+            this.resumeWork(u)
+          }
         }
       }
       // operator asli yang memutuskan kapan unit jalan lagi

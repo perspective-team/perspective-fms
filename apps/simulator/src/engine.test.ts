@@ -1051,13 +1051,85 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       60_000,
     )
 
-    it('reset() melupakan titik buang khusus', () => {
-      const { engine, u, until } = truck()
+    /** Jalan sampai fase `phase`; posisi tidak boleh melompat. */
+    const driveTo = ({ u, until }: ReturnType<typeof truck>, phase: string) => {
+      let last = { ...u.pos }
+      let jump = 0
+      until(() => {
+        jump = Math.max(jump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+        last = { ...u.pos }
+        return u.phase === phase
+      })
+      expect(jump).toBeLessThanOrEqual(25)
+    }
+
+    it.each(['haul', 'queue_dump', 'standby'] as const)(
+      'reset() melupakan titik buang khusus, truk (%s) belok ke titik buang fleet',
+      (phase) => {
+        const t = truck()
+        const { engine, u, until } = t
+        until(() => u.phase === 'haul')
+        engine.command(order('dump_now', 511, { dumpNode: 'DP_T2' }))
+        if (phase === 'queue_dump') until(() => u.phase === 'queue_dump')
+        else engine.advance(5)
+        if (phase === 'standby')
+          engine.command({ cmd: 'set_status', unitId: 'DT-101', status: 'standby', reasonCode: 'S08' })
+        expect(u.path?.toNode).toBe('DP_T2')
+        engine.command({ cmd: 'reset' })
+        expect(u.dumpOverride ?? null).toBeNull()
+        expect(u.phase).toBe('haul')
+        expect(u.path?.toNode).toBe('DP_T1')
+        const special = engine.dumps.get('DP_T2')
+        expect([...(special?.queue ?? []), ...(special?.occupants ?? [])]).not.toContain('DT-101')
+        driveTo(t, 'dump')
+        driveTo(t, 'loading')
+      },
+      60_000,
+    )
+
+    it('reset() saat sedang buang di titik khusus: selesai di sana, lalu kembali tanpa lompat', () => {
+      const t = truck()
+      const { engine, u, until } = t
       until(() => u.phase === 'haul')
-      engine.command(order('dump_now', 511, { dumpNode: 'DP_T2' }))
+      engine.command(order('dump_now', 512, { dumpNode: 'DP_T2' }))
+      until(() => u.phase === 'dump')
       engine.command({ cmd: 'reset' })
+      expect(u.phase).toBe('dump')
+      driveTo(t, 'loading')
       expect(u.dumpOverride ?? null).toBeNull()
+      expect(engine.dumps.get('DP_T2')?.occupants).not.toContain('DT-101')
     }, 60_000)
+
+    it.each([
+      { loaded: false, tablet: false },
+      { loaded: true, tablet: false },
+      { loaded: false, tablet: true },
+    ])(
+      'reset() mengakhiri perjalanan yang diselingi Standby (bermuatan: $loaded, tablet: $tablet)',
+      ({ loaded, tablet }) => {
+        const t = truck()
+        const { engine, u, until } = t
+        const next = loaded ? 'haul' : 'to_loader'
+        until(() => u.phase === next && u.loaded === loaded)
+        if (tablet) engine.command({ cmd: 'tablet', unitId: 'DT-101', attached: true })
+        const cmd = { cmd: 'order', unitId: 'DT-101', execute: true } as const
+        engine.command({ ...cmd, kind: 'go_to', orderId: 522, nodeId: 'PARK' })
+        engine.advance(20)
+        engine.command({ ...cmd, kind: 'standby', orderId: 523 })
+        expect(u).toMatchObject({ phase: 'standby', resume: 'travel' })
+        engine.command({ cmd: 'reset' })
+        if (tablet) {
+          // operator asli yang memutuskan kapan jalan lagi
+          expect(u).toMatchObject({ phase: 'standby', resume: next })
+          engine.command({ cmd: 'set_status', unitId: 'DT-101', status: 'operating', reasonCode: null })
+        }
+        expect(u).toMatchObject({ phase: next, status: 'operating' })
+        const f = engine.fleets.get('F1')
+        expect(u.path?.toNode).toBe(loaded ? f?.dumpNode : f?.loadNode)
+        driveTo(t, loaded ? 'dump' : 'loading')
+      },
+      60_000,
+    )
   })
 
   it('truk breakdown dikeluarkan dari fleet: cuma pembukuan, setelah perbaikan ke PARK', () => {
