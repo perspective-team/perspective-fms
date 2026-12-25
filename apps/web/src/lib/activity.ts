@@ -121,6 +121,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   operator_photo_delete: 'Hapus foto operator',
   operator_profile_update: 'Ubah profil operator',
   quick_login_update: 'Ubah saklar Masuk cepat',
+  fleet_limit_update: 'Ubah batas hauler per fleet',
   quick_message_create: 'Tambah pesan cepat',
   quick_message_update: 'Ubah pesan cepat',
   quick_message_delete: 'Hapus pesan cepat',
@@ -184,6 +185,8 @@ export function activityDetail(it: Pick<ActivityItem, 'kind' | 'entity' | 'entit
       return (d.changes as RoleChange[]).map((c) => c.roleName ?? c.roleId).join(', ')
     }
   }
+  if (it.kind === 'change' && it.entityId === 'fleet_limit')
+    return tr('{0} jadi {1}', String(d.from), String(d.to))
   if (it.kind === 'change' && it.entity === 'app_setting') return d.to ? tr('Dinyalakan') : tr('Dimatikan')
   if (it.kind === 'change') return it.entityId ?? it.entity ?? ''
   return ''

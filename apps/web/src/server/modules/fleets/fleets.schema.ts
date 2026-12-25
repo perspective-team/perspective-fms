@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { FLEET_LIMIT_MESSAGE, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
-import { fleetIdSchema, unitIdSchema } from '../dispatch/dispatch.schema'
+import { fleetIdSchema, truckIdsSchema } from '../dispatch/dispatch.schema'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
 
 export const fleetDraftSchema = z.object({
@@ -8,7 +7,7 @@ export const fleetDraftSchema = z.object({
   loadGeofenceId: geofenceIdSchema,
   materialCode: z.string().regex(/^[A-Z][A-Z0-9_]{1,9}$/, 'Material tidak valid'),
   dumpGeofenceId: geofenceIdSchema,
-  truckIds: z.array(unitIdSchema).max(MAX_FLEET_TRUCKS, FLEET_LIMIT_MESSAGE).default([]),
+  truckIds: truckIdsSchema.default([]),
   isActive: z.boolean().default(true),
 })
 export type FleetDraftInput = z.infer<typeof fleetDraftSchema>

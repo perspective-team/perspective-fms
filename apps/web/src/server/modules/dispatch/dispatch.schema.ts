@@ -1,6 +1,5 @@
-import { ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
+import { FLEET_TRUCKS_CEILING, ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
-import { FLEET_LIMIT_MESSAGE, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
 import { siteLat, siteLon } from '../../site-bounds'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
 
@@ -47,7 +46,12 @@ export const createOrderSchema = z
   })
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
 
+/** Pagar isian saja. Batas yang berlaku per site dicek service (`loadFleetLimit`). */
+export const truckIdsSchema = z
+  .array(unitIdSchema)
+  .max(FLEET_TRUCKS_CEILING, 'Satu fleet maksimal 200 hauler.')
+
 export const activateFleetSchema = z.object({
-  unitIds: z.array(unitIdSchema).max(MAX_FLEET_TRUCKS, FLEET_LIMIT_MESSAGE).default([]),
+  unitIds: truckIdsSchema.default([]),
 })
 export const idSchema = z.coerce.number().int().positive()

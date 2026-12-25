@@ -1,9 +1,10 @@
 import 'server-only'
-import { assignmentFor, loadModelPayloads, openTruckSessions } from '@fms/db'
+import { assignmentFor, loadFleetLimit, loadModelPayloads, openTruckSessions } from '@fms/db'
 import { assignBlocked, assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
 import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, UNIT_ASSIGN_KINDS, type UnitAssignKind, type UnitLive } from '@fms/shared'
 import { siteFiles } from '@fms/shared/master'
+import { fleetLimitMessage } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
@@ -58,12 +59,13 @@ function pits(): PitArea[] {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open, sessions] = await Promise.all([
+  const [f, t, orders, open, sessions, maxTrucks] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
     suggestions(['open']),
     openTruckSessions(db()),
+    loadFleetLimit(db()),
   ])
   const bySession = new Map(sessions.map((s) => [s.unitId, s]))
   // sesi tablet terbuka (lencana Siap / Belum diterima); unit yang dijalankan simulator tanpa sesi: null
@@ -85,7 +87,14 @@ export async function board() {
     ...x,
     pitName: x.loadLon != null && x.loadLat != null ? pitAt(x.loadLon, x.loadLat, pitList) : null,
   }))
-  return { now: now.toISOString(), fleets: withPit, trucks: withSession, orders, suggestions: open }
+  return {
+    now: now.toISOString(),
+    fleets: withPit,
+    trucks: withSession,
+    orders,
+    suggestions: open,
+    maxTrucks,
+  }
 }
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
@@ -394,6 +403,10 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   if (!f) throw Errors.notFound('Fleet')
   if (!active && (await fleetTruckCount(id)) > 0) {
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
+  }
+  if (unitIds.length > 0) {
+    const max = await loadFleetLimit(db())
+    if (unitIds.length > max) throw new AppError(400, 'FLEET_LIMIT', fleetLimitMessage(max))
   }
   if (active && !f.isActive) {
     const other = await activeFleetConflict(id)

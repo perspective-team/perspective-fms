@@ -16,7 +16,7 @@ const trucks = (n: number) => Array.from({ length: n }, (_, i) => `DT-${101 + i}
 
 beforeEach(() => setFleet.mockClear())
 
-it.each([12, 13, 60])('%i truk sampai semua', async (n) => {
+it.each([12, 13, 60, 200])('%i truk sampai semua', async (n) => {
   await activate(JSON.stringify({ unitIds: trucks(n) }))
   expect(setFleet).toHaveBeenCalledWith('F1', true, 'u', trucks(n))
 })
@@ -27,7 +27,7 @@ it('body kosong = aktif tanpa truk', async () => {
 })
 
 it.each([
-  ['61 truk', JSON.stringify({ unitIds: trucks(61) })],
+  ['201 truk', JSON.stringify({ unitIds: trucks(201) })],
   ['id unit salah', JSON.stringify({ unitIds: ['???'] })],
   ['bukan JSON', '{'],
 ])('%s ditolak, fleet tidak jadi aktif', async (_name, body) => {

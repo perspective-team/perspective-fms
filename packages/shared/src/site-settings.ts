@@ -39,6 +39,18 @@ export const targetOverridesSchema = z.record(
 )
 export type TargetOverrides = z.infer<typeof targetOverridesSchema>
 
+/** Hauler terbanyak per fleet kalau developer belum mengubahnya, dan angka tertinggi yang boleh diisi. */
+export const DEFAULT_FLEET_TRUCKS = 60
+export const FLEET_TRUCKS_CEILING = 200
+export const fleetLimitSchema = z.object({
+  maxTrucks: z
+    .number()
+    .int('Batas hauler harus angka bulat.')
+    .min(1, 'Batas hauler minimal 1.')
+    .max(FLEET_TRUCKS_CEILING, 'Batas hauler maksimal 200.'),
+})
+export type FleetLimit = z.infer<typeof fleetLimitSchema>
+
 // Zona waktu tampilan tidak bisa dipilih lagi (meeting 11 Des: satu waktu, tanpa konversi): semua jam memakai
 // zona site profil aktif (`site.timezone`).
 export type SiteSettings = { rules: RuleOverrides; targets: TargetOverrides }

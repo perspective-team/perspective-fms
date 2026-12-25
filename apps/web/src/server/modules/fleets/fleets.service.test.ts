@@ -95,6 +95,36 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
   })
 
+  it('batas hauler dari Pengaturan: fleet baru, import, dan aktivasi ditolak di atas batas', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      expect((await svc.fleetSetting()).maxTrucks).toBe(60)
+      await sql`INSERT INTO site_setting (key, value) VALUES ('fleet_limit', '{"maxTrucks": 1}')`
+      expect((await svc.fleetSetting()).maxTrucks).toBe(1)
+      const before = await counts(sql)
+      const message = 'Satu fleet maksimal 1 hauler.'
+      await expect(svc.createFleet(NEW, actor)).rejects.toMatchObject({ status: 400, message })
+      await expect(svc.importFleets([{ ...NEW, n: 2 }], actor)).rejects.toMatchObject({
+        code: 'FLEET_IMPORT_INVALID',
+        message: expect.stringContaining(message),
+      })
+      await expect(setFleet('F5', true, actor, NEW.truckIds)).rejects.toMatchObject({
+        code: 'FLEET_LIMIT',
+        message,
+      })
+      expect(await counts(sql)).toEqual(before)
+      const [f5] = await sql<{ isActive: boolean }[]>`SELECT is_active FROM fleet WHERE id = 'F5'`
+      expect(f5?.isActive).toBe(false)
+      expect(published).toHaveLength(0)
+      // F1 berisi lebih dari 1 truk: nama tetap bisa diganti tanpa mengeluarkan truk
+      await expect(
+        svc.updateFleet('F1', { name: 'Fleet Satu', confirmRouteChange: false }, actor),
+      ).resolves.toMatchObject({
+        orders: [],
+      })
+    })
+  })
+
   it('fleet baru: fleet, dua rute, percakapan, audit, pengumuman, perintah truk', async () => {
     await withFleetRollback(async (sql) => {
       const actor = await open(sql)
