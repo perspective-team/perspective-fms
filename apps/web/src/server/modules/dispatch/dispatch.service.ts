@@ -69,10 +69,11 @@ function pits(): PitArea[] {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open, sessions, maxTrucks] = await Promise.all([
+  const [f, t, orders, moves, open, sessions, maxTrucks] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
+    openMoves(),
     suggestions(['open']),
     openTruckSessions(db()),
     loadFleetLimit(db()),
@@ -102,6 +103,7 @@ export async function board() {
     fleets: withPit,
     trucks: withSession,
     orders,
+    moves,
     suggestions: open,
     maxTrucks,
   }

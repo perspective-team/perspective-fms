@@ -13,6 +13,9 @@ describe('initialTrucks', () => {
   it.each([60, 25])('68 truk semodel (seed MBMA): berhenti di batas %i', (max) => {
     expect(initialTrucks(trucks(68, 'DT'), 'DT', max)).toHaveLength(max)
   })
+  it.each([0, -2])('fleet sudah penuh (sisa %i): tidak ada yang dicentang', (room) => {
+    expect(initialTrucks(trucks(3, 'DT'), 'DT', room)).toEqual([])
+  })
   it('model lain tidak dicentang', () => {
     expect(initialTrucks([...trucks(2, 'DT'), ...trucks(3, 'AD')], 'AD', 60)).toEqual([
       'AD-101',

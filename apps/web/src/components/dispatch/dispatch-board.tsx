@@ -2,7 +2,9 @@
 
 import {
   classifyMatchFactor,
+  type FleetMove,
   fleetFigures,
+  fleetOverLimit,
   fmtDuration,
   fmtNumber,
   fmtTimeSec,
@@ -108,6 +110,8 @@ type Board = {
   fleets: Fleet[]
   trucks: Truck[]
   orders: OrderLite[]
+  /** perintah pindah fleet yang belum berlaku */
+  moves: FleetMove[]
   suggestions: Suggestion[]
   /** hauler terbanyak per fleet di site ini */
   maxTrucks: number
@@ -533,7 +537,9 @@ export function DispatchBoard() {
       <ActivateDialog
         fleet={activate}
         unassigned={trucksIn(null)}
-        maxTrucks={board.data?.maxTrucks ?? 0}
+        inFleet={activate ? trucksIn(activate.id).map((t) => t.id) : []}
+        moves={data.moves}
+        maxTrucks={data.maxTrucks}
         onClose={() => setActivate(null)}
         busy={fleetAction.isPending}
         onConfirm={(ids) =>
@@ -910,6 +916,8 @@ function MoveDialog({
 function ActivateDialog({
   fleet,
   unassigned,
+  inFleet,
+  moves,
   maxTrucks,
   onClose,
   onConfirm,
@@ -917,6 +925,8 @@ function ActivateDialog({
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
+  inFleet: string[]
+  moves: FleetMove[]
   maxTrucks: number
   onClose: () => void
   onConfirm: (ids: string[]) => void
@@ -927,11 +937,20 @@ function ActivateDialog({
   // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
   // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
   useEffect(() => {
-    if (fleet) setPicked(initialTrucks(unassigned, fleet.calibration.truck_model, maxTrucks))
+    if (!fleet) return
+    const coming = moves.filter((m) => m.fleetId === fleet.id).map((m) => m.unitId)
+    const room = maxTrucks - new Set([...inFleet, ...coming]).size
+    setPicked(initialTrucks(unassigned, fleet.calibration.truck_model, room))
   }, [fleet?.id])
   // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
   const ids = picked.filter((id) => unassigned.some((t) => t.id === id))
-  const over = ids.length > maxTrucks
+  const waiting = fleetOverLimit({
+    fleetId: fleet?.id ?? null,
+    inFleet,
+    asked: [...inFleet, ...ids],
+    moves,
+    max: maxTrucks,
+  })
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -969,16 +988,16 @@ function ActivateDialog({
             </li>
           ))}
         </ul>
-        {over ? (
+        {waiting ? (
           <p role="alert" className="text-dense text-st-breakdown">
-            {fleetLimitMessage(maxTrucks)}
+            {fleetLimitMessage(maxTrucks, waiting.length)}
           </p>
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button disabled={busy || over} onClick={() => onConfirm(ids)}>
+          <Button disabled={busy || !!waiting} onClick={() => onConfirm(ids)}>
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>

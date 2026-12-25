@@ -61,6 +61,7 @@ vi.mock('./dispatch.repository', () => ({
   fleetTruckIds: async () => [],
   activeFleetConflict: async () => null,
   recentOrders: async () => [],
+  openMoves: async () => [{ unitId: 'DT-102', fleetId: 'F5' }],
   suggestions: async () => [],
   openOrdersForUnit: async () => [],
   openSuggestion: async () => suggestion,
@@ -254,6 +255,10 @@ describe('approveSuggestion: semua atau tidak sama sekali', () => {
     await expect(approveSuggestion(3, 'dispatcher')).rejects.toMatchObject({ status: 409 })
     expect(insertOrderMock).not.toHaveBeenCalled()
   })
+})
+
+it('board: truk yang sedang menuju fleet ikut dikirim untuk hitungan batas di dialog Aktifkan fleet', async () => {
+  expect((await board()).moves).toEqual([{ unitId: 'DT-102', fleetId: 'F5' }])
 })
 
 describe('board: sesi truk', () => {
