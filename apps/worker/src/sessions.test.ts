@@ -438,7 +438,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
       await proc.handleOps(set(OPR, 'standby', 'S06'))
       await proc.handleOps(set('sim_operator', 'operating', null))
       expect(proc.units.get(DT)).toMatchObject({ opStatus: 'standby', opReason: 'S06' })
-      await proc.handleOps(set(OPR, 'operating', null))
+      await proc.handleOps({ ...set(OPR, 'operating', null), ts: at('13:02').toISOString() })
       expect(proc.units.get(DT)?.opStatus).toBe('operating')
     })
   })
