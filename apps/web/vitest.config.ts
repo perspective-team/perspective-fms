@@ -7,5 +7,7 @@ export default defineProject({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     setupFiles: ['./src/server/test-site.ts'],
+    // 5 detik bawaan habis duluan: tes memakai Postgres dan bcrypt sungguhan, dan yang pertama menunggu modul dimuat
+    testTimeout: 30_000,
   },
 })

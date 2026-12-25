@@ -12,8 +12,6 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers(),
 }))
-// banyak bcrypt dan transaksi per tes
-vi.setConfig({ testTimeout: 30_000 })
 let cookie: Record<string, unknown> = {}
 vi.mock('iron-session', () => ({ getIronSession: async () => cookie }))
 vi.mock('@/server/env', () => ({ env: () => ({ SESSION_SECRET: 'x'.repeat(32), COOKIE_SECURE: false }) }))

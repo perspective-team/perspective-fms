@@ -10,8 +10,6 @@ import { passwordStamp } from '@/server/sites'
 import { listApiRoutes } from '@/server/testing/api-routes'
 
 vi.mock('server-only', () => ({}))
-// tes pertama yang membuka sebuah route ikut menunggu semua modulnya dimuat: lewat 5 detik di laptop yang sibuk
-vi.setConfig({ testTimeout: 30_000 })
 const SECRET = 'x'.repeat(32)
 let sent = new Headers()
 vi.mock('next/headers', () => ({
