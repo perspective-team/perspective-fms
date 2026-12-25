@@ -11,7 +11,7 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
 1. Matikan proses dev (jangan sentuh proses proyek lain):
 
    ```bash
-   pkill -f "pnpm --parallel"; pkill -f "next dev"; pkill -f "tsx watch"
+   pkill -f "scripts/dev.sh"; pkill -f "pnpm --parallel"; pkill -f "next dev"; pkill -f "tsx watch"
    ```
 
    Kalau mode pitching (`make up`) sedang jalan, matikan dulu: `make down` (port 3200 bentrok).

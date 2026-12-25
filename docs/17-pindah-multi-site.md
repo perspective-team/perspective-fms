@@ -1,0 +1,475 @@
+# Panduan pindah server ke multi-site
+
+Untuk pengurus server. Semua langkah dijalankan orang, satu per satu, sesudah Abel bilang boleh. Tidak ada yang otomatis.
+
+**Apa yang berubah.** Sekarang tiap site punya database sendiri (`fms_wbn`, `fms_mbma`) dan cuma satu yang bisa hidup.
+Sesudah pindah, semua site ada di satu database baru, `fms_app`, dan hidup bareng. Database lama tidak dihapus, jadi
+versi lama bisa dinyalakan lagi (bagian C).
+
+**Kapan aplikasi mati.** Cuma di bagian B. Lamanya diperkirakan dari gladi di A8.
+
+**Arti label:**
+
+- **Belum pernah dites**: belum pernah dijalankan dengan server atau data asli. Baca hasilnya baik-baik, jangan cuma lihat
+  perintahnya selesai.
+- **Dites di laptop**: sudah jalan di Docker laptop atau di tes otomatis, dengan data tiruan. Di server tetap belum.
+
+`make up-prod`, unduh image versi baru, dan impor data asli belum pernah dijalankan sama sekali.
+
+**Syarat mulai:**
+
+- Workflow `Build images` untuk versi baru hijau untuk web, worker, dan simulator.
+- Tes beban dua site lulus. Tesnya belum dijalankan (25 Des 2026). Hasilnya nanti ada di `docs/07-simulator.md` bagian 13.
+- A1 sampai A10 selesai.
+
+Di tiap terminal server yang dipakai, jalankan ini dulu dari folder repo:
+
+```bash
+# server
+umask 077; mkdir -p ~/backup-pindah
+dbq()    { docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -v ON_ERROR_STOP=1 -d "$0" "$@"' "$@"; }
+dbdump() { docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$0"' "$1"; }
+```
+
+`dbq` masuk sebagai superuser. Pakai cuma untuk database lama dan schema `core`. Data satu site di `fms_app` dibaca sebagai
+akun site itu, `fms_site_<id>`, seperti di B6.
+
+## Bagian A: persiapan (aplikasi tetap jalan)
+
+### A1. Kunci versi server, sebelum versi baru masuk `main`. Belum pernah dites
+
+Begitu versi baru masuk `main`, `latest` di GHCR jadi versi baru, yang tidak bisa jalan di kode server yang lama.
+
+```bash
+# server
+git rev-parse HEAD | tee ~/backup-pindah/commit-lama.txt
+docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$(docker compose --profile app ps -q web)" | cut -c1-7 | tee ~/backup-pindah/image-lama.txt
+sed -i '/^FMS_IMAGE_TAG=/d' .env
+printf '\nFMS_IMAGE_TAG=sha-%s\n' "$(cat ~/backup-pindah/image-lama.txt)" >> .env
+grep '^FMS_IMAGE_TAG=' .env
+```
+
+Harus: `sha-` diikuti 7 huruf yang sama dengan "Versi" di menu profil web. Kosong atau beda: berhenti, isi manual dari menu
+profil. Mulai sekarang jangan `git pull` di server sampai B4.
+
+### A2. Cek server. Belum pernah dites
+
+```bash
+# server
+docker version --format '{{.Server.Version}}'; docker compose version
+nproc; free -h; df -h /var/lib/docker
+dbq postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database ORDER BY 1"
+docker volume ls
+```
+
+| Harus                                                                     | Kalau tidak                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------- |
+| Docker Engine 26 ke atas dan Docker Compose 2.25.0 ke atas               | update Docker dulu, di hari lain                  |
+| `fms_wbn` dan `fms_mbma` ada                                              | berhenti, tanya Abel                              |
+| Disk kosong minimal 3 kali jumlah kedua database, ditambah 5 GB           | kosongkan disk dulu                               |
+| RAM dan CPU sesuai hasil tes beban (`docs/07-simulator.md` bagian 13)     | berhenti, bahas dengan Abel                       |
+| Volume peta bernama `perspective-fms_site_maps`                           | ganti nama itu di semua perintah di bawah         |
+
+Batas memori container: db, redis, dan web masing-masing 1 GB, lalu tiap site 3,5 GB (worker 1, simulator 0,5, mapconv 2).
+Itu batas atas, bukan pemakaian biasa.
+
+Cek juga apakah versi Compose di server bisa membaca berkas baru. Perintah ini cuma membaca, tidak menyalakan apa pun:
+
+```bash
+# server
+git fetch origin
+git show origin/main:docker-compose.site.yml > ~/backup-pindah/site.yml
+FMS_STACK=x FMS_SITE=x FMS_REDIS_DB=1 SITE_KEY=X SITE_DB_PASSWORD=x docker compose -p cek -f ~/backup-pindah/site.yml config --images worker
+```
+
+Harus: tepat satu baris, nama image worker. Muncul `Additional property subpath is not allowed` = Compose terlalu lama.
+
+### A3. Lihat isi kedua database. Belum pernah dites
+
+```bash
+# server
+for d in fms_wbn fms_mbma; do echo "== $d"
+  dbq $d -c "SELECT max(version) AS migrasi_terakhir FROM schema_migrations" \
+         -c "SELECT class, count(*) FROM unit GROUP BY 1" \
+         -c "SELECT (SELECT max(ts) FROM telemetry) AS data_terakhir, (SELECT count(*) FROM cycle) AS ritase" \
+         -c "SELECT id, name, status, tiles_bytes FROM site_basemap ORDER BY id" \
+         -c "SELECT id, full_name, role, is_active FROM app_user ORDER BY 1"
+  dbq $d -tA -c "SELECT role_id, access_key FROM role_access ORDER BY 1, 2" > ~/backup-pindah/akses-$d.txt
+done
+diff ~/backup-pindah/akses-fms_wbn.txt ~/backup-pindah/akses-fms_mbma.txt && echo "menu per role sama"
+```
+
+`migrasi_terakhir` harus `20261214000100`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
+(cuma mengubah database yang disebut), misalnya `make migrate APP_DB=fms_wbn`, lalu cek lagi.
+
+Kirim hasilnya ke Abel. Yang harus diputuskan sebelum hari pindah:
+
+- **WBN dipindah atau dibuat baru.** Datanya kosong atau tidak penting: dibuat baru (B5, pilihan 2).
+- **Username yang sama di dua database.** Orangnya memang sama: catat untuk `SAME="<username> <username>"` di B5. Dia jadi bisa
+  masuk ke kedua site dengan password dari site yang diimpor pertama. Orangnya beda: buat username baru untuk salah satunya di versi
+  lama, dan jangan pakai `SAME` untuk nama itu sebelum bentroknya beres.
+- **Menu per role beda** (`diff` mengeluarkan baris): `ROLES=core` di B5 berarti site kedua ikut menu site pertama.
+
+Tanpa keputusan ini impor kedua berhenti dan meminta jawaban, sementara aplikasi sedang mati.
+
+### A4. Cek pemilik berkas di akar volume peta. Belum pernah dites
+
+Peta upload sekarang disimpan per folder site. Berkas yang masih ada di akar volume ikut pindah ke site yang **diimpor
+pertama**, jadi pemiliknya harus dipastikan dulu.
+
+```bash
+# server
+docker run --rm -v perspective-fms_site_maps:/d:ro redis:7-alpine sh -c 'cd /d; ls -ln; for x in uploads tiles tmp; do [ ! -e "$x" ] || find "$x" -type f -exec ls -ln {} \;; done'
+```
+
+- Cuma ada folder `wbn` dan `mbma` (atau kosong): tidak perlu apa-apa. Impor MBMA dulu.
+- Ada `uploads`, `tiles`, atau `tmp` di akar: cocokkan ukuran `tiles/BM-xxxx.mbtiles` dengan kolom `tiles_bytes` di A3. Nomor `BM-` saja
+  tidak cukup, karena dua site bisa punya nomor yang sama. Site pemiliknya diimpor pertama di B5. Tidak yakin: tanya Abel.
+- Folder site itu sudah punya `tiles` atau `uploads` sendiri **dan** ada di akar juga: berhenti, tanya Abel. Skrip tidak menimpa.
+
+### A5. Cek akun. Belum pernah dites
+
+Sesudah pindah, Masuk cepat **mati**, dan akun demo tidak bisa masuk sama sekali. Username `dispatcher`, `safety`,
+`manager`, `maintenance`, dan `admin` jadi akun demo waktu diimpor, **walaupun orangnya sudah memasang password sendiri**.
+
+Minimal sehari sebelum pindah:
+
+1. Siapa pun yang masih memakai username itu untuk kerja dibuatkan akun sendiri di versi lama, supaya ikut pindah:
+
+   ```bash
+   # server
+   read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
+   make user-add-prod USERNAME=<username> ROLE=<role> NAME="<nama>"
+   unset FMS_NEW_PASSWORD
+   ```
+
+   Akun ini masuk ke database site yang sedang aktif. Akses ke site kedua diberikan di halaman Pengguna sesudah pindah.
+2. Pastikan ada akun dengan role `developer` yang aktif di daftar A3, dan orangnya baru saja berhasil login. Tidak ada: buat
+   sekarang dengan perintah yang sama, `USERNAME=developer ROLE=developer`.
+3. Semua orang mencoba akunnya sebelum hari pindah.
+
+### A6. Backup percobaan. Belum pernah dites
+
+```bash
+# server
+cp -p .env ~/backup-pindah/env-lama
+git show origin/main:infra/db/count-rows.sql > ~/backup-pindah/count-rows.sql
+for d in fms_wbn fms_mbma; do
+  dbdump $d > ~/backup-pindah/$d.dump
+  dbq $d -tA -v schema=public < ~/backup-pindah/count-rows.sql > ~/backup-pindah/$d.lama.txt
+done
+docker run --rm -v perspective-fms_site_maps:/data:ro -v ~/backup-pindah:/backup alpine tar czf /backup/site-maps.tgz -C /data .
+ls -lh ~/backup-pindah
+```
+
+Harus: tidak ada berkas berukuran 0. `env-lama` berisi password, jangan dikirim lewat chat.
+
+### A7. Buktikan backup bisa dipulihkan, di mesin lain. Belum pernah dites dengan data asli
+
+Salin `*.dump`, `*.lama.txt`, dan `count-rows.sql` ke `~/uji-restore` di laptop. `env-lama` tidak ikut.
+
+```bash
+# laptop
+cd ~/uji-restore
+docker run -d --name fms-uji-restore -e POSTGRES_USER=fms -e POSTGRES_PASSWORD=uji imresamu/postgis:16-3.4
+sleep 30
+for d in fms_wbn fms_mbma; do
+  docker exec fms-uji-restore createdb -U fms $d
+  docker exec -i fms-uji-restore pg_restore -U fms -d $d --exit-on-error < $d.dump
+  docker exec -i fms-uji-restore psql -U fms -d $d -tA -v schema=public < count-rows.sql | diff $d.lama.txt - && echo "$d SAMA"
+done
+```
+
+Database yang tidak aktif harus `SAMA`. Untuk yang aktif, tabel yang terus ditulis (`telemetry`, `unit_state_log`, `cycle`,
+dan sejenisnya) boleh beda sedikit. `pg_restore` error: berhenti, jangan pindah.
+
+### A8. Gladi impor di laptop. Belum pernah dites dengan data asli
+
+Dijalankan Abel, pakai dump dari A7, di worktree terpisah dengan kode versi baru.
+
+1. `make .env`, lalu isi di `.env`: `COMPOSE_PROJECT_NAME=fms-gladi`, `POSTGRES_PORT=5434`, `REDIS_PORT=6382`,
+   `REDIS_URL=redis://localhost:6382`, `WEB_DOCKER_PORT=3400`, `FMS_IMAGE_TAG=gladi` (supaya image stack lain di laptop itu tidak tertimpa). Port yang sudah dipakai: ganti angkanya.
+2. Nyalakan database, lalu pulihkan dua dump ke sana:
+
+   ```bash
+   # laptop
+   docker compose up -d --wait db redis
+   for d in fms_wbn fms_mbma; do
+     docker compose exec -T db createdb -U fms $d
+     docker compose exec -T db pg_restore -U fms -d $d --exit-on-error < ~/uji-restore/$d.dump
+   done
+   time make site-import SITE=mbma FROM=fms_mbma
+   time make site-import SITE=wbn FROM=fms_wbn
+   ```
+
+3. Cocokkan jumlah baris seperti B6, lalu `make up` dan login.
+
+Harus: selesai tanpa error, jumlah baris sama. Catat lamanya dan semua `SAME` atau `ROLES` yang diminta, karena perintah
+yang sama dipakai di B5. Server bisa lebih lambat dari laptop. Sesudahnya hapus container uji, volume `fms-gladi`, dan
+`~/uji-restore`, karena isinya data asli.
+
+### A9. Reverse proxy. Belum pernah dites
+
+Cuma kalau web di belakang reverse proxy (nginx atau sejenisnya):
+
+| Alamat                                                | Batas ukuran body                                                     |
+| ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `/<site>/api/site/*`                                  | 22 MB (peta dikirim per potongan 8 MB, desain DXF sampai 20 MB)       |
+| `/<site>/api/fleets/import/preview`                   | 3 MB                                                                  |
+| yang lain                                             | 1 MB                                                                  |
+
+Bawaan nginx 1 MB untuk semua alamat, jadi upload peta ditolak 413 kalau tidak diatur. Alamat diteruskan apa adanya, awalan site jangan
+dibuang. `/<site>/api/stream` dan `/<site>/api/tablet/stream` tidak boleh ditahan (`proxy_buffering off`), batas waktu
+baca lebih dari 15 detik.
+
+### A10. Kabari orang
+
+Ke yang mengurus aplikasi Android:
+
+```text
+Alamat tablet berubah tanggal <tanggal>. Halaman: /mbma/tablet. API: /mbma/api/tablet/... dan peta /mbma/api/map/...
+Aplikasi lama masih bisa pilih unit dan masuk, tapi cuma untuk site MBMA. Yang memanggil /api/map/... tanpa nama site
+dijawab 404, jadi petanya tidak tampil. Untuk WBN wajib aplikasi versi baru.
+Kabari kalau semua tablet sudah pakai versi baru, jalur lama mau dimatikan.
+```
+
+Ke semua pemakai:
+
+```text
+Tanggal <tanggal> jam <jam> aplikasi mati sebentar. Sesudahnya semua orang masuk ulang, tablet juga: pilih unit lalu masuk
+lagi. Tab yang masih terbuka dimuat ulang. Tombol Masuk cepat tidak ada lagi, pakai akun masing-masing.
+```
+
+## Bagian B: hari pindah (aplikasi mati)
+
+### B1. Unduh image baru dan lama. Belum pernah dites
+
+Aplikasi masih jalan. Jangan jalankan `make up-prod` dulu. Image harus sudah ada di server sebelum `make site-add` atau
+`make up-prod`, supaya waktu mati tidak dipakai untuk mengunduh.
+
+```bash
+# server
+git fetch origin
+echo "sha-$(git rev-parse origin/main | cut -c1-7)" | tee ~/backup-pindah/image-baru.txt
+for t in $(cat ~/backup-pindah/image-baru.txt) sha-$(cat ~/backup-pindah/image-lama.txt); do
+  for a in web worker simulator; do docker pull ghcr.io/perspective-team/perspective-fms-$a:$t || echo "GAGAL $a $t"; done
+done
+```
+
+Harus: enam image terunduh, tanpa `GAGAL`. Image baru tidak ada karena commit terakhir cuma mengubah docs: tulis tag terbaru dari halaman
+package GHCR ke `image-baru.txt`, lalu ulangi. Image lama gagal: berhenti, karena tidak ada jalan balik.
+
+### B2. Matikan aplikasi. Belum pernah dites
+
+Database dan Redis tetap jalan. Wajib sebelum `git checkout` di B4, karena berkas compose baru tidak mengenal worker lama.
+Aplikasi tetap mati sampai B7: impor ditolak kalau masih ada yang tersambung ke database lama.
+
+```bash
+# server
+docker compose --profile app stop web simulator worker mapconv
+docker compose --profile app ps
+```
+
+Harus: cuma `db` dan `redis` yang jalan.
+
+### B3. Backup terakhir. Belum pernah dites
+
+Ulangi blok A6 supaya data sampai detik terakhir ikut, lalu:
+
+```bash
+# server
+for d in fms_wbn fms_mbma; do docker compose exec -T db pg_restore --list < ~/backup-pindah/$d.dump > /dev/null && echo "$d bisa dibaca"; done
+sha256sum ~/backup-pindah/*.dump ~/backup-pindah/site-maps.tgz
+```
+
+Salin isi `~/backup-pindah` ke mesin lain lewat jalur aman, dan cocokkan `sha256sum` di sana.
+
+### B4. Naikkan kode dan `.env`. Belum pernah dites
+
+```bash
+# server
+git status --short          # harus kosong
+git checkout main && git pull --ff-only
+sed -i '/^FMS_SITE=/d;/^FMS_REDIS_DB=/d;/^APP_DB=/d;/^DATABASE_URL=/d;/^FMS_IMAGE_TAG=/d;/^LEGACY_TABLET_SITE=/d' .env
+printf '\nFMS_DB_NAME=fms_app\nLEGACY_TABLET_SITE=mbma\nFMS_IMAGE_TAG=%s\n' "$(cat ~/backup-pindah/image-baru.txt)" >> .env
+```
+
+`LEGACY_TABLET_SITE` = site untuk aplikasi Android lama. Jangan mengisi `FMS_DB_PASSWORD_*`, skrip yang menulisnya.
+
+### B5. Pindahkan data. Dites di laptop dengan data tiruan, belum pernah dites dengan data asli
+
+Site pertama menentukan password akun yang sama, menu per role, dan pemilik berkas peta di akar volume. Urutannya dari A3 dan A4.
+Biasanya MBMA dulu:
+
+```bash
+# server
+make site-import SITE=mbma FROM=fms_mbma
+```
+
+Lalu WBN, salah satu:
+
+**Pilihan 1, datanya dipindah.** `SAME` dan `ROLES` cuma kalau sudah diputuskan di A3:
+
+```bash
+# server
+make site-import SITE=wbn FROM=fms_wbn
+```
+
+**Pilihan 2, dibuat baru.** Selama `fms_wbn` berisi data, `make site-add` menolak, jadi namanya diganti dulu. Peta upload lama WBN yang
+tidak tercatat di database baru akan dihapus `mapconv`; salinannya ada di `site-maps.tgz`.
+
+```bash
+# server
+dbq postgres -c "ALTER DATABASE fms_wbn RENAME TO lama_wbn"
+make site-add SITE=wbn
+```
+
+`site-add` gagal di tengah: betulkan sebabnya. Kalau pesannya menyebut Redis belum dikosongkan, jalankan ini dulu, baru
+ulangi `make site-add SITE=wbn`:
+
+```bash
+# server
+scripts/site-service.sh flush wbn
+```
+
+Pesannya menyebut seed tidak selesai: `make site-add` tidak mengulang seed. Site ini belum dipakai siapa pun, jadi boleh diisi ulang dengan
+`make seed-prod SITE=wbn`, tapi baru sesudah `make up-prod` di B7.
+
+Impor terputus: ikuti pesan terakhirnya, jangan menebak. Terakhir, cek daftarnya:
+
+```bash
+# server
+dbq fms_app -c "SELECT id, redis_db, is_active FROM core.site ORDER BY id"
+```
+
+Harus: cuma `mbma` dan `wbn`, `is_active` = `t`, nomor Redis beda. Impor mencetak "PERHATIAN: peta upload belum pindah":
+datanya sudah masuk, bereskan petanya sesuai pesan itu sebelum B7.
+
+### B6. Cocokkan jumlah baris, sebelum versi baru menulis apa pun. Dites di laptop dengan data tiruan
+
+Dihitung sebagai akun site itu, `fms_site_<id>`. Sebagai superuser skripnya menolak.
+
+```bash
+# server
+for s in mbma wbn; do
+  docker compose exec -T db psql -U fms_site_$s -d fms_app -tA -v schema=$s < infra/db/count-rows.sql \
+    | diff ~/backup-pindah/fms_$s.lama.txt - && echo "$s SAMA"
+done
+dbq fms_app -c "SELECT id, global_role, is_demo, is_active FROM core.account ORDER BY 1"
+```
+
+Harus: `mbma SAMA` dan `wbn SAMA` (WBN yang dibuat baru memang beda, lewati). Akun orang dari A5 ada dengan `is_demo` = `f`.
+Beda satu baris pun: balik ke versi lama (bagian C). Belum ada yang hilang.
+
+Akun orang ternyata `is_demo` = `t`: buat ulang dengan `make user-add-prod` (B8), itu menjadikannya akun biasa.
+
+### B7. Nyalakan versi baru. Belum pernah dites
+
+```bash
+# server
+make up-prod
+make ps
+```
+
+`make up-prod` selalu sebelum `make seed-prod`. Seed memakai image yang ada di server dan cuma me-restart container yang sudah jalan.
+
+Berhenti dengan "Image web, worker, dan simulator beda versi": belum ada yang diganti. Tunggu workflow hijau semua, atau
+cek `FMS_IMAGE_TAG`.
+
+### B8. Pastikan ada akun developer. Belum pernah dites
+
+Masuk cepat mati, jadi tanpa akun developer tidak ada yang bisa membuka akses orang lain. Tidak ada `developer` di daftar B6:
+
+```bash
+# server
+read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
+make user-add-prod SITE=mbma USERNAME=developer ROLE=developer NAME="Developer"
+unset FMS_NEW_PASSWORD
+```
+
+`SITE` wajib disebut kalau site aktif lebih dari satu. Developer tetap bisa membuka semua site. Jangan menyalakan Masuk cepat
+sebagai jalan pintas: password demo ada di repo public.
+
+### B9. Cek. Belum pernah dites
+
+Catat jam mulai. Sesudah nyala, worker mengejar data shift berjalan beberapa menit.
+
+| Cek                                                                                                   | Harus                                                            |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `docker inspect -f '{{.Name}} {{.RestartCount}}' $(docker ps -q --filter label=perspective-fms.site)`  | 6 container, angka 0                                             |
+| `curl -s localhost:3200/api/health`                                                                   | `"status":"ok"`                                                  |
+| `docker logs --tail 20 fms-mbma-worker-1`, lalu `fms-wbn-worker-1`                                    | ada `"live":true` paling lama 30 menit sesudah nyala             |
+| `docker stats --no-stream`, `free -h`                                                                 | sesuai batas di hasil tes beban                                  |
+| Login akun orang yang cuma punya satu site                                                            | site itu terbuka. Alamat site lain: 404                          |
+| Login developer                                                                                       | dua site terbuka, unit bergerak, jam WBN beda 1 jam dari MBMA    |
+| Login `dispatcher` dengan password demo                                                               | ditolak                                                          |
+| Tablet di `/mbma/tablet`, dan satu aplikasi Android lama                                              | bisa pilih unit dan masuk                                        |
+| Peta dasar upload, di site yang punya                                                                 | tampil                                                           |
+| Upload satu peta kecil di Site Editor                                                                 | sampai status Siap (menguji `mapconv` dan batas reverse proxy)   |
+
+Admin pusat dapat 403 padahal role-nya benar: web masih memegang daftar role lama. Ini terjadi kalau migration `core` jalan sesudah web
+nyala. Nyalakan ulang web:
+
+```bash
+# server
+docker compose --profile app restart web
+```
+
+### B10. Beri akses site kedua. Belum pernah dites
+
+Login developer, buka halaman Pengguna, beri akses WBN ke yang perlu. Orang yang mengurus semua site dijadikan Admin pusat.
+
+## Bagian C: balik ke versi lama. Belum pernah dites
+
+Diputuskan paling lambat 4 jam sesudah B7, di hari yang sama. Data yang masuk sesudah B7 tidak ikut ke versi lama. Lewat
+hari itu, masalah diperbaiki di versi baru.
+
+Balik kalau salah satu terjadi: jumlah baris beda, orang bisa melihat site lain, salah satu site tidak `live` dalam 30 menit,
+container mati berulang, atau tablet tidak bisa masuk sesudah dicoba 30 menit.
+
+`make down` dijalankan **dengan versi baru dulu**, baru kode dimundurkan. Versi lama tidak mengenal container per site: kalau kebalik,
+worker baru tetap jalan di belakang.
+
+```bash
+# server
+dbdump fms_app > ~/backup-pindah/fms_app-gagal.dump
+make down
+docker ps -a --filter label=perspective-fms.site     # harus kosong
+git checkout "$(cat ~/backup-pindah/commit-lama.txt)"
+cp ~/backup-pindah/env-lama .env
+grep '^FMS_IMAGE_TAG=' .env                          # harus versi lama, dari A1
+make up-prod
+```
+
+WBN dibuat baru di B5: kembalikan juga nama databasenya, `dbq postgres -c "ALTER DATABASE lama_wbn RENAME TO fms_wbn"`. Peta upload WBN
+diambil lagi dari `site-maps.tgz` (cara: `docs/09-deploy.md` bagian Peta dasar upload), sebelum versi lama dipindah ke site WBN.
+
+Harus: `docker compose --profile app ps` menampilkan `web`, `worker`, `simulator`, dan `mapconv`, "Versi" di menu profil versi
+lama, dan `/live` jalan. Semua orang masuk ulang, alamat tablet kembali `/tablet`.
+
+`fms_app` dibiarkan dulu untuk dicari salahnya. Sebelum pindah lagi, database itu harus dihapus, karena impor menolak site
+yang sudah berisi. Hapus cuma sesudah Abel setuju.
+
+## Bagian D: sesudah pindah
+
+- [ ] **Hari yang sama:** backup terjadwal diganti dari database lama ke `fms_app`, ditambah volume peta dan `.env`. Kalau lupa, backup
+      tetap hijau tapi isinya data lama. Cara backup dan pulihkan: `docs/09-deploy.md` bagian Backup dan restore database.
+- [ ] **Hari ke-2 dan ke-7:** ulangi baris restart, memori, dan `live` dari B9, lalu `df -h`.
+- [ ] **Sebelum update berikutnya:** kosongkan `FMS_IMAGE_TAG` di `.env`, atau isi versi yang dituju. Kalau lupa, `make up-prod` terus
+      memakai versi hari pindah.
+- [ ] **Sesudah yakin tidak balik:** buang sisa data live versi lama di Redis nomor 0, lalu nyalakan ulang web. Belum pernah dites.
+
+      ```bash
+      # server
+      docker compose exec redis redis-cli -n 0 FLUSHDB
+      docker compose --profile app restart web
+      ```
+
+- [ ] **Sesudah semua tablet memakai aplikasi baru:** kosongkan `LEGACY_TABLET_SITE` di `.env`, lalu `make up-prod`.
+- [ ] **Sesudah 2 minggu dan Abel menulis setuju:** simpan dump terakhir di luar server, lalu hapus database lama. Tidak bisa dibatalkan.
+      Belum pernah dites.
+
+      ```bash
+      # server
+      dbq postgres -c "DROP DATABASE fms_wbn" -c "DROP DATABASE fms_mbma"
+      ```
