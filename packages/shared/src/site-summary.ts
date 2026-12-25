@@ -6,7 +6,7 @@ export type SiteSummary = {
   name: string
   /** halaman awal role di site itu; null = role tanpa menu */
   href: string | null
-  /** `stale` = telemetri berhenti, `empty` = belum pernah ada data, `unavailable` = Redis site tidak menjawab */
+  /** `stale` = telemetri berhenti, `empty` = belum pernah ada data (atau telemetri jalan tapi angka shift belum ditulis, `ageS` terisi), `unavailable` = Redis site tidak menjawab */
   state: 'live' | 'stale' | 'empty' | 'unavailable'
   /** umur data terakhir */
   ageS: number | null

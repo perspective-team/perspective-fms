@@ -6,7 +6,7 @@ import { withSite } from '@/lib/site-path'
 import { getRoleAccess } from '../../auth/access'
 import { logger } from '../../logger'
 import { redis } from '../../redis'
-import { perSite, runWithSite, type SiteCtx } from '../../site-context'
+import { currentSite, perSite, runWithSite, type SiteCtx } from '../../site-context'
 
 export type SiteCtxWithRole = SiteCtx & { roleId: RoleId }
 type Figures = Omit<SiteSummary, 'id' | 'name' | 'href'>
@@ -35,14 +35,28 @@ async function lastTelemetryMs(): Promise<number> {
 
 type Raw = [lastMs: number, kpi: string | null]
 /** Bacaan yang belum dijawab dipakai bersama: selama Redis satu site menggantung, muat ulang tidak menambah antrean. */
-const pending = perSite('site-overview', (): { read: Promise<Raw> | null } => ({ read: null }))
+const pending = perSite('site-overview', (): { read: Promise<Raw> | null; logged: boolean } => ({
+  read: null,
+  logged: false,
+}))
 
 function readSite(): Promise<Raw> {
   const slot = pending()
-  slot.read ??= Promise.all([lastTelemetryMs(), redis().get(KEYS.liveKpiShift)]).finally(() => {
-    slot.read = null
-  })
+  if (!slot.read) {
+    slot.logged = false
+    slot.read = Promise.all([lastTelemetryMs(), redis().get(KEYS.liveKpiShift)]).finally(() => {
+      slot.read = null
+    })
+  }
   return slot.read
+}
+
+/** Sekali per bacaan: tiap tab memuat ulang tiap 15 detik selama Redis satu site menggantung. */
+function logFailure(err: unknown): void {
+  const slot = pending()
+  if (slot.logged) return
+  slot.logged = true
+  logger.warn({ err, site: currentSite().id }, 'ringkasan site gagal dibaca')
 }
 
 async function figures(now: number): Promise<Figures> {
@@ -55,7 +69,7 @@ async function figures(now: number): Promise<Figures> {
     if (!lastMs) return { ...NO_FIGURES, state: 'empty' }
     const ageS = Math.max(0, Math.floor((now - lastMs) / 1000))
     if (ageS > SITE_STALE_S) return { ...NO_FIGURES, state: 'stale', ageS }
-    if (!json) return { ...NO_FIGURES, state: 'empty' }
+    if (!json) return { ...NO_FIGURES, state: 'empty', ageS }
     const kpi = JSON.parse(json) as KpiShift
     const materials = Object.entries(kpi.production).map(([code, p]) => ({ ...p, code }))
     return {
@@ -78,10 +92,12 @@ async function figures(now: number): Promise<Figures> {
 /** Ringkasan tiap site, urutannya sama dengan `sites`. Site yang gagal dibaca jadi `unavailable`, yang lain tetap tampil. */
 export async function overview(sites: SiteCtxWithRole[], now = Date.now()): Promise<SiteSummary[]> {
   const read = async (site: SiteCtxWithRole) => {
-    const rest = await runWithSite(site, () => figures(now)).catch((err: unknown): Figures => {
-      logger.warn({ err, site: site.id }, 'ringkasan site gagal dibaca')
-      return { ...NO_FIGURES, state: 'unavailable' }
-    })
+    const rest = await runWithSite(site, () =>
+      figures(now).catch((err: unknown): Figures => {
+        logFailure(err)
+        return { ...NO_FIGURES, state: 'unavailable' }
+      }),
+    )
     return { site, rest }
   }
   const [access, rows] = await Promise.all([getRoleAccess(), Promise.all(sites.map(read))])
