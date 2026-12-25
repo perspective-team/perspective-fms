@@ -150,4 +150,40 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
       expect([...open]).toEqual([])
     })
   })
+
+  it('cuma perintah yang benar dibatalkan reset yang diumumkan, masing-masing sekali', async () => {
+    await withFleetRollback(async (sql) => {
+      current = sql
+      await resetSeedFleetState(sql)
+      await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
+      const insert = async (unitId: string, status: string) => {
+        const [o] = await sql<{ id: number }[]>`
+          INSERT INTO dispatch_order (unit_id, kind, target, status, created_by, created_at)
+          VALUES (${unitId}, 'go_to', '{}', ${status}, 'dispatcher', ${NOW}) RETURNING id`
+        return { unitId, orderId: o?.id }
+      }
+      const before = await insert('DT-305', 'in_progress')
+      await insert('DT-305', 'completed')
+      let during: typeof before | null = null
+      beforeSim = async (c) => {
+        if (c.cmd === 'reset') during = await insert('DT-306', 'sent')
+      }
+      await demo.reset('dispatcher')
+      const want = [before, during]
+      expect(
+        published
+          .filter((e) => e.type === 'order_cancelled')
+          .map(({ unitId, orderId }) => ({ unitId, orderId })),
+      ).toEqual(want)
+      expect(uiEvents.filter((e) => e.data.status === 'cancelled').map((e) => e.data.id)).toEqual(
+        want.map((o) => o?.orderId),
+      )
+      // simulator: yang kedua sesudah `reset`, jadi perintah yang dibuat sesudah `reset` ikut dilupakan
+      expect(
+        simSent.flatMap<number | string>((c) =>
+          c.cmd === 'cancel_order' ? [c.orderId] : c.cmd === 'reset' ? ['reset'] : [],
+        ),
+      ).toEqual([before.orderId, 'reset', (during as typeof before | null)?.orderId])
+    })
+  })
 })

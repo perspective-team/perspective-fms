@@ -156,12 +156,13 @@ export async function weather(condition: WeatherCondition, actor: string) {
   return { condition }
 }
 
-/** Batalkan semua perintah terbuka. Dikunci dari yang terbaru, urutan yang sama dengan worker saat perintah diterima. */
-const cancelOpenOrders = (q: Db | Tx) => q`
+/** Batalkan semua perintah terbuka, kembali yang dibatalkan. Dikunci dari yang terbaru, urutan yang sama dengan worker saat perintah diterima. */
+const cancelOpenOrders = (q: Db | Tx) => (q as Db)<{ id: number; unitId: string }[]>`
   WITH o AS (
     SELECT id FROM dispatch_order WHERE status IN ('sent', 'acknowledged', 'in_progress')
     ORDER BY id DESC FOR UPDATE)
-  UPDATE dispatch_order d SET status = 'cancelled' FROM o WHERE d.id = o.id`
+  UPDATE dispatch_order d SET status = 'cancelled' FROM o WHERE d.id = o.id
+  RETURNING d.id, d.unit_id`
 
 /**
  * Reset ke kondisi awal: assignment fleet awal, F5 nonaktif, breakdown selesai, zona peledakan mati,
@@ -178,10 +179,10 @@ export async function reset(actor: string) {
     { id: number; unitId: string }[]
   >`SELECT id, unit_id FROM breakdown WHERE status <> 'resolved'`
   let reopened: string[] = []
-  await sql.begin(async (tx) => {
+  const cancelled = await sql.begin(async (tx) => {
     const q = tx as unknown as typeof sql
     // perintah dulu, baru penugasan: urutan kunci yang sama dengan worker dan Cari pengganti
-    await cancelOpenOrders(tx)
+    const orders = await cancelOpenOrders(tx)
     const current = await q<
       { unitId: string; fleetId: string | null }[]
     >`SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`
@@ -215,7 +216,9 @@ export async function reset(actor: string) {
     await q`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${at} WHERE status = 'open'`
     await q`UPDATE alert SET status = 'resolved', resolved_at = ${at}, resolved_by = ${actor}
             WHERE status IN ('open', 'acknowledged', 'in_progress')`
+    return orders
   })
+  for (const o of cancelled) await dispatch.announceCancelled(o, actor, at)
   for (const b of openBd) {
     await publishOps({
       type: 'breakdown_updated',
@@ -235,7 +238,7 @@ export async function reset(actor: string) {
   await sendSim({ cmd: 'reset' })
   // perintah yang dibuat selama reset berjalan dibuang simulator, jadi `sent` selamanya. Sesudah `reset` terkirim (bukan
   // di akhir transaksi) supaya semua yang sempat dibuang pasti sudah tersimpan dan ikut dibatalkan
-  await cancelOpenOrders(sql)
+  for (const o of await cancelOpenOrders(sql)) await dispatch.announceCancelled(o, actor, at)
   await publishOps({ type: 'demo_reset', ts: at.toISOString(), actor })
   await publishUi({ type: 'order_updated', data: { kind: 'reset' } })
   await publishUi({ type: 'site_changed', data: { kind: 'fleets' } })
