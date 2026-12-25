@@ -1,7 +1,6 @@
 import { KEYS, type UiEvent, type UnitLite } from '@fms/shared'
 import { handle } from '@/server/http'
-import { sessionActive } from '@/server/modules/tablet/tablet.repository'
-import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
+import { liveSession, requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { createTabletUnits } from '@/server/realtime/tablet-units'
@@ -12,6 +11,8 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const TABLET_SEEN_EVERY_MS = 60_000
+/** Tanda server masih mengirim: komentar ping SSE tidak terlihat oleh kode halaman (tablet: `live-stream.ts`). */
+const HEARTBEAT_MS = 5000
 
 /**
  * SSE tablet: event khusus unit (`ui:unit:{id}`: pesan, perintah, breakdown, alert unit) + posisi unit
@@ -33,12 +34,16 @@ export const GET = handle(async (req: Request) => {
       )
     }
     // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung).
-    // Sesi sudah ditutup (Shift selesai, login lain, timeout): stream ditutup, tablet menyambung ulang lalu dapat 401.
+    // Sesi sudah ditutup (Shift selesai, login lain, timeout) atau lewat umur maksimal login: stream ditutup, tablet menyambung ulang lalu dapat 401.
     const seen = setInterval(() => {
-      sessionActive(t.sessionId)
+      liveSession(t.sessionId)
         .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
+    const beat = setInterval(
+      () => send(JSON.stringify({ type: 'heartbeat', data: { at: new Date().toISOString() } })),
+      HEARTBEAT_MS,
+    )
     // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
     // posisi awal unit sendiri dari snapshot: unit yang diam tidak muncul di event `units` (cuma yang berubah)
     const pickUnits = createTabletUnits(
@@ -62,6 +67,7 @@ export const GET = handle(async (req: Request) => {
     })
     return () => {
       clearInterval(seen)
+      clearInterval(beat)
       unsubscribe()
     }
   })

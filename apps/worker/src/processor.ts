@@ -14,10 +14,10 @@ import {
   lockShift,
   openSessions,
   openSimSession,
-  operatorShiftRitase,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
+  tabletRitase,
   tripNear,
 } from '@fms/db'
 import {
@@ -117,6 +117,8 @@ export type LiveUnit = {
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
   opSince: number
+  /** control room terakhir mengubah status atau menyelesaikan breakdown; opsional supaya snapshot lama tetap aman */
+  controlAt?: number
   /** operator yang login di tablet (menimpa roster default) */
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
@@ -791,15 +793,10 @@ export class Processor {
           this.publish({ type: 'site_changed', data: { kind: 'geofence', id: closed.id } })
         }
       }
-      // ritase operator shift ini dihitung dari DB sesudah baris masuk: tahan restart worker dan replay (tablet)
-      const operatorRit =
-        opId && c.status === 'valid'
-          ? await operatorShiftRitase(sql, {
-              operatorId: opId,
-              shiftDate: shift.shiftDate,
-              shiftCode: shift.code,
-            })
-          : null
+      // ritase untuk tablet dihitung dari DB sesudah baris masuk: tahan restart worker dan replay
+      const shiftKey = { shiftDate: shift.shiftDate, shiftCode: shift.code }
+      const n =
+        c.status === 'valid' ? await tabletRitase(sql, { operatorId: opId, unitId: u.id, ...shiftKey }) : null
       this.publish(
         {
           type: 'cycle',
@@ -813,7 +810,10 @@ export class Processor {
             ts: new Date(ts).toISOString(),
             rit: u.rit,
             operatorId: opId,
-            operatorRit,
+            ...shiftKey,
+            operatorRit: opId && n ? n.operatorShift : null,
+            operatorDayRit: opId && n ? n.operatorDay : null,
+            unitDayRit: n?.unitDay ?? null,
           },
         },
         u.id,
@@ -937,6 +937,7 @@ export class Processor {
             e.unitId,
           )
         })
+        u.controlAt = ts
         if (u.opStatus === 'breakdown') {
           // unit bertablet menunggu Mulai kerja (S06), unit ditahan tetap tanpa operator (S07), lainnya Operasi
           const next = statusAfterRepair({
@@ -1056,7 +1057,13 @@ export class Processor {
 
   /** Status dasar unit dari operator/dispatcher/tablet (jalur `status_set`). Selama breakdown, status lain diabaikan. */
   private setOpStatus(
-    e: { unitId: string; status: UnitStatus; reasonCode: string | null; source: LiveUnit['opSource'] },
+    e: {
+      unitId: string
+      status: UnitStatus
+      reasonCode: string | null
+      source: LiveUnit['opSource']
+      queued?: boolean
+    },
     ts: number,
   ) {
     const u = this.units.get(e.unitId)
@@ -1064,6 +1071,9 @@ export class Processor {
     // breakdown hanya selesai lewat breakdown_updated resolved (control room). Status lain yang datang
     // selama breakdown terbuka (mis. operator tiruan simulator yang memulihkan state lama) diabaikan.
     if (u.opStatus === 'breakdown' && e.status !== 'breakdown') return
+    // kiriman tertunda tablet tidak menimpa perubahan control room yang lebih baru
+    if (e.queued && ts < (u.controlAt ?? 0)) return
+    if (e.source === 'dispatcher') u.controlAt = ts
     if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
     u.opStatus = e.status
     u.opReason = e.reasonCode

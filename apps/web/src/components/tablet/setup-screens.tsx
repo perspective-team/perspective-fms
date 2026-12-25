@@ -21,6 +21,16 @@ import { searchOperators } from '@/lib/operator-search'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
+import { clearDrafts, readDraft, saveDraft } from './local'
+import { flushBeforeClose } from './offline-queue'
+
+type P2hDraft = {
+  answers: Record<string, boolean>
+  reasons: Record<string, string>
+  /** cuma kalau operator mengetik sendiri, selain itu HM sistem yang terbaru */
+  hm: string | null
+  note: string
+}
 
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
@@ -41,10 +51,12 @@ export function LeaveUnitButton({ onLeft, className }: { onLeft: () => void; cla
       confirmLabel: tr('Keluar dari unit'),
       destructive: true,
       onConfirm: () =>
-        api('/api/tablet/logout', { method: 'POST' }).catch((e: unknown) => {
-          toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
-          throw e
-        }),
+        flushBeforeClose()
+          .then(() => api('/api/tablet/logout', { method: 'POST' }))
+          .catch((e: unknown) => {
+            toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
+            throw e
+          }),
     })
     if (ok) onLeft()
   }
@@ -404,6 +416,7 @@ export function LoginScreen({
  */
 export function P2hScreen({
   unitId,
+  sessionId,
   template: templateProp,
   lastHm,
   prevHm,
@@ -413,6 +426,7 @@ export function P2hScreen({
   onSessionEnded,
 }: {
   unitId: string
+  sessionId: number
   template: P2hTemplate | null
   /** HM menurut sistem (HM terakhir unit atau telemetri, yang lebih besar): isian awal kolom HM */
   lastHm: number | null
@@ -427,13 +441,23 @@ export function P2hScreen({
   /** sesi ditutup dari luar, mis. operator diganti control room */
   onSessionEnded: () => void
 }) {
-  const [answers, setAnswers] = useState<Record<string, boolean>>({})
-  const [reasons, setReasons] = useState<Record<string, string>>({})
+  // isian yang belum dikirim bertahan di tablet sesudah halaman dimuat ulang
+  const [draft] = useState(() => readDraft<P2hDraft>('p2h', sessionId))
+  const [answers, setAnswers] = useState<Record<string, boolean>>(() => {
+    // poin yang sudah tidak ada di formulir tidak ikut
+    const keys = new Set((templateProp?.items ?? []).map((i) => i.key))
+    return Object.fromEntries(Object.entries(draft?.answers ?? {}).filter(([k]) => keys.has(k)))
+  })
+  const [reasons, setReasons] = useState<Record<string, string>>(draft?.reasons ?? {})
   // HM awal terisi otomatis dengan HM sistem, operator cukup mengganti kalau HM meter berbeda (Abel 16 Des)
-  const [hmText, setHmText] = useState(() => (lastHm != null ? fmtHmInput(lastHm) : ''))
-  const [hmTouched, setHmTouched] = useState(false)
+  const [hmText, setHmText] = useState(() => draft?.hm ?? (lastHm != null ? fmtHmInput(lastHm) : ''))
+  const [hmTouched, setHmTouched] = useState(draft?.hm != null)
   // catatan bebas, opsional: hal yang tidak masuk poin mana pun (bunyi aneh, kondisi jalan, cuaca)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(draft?.note ?? '')
+  useEffect(() => {
+    const d: P2hDraft = { answers, reasons, hm: hmTouched ? hmText : null, note }
+    saveDraft('p2h', sessionId, d)
+  }, [sessionId, answers, reasons, hmTouched, hmText, note])
   useEffect(() => {
     if (!hmTouched && lastHm != null) setHmText(fmtHmInput(lastHm))
   }, [lastHm, hmTouched])
@@ -486,6 +510,7 @@ export function P2hScreen({
           json: { items: answers, reasons: sentReasons, hm, note: note.trim() || undefined },
         },
       )
+      clearDrafts()
       if (r.ok && r.warnings.length > 0) {
         toast.warning(tr('P2H lolos dengan {0} poin yang harus diperbaiki.', String(r.warnings.length)))
       }

@@ -139,6 +139,8 @@ Ringkasan Internal/External (26 Des 2026): satu migration per site, `20261228000
 
 Plan hauling bulanan (26 Des 2026): migration `20261228010000_haul_plan.sql` (per site, tabel baru `haul_plan`, kosong). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Isinya diimport dari Pengaturan > Target produksi per site; seed tidak menghapusnya.
 
+Tablet tanpa sinyal (26 Des 2026): satu migration `20261228020000_tablet_sync.sql` (per site: tabel `tablet_sync`), jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web dan worker harus naik bareng: worker lama mengabaikan tanda `queued`, jadi status tablet yang telat bisa menimpa status control room.
+
 Pintu akun dan password sementara: tanpa migration dan tanpa env baru. Isi cookie `fms_session` berubah, jadi sesudah `make up-prod` semua orang control room harus masuk sekali lagi (tablet tidak terpengaruh). Sejak itu mengganti password lewat `make user-add` langsung mengeluarkan semua sesi lama akun itu.
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):

@@ -20,6 +20,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     source: z.enum(['tablet', 'dispatcher']),
     /** pembeda perubahan yang sama di jam simulasi yang dijeda (Standby, Operasi, lalu Standby lagi) */
     eventId: z.string().optional(),
+    /** kiriman tertunda tablet: diabaikan worker kalau control room sudah mengubah status sesudah `ts` */
+    queued: z.boolean().optional(),
   }),
   /**
    * Breakdown dilaporkan. Dari web (tablet/dispatcher) baris DB sudah dibuat, jadi bawa `breakdownId`.

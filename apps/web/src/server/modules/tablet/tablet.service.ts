@@ -7,9 +7,9 @@ import {
   insertAlert,
   type OpenSessionRow,
   openSessions,
-  operatorShiftRitase,
   p2hTemplateForUnit,
   sessionSummary,
+  tabletRitase,
   unitKind,
 } from '@fms/db'
 import {
@@ -26,11 +26,13 @@ import {
   type RouteStep,
   routeManeuvers,
   SHIFT_CHANGE_REASON,
+  sessionExpiresAt,
   sessionShiftFor,
   shiftAt,
   shiftByDate,
   siteTimeZone,
   systemHm,
+  tabletShift,
   tzLabel,
   workWindowEnd,
 } from '@fms/domain'
@@ -70,6 +72,7 @@ import {
   fitCheckDone,
   lockLogin,
   openSession,
+  openSessionInfo,
   operatorForLogin,
   p2hInfo,
   reasonCategory,
@@ -77,7 +80,6 @@ import {
   rosterOperator,
   saveFitCheck,
   saveP2h,
-  sessionActive,
   sessionInfo,
   tabletContext,
   tabletUnits,
@@ -108,7 +110,7 @@ export async function lastSeen(sessionId: number): Promise<{ wallMs: number; sim
   return parseTabletSeen(await redis().get(KEYS.tabletSeen(sessionId)))
 }
 
-function loginRequired(): AppError {
+export function loginRequired(): AppError {
   return new AppError(
     401,
     'TABLET_LOGIN_REQUIRED',
@@ -116,16 +118,34 @@ function loginRequired(): AppError {
   )
 }
 
-/** Sesi tablet yang valid (cookie milik site ini + baris operator_session masih terbuka). */
+/**
+ * Sesi yang masih boleh dipakai: barisnya terbuka di DB dan belum lewat umur maksimal login. null = masuk lagi pakai
+ * PIN. Batasnya selalu dihitung dari baris DB, cookie tidak membawanya.
+ */
+export async function liveSession(sessionId: number) {
+  const s = await openSessionInfo(sessionId)
+  return s && (await siteNow()) <= sessionExpiresAt(s) ? s : null
+}
+
+/** Cookie tablet disimpan ulang paling sering sekali per jam, bukan di setiap request. */
+const RENEW_AFTER_MS = 3_600_000
+
+/** Sesi tablet yang valid (cookie milik site ini + `liveSession`). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
   // nomor sesi dihitung per site: sesi 12 di MBMA bukan sesi 12 di WBN
   const siteId = currentSite().id
   if (s.siteId !== siteId) throw loginRequired()
-  if (!s.unitId || !s.operatorId || !s.sessionId || !(await sessionActive(s.sessionId))) {
-    throw loginRequired()
-  }
+  if (!s.unitId || !s.operatorId || !s.sessionId) throw loginRequired()
+  const open = await liveSession(s.sessionId)
+  if (!open) throw loginRequired()
   await touchTablet(s.sessionId)
+  // cookie cuma tahan 13 jam sejak disimpan: diperpanjang selama sesinya masih berlaku (`liveSession` di atas), supaya
+  // satu login yang lanjut ke shift 2 tidak terputus di tengah kerja. Operator nonaktif tidak diperpanjang.
+  if (open.operatorActive && Date.now() - (s.renewedAt ?? 0) > RENEW_AFTER_MS) {
+    s.renewedAt = Date.now()
+    await s.save()
+  }
   return { siteId, unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
 }
 
@@ -282,6 +302,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   s.unitId = unitId
   s.operatorId = operatorId
   s.sessionId = sessionId
+  s.renewedAt = Date.now()
   await s.save()
   await publishOps({
     type: 'operator_session',
@@ -670,7 +691,13 @@ function p2hBreakdownNote(
   return `P2H tidak lolos (${failed.length} poin): ${parts.join('; ')}`.slice(0, 1000)
 }
 
-export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode: string | null) {
+/** `queuedAt` = kiriman tertunda (`/api/tablet/sync`): jam operator menekan tombol, sudah dibatasi server. */
+export async function setStatus(
+  t: TabletSession,
+  status: UnitStatus,
+  reasonCode: string | null,
+  queuedAt?: Date,
+) {
   if (reasonCode) {
     const cat = await reasonCategory(reasonCode)
     if (!cat) throw Errors.badRequest(tr('Alasan tidak dikenal.'))
@@ -689,10 +716,17 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
     // sudah Operasi ("Lanjut operasi" diketuk lagi): tidak ada yang berubah
     if ((await live(t.unitId))?.st === 'operating') return { status, reasonCode: null }
     // Operasi dari status apa pun sama dengan Mulai kerja (P2H, penugasan, jam terima): tidak ada jalan pintas
-    return startWork(t)
+    return startWork(t, queuedAt)
   }
-  const at = await siteNow()
-  await publishTabletStatus({ unitId: t.unitId, actor: t.operatorId, at, status, reasonCode })
+  const at = queuedAt ?? (await siteNow())
+  await publishTabletStatus({
+    unitId: t.unitId,
+    actor: t.operatorId,
+    at,
+    status,
+    reasonCode,
+    queued: Boolean(queuedAt),
+  })
   return { status, reasonCode }
 }
 
@@ -702,10 +736,12 @@ function startWorkError(code: string, message: string): AppError {
 
 /**
  * Mulai kerja dari kartu Arahan penugasan: P2H sudah dikirim, tidak ada breakdown terbuka, unit belum Operasi, dan
- * ada penugasan. Jam terima penugasan dicatat (idempoten per sesi), lalu status Operasi.
+ * ada penugasan. Jam terima penugasan dicatat (idempoten per sesi), lalu status Operasi. Kiriman tertunda
+ * (`queuedAt`, "Lanjut operasi") tidak mencatat jam terima: penugasannya bisa berganti saat tablet tanpa sinyal.
  */
 export async function startWork(
   t: TabletSession,
+  queuedAt?: Date,
 ): Promise<{ status: 'operating'; reasonCode: null; acknowledgedAt: string | null }> {
   const { done } = await p2hInfo(t.sessionId, t.unitId)
   if (!done) throw startWorkError('P2H_REQUIRED', tr('Kirim P2H dulu sebelum mulai kerja.'))
@@ -721,19 +757,25 @@ export async function startWork(
   if ((await assignmentFor(db(), t.unitId)).kind === 'none') {
     throw startWorkError('NO_ASSIGNMENT', tr('Belum ada penugasan. Tunggu arahan dispatcher.'))
   }
-  const at = await siteNow()
-  const ack = await recordAssignmentAck({ ...t, at })
+  const at = queuedAt ?? (await siteNow())
+  const ack = queuedAt ? null : await recordAssignmentAck({ ...t, at })
   await publishTabletStatus({
     unitId: t.unitId,
     actor: t.operatorId,
     at,
     status: 'operating',
     reasonCode: null,
+    queued: Boolean(queuedAt),
   })
   return { status: 'operating', reasonCode: null, acknowledgedAt: ack?.toISOString() ?? null }
 }
 
-export async function reportBreakdown(t: TabletSession, categoryCode: string, note?: string) {
+export async function reportBreakdown(
+  t: TabletSession,
+  categoryCode: string,
+  note?: string,
+  queuedAt?: Date,
+) {
   if (categoryCode === P2H_BREAKDOWN_CATEGORY && (note ?? '').length < 3) {
     throw new AppError(
       400,
@@ -741,7 +783,13 @@ export async function reportBreakdown(t: TabletSession, categoryCode: string, no
       tr('Tulis kerusakannya dulu untuk breakdown Lainnya, minimal 3 huruf.'),
     )
   }
-  return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
+  return breakdowns.create(
+    { unitId: t.unitId, categoryCode, note },
+    t.operatorId,
+    'tablet',
+    t.operatorId,
+    queuedAt,
+  )
 }
 
 export async function sendMessage(
@@ -805,12 +853,9 @@ export async function state(t: TabletSession) {
     unitKind(db(), t.unitId),
     assignmentFor(db(), t.unitId),
   ])
-  // shift milik sesi (login lebih awal sebelum jam shift tetap menghitung shift yang dia kerjakan)
-  const ritase = await operatorShiftRitase(db(), {
-    operatorId: t.operatorId,
-    shiftDate: sess?.shiftDate ?? shift.shiftDate,
-    shiftCode: sess?.shiftCode ?? shift.code,
-  })
+  const shown = tabletShift(sess, now)
+  const shownKey = { shiftDate: shown.shiftDate, shiftCode: shown.code }
+  const ritase = await tabletRitase(db(), { operatorId: t.operatorId, unitId: t.unitId, ...shownKey })
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   let fleet = null
   if (ctx.fleet) {
@@ -859,6 +904,7 @@ export async function state(t: TabletSession) {
       tzLabel: tzLabel(),
     },
     session: {
+      id: t.sessionId,
       loginAt: (sess?.loginAt ?? now).toISOString(),
       hmStart: sess?.hmLogin ?? null,
       unitKind: kind,
@@ -873,8 +919,10 @@ export async function state(t: TabletSession) {
     },
     fleet,
     live: u,
-    /** ritase operator ini di shift berjalan (meeting 11 Des); `live.rit` tetap ritase unit untuk dashboard */
-    ritase,
+    /** ritase operator ini di shift yang tampil; `live.rit` tetap ritase unit untuk dashboard */
+    ritase: ritase.operatorShift,
+    /** ritase sehari produksi (klien 24 Des). `resetAt` = jam shift ini selesai, tablet ambil ulang state saat itu */
+    ritaseToday: { ...ritase, ...shownKey, resetAt: shown.end.toISOString() },
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
     breakdownCategories: cats,

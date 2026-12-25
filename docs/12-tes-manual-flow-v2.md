@@ -26,9 +26,11 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Menu Unit > klik unit > tab Riwayat: Shift ini, Hari ini, Rentang tanggal (jalan pintas Kemarin = satu hari produksi penuh kemarin, 7 hari, 30 hari, Bulan ini; rentang 2 jam = 1 baris, jam di luar rentang diarsir), baris kartu mengisi penuh (jam, % dan berapa kali per status), bar status per hari, kejadian, breakdown, operator.
 - [ ] Peta tablet: pencet unit lain, ikon berwarna status, kamera ikut unit itu, kartu info muncul tanpa nama operator; Kembali ke unit saya mengembalikan kamera ke unit sendiri.
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
-- [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
+- [ ] Chat saat unit diam: Enter kirim, Shift+Enter baris baru.
+- [ ] Tablet 1280 x 800: tombol Chat di kiri bawah, Laporan Event di kanannya. Chat terbuka cuma menutup peta: speed tetap jalan, Shift selesai dan Laporan Event bisa ditekan tanpa menutup chat dulu. HP: chat satu layar penuh.
 - [ ] Shift selesai: modal konfirmasi dulu ("Ya, lanjut"), layar ringkasan (nama material, bukan kode) dengan kolom HM akhir terisi HM sistem dan bisa diganti (di bawah HM awal ditolak, selisih besar minta konfirmasi), Selesai shift.
 - [ ] Pesan dispatcher (truk diam atau jalan): popup besar di tengah, latar dan Esc tidak menutup. Tekan satu tombol Balas cepat: balasan muncul di Komunikasi control room, toast "Balasan terkirim", popup tertutup. Pesan berikutnya: OK menutup, Buka Chat membuka layar Chat. Cek juga di 393 px (HP).
+- [ ] Ritase tablet sehari: satu login melewati jam 18.00: angka besar lanjut, "Shift ini" kembali ke 0 dalam beberapa detik; lewat jam 06.00 semuanya kembali ke 0. Angka besar tidak pernah tampil bersama target ("/ 22" cuma di "Shift ini").
 - [ ] Ritase tablet per operator: operator A bawa truk sampai ada ritase, Shift selesai, operator B login di truk yang sama: counter ritase tablet mulai dari 0, dashboard control room tetap menghitung ritase unit.
 
 ## Cuaca dari bar atas (D-3)
@@ -310,6 +312,20 @@ Otomatis: `haul-plan.service.test.ts`, `haul-plan-import.test.ts`, `packages/dom
 - [ ] Ringkasan MBMA sesudah import, tab Internal: kartu produksi menulis "x% dari plan y ton", garis grafik "Plan", dan ada keterangan bahwa plan mencakup seluruh pekerjaan. Periode di bulan tanpa plan: kartu menulis jumlah ritase.
 - [ ] Login `manager` dan `owner`: blok terbaca, tombol Import plan tidak ada.
 - [ ] Mode EN, tema terang, dan lebar 390 px: dialog dan tabel terbaca.
+
+## 26 Des: tablet tanpa sinyal
+
+Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
+
+- [ ] Matikan WiFi tablet selagi truk jalan: dalam 12 detik pita "Koneksi putus sejak ..." tampil, speed jadi "-", ikon unit abu-abu. Nyalakan lagi: pita hilang sendiri dan speed kembali.
+- [ ] Matikan WiFi selagi bip overspeed berbunyi: bip dan bingkai merah berhenti.
+- [ ] Isi sebagian P2H, muat ulang halaman (WiFi nyala): jawaban, alasan, catatan, dan HM ketikan masih ada. Keluar dari unit, login operator lain: formulirnya kosong.
+- [ ] WiFi mati, pilih Standby lalu Lapor breakdown: pita bilang "Control room BELUM tahu, pakai radio", daftar isinya 2, papan Breakdown control room belum berubah. Nyalakan WiFi: toast "Terkirim ke control room", breakdown muncul sekali dengan jam saat ditekan.
+- [ ] WiFi mati, buka Chat: cuma pesan cepat yang bisa ditekan, pesannya bertanda "Belum terkirim" sampai WiFi nyala.
+- [ ] WiFi mati, pilih Standby. Di control room ubah status unit itu, baru nyalakan WiFi: status control room tetap, tablet menampilkan "Tidak diterima" beserta alasannya.
+- [ ] WiFi mati, pilih Standby, lalu Shift selesai: ditahan dengan pesan masih ada laporan yang belum terkirim.
+- [ ] WiFi mati, pilih Standby. Loginkan operator itu di tablet lain, nyalakan WiFi di tablet pertama: layar "Laporan operator sebelumnya" tampil sebelum login, dengan alasan sesi sudah ditutup.
+- [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.
 
 ## Keputusan yang masih menunggu
 

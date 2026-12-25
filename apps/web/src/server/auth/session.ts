@@ -15,6 +15,8 @@ export type ControlSession = { userId: string; name: string; role: RoleId; baseR
 /** Menu lintas site di menu akun. */
 export type AccountLinks = { sites: boolean; users: boolean }
 export type TabletSession = { siteId: string; unitId: string; operatorId: string; sessionId: number }
+/** Isi cookie tablet: sesi + kapan terakhir disimpan (epoch ms). */
+type TabletCookie = TabletSession & { renewedAt: number }
 
 export const CONTROL_COOKIE = 'fms_session'
 export const TABLET_COOKIE = 'fms_tablet'
@@ -25,7 +27,7 @@ export const SSE_RECHECK_MS = 30_000
 /** Sekian putaran berturut-turut tanpa pengecekan yang berhasil: stream ditutup. */
 export const SSE_MAX_MISSED = 10
 
-/** 12 jam + jeda, cukup untuk satu shift. */
+/** 12 jam + jeda, cukup untuk satu shift. Cookie tablet diperpanjang selama sesinya terbuka (`requireTablet`). */
 const TTL_S = 13 * 60 * 60
 
 export function controlSessionOptions(): SessionOptions {
@@ -59,7 +61,7 @@ export async function openControlCookie(sealed: string): Promise<Partial<Session
 }
 
 export async function tabletSession() {
-  return getIronSession<Partial<TabletSession>>(await cookies(), tabletSessionOptions())
+  return getIronSession<Partial<TabletCookie>>(await cookies(), tabletSessionOptions())
 }
 
 /** Site terakhir yang dibuka di browser ini. Cuma pilihan awal, aksesnya tetap dicek. */

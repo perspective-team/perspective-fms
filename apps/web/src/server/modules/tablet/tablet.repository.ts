@@ -101,11 +101,13 @@ export async function sessionInfo(id: number, sql: Db = db()) {
   return r ?? null
 }
 
-export async function sessionActive(id: number): Promise<boolean> {
-  const [r] = await db()<
-    { id: number }[]
-  >`SELECT id FROM operator_session WHERE id = ${id} AND logout_at IS NULL`
-  return !!r
+/** Sesi yang belum ditutup: shift-nya (dasar umur maksimal login) dan apakah operatornya masih aktif. */
+export async function openSessionInfo(id: number) {
+  const [r] = await db()<{ shiftDate: string; shiftCode: ShiftCode; operatorActive: boolean }[]>`
+    SELECT s.shift_date, s.shift_code, o.is_active AS operator_active
+    FROM operator_session s JOIN operator o ON o.id = s.operator_id
+    WHERE s.id = ${id} AND s.logout_at IS NULL`
+  return r ?? null
 }
 
 /**

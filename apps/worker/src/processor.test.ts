@@ -452,6 +452,39 @@ describe('Processor.liteUnits', () => {
   })
 })
 
+describe('Processor: kiriman tertunda tablet', () => {
+  const set = (s: number, reasonCode: string, over: Record<string, unknown>) =>
+    ({
+      type: 'status_set',
+      ts: new Date(TS + s * 1000).toISOString(),
+      actor: 'x',
+      unitId: 'DT-103',
+      status: 'standby',
+      reasonCode,
+      source: 'tablet',
+      ...over,
+    }) as never
+
+  it('tidak menimpa status control room yang lebih baru, tapi berlaku kalau memang lebih baru', async () => {
+    const p = makeProcessor([liveUnit('DT-103', {})])
+    await p.handleOps(set(60, 'S02', { source: 'dispatcher' }))
+    await p.handleOps(set(30, 'S01', { queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S02')
+    await p.handleOps(set(90, 'S03', { queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S03')
+  })
+
+  it('tidak menimpa status sesudah control room menyelesaikan breakdown', async () => {
+    const p = makeProcessor([
+      liveUnit('DT-103', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
+    ])
+    const done = resolved('DT-103', 1) as { ts: string }
+    await p.handleOps(done as never)
+    await p.handleOps(set(0, 'S01', { ts: new Date(Date.parse(done.ts) - 1000).toISOString(), queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S06')
+  })
+})
+
 describe('Processor: perubahan dari control room', () => {
   const drive = (p: Processor, s: number, speedKmh: number, hm?: number) =>
     p.handleTelemetry({

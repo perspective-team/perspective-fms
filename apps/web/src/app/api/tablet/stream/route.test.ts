@@ -8,8 +8,8 @@ const touch = vi.fn(async (_id: number) => {})
 vi.mock('@/server/modules/tablet/tablet.service', () => ({
   requireTablet: async () => ({ unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 7 }),
   touchTablet: (id: number) => touch(id),
+  liveSession: (id: number) => active(id),
 }))
-vi.mock('@/server/modules/tablet/tablet.repository', () => ({ sessionActive: (id: number) => active(id) }))
 const unsubscribe = vi.fn()
 let hubSite = ''
 let listener: ((ev: unknown, raw: string, unitId: string | null) => void) | null = null
@@ -69,6 +69,19 @@ describe('SSE tablet', () => {
     expect(touch).not.toHaveBeenCalled()
     expect(unsubscribe).toHaveBeenCalled()
   })
+})
+
+it('SSE tablet: heartbeat sebagai pesan (bukan komentar) tiap 5 detik', async () => {
+  vi.useFakeTimers()
+  active.mockResolvedValue(true)
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  const reader = res.body?.getReader()
+  if (!reader) throw new Error('tanpa body')
+  await reader.read() // retry
+  await vi.advanceTimersByTimeAsync(5000)
+  const { value } = await reader.read()
+  expect(new TextDecoder().decode(value)).toMatch(/^data: \{"type":"heartbeat"/)
+  await reader.cancel()
 })
 
 describe('SSE tablet: broadcast site_changed', () => {
