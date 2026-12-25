@@ -3,12 +3,11 @@ import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { siteMapsDir } from '../packages/shared/src/config'
-import { PASSWORD } from './helpers'
+import { E2E_SITE, PASSWORD } from './helpers'
 
 // Bukti bahwa alamat berawalan site (`/<site>/...`) yang diteruskan proxy tidak merusak SSE, upload besar, dan
 // usePathname. Butuh worker + simulator site ini jalan (SSE) dan server di laptop yang sama (isi folder peta).
 
-const E2E_SITE = process.env.FMS_SITE || 'bka'
 const PART_SIZE = 8 * 1024 * 1024
 
 test.beforeEach(async ({ page }) => {

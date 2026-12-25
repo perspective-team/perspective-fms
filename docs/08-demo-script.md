@@ -7,7 +7,7 @@ Skrip ini untuk profil bka (35 unit, kode DT-/DZ-/GR-/FT-/WT-/LV-, tanpa excavat
 ### H-1
 
 - `make up` lalu `make seed` di MacBook (data site aktif diisi ulang; jangan `make reset`, itu menghapus semua site). Pastikan Peta Live jalan, 35 unit bergerak, Ringkasan & Laporan terisi histori.
-- Tablet: buka `http://IP-LAPTOP:3200/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H (Semua aman, kolom HM awal sudah terisi HM sistem, cocokkan dengan HM meter, **Kirim P2H**), lalu form **Bugar selamat** (jawab Ya/Tidak, centang "Saya menjawab dengan jujur", **Kirim**; jawab "Siap bekerja? Tidak" kalau mau menunjukkan alert "operator belum fit" di control room). Unit jadi Standby "Menunggu perintah" dan layar utama membuka popup **Arahan penugasan** (Fleet EX-02, titik muat ke titik buang, material, target); di papan Dispatch kartu DT-204 berlencana "Siap" dan "Belum diterima". Tekan **Mulai kerja** di popup, truk baru jalan dan lencana hilang. Lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
+- Tablet: buka `http://IP-LAPTOP:3200/bka/tablet` (IP laptop dari `make lan-ip`; `bka` = id site demo), pasang ke **DT-204**, login operator crew A, P2H (Semua aman, kolom HM awal sudah terisi HM sistem, cocokkan dengan HM meter, **Kirim P2H**), lalu form **Bugar selamat** (jawab Ya/Tidak, centang "Saya menjawab dengan jujur", **Kirim**; jawab "Siap bekerja? Tidak" kalau mau menunjukkan alert "operator belum fit" di control room). Unit jadi Standby "Menunggu perintah" dan layar utama membuka popup **Arahan penugasan** (Fleet EX-02, titik muat ke titik buang, material, target); di papan Dispatch kartu DT-204 berlencana "Siap" dan "Belum diterima". Tekan **Mulai kerja** di popup, truk baru jalan dan lencana hilang. Lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
 - Set layar tablet tidak mati otomatis minimal 30 menit, brightness tinggi, suara nyala.
 - Kalau audiens berbahasa Inggris: tekan tombol EN di bar atas control room dan di Menu tablet.
 - Coba semua skenario sekali, lalu **Reset ke kondisi awal** di Demo Panel.
@@ -21,7 +21,7 @@ Skrip ini untuk profil bka (35 unit, kode DT-/DZ-/GR-/FT-/WT-/LV-, tanpa excavat
 
 ### Rencana cadangan
 
-- Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode), atau di HP posisi berdiri (susunan otomatis ganti).
+- Tablet bermasalah: buka `/bka/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode), atau di HP posisi berdiri (susunan otomatis ganti).
 - Jaringan bermasalah: semua jalan di laptop (`localhost`), tablet dipindah ke browser laptop.
 - Halaman Kamera memutar video tambang lokal (`apps/web/public/media/cameras/`), jalan tanpa internet. Kamera yang file mp4-nya dihapus jatuh ke stream HLS CCTV tol publik (butuh internet).
 - Simulasi aneh: Demo Panel, Reset ke kondisi awal.
@@ -69,7 +69,7 @@ Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)
 
-Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make up`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
+Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make up`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Site yang dipotret = `FMS_SITE` di `.env`; skenario dan unit di skrip ini milik `bka`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
 
 | File                         | Viewport    | Tema   | Isi                                                       |
 | ---------------------------- | ----------- | ------ | --------------------------------------------------------- |
@@ -106,7 +106,7 @@ Storyboard:
 7. (80 sampai 90) Penutup: "Perspective. Pantau, kendalikan, dan laporkan armada tambang dalam satu layar." + kontak.
 
 Cara rekam:
-- Tur otomatis: buka `/live?tour=1` (urutan langkah 2 sampai 6 jalan sendiri, kursor disembunyikan).
+- Tur otomatis: buka `/bka/live?tour=1` (urutan langkah 2 sampai 6 jalan sendiri, kursor disembunyikan).
 - Rekam pakai OBS (1920 x 1080, 60 fps) atau `Cmd+Shift+5` di Mac. Tablet direkam terpisah (screen record bawaan Android/iPad), lalu digabung saat editing.
 - Musik latar bebas royalti, pelan. Teks overlay pakai Archivo.
 

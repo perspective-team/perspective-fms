@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { login, PASSWORD, pickOption } from './helpers'
+import { login, PASSWORD, pickOption, s } from './helpers'
 
 // Master material: tambah, pakai di pilihan, nonaktifkan, hapus; OB terkunci; material ketiga di layar.
 // Idempoten: sisa run sebelumnya dibereskan lewat API di awal tes.
@@ -20,15 +20,15 @@ type SettingsBody = {
 test.use({ viewport: { width: 1280, height: 800 } })
 
 async function materials(req: APIRequestContext): Promise<Material[]> {
-  const res = await req.get('/api/materials')
+  const res = await req.get(s('/api/materials'))
   expect(res.ok()).toBe(true)
   return ((await res.json()) as { data: { materials: Material[] } }).data.materials
 }
 
 async function setTarget(req: APIRequestContext, code: string, value: number) {
-  const s = (await (await req.get('/api/settings')).json()) as SettingsBody
-  const res = await req.put('/api/settings', {
-    data: { rules: s.data.effective.rules, targets: { ...s.data.effective.targets, [code]: value } },
+  const now = (await (await req.get(s('/api/settings'))).json()) as SettingsBody
+  const res = await req.put(s('/api/settings'), {
+    data: { rules: now.data.effective.rules, targets: { ...now.data.effective.targets, [code]: value } },
   })
   expect(res.ok()).toBe(true)
 }
@@ -45,7 +45,7 @@ const materialRow = (page: Page, code: string) =>
 test('safety tidak boleh mengubah material', async ({ request }) => {
   const res = await request.post('/api/auth/login', { data: { username: 'safety', password: PASSWORD } })
   expect(res.ok()).toBe(true)
-  const post = await request.post('/api/materials', {
+  const post = await request.post(s('/api/materials'), {
     data: { code: 'NOPE', name: 'Tidak boleh', kind: 'product', unit: 'TON', color: 'chart-3', sort: 9 },
   })
   expect(post.status()).toBe(403)
@@ -57,7 +57,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   const left = (await materials(page.request)).find((m) => m.code === 'LIMESTONE')
   if (left) {
     await setTarget(page.request, 'LIMESTONE', 0)
-    const del = await page.request.delete('/api/materials/LIMESTONE')
+    const del = await page.request.delete(s('/api/materials/LIMESTONE'))
     expect(del.ok()).toBe(true)
   }
 
@@ -136,10 +136,10 @@ test('OB terkunci dan tidak bisa dihapus', async ({ page }) => {
   await expect(dialog.getByText(/Sudah ada .* ritase/)).toBeVisible()
   await page.keyboard.press('Escape')
 
-  const del = await page.request.delete('/api/materials/OB')
+  const del = await page.request.delete(s('/api/materials/OB'))
   expect(del.status()).toBe(409)
   expect(((await del.json()) as { error: { code: string } }).error.code).toBe('MATERIAL_IN_USE')
-  const patch = await page.request.patch('/api/materials/OB', { data: { kind: 'product', unit: 'TON' } })
+  const patch = await page.request.patch(s('/api/materials/OB'), { data: { kind: 'product', unit: 'TON' } })
   expect(patch.status()).toBe(409)
   expect(((await patch.json()) as { error: { code: string } }).error.code).toBe('MATERIAL_LOCKED')
 })
@@ -151,12 +151,12 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
   await login(page, 'admin')
   const kapur = (await materials(page.request)).find((m) => m.code === THIRD)
   if (!kapur) {
-    const res = await page.request.post('/api/materials', {
+    const res = await page.request.post(s('/api/materials'), {
       data: { code: THIRD, name: 'Kapur', kind: 'product', unit: 'TON', color: 'chart-3', sort: 3 },
     })
     expect(res.ok()).toBe(true)
   } else if (!kapur.isActive) {
-    const res = await page.request.patch(`/api/materials/${THIRD}`, { data: { isActive: true } })
+    const res = await page.request.patch(s(`/api/materials/${THIRD}`), { data: { isActive: true } })
     expect(res.ok()).toBe(true)
   }
 
@@ -187,7 +187,7 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Produksi Kapur' })).toBeVisible({ timeout: 30_000 })
   } finally {
     await setTarget(page.request, THIRD, 0)
-    const off = await page.request.patch(`/api/materials/${THIRD}`, { data: { isActive: false } })
+    const off = await page.request.patch(s(`/api/materials/${THIRD}`), { data: { isActive: false } })
     expect(off.ok()).toBe(true)
   }
 })

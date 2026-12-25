@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { s } from './helpers'
 import { PASSWORD, releaseTablet, startTabletShift, waitTabletMain } from './tablet-helpers'
 
 // Shift selesai (HM akhir terisi HM sistem, boleh diganti) dan popup pesan tablet. Unit DT-306 (i18n.spec.ts pakai DT-305); setiap tes menutup sesinya.
@@ -158,7 +159,7 @@ for (const vp of VIEWPORTS) {
         await expect(page.getByText('Siapa yang mengoperasikan unit ini?')).toBeVisible()
         await noHorizontalOverflow(page)
         await shot('08-login-screen')
-        const state = await page.request.get('/api/tablet/state')
+        const state = await page.request.get(s('/api/tablet/state'))
         expect(state.status()).toBe(401)
       } finally {
         await releaseTablet(page)
@@ -182,7 +183,7 @@ for (const vp of VIEWPORTS) {
         await page.waitForTimeout(1500)
 
         // pesan masuk: popup besar di tengah (maks 960 px) yang mengunci layar
-        const sent0 = await request.post(`/api/conversations/unit:${UNIT}/messages`, { data: { body } })
+        const sent0 = await request.post(s(`/api/conversations/unit:${UNIT}/messages`), { data: { body } })
         expect(sent0.ok()).toBeTruthy()
         const modal = page.getByRole('alertdialog', { name: /^Pesan dari/ })
         await expect(modal).toBeVisible({ timeout: 5000 })
@@ -223,7 +224,7 @@ for (const vp of VIEWPORTS) {
         await page.getByRole('button', { name: 'Menu', exact: true }).click()
         await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
         const body2 = `${body} (kedua)`
-        const sent2 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
+        const sent2 = await request.post(s(`/api/conversations/unit:${UNIT}/messages`), {
           data: { body: body2 },
         })
         expect(sent2.ok()).toBeTruthy()
@@ -237,7 +238,7 @@ for (const vp of VIEWPORTS) {
         await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Tutup' }).click()
 
         // balas cepat: satu ketukan mengirim template, popup tertutup, pesan masuk ke percakapan unit
-        const sent3 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
+        const sent3 = await request.post(s(`/api/conversations/unit:${UNIT}/messages`), {
           data: { body: `${body} (ketiga)` },
         })
         expect(sent3.ok()).toBeTruthy()
@@ -247,7 +248,7 @@ for (const vp of VIEWPORTS) {
         await expect(modal3).toBeHidden()
         await expect
           .poll(async () => {
-            const r = await request.get(`/api/conversations/unit:${UNIT}/messages`)
+            const r = await request.get(s(`/api/conversations/unit:${UNIT}/messages`))
             const msgs = ((await r.json()).data ?? []) as { body: string; senderKind: string }[]
             return msgs.some((m) => m.senderKind === 'operator' && m.body === 'Siap, laksanakan')
           })

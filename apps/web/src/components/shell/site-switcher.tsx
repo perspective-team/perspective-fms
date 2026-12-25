@@ -12,7 +12,8 @@ export function SiteSwitcher({ siteId, sites }: { siteId: string; sites: { id: s
       aria-label={tr('Pilih site')}
       value={siteId}
       options={sites.map((s) => ({ value: s.id, label: s.name }))}
-      // muat ulang penuh: data site lama tidak tertinggal di memori, dan perubahan yang belum disimpan ditanyakan browser
+      // muat ulang penuh: data site lama tidak tertinggal di memori. Halaman dengan useUnsavedGuard (Hak akses, Pengaturan)
+      // ditanyakan browser dulu
       onChange={(id) => {
         if (id !== siteId) window.location.assign(switchTarget(id, window.location.pathname))
       }}

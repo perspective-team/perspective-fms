@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { alongRoute } from '../packages/domain/src/along'
 import { LocalProjection, SITE_ORIGIN } from '../packages/domain/src/geo'
 import { purgeE2eRoads } from './db'
-import { BASE_URL, PASSWORD } from './helpers'
+import { BASE_URL, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './tablet-helpers'
 
 // Toast rambu di tablet: rambu baru 120 m di depan unit pada rutenya muncul sebagai toast.
@@ -40,15 +40,15 @@ test.describe('tablet rambu', () => {
       ).toBeTruthy()
       await startTabletShift(page, 'DT-103')
       await waitTabletMain(page, 'Shift selesai')
-      const s = await tabletState(page)
-      const route = (s.orderRoute?.geom ?? (s.live?.ld ? s.fleet?.haul : s.fleet?.ret)) as {
+      const state = await tabletState(page)
+      const route = (state.orderRoute?.geom ?? (state.live?.ld ? state.fleet?.haul : state.fleet?.ret)) as {
         coordinates: [number, number][]
       }
       expect(route, 'DT-103 tanpa rute').toBeTruthy()
-      const at = alongRoute(route.coordinates, s.live.lon, s.live.lat)
+      const at = alongRoute(route.coordinates, state.live.lon, state.live.lat)
       expect(at?.offM ?? 999, 'DT-103 jauh dari rutenya, tes butuh unit di rute').toBeLessThan(100)
       const [lon, lat] = pointAlong(route.coordinates, (at?.atM ?? 0) + 120)
-      const created = await dispatcher.post('/api/site/road-signs', {
+      const created = await dispatcher.post(s('/api/site/road-signs'), {
         data: { signType: 'sharp_curve', label: 'E2E tikungan', direction: 'both', lon, lat },
       })
       expect(created.status(), await created.text()).toBe(201)

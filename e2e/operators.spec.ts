@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { BASE_URL, login, PASSWORD } from './helpers'
+import { BASE_URL, login, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './tablet-helpers'
 
 // Menu Operator: kartu foto + nama + NIK, ubah foto/NIK (hak Master Data), foto disimpan di DB.
@@ -21,7 +21,7 @@ test.describe('operator', () => {
 
   test('daftar, unggah foto, NIK unik, kembalikan', async ({ page }) => {
     await login(page, 'dispatcher')
-    const list = await page.request.get('/api/operators')
+    const list = await page.request.get(s('/api/operators'))
     expect(list.ok()).toBeTruthy()
     const rows = (await list.json()).data as Card[]
     expect(rows.length).toBeGreaterThan(0)
@@ -35,33 +35,37 @@ test.describe('operator', () => {
 
     await page.goto('/operators')
     await expect(page.getByRole('heading', { name: 'Operator', level: 1 })).toBeVisible()
+    // layar cuma memuat 50 kartu pertama
+    await page.getByRole('button', { name: /^Tampilkan semua/ }).click()
     await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('listitem')).toHaveCount(
       rows.length,
     )
     await shot(page, 'page-1280')
 
     // foto: jenis salah ditolak, PNG kecil diterima lalu bisa diambil sebagai gambar
-    const bad = await page.request.put(`/api/operators/${OP}/photo`, {
+    const bad = await page.request.put(s(`/api/operators/${OP}/photo`), {
       data: 'bukan gambar',
       headers: { 'Content-Type': 'text/plain' },
     })
     expect(bad.status()).toBe(400)
-    const put = await page.request.put(`/api/operators/${OP}/photo`, {
+    const put = await page.request.put(s(`/api/operators/${OP}/photo`), {
       data: PNG,
       headers: { 'Content-Type': 'image/png' },
     })
     expect(put.ok()).toBeTruthy()
     const { photoUpdatedAt } = (await put.json()).data as { photoUpdatedAt: string }
-    const img = await page.request.get(`/api/operators/${OP}/photo?v=${encodeURIComponent(photoUpdatedAt)}`)
+    const img = await page.request.get(
+      s(`/api/operators/${OP}/photo?v=${encodeURIComponent(photoUpdatedAt)}`),
+    )
     expect(img.headers()['content-type']).toBe('image/png')
     expect((await img.body()).length).toBe(PNG.length)
 
     // NIK: format salah 400, NIK operator lain 409
-    const invalid = await page.request.patch(`/api/operators/${OP}`, {
+    const invalid = await page.request.patch(s(`/api/operators/${OP}`), {
       data: { name: before.name, employeeNo: 'BKA 1' },
     })
     expect(invalid.status()).toBe(400)
-    const taken = await page.request.patch(`/api/operators/${OP}`, {
+    const taken = await page.request.patch(s(`/api/operators/${OP}`), {
       data: { name: before.name, employeeNo: other.employeeNo },
     })
     expect(taken.status()).toBe(409)
@@ -80,9 +84,9 @@ test.describe('operator', () => {
     await dialog.getByRole('button', { name: 'Batal' }).click()
 
     // kembalikan
-    const del = await page.request.delete(`/api/operators/${OP}/photo`)
+    const del = await page.request.delete(s(`/api/operators/${OP}/photo`))
     expect(del.ok()).toBeTruthy()
-    expect((await page.request.get(`/api/operators/${OP}/photo`)).status()).toBe(404)
+    expect((await page.request.get(s(`/api/operators/${OP}/photo`))).status()).toBe(404)
   })
 
   test('bar atas tablet: inisial tanpa foto, foto operator sesi ini', async ({ page, playwright }) => {
@@ -109,18 +113,18 @@ test.describe('operator', () => {
       const head = page.getByTestId('tablet-operator')
       await expect(head).toContainText(op.name)
       await expect(head.locator('img')).toHaveCount(0)
-      expect((await page.request.get('/api/tablet/photo')).status()).toBe(404)
+      expect((await page.request.get(s('/api/tablet/photo'))).status()).toBe(404)
 
-      const put = await dispatcher.put(`/api/operators/${op.id}/photo`, {
+      const put = await dispatcher.put(s(`/api/operators/${op.id}/photo`), {
         data: PNG,
         headers: { 'Content-Type': 'image/png' },
       })
       expect(put.ok()).toBeTruthy()
-      const s = await tabletState(page)
-      expect(s.operator.photoUpdatedAt).toBeTruthy()
-      expect(Object.keys(s.operator)).not.toContain('simProfile')
+      const state = await tabletState(page)
+      expect(state.operator.photoUpdatedAt).toBeTruthy()
+      expect(Object.keys(state.operator)).not.toContain('simProfile')
       const img = await page.request.get(
-        `/api/tablet/photo?v=${encodeURIComponent(s.operator.photoUpdatedAt)}`,
+        s(`/api/tablet/photo?v=${encodeURIComponent(state.operator.photoUpdatedAt)}`),
       )
       expect(img.headers()['content-type']).toBe('image/png')
       await page.reload()
@@ -129,9 +133,9 @@ test.describe('operator', () => {
       await page.screenshot({ path: 'output/screenshots/e2e-operators-tablet-header.png' })
       // tanpa sesi tablet: ditolak
       await releaseTablet(page)
-      expect((await page.request.get('/api/tablet/photo')).status()).toBe(401)
+      expect((await page.request.get(s('/api/tablet/photo'))).status()).toBe(401)
     } finally {
-      if (opId) await dispatcher.delete(`/api/operators/${opId}/photo`)
+      if (opId) await dispatcher.delete(s(`/api/operators/${opId}/photo`))
       await releaseTablet(page)
       await dispatcher.dispose()
     }
@@ -142,7 +146,9 @@ test.describe('operator', () => {
     await page.goto('/operators')
     await expect(page.getByRole('heading', { name: 'Operator', level: 1 })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('button')).toHaveCount(0)
-    const res = await page.request.patch(`/api/operators/${OP}`, { data: { name: 'X Y', employeeNo: null } })
+    const res = await page.request.patch(s(`/api/operators/${OP}`), {
+      data: { name: 'X Y', employeeNo: null },
+    })
     expect(res.status()).toBe(403)
   })
 })

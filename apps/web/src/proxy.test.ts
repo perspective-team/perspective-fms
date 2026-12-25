@@ -12,8 +12,20 @@ let cookie: Record<string, unknown> = {}
 vi.mock('iron-session', () => ({ getIronSession: async () => cookie, nextProxyCookies: () => ({}) }))
 const SITES = ['mbma', 'wbn', 'bka'].map((id, i) => ({ id, name: id.toUpperCase(), redisDb: i + 1 }))
 const accountSites = vi.fn()
-const findSite = vi.fn(async (id: string) => SITES.find((s) => s.id === id) ?? null)
-vi.mock('@/server/sites', async (orig) => ({ ...(await orig<object>()), accountSites, findSite }))
+vi.mock('@/server/core-db', () => ({ core: () => null }))
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<object>()),
+  listSites: async () => [
+    ...SITES.map((s) => ({ ...s, isActive: true })),
+    { id: 'tutup', name: 'TUTUP', redisDb: 9, isActive: false },
+  ],
+}))
+const findSite = vi.fn()
+vi.mock('@/server/sites', async (orig) => {
+  const real = await orig<typeof import('@/server/sites')>()
+  findSite.mockImplementation(real.findSite)
+  return { ...real, accountSites, findSite }
+})
 const seenSite = vi.fn()
 vi.mock('@/server/auth/access', async () => {
   const { currentSite } = await import('@/server/site-context')
@@ -264,9 +276,9 @@ describe('alamat tanpa site', () => {
     expect([res.status, (await res.json()).error.code]).toEqual([404, 'NOT_FOUND'])
   })
 
-  it('LEGACY_TABLET_SITE kosong atau tidak dikenal: 404; terisi mbma: site mbma', async () => {
+  it('LEGACY_TABLET_SITE kosong, tidak dikenal, atau nonaktif: 404; terisi mbma: site mbma', async () => {
     cookie = {}
-    for (const legacy of ['', 'xyz', 'tablet']) {
+    for (const legacy of ['', 'xyz', 'tablet', 'tutup']) {
       envMock.LEGACY_TABLET_SITE = legacy
       expect((await go('/api/tablet/state')).status).toBe(404)
       const page = await go('/tablet')

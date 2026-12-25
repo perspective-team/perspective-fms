@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Presentation, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { DiscardDialog } from '@/components/access/access-dialogs'
 import { useDemoPanel } from '@/components/demo/demo-panel'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -14,6 +15,7 @@ import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { useSettingsTab } from './settings-tabs'
 import { SiteProfileSection } from './site-profile-section'
@@ -150,6 +152,13 @@ const TZ_NAMES: Record<string, string> = localized({
   'Asia/Jayapura': 'Waktu Indonesia Timur',
 })
 
+const flat = (f: Form): Record<string, string> => ({
+  ...f.targets,
+  ...Object.fromEntries(
+    Object.entries(f.rules).flatMap(([g, o]) => Object.entries(o).map(([k, v]) => [`${g}.${k}`, v])),
+  ),
+})
+
 function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
@@ -218,7 +227,9 @@ export function SettingsView({
   })
 
   const d = q.data
-  const dirty = !!(form && d && JSON.stringify(form) !== JSON.stringify(toForm(d.effective)))
+  const saved = d ? flat(toForm(d.effective)) : {}
+  const changes = form && d ? Object.entries(flat(form)).filter(([k, v]) => v !== saved[k]).length : 0
+  const guard = useUnsavedGuard(changes > 0, () => d && setForm(toForm(d.effective)))
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
@@ -242,7 +253,7 @@ export function SettingsView({
               </Button>
               <Button
                 size="sm"
-                disabled={!dirty || Object.keys(errors).length > 0 || save.isPending}
+                disabled={changes === 0 || Object.keys(errors).length > 0 || save.isPending}
                 onClick={() => save.mutate(form)}
               >
                 {save.isPending ? tr('Menyimpan') : tr('Simpan')}
@@ -436,6 +447,12 @@ export function SettingsView({
           )}
         </div>
       ) : null}
+      <DiscardDialog
+        open={guard.pendingHref !== null}
+        count={changes}
+        onStay={guard.stay}
+        onLeave={guard.leave}
+      />
     </PageBody>
   )
 }

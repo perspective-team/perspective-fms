@@ -1,12 +1,17 @@
 // `make capture`: ambil semua screenshot docs/08-demo-script.md bagian 3 ke output/screenshots/.
 // Butuh app jalan (make dev atau make up) dan Demo Panel aktif. Skenario dijalankan lewat API demo (jalur asli),
 // simulasi dijeda saat memotret halaman laporan supaya angka tidak bergeser, lalu dilanjutkan lagi.
-// Variabel: BASE_URL (default http://localhost:3200), ONLY=01,05 untuk memotret sebagian.
-import { mkdirSync, readFileSync } from 'node:fs'
+// Variabel: BASE_URL (default http://localhost:3200), FMS_SITE (default dari .env), ONLY=01,05 untuk memotret sebagian.
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 
+const ENV_PATH = resolve(import.meta.dirname, '../.env')
+// tidak menimpa variabel dari shell
+if (existsSync(ENV_PATH)) process.loadEnvFile(ENV_PATH)
 const BASE = process.env.BASE_URL ?? 'http://localhost:3200'
+const SITE = process.env.FMS_SITE || 'bka'
+const SITE_BASE = `${BASE}/${SITE}`
 const OUT = resolve(import.meta.dirname, '../output/screenshots')
 const ONLY = process.env.ONLY?.split(',')
 const users = JSON.parse(readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'))
@@ -52,7 +57,7 @@ async function controlRoom(viewport = { width: 1920, height: 1080 }) {
   return ctx
 }
 
-const api = (ctx, path, data) => ctx.request.post(`${BASE}${path}`, data ? { data } : undefined)
+const api = (ctx, path, data) => ctx.request.post(`${SITE_BASE}${path}`, data ? { data } : undefined)
 
 /** Tunggu peta selesai memuat (canvas MapLibre ada) lalu beri waktu tile & ikon tergambar. */
 async function settle(page, ms = 4000) {
@@ -68,13 +73,13 @@ try {
   const page = await cr.newPage()
 
   await step('01', async () => {
-    await page.goto(`${BASE}/live?capture=1`)
+    await page.goto(`${SITE_BASE}/live?capture=1`)
     await settle(page, 8000)
     await shot(page, '01', 'live-map')
   })
 
   await step('02', async () => {
-    if (!page.url().includes('/live')) await page.goto(`${BASE}/live?capture=1`)
+    if (!page.url().includes('/live')) await page.goto(`${SITE_BASE}/live?capture=1`)
     await settle(page)
     await page
       .getByRole('region', { name: 'Armada' })
@@ -86,7 +91,7 @@ try {
   })
 
   await step('03', async () => {
-    if (!page.url().includes('/live')) await page.goto(`${BASE}/live?capture=1`)
+    if (!page.url().includes('/live')) await page.goto(`${SITE_BASE}/live?capture=1`)
     await settle(page)
     await api(cr, '/api/demo/scenarios/SCN-01/run')
     await page
@@ -99,7 +104,7 @@ try {
 
   await step('04', async () => {
     await api(cr, '/api/demo/scenarios/SCN-05/run')
-    await page.goto(`${BASE}/dispatch?capture=1`)
+    await page.goto(`${SITE_BASE}/dispatch?capture=1`)
     await page.getByRole('button', { name: 'Setujui saran' }).first().waitFor({ timeout: 120_000 })
     await sleep(2000)
     await shot(page, '04', 'dispatch-suggestion')
@@ -114,7 +119,7 @@ try {
     ['08', 'safety', '/safety'],
   ]) {
     await step(id, async () => {
-      await page.goto(`${BASE}${path}?capture=1`)
+      await page.goto(`${SITE_BASE}${path}?capture=1`)
       await page.locator('canvas').first().waitFor({ timeout: 30_000 })
       await sleep(3500)
       await shot(page, id, name)
@@ -122,14 +127,14 @@ try {
   }
 
   await step('18', async () => {
-    await page.goto(`${BASE}/attendance?capture=1`)
+    await page.goto(`${SITE_BASE}/attendance?capture=1`)
     await page.getByRole('table').first().waitFor({ timeout: 30_000 })
     await sleep(1500)
     await shot(page, '18', 'attendance')
   })
 
   await step('14', async () => {
-    await page.goto(`${BASE}/chat?capture=1`)
+    await page.goto(`${SITE_BASE}/chat?capture=1`)
     const list = page.getByRole('complementary', { name: 'Percakapan' }).getByRole('button')
     await list.first().waitFor({ timeout: 30_000 })
     // percakapan unit pertama (bukan broadcast) supaya terlihat chat dua arah
@@ -143,7 +148,7 @@ try {
     const ctx = await controlRoom({ width: 1440, height: 900 })
     const p = await ctx.newPage()
     await p.emulateMedia({ media: 'print' })
-    await p.goto(`${BASE}/reports?capture=1`)
+    await p.goto(`${SITE_BASE}/reports?capture=1`)
     await p.evaluate(() => {
       document.documentElement.dataset.theme = 'light'
     })
@@ -158,13 +163,13 @@ try {
   // ---------------------------------------------------------------- tablet
   if (['10', '11', '12', '13', '15', '16', '17'].some(want)) {
     const tctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
-    await tctx.addInitScript(() => {
+    await tctx.addInitScript((key) => {
       const t = sessionStorage.getItem('capture.theme') ?? 'light'
-      localStorage.setItem('fms.tablet.theme', t)
-    })
+      localStorage.setItem(key, t)
+    }, `fms.tablet.theme:${SITE}`)
     const t = await tctx.newPage()
     try {
-      await t.goto(`${BASE}/tablet?capture=1`)
+      await t.goto(`${SITE_BASE}/tablet?capture=1`)
       await t.getByRole('button', { name: new RegExp(TABLET_UNIT) }).click()
       await t
         .getByRole('button', { name: /Operator unit ini/ })
@@ -173,10 +178,10 @@ try {
       for (const d of PIN) await t.getByRole('button', { name: d, exact: true }).click()
       await t.getByRole('button', { name: 'Semua aman' }).click()
       // HM awal: pakai HM terakhir unit (dibulatkan ke atas) supaya lolos cek "HM tidak boleh mundur"
-      const lastHm = await t.evaluate(async () => {
-        const r = await fetch('/api/tablet/state')
+      const lastHm = await t.evaluate(async (url) => {
+        const r = await fetch(url)
         return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
-      })
+      }, `${SITE_BASE}/api/tablet/state`)
       const hmStart = Math.ceil(lastHm)
       await t.locator('#p2h-hm').fill(String(hmStart))
       await t.getByRole('button', { name: 'Kirim P2H', exact: true }).click()
@@ -263,7 +268,7 @@ try {
         await t.getByRole('button', { name: 'Kembali' }).click()
       })
     } finally {
-      await tctx.request.post(`${BASE}/api/tablet/logout`).catch(() => {})
+      await tctx.request.post(`${SITE_BASE}/api/tablet/logout`).catch(() => {})
       await tctx.close()
     }
   }

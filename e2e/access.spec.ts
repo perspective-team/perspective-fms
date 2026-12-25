@@ -1,5 +1,5 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { BASE_URL, DEVELOPER_PASSWORD, INDONESIAN, login } from './helpers'
+import { BASE_URL, DEVELOPER_PASSWORD, INDONESIAN, login, s } from './helpers'
 
 // Role developer + menu Hak akses (docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md; admin ikut sejak 14 Nov).
 const SHOTS = 'output/screenshots'
@@ -12,7 +12,7 @@ async function newContext(browser: Browser): Promise<BrowserContext> {
 }
 
 async function getAccess(page: Page): Promise<AccessData> {
-  const res = await page.request.get('/api/access')
+  const res = await page.request.get(s('/api/access'))
   expect(res.status()).toBe(200)
   return (await res.json()).data as AccessData
 }
@@ -29,7 +29,7 @@ test.describe('tanpa akun developer', () => {
     await page.goto('/access')
     await expect(page).not.toHaveURL(/\/access/)
     await expect(page.getByText('Akun ini tidak punya akses ke Hak akses')).toBeVisible()
-    const res = await page.request.put('/api/access', { data: { version: 0, roles: [] } })
+    const res = await page.request.put(s('/api/access'), { data: { version: 0, roles: [] } })
     expect(res.status()).toBe(403)
   })
 
@@ -41,10 +41,10 @@ test.describe('tanpa akun developer', () => {
     const cell = page.getByRole('checkbox', { name: 'Fuel untuk Safety' })
     await expect(cell).toBeVisible({ timeout: 60_000 })
     await expect(cell).toBeDisabled()
-    expect((await page.request.get('/api/access')).status()).toBe(200)
-    const res = await page.request.put('/api/access', { data: { version: 0, roles: [] } })
+    expect((await page.request.get(s('/api/access'))).status()).toBe(200)
+    const res = await page.request.put(s('/api/access'), { data: { version: 0, roles: [] } })
     expect(res.status()).toBe(403)
-    expect((await page.request.get('/api/shifts')).status()).toBe(200)
+    expect((await page.request.get(s('/api/shifts'))).status()).toBe(200)
   })
 })
 
@@ -80,7 +80,7 @@ test.describe
         })
         .map((r) => ({ id: r.id, keys: r.keys, homeKey: r.homeKey }))
       if (roles.length > 0) {
-        const res = await page.request.put('/api/access', { data: { version: now.version, roles } })
+        const res = await page.request.put(s('/api/access'), { data: { version: now.version, roles } })
         expect(res.status()).toBe(200)
       }
       await ctx.close()
@@ -103,7 +103,7 @@ test.describe
       await expect(safety).not.toHaveURL(/\/fuel/)
       await expect(safety.getByText('Akun ini tidak punya akses ke Fuel')).toBeVisible()
       await safety.goto('/live')
-      await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(0)
+      await expect(safety.locator(`nav a[href="${s('/fuel')}"]`)).toHaveCount(0)
 
       const { ctx, page } = await devPage(browser)
       await page.screenshot({ path: `${SHOTS}/e2e-access-1280.png` })
@@ -122,12 +122,12 @@ test.describe
       await expect(page.getByText('Hak akses disimpan dan langsung berlaku')).toBeVisible()
 
       // safety: menu Fuel muncul tanpa muat ulang
-      await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(1, { timeout: 15_000 })
+      await expect(safety.locator(`nav a[href="${s('/fuel')}"]`)).toHaveCount(1, { timeout: 15_000 })
       await expect(safety.getByText('Hak akses kamu diperbarui')).toBeVisible()
       await safety.screenshot({ path: `${SHOTS}/e2e-access-safety-granted.png` })
-      await safety.locator('nav a[href="/fuel"]').click()
+      await safety.locator(`nav a[href="${s('/fuel')}"]`).click()
       await expect(safety).toHaveURL(/\/fuel/)
-      expect((await safety.request.get('/api/reports/fuel')).status()).toBe(200)
+      expect((await safety.request.get(s('/api/reports/fuel'))).status()).toBe(200)
 
       // cabut lagi saat safety sedang di /fuel
       await page.getByRole('checkbox', { name: 'Fuel untuk Safety' }).click()
@@ -137,7 +137,7 @@ test.describe
       await expect(page.getByText('Hak akses disimpan dan langsung berlaku').first()).toBeVisible()
       await expect(safety).not.toHaveURL(/\/fuel/, { timeout: 15_000 })
       await expect(safety.getByText('Akses ke Fuel sudah dicabut')).toBeVisible()
-      await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(0)
+      await expect(safety.locator(`nav a[href="${s('/fuel')}"]`)).toHaveCount(0)
       await safety.screenshot({ path: `${SHOTS}/e2e-access-safety-revoked.png` })
       await ctx.close()
       await sctx.close()
@@ -199,12 +199,12 @@ test.describe
       await page.getByRole('checkbox', { name: 'Peta Live untuk Safety', exact: true }).click()
       await expect(page.getByText('otomatis', { exact: true })).toBeVisible()
       const rail = page.getByRole('navigation', { name: 'Menu utama' })
-      await rail.locator('a[href="/live"]').click()
+      await rail.locator(`a[href="${s('/live')}"]`).click()
       await expect(page.getByRole('dialog', { name: 'Buang perubahan?' })).toBeVisible()
       await page.screenshot({ path: `${SHOTS}/e2e-access-discard.png` })
       await page.getByRole('button', { name: 'Tetap di sini' }).click()
       await expect(page).toHaveURL(/\/access/)
-      await rail.locator('a[href="/live"]').click()
+      await rail.locator(`a[href="${s('/live')}"]`).click()
       await page.getByRole('button', { name: 'Buang perubahan' }).click()
       await expect(page).toHaveURL(/\/live/)
       await ctx.close()
@@ -262,7 +262,7 @@ test.describe
       const keys = m?.keys.includes('cameras')
         ? m.keys.filter((k) => k !== 'cameras')
         : [...(m?.keys ?? []), 'cameras']
-      const put = await page.request.put('/api/access', {
+      const put = await page.request.put(s('/api/access'), {
         data: { version: now.version, roles: [{ id: 'maintenance', keys, homeKey: m?.homeKey }] },
       })
       expect(put.status()).toBe(200)

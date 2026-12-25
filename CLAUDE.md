@@ -1,7 +1,7 @@
 # CLAUDE.md: Perspective FMS (demo)
 
 Fleet Management System tambang untuk pitching ke Mas Yosa dan portofolio Abel. Timeline: pitching November 2026, PoC Januari 2027, live awal Q2 2027.
-Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Tablet Operator** (`/tablet`),
+Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Tablet Operator** (`/<site>/tablet`),
 ditambah **simulator** 35 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
@@ -65,6 +65,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Nama channel & key Redis hanya dari `packages/shared/src/channels.ts`. Channel berawalan id site lewat `channelsFor(siteId)`.
 - Redis: satu nomor database per site (`core.site.redis_db`, 1 sampai 15; 15 dicadangkan untuk tes). Nomor 0 cuma untuk yang berlaku di semua site: `access:version` dan pembatas login (`coreRedis()` di web). `REDIS_URL` tanpa nomor database.
 - Web tidak menyimpan state per proses yang bergantung site: pakai `perSite` (`server/site-context.ts`). Route lewat `handle()`, server component yang membaca data site memanggil `applyRequestSite()` di baris pertama.
+- Alamat halaman dan API per site (`/<site>/...`, `proxy.ts`). Kode klien menulis alamat tanpa awalan dan memasangnya lewat helper: `api()`, `sitePath()` / `siteKey()`, `useSitePath()`, `useSiteRouter()`, `useSitePathname()`, `SiteLink`. Jangan pakai `next/link`, `useRouter`, `usePathname`, atau `fetch('/api/...')` langsung untuk alamat per site (`lib/site-links.test.ts`).
 - Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
 - Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
 - `operator.sim_profile` tidak boleh keluar ke klien.
@@ -72,7 +73,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Pindah site cuma lewat `make site SITE=<id>` (server: `make site-prod`): migrate, buat + seed kalau site belum ada, ganti `FMS_SITE` dan `FMS_REDIS_DB`. Data live site lama tetap di nomor Redis-nya. `make seed` cuma mengisi ulang site aktif. **`make reset` dan `make db-reset` menghapus SEMUA site** (menolak jalan kalau ada database lama yang belum diimpor, kecuali `FORCE=1`). Profil site di Pengaturan hanya bisa dibaca.
 - Akun dan role berlaku untuk semua site. `make seed` cuma menambah akun yang belum ada, tidak pernah mengganti password; ganti password lewat `make user-add`. Menu per role cuma bisa disimpan Admin pusat dan developer. Role `owner` cuma melihat: `requireUser()` menolak selain GET dan HEAD, jadi route baru wajib lewat `handle()`/`handleGlobal()` dan GET tidak boleh mengubah data (satu pengecualian lama: `GET /api/site/basemaps` menandai peta yang filenya hilang sebagai gagal). Cek "cookie ini masih akun yang sah" cuma lewat `activeAccount()` (`server/sites.ts`); API global yang butuh akun memakai `requireAccount()`.
 - Nama dan logo produk di web dari merek aktif (`data/brands/`, `FMS_BRAND`, `make brand`), dibaca lewat `useBrand()`. Jangan tulis nama produk langsung di komponen.
-- Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/api/map/tiles/...` (cek cookie sendiri, bukan lewat `proxy.ts`). Seed tidak menyentuh `site_basemap`/`site_overlay`.
+- Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/<site>/api/map/tiles/...` (cookie dicek controller; `proxy.ts` cuma memastikan site ada). Seed tidak menyentuh `site_basemap`/`site_overlay`.
 
 ## Aturan UI
 
