@@ -22,14 +22,18 @@ const defaultOptions: QueryClientConfig['defaultOptions'] = {
     // bawaannya mati kalau networkMode 'always'
     refetchOnReconnect: true,
     // data lama yang tetap tampil (`failed`) harus menyusul begitu server terjangkau, juga di layar tanpa polling
-    refetchInterval: (q) => (dropped(q.state.error) ? 30_000 : false),
+    // cuma kalau ada data: muat ulang tanpa data membuat layar galat berkedip jadi skeleton
+    refetchInterval: (q) => (dropped(q.state.error) && q.state.data !== undefined ? 30_000 : false),
   },
   mutations: { networkMode: 'always' },
 }
 
 export function createQueryClient(): QueryClient {
   const queryCache = new QueryCache({
-    onError: (error) => useRequestsFailing.setState(dropped(error)),
+    // selain ApiError (mis. fetch mentah saat putus) tidak membuktikan apa-apa soal sambungan
+    onError: (error) => {
+      if (error instanceof ApiError) useRequestsFailing.setState(dropped(error))
+    },
     onSuccess: () => useRequestsFailing.setState(false),
   })
   return new QueryClient({ queryCache, defaultOptions })

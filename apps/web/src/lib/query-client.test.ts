@@ -70,6 +70,13 @@ it('tanda permintaan gagal: menyala karena jaringan putus, padam begitu server m
   await query.refetch()
   expect(useRequestsFailing.getState()).toBe(false)
 
+  // galat di luar api() (fetch mentah saat putus) tidak membuktikan server menjawab: tanda tidak padam
+  reply(offline())
+  await query.refetch()
+  reply(new TypeError('Failed to fetch'))
+  await query.refetch()
+  expect(useRequestsFailing.getState()).toBe(true)
+
   // tanpa polling pun dicoba lagi: data lama tidak tertinggal di layar sesudah sambungan pulih
   reply(offline())
   await query.refetch()
@@ -110,4 +117,13 @@ it('failed: jaringan putus tidak menghapus data yang sudah tampil, penolakan ser
     retry: false,
   })
   expect(failed(await empty.refetch())).toBe(true)
+})
+
+it('belum ada data: tidak dicoba ulang tiap 30 detik, layar galat tidak berkedip jadi skeleton', async () => {
+  const queryFn = vi.fn(async () => Promise.reject(offline()))
+  const query = new QueryObserver(client, { queryKey: ['kosong'], queryFn, retry: false })
+  const stop = query.subscribe(() => {})
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(queryFn).toHaveBeenCalledTimes(1)
+  stop()
 })
