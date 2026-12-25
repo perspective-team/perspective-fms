@@ -8,6 +8,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { passwordStamp } from '@/server/sites'
 
 vi.mock('server-only', () => ({}))
+// kasus pertama memuat seluruh layout, di laptop yang sibuk bisa lewat 5 detik
+vi.setConfig({ testTimeout: 30_000 })
 const SECRET = 'x'.repeat(32)
 let userId = ''
 vi.mock('next/headers', () => ({

@@ -14,7 +14,7 @@ import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
 import { ReadOnlyProvider } from '@/lib/read-only'
 import { getRoleAccess, getRoles } from '@/server/auth/access'
-import { enterSite } from '@/server/auth/session'
+import { accountLinks, enterSite } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { applyRequestLocale } from '@/server/i18n'
 import { siteNow } from '@/server/modules/units/units.controller'
@@ -23,7 +23,7 @@ import { syncShiftSchedule } from '@/server/shift-schedule'
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { siteId, user, sites } = await enterSite()
+  const { siteId, user, account, sites } = await enterSite()
   // layout induk bisa dilewati saat pindah halaman, bahasa nama role dipasang di sini juga
   await applyRequestLocale()
   const access = await getRoleAccess()
@@ -60,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           user={{ name: user.name, roleName: roleLabel(user.role, roleName) }}
           siteId={siteId}
           sites={sites.map(({ id, name }) => ({ id, name }))}
+          links={accountLinks(account, sites)}
           canSetWeather={!readOnly && canAccess(access, user.role, 'dispatch')}
           menuKeys={items.map((i) => i.key)}
         />

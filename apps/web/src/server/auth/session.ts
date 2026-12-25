@@ -12,6 +12,8 @@ import { applyRequestSite, requestSite } from '../site-context'
 import { type AccountSite, accountSites, landingSite, type SessionCookie } from '../sites'
 
 export type ControlSession = { userId: string; name: string; role: RoleId; baseRole: BuiltinRole }
+/** Menu lintas site di menu akun. */
+export type AccountLinks = { sites: boolean; users: boolean }
 export type TabletSession = { siteId: string; unitId: string; operatorId: string; sessionId: number }
 
 export const CONTROL_COOKIE = 'fms_session'
@@ -124,14 +126,38 @@ async function resolveUser(): Promise<ControlSession | 401 | 403 | 404> {
  * Halaman mengecek sendiri karena Next bisa melewati layout. Tanpa akun ke /login, wajib ganti
  * password ke /password, tanpa akses 404.
  */
-export async function enterSite(): Promise<{ siteId: string; user: ControlSession; sites: AccountSite[] }> {
+export async function enterSite(): Promise<{
+  siteId: string
+  user: ControlSession
+  account: AccountRow
+  sites: AccountSite[]
+}> {
   const { id } = await applyRequestSite()
   const { account, sites } = await currentAccess()
   if (!account) redirect('/login')
   if (account.mustChangePassword) redirect('/password')
   const user = userAt(id, account, sites)
   if (!user) notFound()
-  return { siteId: id, user, sites }
+  return { siteId: id, user, account, sites }
+}
+
+/**
+ * Baris pertama layout dan halaman di `app/(core)`, yang tidak punya site. Halaman mengecek sendiri karena layout
+ * tidak jalan ulang saat pindah halaman.
+ */
+export async function pageAccount(): Promise<AccountRow> {
+  const account = await currentAccount()
+  if (!account) redirect('/login')
+  if (account.mustChangePassword) redirect('/password')
+  return account
+}
+
+/** Halaman lintas site yang boleh dibuka akun ini. Sama dengan pintu `GET /api/users`: role global atau admin di satu site. */
+export function accountLinks(account: AccountRow, sites: AccountSite[]): AccountLinks {
+  return {
+    sites: account.globalRole !== null || sites.length > 1,
+    users: account.globalRole !== null || sites.some((s) => s.roleId === 'admin'),
+  }
 }
 
 /** User control room di site request ini, atau null. Role dan status aktif selalu dari core, bukan dari cookie. */

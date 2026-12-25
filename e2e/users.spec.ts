@@ -1,0 +1,196 @@
+import { randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { createDb } from '../packages/db/src/client'
+import { coreDbUrl } from '../packages/db/src/site-db'
+import { BASE_URL, E2E_SITE, login, pickOption, s } from './helpers'
+
+// Halaman Pengguna. Semua akun dibuat sendiri dengan password acak dan dihapus di akhir; akun yang sudah ada cuma dibaca.
+const bcrypt = createRequire(new URL('../packages/db/package.json', import.meta.url))('bcryptjs') as {
+  hash(plain: string, rounds: number): Promise<string>
+}
+const SECRET = randomBytes(18).toString('base64url')
+const ADMIN = 'e2e-u-admin'
+const DEMO = 'e2e-u-demo'
+const DISPATCHER = 'e2e-u-disp'
+const TWO_SITES = 'e2e-u-dua'
+const OFF = 'e2e-u-mati'
+const NEW = 'e2e-u-baru'
+const ALL = [ADMIN, DEMO, DISPATCHER, TWO_SITES, OFF, NEW]
+
+const core = createDb(coreDbUrl(), { max: 1, applicationName: 'e2e-users' })
+let otherSite: { id: string; name: string } | undefined
+
+async function removeAccounts() {
+  await core`DELETE FROM core.account_site WHERE account_id IN ${core(ALL)}`
+  await core`DELETE FROM core.account WHERE id IN ${core(ALL)}`
+}
+
+test.beforeAll(async () => {
+  await removeAccounts()
+  ;[otherSite] = await core<{ id: string; name: string }[]>`
+    SELECT id, name FROM core.site WHERE is_active AND id <> ${E2E_SITE} ORDER BY sort LIMIT 1`
+  const hash = await bcrypt.hash(SECRET, 10)
+  for (const [id, role, isDemo] of [
+    [ADMIN, 'admin', false],
+    [DEMO, 'admin', true],
+    [DISPATCHER, 'dispatcher', false],
+    [TWO_SITES, 'manager', false],
+    [OFF, 'admin', false],
+  ] as const) {
+    await core`INSERT INTO core.account (id, full_name, password_hash, is_demo) VALUES (${id}, ${id}, ${hash}, ${isDemo})`
+    await core`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES (${id}, ${E2E_SITE}, ${role})`
+  }
+  if (otherSite)
+    await core`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES (${TWO_SITES}, ${otherSite.id}, 'manager')`
+})
+
+test.afterAll(async () => {
+  try {
+    await removeAccounts()
+  } finally {
+    await core.end({ timeout: 5 })
+  }
+})
+
+async function signedIn(browser: Browser, username: string): Promise<{ ctx: BrowserContext; page: Page }> {
+  const ctx = await browser.newContext({ baseURL: BASE_URL })
+  const res = await ctx.request.post('/api/auth/login', { data: { username, password: SECRET } })
+  expect(res.status()).toBe(200)
+  return { ctx, page: await ctx.newPage() }
+}
+
+/** Menu akun di bar atas. Diulang: klik sebelum halaman siap tidak membuka apa pun. */
+async function openAccountMenu(page: Page, name: string) {
+  const logout = page.getByRole('menuitem', { name: 'Keluar' })
+  await expect(async () => {
+    if (!(await logout.isVisible())) await page.getByRole('button', { name }).click()
+    await expect(logout).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 60_000 })
+}
+
+const openPanel = async (page: Page, id: string) => {
+  await page.getByRole('searchbox', { name: 'Cari nama atau username' }).fill(id)
+  await page.getByRole('button', { name: `Atur ${id}`, exact: true }).click()
+  return page.getByRole('dialog', { name: id })
+}
+
+test('buat akun, login pertama dipaksa ganti password, lalu masuk ke site-nya', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  await page.goto(s('/alerts'))
+  await openAccountMenu(page, ADMIN)
+  await page.getByRole('menuitem', { name: 'Pengguna' }).click()
+  await expect(page).toHaveURL(/\/users$/)
+
+  await page.getByRole('button', { name: 'Tambah pengguna' }).click()
+  const form = page.getByRole('dialog', { name: 'Tambah pengguna' })
+  await form.getByLabel('Nama').fill('Orang Baru')
+  await form.getByLabel('Username').fill(NEW)
+  await form.getByRole('button', { name: 'Buat akun' }).click()
+  await expect(form.getByRole('alert')).toContainText('Pilih role di minimal satu site')
+  await pickOption(form.getByRole('combobox'), 'Dispatcher')
+  await form.getByRole('button', { name: 'Buat akun' }).click()
+
+  const issued = page.getByRole('dialog', { name: 'Password sementara' })
+  const temporary = await issued.getByRole('textbox', { name: 'Password sementara' }).inputValue()
+  expect(temporary.length).toBeGreaterThanOrEqual(12)
+  await issued.getByRole('button', { name: 'Tutup' }).click()
+  await expect(issued).toBeHidden()
+  // bukan `toContain`: kalau gagal, isinya tercetak di laporan
+  expect((await page.content()).includes(temporary)).toBe(false)
+  await expect(page.getByRole('row', { name: /Orang Baru/ })).toContainText('Dispatcher')
+
+  const fresh = await browser.newContext({ baseURL: BASE_URL })
+  const tab = await fresh.newPage()
+  await login(tab, NEW, temporary)
+  await expect(tab).toHaveURL(/\/password$/)
+  for (const path of [s('/live'), '/users']) {
+    await tab.goto(path)
+    await expect(tab, path).toHaveURL(/\/password$/)
+  }
+  expect((await tab.request.get(s('/api/units'))).status()).toBe(403)
+  expect((await tab.request.get('/api/users')).status()).toBe(403)
+
+  const own = randomBytes(18).toString('base64url')
+  await tab.getByLabel('Password sementara').fill(temporary)
+  await tab.getByLabel(/^Password baru/).fill(own)
+  await tab.getByLabel('Ulangi password baru').fill(own)
+  await tab.getByRole('button', { name: 'Simpan password' }).click()
+  await expect(tab).toHaveURL(new RegExp(`/${E2E_SITE}/`), { timeout: 60_000 })
+  expect((await tab.request.get(s('/api/units'))).status()).toBe(200)
+  await fresh.close()
+  await ctx.close()
+})
+
+test('admin satu site: site lain tidak tampil, tombol reset akun dua site mati dengan alasan', async ({
+  browser,
+}) => {
+  test.skip(!otherSite, 'Butuh dua site aktif: jalankan `make site-add SITE=wbn` dulu')
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  await page.goto('/users')
+  const panel = await openPanel(page, TWO_SITES)
+  for (const name of ['Reset password', 'Nonaktifkan akun'])
+    await expect(panel.getByRole('button', { name })).toBeDisabled()
+  await expect(
+    panel.getByText('Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.'),
+  ).toBeVisible()
+  await expect(panel.getByRole('combobox')).toHaveCount(1)
+  const html = await page.content()
+  expect(html.includes(otherSite?.name ?? '')).toBe(false)
+  expect(html.includes(`${otherSite?.id.toUpperCase()}:`)).toBe(false)
+  await ctx.close()
+})
+
+test('admin demo: halaman terbuka, semua tombol simpan mati, POST /api/users 403', async ({ browser }) => {
+  const [row] = await core<{ on: boolean }[]>`SELECT quick_login_enabled AS on FROM core.app_setting`
+  test.skip(!row?.on, 'Butuh saklar Masuk cepat menyala: akun demo tidak bisa masuk')
+  const { ctx, page } = await signedIn(browser, DEMO)
+  await page.goto('/users')
+  await expect(page.getByRole('button', { name: 'Tambah pengguna' })).toBeDisabled()
+  const panel = await openPanel(page, DISPATCHER)
+  await expect(panel.getByText(/^Akun demo cuma bisa melihat/)).toBeVisible()
+  for (const control of [
+    panel.getByRole('combobox'),
+    panel.getByRole('switch'),
+    panel.getByRole('button', { name: 'Reset password' }),
+    panel.getByRole('button', { name: 'Nonaktifkan akun' }),
+  ])
+    await expect(control).toBeDisabled()
+  const res = await page.request.post('/api/users', {
+    data: { username: NEW, fullName: 'x', grants: [{ siteId: E2E_SITE, roleId: 'dispatcher' }] },
+  })
+  expect(res.status()).toBe(403)
+  await ctx.close()
+})
+
+test('dispatcher: /users 404', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser, DISPATCHER)
+  await page.goto(s('/alerts'))
+  await openAccountMenu(page, DISPATCHER)
+  await expect(page.getByRole('menuitem', { name: 'Pengguna' })).toHaveCount(0)
+  expect((await page.goto('/users'))?.status()).toBe(404)
+  expect((await page.request.get('/api/users')).status()).toBe(403)
+  await ctx.close()
+})
+
+test('akun dinonaktifkan saat tab terbuka: tab pindah ke /login dalam 60 detik', async ({ browser }) => {
+  const off = await signedIn(browser, OFF)
+  await off.page.goto(s('/live'))
+  const users = await off.ctx.newPage()
+  await users.goto('/users')
+  await expect(users.getByRole('table', { name: 'Daftar pengguna' })).toBeVisible()
+
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  await page.goto('/users')
+  const panel = await openPanel(page, OFF)
+  await panel.getByRole('button', { name: 'Nonaktifkan akun' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Nonaktifkan akun' }).click()
+  await expect(panel.getByRole('button', { name: 'Aktifkan akun' })).toBeVisible()
+  await Promise.all([off.page, users].map((tab) => expect(tab).toHaveURL(/\/login/, { timeout: 60_000 })))
+
+  // saran reset ada di konfirmasi mengaktifkan lagi
+  await panel.getByRole('button', { name: 'Aktifkan akun' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('reset juga password-nya')
+  await off.ctx.close()
+  await ctx.close()
+})

@@ -74,7 +74,14 @@ describe('pintu masuk memasang site', () => {
   })
 
   /** Halaman tanpa site: cuma membaca core. Manifest tanpa site membuka alamat tablet lama. */
-  const WITHOUT_SITE = ['app/login/page.tsx', 'app/manifest.ts', 'app/page.tsx', 'app/password/page.tsx']
+  const WITHOUT_SITE = [
+    'app/(core)/layout.tsx',
+    'app/(core)/users/page.tsx',
+    'app/login/page.tsx',
+    'app/manifest.ts',
+    'app/page.tsx',
+    'app/password/page.tsx',
+  ]
 
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
     const comps = [...files('app'), ...files('components')].filter(
@@ -86,6 +93,12 @@ describe('pintu masuk memasang site', () => {
 
   it('di app/(app) selalu enterSite(): applyRequestSite() tidak mengecek akses akun', () => {
     expect(files('app/(app)').filter((f) => read(f).includes('applyRequestSite('))).toEqual([])
+  })
+
+  it('tiap layout dan halaman di app/(core) mengecek akunnya sendiri lewat pageAccount()', () => {
+    const own = files('app/(core)').filter((f) => /\/(?:page|layout)\.tsx$/.test(f))
+    expect(own).toContain('app/(core)/users/page.tsx')
+    expect(own.filter((f) => !read(f).includes('await pageAccount()'))).toEqual([])
   })
 })
 
