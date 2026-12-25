@@ -295,6 +295,7 @@ printf '\nFMS_DB_NAME=fms_app\nLEGACY_TABLET_SITE=mbma\nFMS_IMAGE_TAG=%s\n' "$(c
 ```
 
 `LEGACY_TABLET_SITE` = site untuk aplikasi Android lama. Jangan mengisi `FMS_DB_PASSWORD_*`, skrip yang menulisnya.
+Web di belakang reverse proxy sendiri (A9): isi `TRUST_PROXY=true`. Kalau `false`, semua orang dianggap satu IP, jadi 8 login salah mengunci username itu 5 menit untuk semua orang di semua site.
 
 ### B5. Pindahkan data. Dites di laptop dengan data tiruan, belum pernah dites dengan data asli
 

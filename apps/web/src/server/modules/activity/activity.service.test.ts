@@ -104,6 +104,25 @@ describe.skipIf(skip)('log aktivitas', () => {
       invalidateRoleAccess()
     }))
 
+  it('akun tanpa akses ke site ini: tetap bernama, bisa dicari, dan ada di filter Pengguna', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.account (id, full_name, password_hash) VALUES
+        ('uji.lain', 'Uji Site Lain', 'x'), ('uji.dulu', 'Uji Pernah Akses', 'x'), ('uji.diam', 'Uji Diam', 'x')`
+      await sql`INSERT INTO core.audit_log (ts, actor, action) VALUES (${at(1)}, 'uji.lain', 'login')`
+      await sql`INSERT INTO audit_log (ts, actor, action) VALUES (${at(2)}, 'uji.dulu', 'fleet_update')`
+      const d = await service.activity(query(), NOW)
+      expect(d.items.map((i) => i.actor)).toEqual([
+        { id: 'uji.lain', name: 'Uji Site Lain', role: null },
+        { id: 'uji.dulu', name: 'Uji Pernah Akses', role: null },
+      ])
+      expect(d.users.filter((u) => ['uji.lain', 'uji.dulu', 'uji.diam'].includes(u.id))).toEqual([
+        { id: 'uji.dulu', name: 'Uji Pernah Akses', role: null },
+        { id: 'uji.lain', name: 'Uji Site Lain', role: null },
+      ])
+      const found = await service.activity(query({ q: 'site lain' }), NOW)
+      expect(found.items.map((i) => i.actor?.id)).toEqual(['uji.lain'])
+    }))
+
   it('filter jenis, pengguna, cari (% bukan wildcard), dan batas baris', () =>
     open(async (sql) => {
       await seed(sql)

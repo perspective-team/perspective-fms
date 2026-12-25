@@ -109,7 +109,7 @@ test('user MBMA di alamat WBN: semua route API ditolak', async ({ browser }) => 
     for (const method of r.methods) {
       const path = s(r.path.replace(/\[\w+\]/g, '1'), 'wbn')
       const status = (await ctx.request.fetch(path, { method, maxRedirects: 0 })).status()
-      const want = TABLET_ROUTE.test(r.path) || r.path.startsWith('/api/map/') ? 401 : 404
+      const want = TABLET_ROUTE.test(r.path) ? 401 : 404
       if (status !== want) wrong.push(`${method} ${path}: ${status}, harusnya ${want}`)
     }
   expect(wrong).toEqual([])
@@ -307,7 +307,7 @@ test('/login?next=/\\evil.com: tetap di origin sendiri', async ({ browser }) => 
   }
 })
 
-test('tablet MBMA: P2H, bugar selamat, layar utama; cookie-nya 401 di WBN', async ({ browser }) => {
+test('tablet MBMA: P2H, bugar selamat, layar utama; cookie-nya ditolak di WBN', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: BASE_URL, viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
   const units = (await (await ctx.request.get('/mbma/api/tablet/units')).json()).data as { id: string }[]
@@ -332,13 +332,13 @@ test('tablet MBMA: P2H, bugar selamat, layar utama; cookie-nya 401 di WBN', asyn
     await page.screenshot({ path: `${SHOTS}/tablet-main.png` })
 
     expect((await ctx.request.get('/mbma/api/tablet/state')).status()).toBe(200)
-    for (const path of [
-      '/api/tablet/state',
-      '/api/tablet/stream',
-      '/api/map/tiles/1/1/0/0',
-      '/api/map/site/site-meta.json',
-    ])
-      expect((await ctx.request.get(s(path, 'wbn'))).status(), path).toBe(401)
+    for (const [path, status] of [
+      ['/api/tablet/state', 401],
+      ['/api/tablet/stream', 401],
+      ['/api/map/tiles/1/1/0/0', 404],
+      ['/api/map/site/site-meta.json', 404],
+    ] as const)
+      expect((await ctx.request.get(s(path, 'wbn'))).status(), path).toBe(status)
     expect((await ctx.request.get('/mbma/api/map/site/site-meta.json')).status()).toBe(200)
   } finally {
     await ctx.request.post('/mbma/api/tablet/logout')

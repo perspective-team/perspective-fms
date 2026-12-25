@@ -3,10 +3,16 @@ import { unsealData } from 'iron-session'
 import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { CONTROL_COOKIE, openControlCookie, TABLET_COOKIE, type TabletSession } from '../../auth/session'
+import {
+  CONTROL_COOKIE,
+  openControlCookie,
+  TABLET_COOKIE,
+  type TabletSession,
+  TTL_S,
+} from '../../auth/session'
 import { env } from '../../env'
 import { AppError, ok, parseJson } from '../../http'
-import { currentSite } from '../../site-context'
+import { currentSite, SiteNotFoundError } from '../../site-context'
 import { accountSites, type SessionCookie } from '../../sites'
 import { requireTablet } from '../tablet/tablet.service'
 import { basemapIdSchema, createBasemapSchema, PART_SIZE, partNoSchema } from './basemap.schema'
@@ -95,9 +101,8 @@ function mayOpenMap(c: SessionCookie, siteId: string): Promise<boolean> {
 }
 
 /** Cookie control room yang akunnya boleh membuka site ini, atau cookie tablet milik site ini. */
-export async function hasSession(header: string | null, siteId: string): Promise<boolean> {
+async function hasSession(header: string | null, siteId: string): Promise<boolean> {
   const password = env().SESSION_SECRET
-  const ttl = 13 * 60 * 60
   const control = cookieValue(header, CONTROL_COOKIE)
   if (control) {
     const s = await openControlCookie(control)
@@ -105,12 +110,19 @@ export async function hasSession(header: string | null, siteId: string): Promise
   }
   const tablet = cookieValue(header, TABLET_COOKIE)
   if (tablet) {
-    const s = await unsealData<Partial<TabletSession>>(tablet, { password, ttl }).catch(
+    const s = await unsealData<Partial<TabletSession>>(tablet, { password, ttl: TTL_S }).catch(
       (): Partial<TabletSession> => ({}),
     )
     if (s.sessionId && s.siteId === siteId) return true
   }
   return false
+}
+
+/** File peta tanpa sesi yang sah dijawab sama persis dengan site yang tidak ada: nama site lain tidak bisa ditebak. */
+export async function requireMapSession(req: Request): Promise<void> {
+  const { id } = currentSite()
+  if (!(await hasSession(req.headers.get('cookie'), id)))
+    throw new SiteNotFoundError(`Tanpa akses ke "${id}".`)
 }
 
 const TILE_PARAMS = /^\d{1,7}$/
@@ -120,8 +132,7 @@ export async function tileController(
   req: Request,
   p: { id: string; z: string; x: string; y: string },
 ): Promise<Response> {
-  if (!(await hasSession(req.headers.get('cookie'), currentSite().id)))
-    return new Response(null, { status: 401 })
+  await requireMapSession(req)
   const id = basemapIdSchema.safeParse(p.id)
   const [z, x, y] = [p.z, p.x, p.y].map((v) => (TILE_PARAMS.test(v) ? Number(v) : Number.NaN)) as [
     number,

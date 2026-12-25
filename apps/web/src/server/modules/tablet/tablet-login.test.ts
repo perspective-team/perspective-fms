@@ -12,12 +12,14 @@ vi.mock('server-only', () => ({}))
 let simTime: string | null = null
 // counter PIN salah di memori (tablet:pin_fail:<id>), TTL diabaikan kecuali nilai ttl()
 const store = new Map<string, number>()
+const countExpire = vi.fn()
 const redisMock = {
   set: vi.fn(async () => 'OK'),
   get: vi.fn(async (k: string) => (store.has(k) ? String(store.get(k)) : null)),
   hget: vi.fn(async () => simTime),
   ttl: vi.fn(async () => 12),
   del: vi.fn(async (k: string) => Number(store.delete(k))),
+  expire: vi.fn(async (_k: string, _s: number) => 1),
   multi: () => {
     let key = ''
     const m = {
@@ -25,7 +27,10 @@ const redisMock = {
         key = k
         return m
       },
-      expire: () => m,
+      expire: (...a: unknown[]) => {
+        countExpire(...a)
+        return m
+      },
       exec: async () => {
         store.set(key, (store.get(key) ?? 0) + 1)
         return [[null, store.get(key)]]
@@ -69,7 +74,8 @@ const cookie: {
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
 
 let pinOk = true
-vi.mock('bcryptjs', () => ({ default: { compare: async () => pinOk } }))
+const compare = vi.fn(async () => pinOk)
+vi.mock('bcryptjs', () => ({ default: { compare } }))
 
 const openBreakdown = vi.fn<(unitId: string) => Promise<number | null>>(async () => null)
 vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
@@ -300,6 +306,32 @@ describe('login: PIN salah', () => {
     expect(await tryLogin('DT-101', 'OPR-1')).toBe('429 PIN_COOLDOWN')
     expect(openSession).not.toHaveBeenCalled()
     expect(await tryLogin('DT-101', 'OPR-2')).toBe('ok')
+  })
+
+  it('20 tebakan bersamaan: cuma 5 yang dicocokkan, sisanya jeda', async () => {
+    pinOk = false
+    compare.mockClear()
+    const res = await Promise.all(Array.from({ length: 20 }, () => tryLogin('DT-101', 'OPR-1')))
+    expect(compare).toHaveBeenCalledTimes(5)
+    expect(res.filter((r) => r === '401 INVALID_PIN')).toHaveLength(4)
+    expect(res.filter((r) => r === '429 PIN_COOLDOWN')).toHaveLength(16)
+  })
+
+  it('PIN benar di percobaan ke-5 dan ketukan ganda tetap masuk', async () => {
+    store.set('tablet:pin_fail:OPR-1', 4)
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('ok')
+    expect(await Promise.all([1, 2, 3].map(() => tryLogin('DT-101', 'OPR-1')))).toEqual(['ok', 'ok', 'ok'])
+  })
+
+  it('percobaan selama jeda tidak memperpanjang jedanya', async () => {
+    pinOk = false
+    store.set('tablet:pin_fail:OPR-1', 4)
+    redisMock.expire.mockClear()
+    await tryLogin('DT-101', 'OPR-1')
+    expect(redisMock.expire).toHaveBeenCalledExactlyOnceWith('tablet:pin_fail:OPR-1', 30)
+    await tryLogin('DT-101', 'OPR-1')
+    expect(redisMock.expire).toHaveBeenCalledTimes(1)
+    expect(countExpire).toHaveBeenLastCalledWith('tablet:pin_fail:OPR-1', 30, 'NX')
   })
 
   it('PIN benar menghapus counter; jeda habis (key kedaluwarsa) bisa masuk lagi', async () => {

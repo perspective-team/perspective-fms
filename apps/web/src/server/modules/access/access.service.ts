@@ -18,19 +18,17 @@ import {
 import { issueText } from '@/lib/access-text'
 import { tr, translate } from '@/lib/i18n'
 import { PAGE_KEYS } from '@/lib/nav'
+import { afterCommit } from '../../after-commit'
 import { invalidateRoleAccess } from '../../auth/access'
 import { core } from '../../core-db'
 import type { Tx } from '../../db'
 import { AppError, Errors } from '../../http'
-import { logger } from '../../logger'
 import { publishUiAll } from '../../ops'
 import { coreRedis } from '../../redis'
 import * as repo from './access.repository'
 import type { CreateRoleInput, SaveAccessInput, UpdateRoleInput } from './access.schema'
 
 const HISTORY_LIMIT = 20
-/** Batas tunggu Redis setelah simpan; DB sudah tersimpan, proses lain jatuh ke muat ulang 30 detik. */
-const NOTIFY_TIMEOUT_MS = 1_000
 
 /**
  * Nama yang sudah berarti role bawaan (id dan label dua bahasa) atau operator tablet: Log aktivitas mencari
@@ -67,22 +65,11 @@ export async function get(canEdit: boolean): Promise<AccessData> {
   }
 }
 
-function withTimeout<T>(p: Promise<T>, what: string): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what}: lewat ${NOTIFY_TIMEOUT_MS} ms`)), NOTIFY_TIMEOUT_MS)
-  })
-  return Promise.race([p, timeout])
-    .then(() => undefined)
-    .catch((err) => logger.warn({ err }, `hak akses tersimpan, ${what} gagal`))
-    .finally(() => clearTimeout(timer))
-}
-
 /** Perubahan berlaku langsung: proses ini, proses lain (versi di Redis nomor 0), dan browser di semua site. */
 async function announce(): Promise<void> {
   invalidateRoleAccess()
-  await withTimeout(coreRedis().incr(KEYS.accessVersion), 'naikkan versi')
-  await withTimeout(publishUiAll({ type: 'site_changed', data: { kind: 'access' } }), 'kirim event')
+  await afterCommit('versi hak akses', () => coreRedis().incr(KEYS.accessVersion))
+  await afterCommit('kabar hak akses', () => publishUiAll({ type: 'site_changed', data: { kind: 'access' } }))
 }
 
 /** Data yang dilihat pengguna harus masih yang terakhir. Panggil sesudah role dikunci. */
