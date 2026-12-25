@@ -1,8 +1,8 @@
 'use client'
 
 import type { UserAdminRow, UsersData } from '@fms/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus, Search, Users } from 'lucide-react'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Plus, Search, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { SearchInput } from '@/components/shell/search-input'
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { usePagination } from '@/components/ui/pagination'
 import { SearchSelect } from '@/components/ui/search-select'
+import { SortHeader } from '@/components/ui/sort-header'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { nextSort, type SortState, sortRows } from '@/lib/report-table'
@@ -45,14 +46,29 @@ export function UsersView() {
   }, [failure])
 
   const save = useMutation({
+    mutationKey: ['users'],
     mutationFn: async ({ path, ...init }: Parameters<SaveUser>[0]) => {
       const r = await api<{ user: UserAdminRow; temporaryPassword?: string }>(path, init)
       if (r.temporaryPassword) setIssued({ user: r.user, password: r.temporaryPassword })
       return r.user
     },
-    // gagal pun dimuat ulang: penolakan biasanya karena datanya sudah berubah
-    onSettled: () => qc.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: (user) => {
+      qc.setQueryData<UsersData>(
+        ['users'],
+        (old) =>
+          old && {
+            ...old,
+            users: old.users.some((u) => u.id === user.id)
+              ? old.users.map((u) => (u.id === user.id ? user : u))
+              : [...old.users, user],
+          },
+      )
+      void qc.invalidateQueries({ queryKey: ['users'] })
+    },
+    // ditunggu: penolakan biasanya karena datanya sudah berubah, ubahan berikutnya harus dari baris yang baru
+    onError: () => qc.invalidateQueries({ queryKey: ['users'] }),
   })
+  const saving = useIsMutating({ mutationKey: ['users'] }) > 0
 
   const d = query.data
   const rows = useMemo(() => (d ? sortRows(userRows(d, filter), sort) : []), [d, filter, sort])
@@ -121,6 +137,11 @@ export function UsersView() {
               </Button>
             ) : null}
           </div>
+          {query.isError ? (
+            <p role="status" className="text-ui text-st-delay">
+              {tr('Daftar belum bisa diperbarui. Yang tampil adalah data terakhir.')}
+            </p>
+          ) : null}
           {rows.length > 0 ? (
             <>
               <UsersTable
@@ -149,7 +170,13 @@ export function UsersView() {
               description={tr('Akun yang ditambah akan muncul di sini.')}
             />
           )}
-          <UserSheet data={d} user={opened} save={save.mutateAsync} onClose={() => setOpenId(null)} />
+          <UserSheet
+            data={d}
+            user={opened}
+            save={save.mutateAsync}
+            saving={saving}
+            onClose={() => setOpenId(null)}
+          />
           <UserCreateDialog
             data={d}
             open={creating}
@@ -188,30 +215,14 @@ function UsersTable({
       >
         <thead className="text-label text-ink-2">
           <tr>
-            {cols.map((c) => {
-              const dir = sort?.key === c.key ? sort.dir : null
-              const Icon = dir === 'asc' ? ArrowUp : dir === 'desc' ? ArrowDown : ArrowUpDown
-              return (
-                <th
-                  key={c.key}
-                  scope="col"
-                  aria-sort={dir ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className="sticky top-0 z-10 h-11 border-b border-line bg-surface-1 px-4 font-medium whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSort(c.key)}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line',
-                      dir && 'text-ink',
-                    )}
-                  >
-                    {c.label}
-                    <Icon className={cn('size-3.5', dir ? 'text-accent-text' : 'text-ink-3')} aria-hidden />
-                  </button>
-                </th>
-              )
-            })}
+            {cols.map((c) => (
+              <SortHeader
+                key={c.key}
+                label={c.label}
+                dir={sort?.key === c.key ? sort.dir : null}
+                onSort={() => onSort(c.key)}
+              />
+            ))}
             <th scope="col" className="sticky top-0 z-10 border-b border-line bg-surface-1 px-4">
               <span className="sr-only">{tr('Aksi')}</span>
             </th>

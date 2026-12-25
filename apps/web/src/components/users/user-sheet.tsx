@@ -1,7 +1,8 @@
 'use client'
 
 import type { GlobalRole, RoleId, UserAdminRow, UserDenial, UsersData } from '@fms/shared'
-import { KeyRound, Power } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { KeyRound, Loader2, Power } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/live/status-badge'
@@ -14,6 +15,7 @@ import { roleLabel } from '@/lib/access-text'
 import { ApiError } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { denialText } from '@/lib/user-text'
+import { cn } from '@/lib/utils'
 import { globalRoleOptions } from './user-create-dialog'
 
 export type SaveUser = (req: {
@@ -22,7 +24,7 @@ export type SaveUser = (req: {
   json?: unknown
 }) => Promise<UserAdminRow>
 
-type Props = { data: UsersData; save: SaveUser }
+type Props = { data: UsersData; save: SaveUser; saving: boolean }
 
 /** Panel kanan satu akun. Tiap ubahan langsung satu request, tanpa tombol Simpan. */
 export function UserSheet({
@@ -48,8 +50,9 @@ export function UserSheet({
   )
 }
 
-function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
+function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow }) {
   const uid = useId()
+  const qc = useQueryClient()
   const { denied } = user
   const url = `/api/users/${encodeURIComponent(user.id)}`
   const isDeveloper = data.me.globalRole === 'developer'
@@ -75,24 +78,29 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
     }
   }
 
-  function saveGrant(site: UsersData['sites'][number], roleId: RoleId, isActive: boolean) {
+  function saveGrant(site: UsersData['sites'][number], change: { roleId?: RoleId; isActive?: boolean }) {
+    // dibaca saat dikirim: barisnya bisa berubah selama konfirmasi terbuka
+    const now = qc
+      .getQueryData<UsersData>(['users'])
+      ?.users.find((u) => u.id === user.id)
+      ?.grants.find((g) => g.siteId === site.id)
     return send(
       `/sites/${encodeURIComponent(site.id)}`,
       'PUT',
-      { roleId, isActive },
+      { roleId: now?.roleId, isActive: now?.isActive ?? true, ...change },
       tr('Akses {0} di {1} disimpan', user.fullName, site.name),
     )
   }
 
-  function toggleGrant(site: UsersData['sites'][number], roleId: RoleId, isActive: boolean) {
+  function toggleGrant(site: UsersData['sites'][number], isActive: boolean) {
     // gagal sudah diberitahu lewat toast di `send`
-    if (isActive) return void saveGrant(site, roleId, true).catch(() => {})
+    if (isActive) return void saveGrant(site, { isActive }).catch(() => {})
     void confirm({
       title: tr('Cabut akses {0} di {1}?', user.fullName, site.name),
       message: tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
       confirmLabel: tr('Cabut akses'),
       destructive: true,
-      onConfirm: () => saveGrant(site, roleId, false),
+      onConfirm: () => saveGrant(site, { isActive }),
     })
   }
 
@@ -158,9 +166,24 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
           <SheetDescription className="text-dense wrap-anywhere">{user.id}</SheetDescription>
           {user.title ? <p className="text-dense wrap-anywhere text-ink-2">{user.title}</p> : null}
         </div>
+        <span role="status">
+          {saving ? (
+            <>
+              <Loader2 className="size-5 animate-spin text-ink-2" aria-hidden />
+              <span className="sr-only">{tr('Menyimpan')}</span>
+            </>
+          ) : null}
+        </span>
         <UserStatus isActive={user.isActive} />
       </SheetHeader>
-      <div className="flex flex-col gap-6 p-4">
+      {/* klik ditahan, bukan `disabled`: tombol berfokus yang dimatikan melempar fokus ke body */}
+      <div
+        aria-busy={saving}
+        className={cn('flex flex-col gap-6 p-4', saving && 'opacity-60')}
+        onClickCapture={(e) => {
+          if (qc.isMutating({ mutationKey: ['users'] }) > 0) e.stopPropagation()
+        }}
+      >
         {shared && denied.grant ? (
           <p
             id={`${uid}-all`}
@@ -196,8 +219,7 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
                           placeholder={tr('Beri akses')}
                           value={g?.roleId ?? ''}
                           onChange={(roleId) => {
-                            if (roleId !== g?.roleId)
-                              void saveGrant(s, roleId, g?.isActive ?? true).catch(() => {})
+                            if (roleId !== g?.roleId) void saveGrant(s, { roleId }).catch(() => {})
                           }}
                           options={data.roles.map((r) => ({ value: r.id, label: roleLabel(r.id, r.name) }))}
                         />
@@ -211,7 +233,7 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
                               aria-describedby={reasonId(denied.grant, 'grant')}
                               disabled={off}
                               checked={g.isActive}
-                              onCheckedChange={(on) => toggleGrant(s, g.roleId, on)}
+                              onCheckedChange={(on) => toggleGrant(s, on)}
                             />
                             {g.isActive ? tr('aktif') : tr('nonaktif')}
                           </>

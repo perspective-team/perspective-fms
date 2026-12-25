@@ -36,8 +36,9 @@ export function TempPasswordDialog({
             document.getElementById('user-reset-password') ?? document.getElementById('user-create')
           from?.focus()
         }}
-        // salah klik di luar tidak boleh menghilangkan password yang belum disalin
+        // salah klik di luar atau Esc tidak boleh menghilangkan password yang belum disalin
         onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {issued ? <Issued {...issued} onClose={onClose} /> : null}
       </DialogContent>

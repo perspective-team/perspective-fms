@@ -16,7 +16,8 @@ const DISPATCHER = 'e2e-u-disp'
 const TWO_SITES = 'e2e-u-dua'
 const OFF = 'e2e-u-mati'
 const NEW = 'e2e-u-baru'
-const ALL = [ADMIN, DEMO, DISPATCHER, TWO_SITES, OFF, NEW]
+const DEV = 'e2e-u-dev'
+const ALL = [ADMIN, DEMO, DISPATCHER, TWO_SITES, OFF, NEW, DEV]
 
 const core = createDb(coreDbUrl(), { max: 1, applicationName: 'e2e-users' })
 let otherSite: { id: string; name: string } | undefined
@@ -41,6 +42,7 @@ test.beforeAll(async () => {
     await core`INSERT INTO core.account (id, full_name, password_hash, is_demo) VALUES (${id}, ${id}, ${hash}, ${isDemo})`
     await core`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES (${id}, ${E2E_SITE}, ${role})`
   }
+  await core`INSERT INTO core.account (id, full_name, password_hash, global_role) VALUES (${DEV}, ${DEV}, ${hash}, 'developer')`
   if (otherSite)
     await core`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES (${TWO_SITES}, ${otherSite.id}, 'manager')`
 })
@@ -94,6 +96,8 @@ test('buat akun, login pertama dipaksa ganti password, lalu masuk ke site-nya', 
   const issued = page.getByRole('dialog', { name: 'Password sementara' })
   const temporary = await issued.getByRole('textbox', { name: 'Password sementara' }).inputValue()
   expect(temporary.length).toBeGreaterThanOrEqual(12)
+  await page.keyboard.press('Escape')
+  await expect(issued).toBeVisible()
   await issued.getByRole('button', { name: 'Tutup' }).click()
   await expect(issued).toBeHidden()
   // bukan `toContain`: kalau gagal, isinya tercetak di laporan
@@ -192,5 +196,111 @@ test('akun dinonaktifkan saat tab terbuka: tab pindah ke /login dalam 60 detik',
   await panel.getByRole('button', { name: 'Aktifkan akun' }).click()
   await expect(page.getByRole('alertdialog')).toContainText('reset juga password-nya')
   await off.ctx.close()
+  await ctx.close()
+})
+
+test('selama menyimpan semua ubahan tertahan, dan konfirmasi mengirim role yang berlaku saat ditekan', async ({
+  browser,
+}) => {
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  const sent: unknown[] = []
+  const held: (() => void)[] = []
+  await page.route('**/api/users/*/sites/*', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await new Promise<void>((go) => held.push(go))
+    await route.continue()
+  })
+  await page.goto('/users')
+  const panel = await openPanel(page, DISPATCHER)
+  const role = panel.getByRole('combobox')
+  const access = panel.getByRole('switch')
+  const confirming = page.getByRole('alertdialog')
+
+  await pickOption(role, 'Manajemen')
+  await expect.poll(() => held.length).toBe(1)
+  await expect(panel.locator('[aria-busy="true"]')).toBeVisible()
+  await access.click()
+  await panel.getByRole('button', { name: 'Reset password' }).click()
+  await role.click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(confirming).toBeHidden()
+
+  // muat ulang daftar ditahan: baris baru harus datang dari jawaban simpan, bukan dari GET
+  let reload = () => {}
+  const reloadHeld = new Promise<void>((go) => {
+    reload = go
+  })
+  await page.route('**/api/users', async (route) => {
+    await reloadHeld
+    await route.continue()
+  })
+  held[0]?.()
+  await expect(role).toContainText('Manajemen')
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0)
+  reload()
+
+  // role diganti admin lain selama konfirmasi terbuka, dan daftar sempat dimuat ulang
+  await access.click()
+  await expect(confirming).toBeVisible()
+  await core`UPDATE core.account_site SET role_id = 'safety' WHERE account_id = ${DISPATCHER} AND site_id = ${E2E_SITE}`
+  const label = page.locator('[role=combobox]', { hasText: 'Safety' })
+  await expect(label).toHaveCount(1, { timeout: 45_000 })
+  await confirming.getByRole('button', { name: 'Cabut akses' }).click()
+  await expect.poll(() => held.length).toBe(2)
+  held[1]?.()
+  await expect(confirming).toBeHidden()
+  await expect(access).not.toBeChecked()
+  expect(sent).toEqual([
+    { roleId: 'manager', isActive: true },
+    { roleId: 'safety', isActive: false },
+  ])
+  await ctx.close()
+})
+
+test('batal di konfirmasi yang dibuka dari dropdown: fokus kembali ke dropdown itu', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser, DEV)
+  await page.goto('/users')
+  const panel = await openPanel(page, DISPATCHER)
+  const role = panel.getByRole('combobox', { name: 'Role semua site' })
+  await pickOption(role, 'Admin pusat')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Batal' }).click()
+  await expect(role).toBeFocused()
+  await ctx.close()
+})
+
+test('30 baris: halaman berikut, saringan kembali ke halaman 1, daftar memendek, muat ulang gagal', async ({
+  browser,
+}) => {
+  const { ctx, page } = await signedIn(browser, ADMIN)
+  let total = 30
+  await page.route('**/api/users', async (route) => {
+    if (total === 0)
+      return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'x' } } })
+    const { data } = (await (await route.fetch()).json()) as { data: { users: { id: string }[] } }
+    const users = Array.from({ length: total }, (_, i) => {
+      const id = `baris-${String(i + 1).padStart(2, '0')}`
+      return { ...data.users[0], id, fullName: id }
+    })
+    await route.fulfill({ json: { data: { ...data, users } } })
+  })
+  await page.goto('/users')
+  const next = page.getByRole('button', { name: 'Halaman berikutnya' })
+  await expect(page.getByText('1 sampai 25 dari 30')).toBeVisible()
+  await next.click()
+  await expect(page.getByText('26 sampai 30 dari 30')).toBeVisible()
+  await expect(next).toBeDisabled()
+
+  const search = page.getByRole('searchbox', { name: 'Cari nama atau username' })
+  await search.fill('baris')
+  await expect(page.getByText('1 sampai 25 dari 30')).toBeVisible()
+  await next.click()
+  total = 26
+  await expect(page.getByText('26 sampai 26 dari 26')).toBeVisible({ timeout: 45_000 })
+  total = 10
+  await expect(page.getByText('1 sampai 10 dari 10')).toBeVisible({ timeout: 45_000 })
+
+  total = 0
+  await expect(page.getByText(/^Daftar belum bisa diperbarui/)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('row', { name: /baris-01/ })).toBeVisible()
   await ctx.close()
 })

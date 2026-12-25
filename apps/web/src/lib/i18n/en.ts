@@ -3192,6 +3192,8 @@ export const EN: Record<string, string> = {
   Akun: 'Account',
   'Akun control room dan akses tiap site.': 'Control room accounts and their access to each site.',
   'Daftar pengguna belum bisa dimuat': 'The user list could not be loaded',
+  'Daftar belum bisa diperbarui. Yang tampil adalah data terakhir.':
+    'The list could not be refreshed. You are seeing the last data.',
   'Cari nama atau username': 'Search name or username',
   'Semua status': 'All statuses',
   'Tidak ada pengguna yang cocok': 'No matching users',

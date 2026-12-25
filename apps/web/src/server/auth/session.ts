@@ -5,6 +5,7 @@ import type { BuiltinRole, RoleId } from '@fms/shared'
 import { getIronSession, type SessionOptions, unsealData } from 'iron-session'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
+import { cache } from 'react'
 import { tr } from '@/lib/i18n'
 import { env } from '../env'
 import { Errors, isReadRequest } from '../http'
@@ -67,11 +68,14 @@ export async function lastSite(): Promise<string | undefined> {
   return (await cookies()).get(LAST_SITE_COOKIE)?.value
 }
 
-/** Akun di cookie dan site yang boleh dibukanya, dibaca dari core tiap request. */
-export async function currentAccess() {
+/**
+ * Akun di cookie dan site yang boleh dibukanya, dibaca dari core tiap request. `cache`: layout dan halamannya cukup
+ * membaca sekali. Di route handler `cache` tidak berlaku, tiap panggilan membaca lagi.
+ */
+export const currentAccess = cache(async () => {
   const session = await controlSession()
   return session.userId ? accountSites(session) : { account: null, sites: [] }
-}
+})
 
 /** Akun yang sedang login, tanpa melihat site. null = belum login atau akunnya nonaktif. */
 export async function currentAccount(): Promise<AccountRow | null> {

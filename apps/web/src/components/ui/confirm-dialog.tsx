@@ -42,6 +42,15 @@ export function confirm(o: ConfirmOptions): Promise<boolean> {
   })
 }
 
+/** Tombol pembuka popover atau menu tempat `el` berada: isinya sudah tidak ada saat konfirmasi ditutup. */
+function popupTrigger(el: Element | null) {
+  const popup = el?.closest('[data-radix-popper-content-wrapper]')
+  if (!popup) return null
+  return [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].find((t) =>
+    popup.querySelector(`[id="${CSS.escape(t.getAttribute('aria-controls') ?? '')}"]`),
+  )
+}
+
 export function ConfirmHost() {
   // req tetap disimpan setelah tutup supaya teks tidak hilang selama animasi keluar
   const [req, setReq] = useState<Request | null>(null)
@@ -52,7 +61,7 @@ export function ConfirmHost() {
 
   useEffect(() => {
     push = (r) => {
-      opener.current = document.activeElement
+      opener.current = popupTrigger(document.activeElement) ?? document.activeElement
       setReq((prev) => {
         prev?.resolve(false)
         return r
