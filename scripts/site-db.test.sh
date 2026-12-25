@@ -327,13 +327,13 @@ eq "seed dua kali: isi site lain tetap" "$ISI2" "$(isi_tabel fms_app mbma fms_si
 eq "seed site aktif membersihkan data live" "0" "$(redis -n 1 EXISTS live:uji sim:state)"
 eq "seed site aktif: data live site lain tetap" "1 2 7" "$(live 2)"
 
-# jam simulasi diteruskan dari Redis nomor 0, perintahnya sama dengan docs/17-pindah-multi-site.md bagian B6a. Jam 10 menit
-# di depan: awal shift pasti lebih tua, kapan pun tes ini jalan
+# jam simulasi diteruskan dari Redis nomor 0, perintahnya sama dengan docs/17-pindah-multi-site.md bagian B6a. Simulator mulai
+# pukul 06.10 WITA, 10 menit sesudah awal shift, dan jam lama 06.20: tanpa jam itu data dari 06.00 ikut terkirim
 data_tertua() { # nyalakan simulator site mbma, cetak jam data tertua yang dikirimnya
   local sim
   (
     export FMS_SITE=mbma FMS_REDIS_DB=2 FMS_DB_HOST=localhost FMS_DB_PORT=55433 FMS_DB_NAME=fms_app REDIS_URL=redis://localhost:56380
-    export FMS_DB_PASSWORD_MBMA="$(env_nilai FMS_DB_PASSWORD_MBMA)" SIM_ENABLED=true SIM_START_TIME= SIM_SPEED=1
+    export FMS_DB_PASSWORD_MBMA="$(env_nilai FMS_DB_PASSWORD_MBMA)" SIM_ENABLED=true SIM_START_TIME=2026-12-21T06:10:00+08:00 SIM_SPEED=1
     exec node_modules/.bin/tsx apps/simulator/src/main.ts
   ) >"$LOG.last" 2>&1 </dev/null &
   sim=$!
@@ -347,7 +347,7 @@ data_tertua() { # nyalakan simulator site mbma, cetak jam data tertua yang dikir
   { redis -n 2 XRANGE tlm:raw - +; redis -n 2 XRANGE evt:ops - +; } | grep -o '"ts":"[^"]*"' | cut -d'"' -f4 | sort | sed -n 1p || true
 }
 sebagai fms_site_mbma "INSERT INTO telemetry (unit_id, ts, geom, speed_kmh)
-  SELECT min(id), now() + interval '10 min', ST_SetSRID(ST_MakePoint(121, -2), 4326), 0 FROM unit"
+  SELECT min(id), '2026-12-21T06:20:00+08:00', ST_SetSRID(ST_MakePoint(121, -2), 4326), 0 FROM unit"
 JAM=$(sebagai fms_site_mbma "SELECT to_char(max(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM telemetry")
 redis -n 2 FLUSHDB >/dev/null
 TERTUA=$(data_tertua)
@@ -357,7 +357,7 @@ redis -n 2 FLUSHDB >/dev/null
 redis -n 0 HSET sim:clock simTime "$JAM" speed 1 paused 0 weather cerah >/dev/null
 eq "jam simulasi disalin ke nomor Redis site" "1 $JAM" "$(redis -n 0 COPY sim:clock sim:clock DB 2) $(redis -n 2 HGET sim:clock simTime)"
 TERTUA=$(data_tertua)
-[ -n "$TERTUA" ] && ! [[ $TERTUA < $JAM ]] || { cat "$LOG.last"; gagal "data lebih tua dari $JAM terkirim: '$TERTUA'"; }
+[ -n "$TERTUA" ] && ! [[ $TERTUA < $JAM ]] || { cat "$LOG.last"; gagal "harap data tertua tidak sebelum $JAM, hasil '$TERTUA'"; }
 ok "dengan jam lama, tidak ada data yang lebih tua terkirim"
 
 # seed yang gagal sesudah master ter-commit: `add` tidak boleh menganggapnya berhasil, dan tidak boleh mengulangnya
