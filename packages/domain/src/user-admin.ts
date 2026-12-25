@@ -64,7 +64,9 @@ export function userDenial(
 
 /** Admin yang membuat akun tahu password sementaranya: site tambahan ikut terbuka untuk admin itu, bukan cuma orangnya. */
 function opensMore(target: UserTarget, action: UserAction): boolean {
-  if (action.kind === 'global_role') return action.value !== null
+  // developer ke admin pusat mengurangi akses
+  if (action.kind === 'global_role')
+    return action.value === 'developer' || (action.value !== null && !target.globalRole)
   if (action.kind !== 'grant') return false
   const row = target.grants.find((g) => g.siteId === action.siteId)
   const opens = !row?.isActive && (action.isActive ?? !row)

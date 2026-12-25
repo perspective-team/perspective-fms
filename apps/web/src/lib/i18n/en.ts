@@ -3189,6 +3189,10 @@ export const EN: Record<string, string> = {
   'Cabut akses {0} di {1}?': 'Revoke access for {0} at {1}?',
   'Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.':
     'This account can no longer open that site. Its role is kept, so it can be turned on again.',
+  'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+    'This account can no longer open that site. Its password is still temporary, so access can only be turned on again after the person changes it.',
+  'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+    'Access for this account is turned off at every site. Its password is still temporary, so access can only be turned on again after the person changes it.',
   'Cabut akses': 'Revoke access',
   'Jadikan {0} {1}?': 'Make {0} a {1}?',
   'Cabut role semua site dari {0}?': 'Remove the role for all sites from {0}?',
@@ -3342,7 +3346,7 @@ export const EN: Record<string, string> = {
     'Demo accounts use the demo password and cannot open every site. Create a new account for this person.',
   'Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.':
     'This account is also used at another site. Ask a central admin to change it.',
-  'Akun ini belum pernah masuk dengan password-nya sendiri. Minta orangnya masuk dan mengganti password sementaranya dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.':
+  'Password akun ini masih sementara. Minta orangnya masuk dan mengganti password dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.':
     'This account still uses its temporary password. Ask the person to log in and change it first, then try again. For a new account, give all sites at once when you create it.',
   'Pilih role untuk site ini dulu.': 'Choose a role for this site first.',
   'Cuma developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',

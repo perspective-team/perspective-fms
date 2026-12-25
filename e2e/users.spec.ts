@@ -254,9 +254,8 @@ test('offline: pesan langsung tampil, panel bisa dipakai lagi, tidak ada yang te
   await ctx.setOffline(true)
   await pickOption(role, 'Safety')
   await expect(dropped).toBeVisible()
-  // muncul sebelum muat ulang daftar selesai, bukan sesudahnya
-  await expect(panel.locator('[aria-busy="true"]')).toBeVisible()
-  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20_000 })
+  // muat ulang yang juga tidak akan sampai tidak ditunggu: panel tidak terkunci
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0)
   await expect(dropped).toHaveCount(1)
   await page.keyboard.press('Escape')
 

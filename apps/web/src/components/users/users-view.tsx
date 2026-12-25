@@ -69,6 +69,8 @@ export function UsersView() {
       // dialog tambah menulis galatnya sendiri dan tidak memakai baris lama
       if (path === CREATE_PATH) return undefined
       toast.error(e instanceof ApiError ? e.message : tr('Perubahan belum tersimpan. Coba lagi.'))
+      // jaringan putus: muat ulangnya juga tidak akan sampai, menunggunya cuma mengunci panel
+      if (e instanceof ApiError && e.status === 0) return undefined
       // ditunggu: penolakan biasanya karena datanya sudah berubah, ubahan berikutnya harus dari baris yang baru
       return reload
     },

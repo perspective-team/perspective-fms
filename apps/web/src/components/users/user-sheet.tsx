@@ -89,12 +89,19 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
     )
   }
 
+  /** Password masih sementara dan ada site lain: akses yang dimatikan ditolak saat dinyalakan (`password_pending`). */
+  const stuckOff = user.mustChangePassword && (user.otherSites || user.grants.length > 1)
+
   function toggleGrant(site: UsersData['sites'][number], isActive: boolean) {
     // gagal sudah diberitahu lewat toast
     if (isActive) return void saveGrant(site, { isActive }).catch(() => {})
     void confirm({
       title: tr('Cabut akses {0} di {1}?', user.fullName, site.name),
-      message: tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
+      message: stuckOff
+        ? tr(
+            'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+          )
+        : tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
       confirmLabel: tr('Cabut akses'),
       destructive: true,
       onConfirm: () => saveGrant(site, { isActive }),
@@ -109,7 +116,11 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
         : tr('Cabut role semua site dari {0}?', user.fullName),
       message: value
         ? tr('Akun ini akan membuka semua site dengan role itu. Akses per site tidak dipakai lagi.')
-        : tr('Akses akun ini di semua site ikut nonaktif. Aktifkan lagi satu per satu di site yang perlu.'),
+        : user.mustChangePassword
+          ? tr(
+              'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+            )
+          : tr('Akses akun ini di semua site ikut nonaktif. Aktifkan lagi satu per satu di site yang perlu.'),
       confirmLabel: value ? tr('Beri role') : tr('Cabut role'),
       destructive: true,
       onConfirm: () =>
