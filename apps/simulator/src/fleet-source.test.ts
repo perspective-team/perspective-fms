@@ -89,8 +89,8 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
   it('nomor Redis milik site lain: menolak, saat start maupun saat memuat ulang', async () => {
     const src = createFleetSource({ databaseUrl: testDbUrl(), site: { id: 'bka', redisDb: 0 }, log })
     try {
-      await expect(src.verify()).rejects.toThrow(/make site SITE=bka/)
-      await expect(src.load()).rejects.toThrow(/make site SITE=bka/)
+      await expect(src.verify()).rejects.toThrow(/make site-up SITE=bka/)
+      await expect(src.load()).rejects.toThrow(/make site-up SITE=bka/)
     } finally {
       await src.close()
     }

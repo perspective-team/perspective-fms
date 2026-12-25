@@ -89,7 +89,7 @@ export function processSite(env: NodeJS.ProcessEnv = process.env): { id: SitePro
   const redisDb = env.FMS_REDIS_DB?.trim() ?? ''
   if (!id.success || !/^([1-9]|1[0-5])$/.test(redisDb)) {
     throw new Error(
-      `FMS_SITE "${env.FMS_SITE ?? ''}" atau FMS_REDIS_DB "${redisDb}" di .env tidak sah (nomor Redis 1 sampai 15). Jalankan make site SITE=<id>.`,
+      `FMS_SITE "${env.FMS_SITE ?? ''}" atau FMS_REDIS_DB "${redisDb}" tidak sah (nomor Redis 1 sampai 15). Jalankan lewat make site-up SITE=<id> atau make dev.`,
     )
   }
   return { id: id.data, redisDb: Number(redisDb) }

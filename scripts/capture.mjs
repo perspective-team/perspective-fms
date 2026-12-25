@@ -1,7 +1,7 @@
 // `make capture`: ambil semua screenshot docs/08-demo-script.md bagian 3 ke output/screenshots/.
 // Butuh app jalan (make dev atau make up) dan Demo Panel aktif. Skenario dijalankan lewat API demo (jalur asli),
 // simulasi dijeda saat memotret halaman laporan supaya angka tidak bergeser, lalu dilanjutkan lagi.
-// Variabel: BASE_URL (default http://localhost:3200), FMS_SITE (default dari .env), ONLY=01,05 untuk memotret sebagian.
+// Variabel: BASE_URL (default http://localhost:3200), FMS_SITE (default bka, `make` membuangnya: FMS_SITE=mbma pnpm capture), ONLY=01,05 untuk memotret sebagian.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
