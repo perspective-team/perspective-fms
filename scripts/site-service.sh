@@ -2,9 +2,12 @@
 # Service per site (worker, simulator, mapconv), satu project compose per site dari docker-compose.site.yml.
 #   scripts/site-service.sh list [id]         satu baris per site aktif: <id> <nomor redis>
 #   scripts/site-service.sh one [id]          satu baris list. Tanpa id: cuma kalau site aktif tepat satu
+#   scripts/site-service.sh terdaftar <id>    isi core.site.is_active: t, f, atau kosong kalau belum terdaftar
 #   scripts/site-service.sh images build|pull image worker dan simulator, sekali untuk semua site. Tanpa database
-#   scripts/site-service.sh up <id>, up-all   siapkan folder peta, cek versi, nyalakan. Service db harus sudah nyala
-#   scripts/site-service.sh down <id>, down-all   matikan lewat label. Tanpa database dan .env
+#   scripts/site-service.sh images cek [jalan] gagal kalau image web, worker, dan simulator di mesin ini beda versi atau tidak ada.
+#                                             jalan: juga kalau web yang sedang jalan beda versi dengan image itu. Tanpa database
+#   scripts/site-service.sh up <id>, up-all   siapkan folder peta, cek versi, nyalakan. Service db dan redis harus sudah nyala
+#   scripts/site-service.sh down <id>, down-all   matikan lewat label. Tanpa database dan .env. down <id> gagal kalau tidak ada yang cocok
 #   scripts/site-service.sh compose <id> <args...>   docker compose untuk project site itu
 #   scripts/site-service.sh flush <id>        kosongkan nomor Redis site itu. Ditolak kalau ada worker site itu yang jalan
 #   scripts/site-service.sh cek-worker [id]   gagal kalau worker site itu jalan, di Docker atau lewat make dev. Tanpa id: worker Docker mana pun
@@ -39,22 +42,33 @@ cek_id() {
 }
 cek_env() { [ -f "$ENV_FILE" ] || gagal "$ENV_FILE belum ada: jalankan make .env dulu"; }
 
-list() {
-  if [ -n "${FMS_SITE_LIST:-}" ]; then echo "$FMS_SITE_LIST"; return; fi
+# q <sql>: ke database lewat container db
+q() {
   local user
   user=${POSTGRES_USER:-$(envget POSTGRES_USER)}
   # </dev/null: tanpa itu exec memakan masukan loop pemanggilnya
   docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T db psql -q -v ON_ERROR_STOP=1 -U "${user:-fms}" -d "$DB" \
-    -tA -F ' ' -c "SELECT id, redis_db FROM core.site WHERE is_active ORDER BY sort, id" </dev/null ||
+    -tA -F ' ' -c "$1" </dev/null ||
     gagal "Daftar site di database $DB tidak terbaca. Jalankan dulu: make infra, di server make infra-base"
 }
 
+list() {
+  if [ -n "${FMS_SITE_LIST:-}" ]; then echo "$FMS_SITE_LIST"; return; fi
+  q "SELECT id, redis_db FROM core.site WHERE is_active ORDER BY sort, id"
+}
+
+# terdaftar <id>, id sudah pasti sah
+terdaftar() { q "SELECT is_active FROM core.site WHERE id = '$1'"; }
+
 # baris <id>: baris list site itu, id sudah pasti sah
 baris() {
-  local daftar
+  local daftar status
   daftar=$(list) || return 1
   # nomor kosong atau 0 tidak boleh lolos: itu Redis bersama semua site
-  grep -E "^$1 ([1-9]|1[0-5])\$" <<<"$daftar" || gagal "Site $1 belum terdaftar atau tidak aktif: make site-add SITE=$1"
+  if grep -E "^$1 ([1-9]|1[0-5])\$" <<<"$daftar"; then return; fi
+  status=$(terdaftar "$1") || return 1
+  [ "$status" != f ] || gagal "Site $1 terdaftar tapi nonaktif di core.site. Kalau mau dipakai lagi, aktifkan lewat make psql: UPDATE core.site SET is_active = true WHERE id = '$1';"
+  gagal "Site $1 belum terdaftar: make site-add SITE=$1"
 }
 
 one() {
@@ -104,14 +118,43 @@ cek_stack() {
   [ -z "$isi" ] || gagal "Project Docker $FMS_STACK berisi service site milik stack lain, yang akan ikut terhapus. Ganti COMPOSE_PROJECT_NAME di $ENV_FILE."
 }
 
+web_jalan() {
+  docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web \
+    --filter label=com.docker.compose.oneoff=False | head -1
+}
+
+# images_cek [jalan]: sebelum migrasi dan sebelum web diganti. Image lokal tidak punya label revision: semuanya kosong, jadi lolos
+images_cek() {
+  local web images i r beda= versi
+  web=$(docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" --profile app config --images web </dev/null | grep -- '-web:')
+  images=$(dc_site x 1 x config --images worker simulator </dev/null)
+  for i in $web $images; do
+    docker image inspect "$i" >/dev/null 2>&1 || gagal "Image $i tidak ada di mesin ini. Jalankan make up-prod, di laptop make up."
+  done
+  versi=$(rev "$web")
+  for i in $web $images; do
+    r=$(rev "$i")
+    [ "$r" = "$versi" ] || beda=1
+    i=${i##*/}; i=${i%:*}
+    echo "versi ${i##*-} ${r:-tanpa label}"
+  done
+  [ -z "$beda" ] || gagal "Image web, worker, dan simulator beda versi, jadi belum ada yang diganti. Tunggu workflow \"Build images\" di GitHub hijau semua lalu jalankan make up-prod, atau kunci satu versi lewat FMS_IMAGE_TAG di $ENV_FILE."
+  [ -n "${1:-}" ] || return 0
+  # up-prod yang terputus: image sudah baru, web dan worker site lain masih versi lama
+  i=$(web_jalan)
+  [ -z "$i" ] || [ "$(rev "$i")" = "$versi" ] || gagal "Web yang jalan beda versi dengan image di mesin ini. Jalankan make up-prod dulu supaya semua site naik bareng."
+}
+
 up() {
-  local id="$1" image web images i vol="${FMS_STACK}_site_maps"
+  local id="$1" image web images i vol="${FMS_STACK}_site_maps" jalan
   cek_project "$id"
+  # koneksi Redis dari service sendiri tidak terbedakan dari make dev, jadi cuma diperiksa kalau service-nya belum jalan
+  jalan=$(docker ps --filter "$L_STACK" --filter "label=perspective-fms.site=$id" --format '{{.Label "com.docker.compose.service"}}')
+  if grep -qxE 'worker|simulator' <<<"$jalan"; then cek_lama "$id"; else cek_worker "$id"; fi
   image=$(site_compose "$id" config --images worker </dev/null)
   docker volume inspect "$vol" >/dev/null 2>&1 || gagal "Volume $vol belum ada: jalankan make up atau make up-prod dulu"
   # image lokal tidak punya label revision: dua-duanya kosong, jadi lolos
-  web=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web \
-    --filter label=com.docker.compose.oneoff=False | head -1)
+  web=$(web_jalan)
   if [ -n "$web" ]; then
     web=$(rev "$web")
     [ "$web" = "$(rev "$image")" ] || gagal "Versi web dan worker beda. Jalankan make up-prod supaya semua naik bareng."
@@ -138,33 +181,43 @@ up_all() {
   [ -z "$rusak" ] || gagal "Gagal menyalakan site:$rusak. Site lain tetap jalan."
 }
 
-# matikan <label site>. Batas shutdown aplikasi 10 detik (packages/shared/src/runtime.ts)
+# matikan <label site> [id]. Dengan id: gagal kalau tidak ada yang cocok. Batas shutdown aplikasi 10 detik (packages/shared/src/runtime.ts)
 matikan() {
   local ids
   ids=$(docker ps -aq --filter "$L_STACK" --filter "label=$1")
+  [ -n "$ids" ] || [ -z "${2:-}" ] || gagal "Tidak ada service site '$2' di stack $FMS_STACK, tidak ada yang dimatikan. Cek id-nya: make ps"
   echo "stack $FMS_STACK: $(wc -w <<<"$ids" | tr -d ' ') container service site dimatikan"
   [ -n "$ids" ] || return 0
   docker stop -t 15 $ids >/dev/null
   docker rm $ids >/dev/null
 }
 
+# service worker bersama dari sebelum ada service per site
+worker_lama() {
+  docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=worker \
+    --filter label=com.docker.compose.oneoff=False
+}
+
+cek_lama() {
+  local id="$1" lama site
+  lama=$(worker_lama)
+  [ -n "$lama" ] || return 0
+  site=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $lama | sed -n 's/^FMS_SITE=//p')
+  # site tidak diketahui: dianggap site ini
+  if [ -z "$site" ] || grep -qxF "$id" <<<"$site"; then gagal "Worker versi lama masih jalan untuk site $id. Jalankan make down dulu."; fi
+}
+
 # cek_worker [id]
 cek_worker() {
-  local id="${1:-}" b jalan lama site klien
+  local id="${1:-}" b jalan lama klien
   jalan=$(docker ps -q --filter "$L_STACK" --filter "label=perspective-fms.site${id:+=$id}" --filter label=com.docker.compose.service=worker)
-  # service worker bersama dari sebelum ada service per site
-  lama=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=worker \
-    --filter label=com.docker.compose.oneoff=False)
   if [ -z "$id" ]; then
+    lama=$(worker_lama)
     [ -z "$jalan$lama" ] || gagal "Worker Docker masih jalan, dua worker untuk satu site berarti data diproses dua kali. Jalankan make down dulu."
     return
   fi
   [ -z "$jalan" ] || gagal "Worker site $id masih jalan. Matikan dulu: make site-down SITE=$id"
-  if [ -n "$lama" ]; then
-    site=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $lama | sed -n 's/^FMS_SITE=//p')
-    # site tidak diketahui: dianggap site ini
-    if [ -z "$site" ] || grep -qxF "$id" <<<"$site"; then gagal "Worker versi lama masih jalan untuk site $id. Jalankan make down dulu."; fi
-  fi
+  cek_lama "$id"
   # make dev tidak punya container, yang terlihat cuma koneksinya. Nama dari createRedis (packages/shared/src/redis.ts)
   b=$(baris "$id")
   klien=$(docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T redis redis-cli -e CLIENT LIST </dev/null)
@@ -183,19 +236,21 @@ flush() {
 case "${1:-}" in
   list) cek_env; if [ -n "${2:-}" ]; then one "$2"; else list; fi ;;
   one) cek_env; one "${2:-}" ;;
+  terdaftar) cek_id "${2:-}"; cek_env; terdaftar "$2" ;;
   images)
-    case "${2:-}" in build|pull) ;; *) gagal "pakai: images build atau images pull" ;; esac
+    case "${2:-}" in build|pull|cek) ;; *) gagal "pakai: images build, images pull, atau images cek" ;; esac
     cek_env
+    if [ "$2" = cek ]; then images_cek "${3:-}"; exit; fi
     # nilai isian, supaya jalan sebelum ada site. mapconv memakai image worker
     dc_site x 1 x "$2" worker simulator </dev/null
     ;;
   up) cek_id "${2:-}"; cek_env; up "$2" ;;
   up-all) cek_env; up_all ;;
-  down) cek_id "${2:-}"; matikan "perspective-fms.site=$2" ;;
+  down) cek_id "${2:-}"; matikan "perspective-fms.site=$2" "$2" ;;
   down-all) matikan perspective-fms.site ;;
   compose) cek_id "${2:-}"; cek_env; cek_project "$2"; site_compose "${@:2}" ;;
   flush) cek_id "${2:-}"; cek_env; flush "$2" ;;
   cek-worker) [ -z "${2:-}" ] || { cek_id "$2"; cek_env; }; cek_worker "${2:-}" ;;
   cek-stack) cek_stack ;;
-  *) gagal "perintah tidak dikenal: ${1:-} (pakai: list [id], one [id], images build|pull, up <id>, up-all, down <id>, down-all, compose <id> <args>, flush <id>, cek-worker [id], cek-stack)" ;;
+  *) gagal "perintah tidak dikenal: ${1:-} (pakai: list [id], one [id], terdaftar <id>, images build|pull|cek, up <id>, up-all, down <id>, down-all, compose <id> <args>, flush <id>, cek-worker [id], cek-stack)" ;;
 esac

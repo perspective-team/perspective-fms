@@ -39,12 +39,15 @@ up: cek-stack infra ## Semua jalan di Docker, build dari kode di laptop (pitchin
 	$(SVC) up-all
 	@$(MAKE) --no-print-directory lan-ip
 
-# image diunduh sebelum migrasi: worker lama cuma sebentar bertemu tabel baru
+# image diunduh sebelum migrasi: worker lama cuma sebentar bertemu tabel baru. db dan redis yang sudah jalan tidak
+# dibuat ulang sebelum semua pemeriksaan lolos
 up-prod: .env cek-stack ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build, docs/09-deploy.md)
-	$(COMPOSE) up -d --wait db redis
+	@for s in db redis; do \
+	  [ -n "$$($(COMPOSE) ps -q --status running $$s)" ] || $(COMPOSE) up -d --wait $$s || exit 1; done
 	@scripts/site-db.sh has-site
 	$(COMPOSE) --profile app pull web
 	$(SVC) images pull
+	@$(SVC) images cek
 	@$(MAKE) --no-print-directory infra-base
 	$(COMPOSE) --profile app up -d --no-build --remove-orphans web
 	$(SVC) up-all
@@ -125,8 +128,9 @@ migrate-new: ## Bikin file migration baru: make migrate-new name=tambah_kolom_x 
 	$(COMPOSE) run --rm $(if $(filter core,$(SCHEMA)),-e DBMATE_MIGRATIONS_DIR=/db/core) migrate new $(name)
 
 db-reset: .env cek-stack ## HAPUS database (volume) lalu bikin ulang + migrate. Data SEMUA site hilang! Database lama belum diimpor: FORCE=1
+	@[ -z "$(SITE_DIMINTA)" ] || { echo "Reset menghapus SEMUA site, bukan cuma $(SITE_DIMINTA), jadi dibatalkan. Mengisi ulang satu site: make seed SITE=$(SITE_DIMINTA)" >&2; exit 1; }
 	$(if $(filter 1,$(call dari_perintah,FORCE)),,$(COMPOSE) up -d --wait db)
-	$(if $(filter 1,$(call dari_perintah,FORCE)),,@scripts/site-db.sh cek-reset $(SITE_DIMINTA))
+	$(if $(filter 1,$(call dari_perintah,FORCE)),,@scripts/site-db.sh cek-reset)
 	$(SVC) down-all
 	$(COMPOSE) --profile app --profile tools down -v --remove-orphans
 	$(MAKE) --no-print-directory infra
@@ -137,12 +141,19 @@ db-reset: .env cek-stack ## HAPUS database (volume) lalu bikin ulang + migrate. 
 # SITE boleh kosong di laptop kalau site aktif cuma satu. `SITE_PROFILE` boleh kosong, kalau diisi harus sama.
 # Tiap site punya schema sendiri di database fms_app. Database lama (fms, fms_wbn, ...) dipindah sekali lewat
 # `make site-import`. Lihat docs/09-deploy.md.
-# flush: nomor Redis yang baru dibagikan bisa masih berisi sisa site lain
+# flush cuma kalau site didaftarkan di sini: nomor Redis yang baru dibagikan bisa berisi sisa site lain, sedangkan
+# nomor site yang sudah ada berisi datanya sendiri. Web dibuat ulang karena .env (password site baru) cuma dibaca waktu itu
 site-add: infra-base ## Buat site baru, isi datanya, nyalakan kalau app Docker jalan: make site-add SITE=mbma
-	@scripts/site-db.sh add "$(SITE)"
-	@$(SVC) flush "$(SITE)"
+	@ada=$$($(SVC) terdaftar "$(SITE)") || exit 1; \
+	if [ -n "$$ada" ]; then scripts/site-db.sh add "$(SITE)" && $(SVC) one "$(SITE)" >/dev/null || exit 1; \
+	elif ! { scripts/site-db.sh add "$(SITE)" && $(SVC) flush "$(SITE)"; }; then \
+	  [ -z "$$($(SVC) terdaftar "$(SITE)")" ] || \
+	    echo "Site $(SITE) sudah terdaftar tapi Redis-nya belum dikosongkan. Bereskan sebab di atas, lalu: scripts/site-service.sh flush $(SITE), baru ulangi make site-add." >&2; \
+	  exit 1; \
+	fi
 	@web=$$($(COMPOSE) --profile app ps -q --status running web) && \
-	  if [ -n "$$web" ]; then $(SVC) up "$(SITE)"; else echo "Site $(SITE) siap. Jalankan make up atau make dev."; fi
+	  if [ -z "$$web" ]; then echo "Site $(SITE) siap. Jalankan make up, make dev, atau di server make up-prod."; exit; fi && \
+	  $(SVC) images cek jalan && $(COMPOSE) --profile app up -d --no-build --no-deps web && $(SVC) up "$(SITE)"
 
 site-up: ## Nyalakan worker, simulator, mapconv satu site: make site-up SITE=mbma
 	@$(SVC) up "$(SITE)"

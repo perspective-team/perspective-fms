@@ -10,6 +10,7 @@ DEV=
 trap '[ -z "$DEV" ] || kill "$DEV" 2>/dev/null || true; rm -r "$TMP"' EXIT
 export DOCKER_ASLI CATATAN="$TMP/docker.log" WEB_REV= SIM_REV=bbb ISI_PROJECT= WORKER_JALAN= TANPA_VOLUME= UP_GAGAL= DB_MATI= KOSONG=
 export ISI_STACK= WORKER_LAMA= LAMA_SITE= KLIEN= WEB_NYALA= TANPA_SITE= APP_MATI=
+export STATUS_SITE= SERVICE_JALAN= TANPA_SERVICE= INFRA_MATI= ADD_GAGAL= IMAGE_HILANG=
 DOCKER_ASLI=$(command -v docker)
 mkdir "$TMP/bin"
 cat >"$TMP/bin/docker" <<'STUB'
@@ -21,9 +22,17 @@ case "$*" in
     cat >/dev/null # seperti docker asli: menghabiskan stdin pemanggilnya
     [ -z "$DB_MATI" ] || exit 1
     [ -z "$KOSONG" ] || exit 0
+    # status satu site di core.site: t, f, atau kosong. Sesudah `site-db.sh add` pasti terdaftar
+    case "$*" in *"SELECT is_active FROM core.site WHERE id"*)
+      if [ -z "$STATUS_SITE" ] && grep -q '^site-db.sh add' "$CATATAN"; then echo t; else echo "$STATUS_SITE"; fi
+      exit ;;
+    esac
     printf 'mbma 2\nwbn 1\n' ;;
   "compose "*" up "*) cat >/dev/null; [ -z "$UP_GAGAL" ] || [[ " $* " != *" -p $UP_GAGAL "* ]] ;;
+  "compose ps -q --status running "*) [ -n "$INFRA_MATI" ] || echo infra1 ;;
+  "image inspect "*) [ -z "$IMAGE_HILANG" ] || [[ $* != *"-$IMAGE_HILANG:"* ]] ;;
   "volume inspect "*) [ -z "$TANPA_VOLUME" ] ;;
+  "ps "*--format*compose.service*) [ -z "$SERVICE_JALAN" ] || echo "$SERVICE_JALAN" ;;
   "ps "*service=web*) printf 'web1\nweb2\n' ;;
   "ps -a "*compose.project=*) [ -z "$ISI_PROJECT" ] || echo "$ISI_PROJECT" ;;
   "ps -aq "*compose.project=*) [ -z "$ISI_STACK" ] || echo asing1 ;;
@@ -33,8 +42,9 @@ case "$*" in
   "compose "*" ps --services "*) [ -n "$APP_MATI" ] || printf 'worker\nsimulator\n' ;;
   "compose "*" ps -q --status running web") [ -z "$WEB_NYALA" ] || echo web1 ;;
   "ps "*service=worker*) [ -z "$WORKER_JALAN" ] || echo worker1 ;;
-  "ps "*) printf 'c1\nc2\n' ;;
+  "ps "*) [ -n "$TANPA_SERVICE" ] || printf 'c1\nc2\n' ;;
   "inspect "*" web1") echo "$WEB_REV" ;;
+  "inspect "*-web:*) echo "${WEB_IMAGE_REV-bbb}" ;;
   "inspect "*-simulator:*) echo "$SIM_REV" ;;
   "inspect "*) echo bbb ;;
 esac
@@ -123,7 +133,9 @@ ok "make dev: folder laptop menggantikan volume"
 tolak compose bka config; has 'make site-add SITE=bka'
 sed '/^FMS_DB_PASSWORD_MBMA=/d' "$FMS_ENV_FILE" >"$TMP/env3"
 FMS_ENV_FILE="$TMP/env3" tolak compose mbma config; has 'make site-add SITE=mbma'
-ok "site tidak dikenal atau tanpa password"
+STATUS_SITE=f tolak one bka; has 'nonaktif di core.site'; hasnt 'make site-add'
+STATUS_SITE=f tolak up bka; has 'nonaktif di core.site'; tidak_dipanggil '^compose .* up |^run '
+ok "site tidak dikenal, nonaktif, atau tanpa password"
 tolak one; has mbma; has wbn
 jalan list wbn; [ "$out" = "wbn 1" ] || gagal "list dengan id"
 tolak list bka; has 'make site-add SITE=bka'
@@ -197,6 +209,8 @@ for stack in perspective-fms fms-uji; do
     tidak_dipanggil '^compose|psql'
   done
 done
+TANPA_SERVICE=1 tolak down mbma; has mbma; tidak_dipanggil '^(stop|rm) '
+TANPA_SERVICE=1 jalan down-all; tidak_dipanggil '^(stop|rm) '
 ok "down dan down-all: dua label, tanpa database dan .env"
 
 WORKER_JALAN=1 tolak flush mbma; tidak_dipanggil FLUSHDB
@@ -222,6 +236,18 @@ $(klien fms-web 2)
 $(klien fms-mapconv 2)" jalan flush mbma; dipanggil FLUSHDB
 ok "flush ditolak selagi ada worker site itu, di Docker atau di laptop"
 
+# up: service site itu belum jalan (mapconv dari make dev tidak dihitung), jadi make dev diperiksa
+for s in '' mapconv; do
+  SERVICE_JALAN=$s KLIEN=$(klien fms-worker 2) tolak up mbma; has 'make dev'; tidak_dipanggil '^compose .* up |^run '
+done
+KLIEN=$(klien fms-worker 1) WEB_REV=bbb jalan up mbma; dipanggil '^compose .* up '
+# service sendiri sudah jalan: koneksinya memang ada, tapi worker lama bersama tetap ditolak
+SERVICE_JALAN=$'worker\nsimulator' KLIEN=$(klien fms-worker 2) WORKER_JALAN=1 WEB_REV=bbb jalan up mbma; dipanggil '^compose .* up '
+for s in '' worker; do
+  SERVICE_JALAN=$s WORKER_LAMA=1 LAMA_SITE=mbma tolak up mbma; has 'Worker versi lama'; tidak_dipanggil '^compose .* up |^run '
+done
+ok "up tidak menyalakan worker kedua"
+
 jalan cek-worker
 WORKER_JALAN=1 tolak cek-worker; has 'make down'
 dipanggil '^ps -q --filter label=perspective-fms.stack=perspective-fms --filter label=perspective-fms.site --filter'
@@ -238,6 +264,7 @@ rm "$REPO/scripts/site-db.sh"
 cat >"$REPO/scripts/site-db.sh" <<'STUB'
 #!/usr/bin/env bash
 echo "site-db.sh $*" >>"$CATATAN"
+[ "$1" != add ] || [ -z "$ADD_GAGAL" ] || exit 1
 [ "$1" != has-site ] || [ -z "$TANPA_SITE" ]
 STUB
 cat >"$TMP/bin/pnpm" <<'STUB'
@@ -255,7 +282,7 @@ mk_tolak() { : >"$CATATAN"; if out=$(make --no-print-directory -C "$REPO" "$@" 2
 urut() {
   local p n=0 m
   for p in "$@"; do
-    m=$(grep -nE -- "$p" "$CATATAN" | cut -d: -f1 | awk -v n="$n" '$1 > n { print; exit }')
+    m=$(grep -nE -- "$p" "$CATATAN" | cut -d: -f1 | awk -v n="$n" '$1 > n && !x { print; x = 1 }' || true)
     [ -n "$m" ] || { cat "$CATATAN"; gagal "tidak dipanggil, atau urutannya salah: $p"; }
     n=$m
   done
@@ -287,7 +314,19 @@ mk up-prod
 urut 'site-db.sh has-site' '^compose --profile app pull web$' ' pull worker simulator$' 'site-db.sh migrate' \
   '^compose --profile app up -d --no-build --remove-orphans web$' '-p fms-mbma .*up -d' '-p fms-wbn .*up -d' '^image prune' 'site-db.sh cek-isi'
 tidak_dipanggil ensure-site
+[ "$(grep -nE 'up -d --wait|has-site' "$CATATAN" | head -1 | cut -d: -f2-)" = 'site-db.sh has-site' ] || gagal "db yang sudah jalan disentuh sebelum has-site"
+INFRA_MATI=1 mk up-prod; urut 'up -d --wait db$' 'up -d --wait redis$' 'site-db.sh has-site'
 TANPA_SITE=1 mk_tolak up-prod; tidak_dipanggil 'pull|--profile app|migrate'
+for v in 'SIM_REV=aaa' 'WEB_IMAGE_REV=aaa' 'WEB_IMAGE_REV='; do
+  (export "$v"; mk_tolak up-prod; has 'Build images'; has FMS_IMAGE_TAG; dipanggil ' pull worker simulator$'
+    tidak_dipanggil 'site-db.sh migrate|(^| )up -d')
+done
+SIM_REV=aaa mk_tolak up-prod; has 'simulator aaa'
+# up-prod memang mengganti web yang jalan dengan versi lain
+out=$(WEB_REV=aaa "$REPO/scripts/site-service.sh" images cek 2>&1) || gagal "images cek membandingkan web yang jalan"
+for i in web worker simulator; do
+  IMAGE_HILANG=$i mk_tolak up-prod; has "perspective-fms-$i:latest tidak ada"; tidak_dipanggil 'site-db.sh migrate|(^| )up -d'
+done
 ok "make up-prod"
 mk down
 urut '^ps -aq .*compose.project=perspective-fms ' '^stop -t 15 ' '^rm ' '^compose --profile app --profile tools down --remove-orphans$'
@@ -295,16 +334,33 @@ DB_MATI=1 mk down
 ISI_STACK=1 mk_tolak down; tidak_dipanggil '^(stop|rm|compose) '
 mk db-reset
 urut 'site-db.sh cek-reset' '^stop ' '^compose --profile app --profile tools down -v --remove-orphans$' 'site-db.sh ensure-site'
+for t in db-reset reset; do
+  mk_tolak $t SITE=mbma FORCE=1; has 'SEMUA site'; has 'make seed SITE=mbma'; tidak_dipanggil '^(stop|rm|compose|pnpm) '
+done
+mk db-reset FORCE=1; dipanggil 'down -v'
 ok "make down dan db-reset: service site dulu"
 
 mk site-up SITE=mbma; dipanggil '-p fms-mbma .*up -d'; tidak_dipanggil '-p fms-wbn .*up -d'
 mk site-down SITE=mbma; dipanggil '^ps -aq .*label=perspective-fms.site=mbma$'
 for t in site-up site-down seed-prod; do mk_tolak $t; has 'SITE='; tidak_dipanggil '^(stop|rm) |^compose .*(up -d --no-build| run )'; done
 mk site-add SITE=mbma
-urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB'; tidak_dipanggil '-p fms-mbma .*up -d'; has 'make up'
+urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB'; tidak_dipanggil '-p fms-mbma .*up -d'; has 'make up,'; has 'make up-prod'
+# web membaca password site baru cuma waktu container-nya dibuat
 WEB_NYALA=1 mk site-add SITE=mbma
-urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB' '-p fms-mbma .*up -d'
+urut 'SELECT is_active' 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB' '^compose --profile app up -d --no-build --no-deps web$' '-p fms-mbma .*up -d'
+WEB_NYALA=1 SIM_REV=aaa mk_tolak site-add SITE=mbma; has 'Build images'; has 'make up-prod'; tidak_dipanggil 'up -d --no-build'
+# image lokal sudah lebih baru dari web yang jalan: up-prod yang terputus
+WEB_NYALA=1 WEB_REV=aaa mk_tolak site-add SITE=mbma; has 'Web yang jalan'; has 'make up-prod'; tidak_dipanggil 'up -d --no-build'
 WORKER_JALAN=1 WEB_NYALA=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'FLUSHDB|up -d --no-build'
+has 'scripts/site-service.sh flush mbma'
+ADD_GAGAL=1 mk_tolak site-add SITE=mbma; tidak_dipanggil FLUSHDB; has 'scripts/site-service.sh flush mbma'
+# site yang sudah terdaftar: Redis-nya berisi data site itu sendiri
+STATUS_SITE=t mk site-add SITE=mbma; tidak_dipanggil FLUSHDB
+STATUS_SITE=t WEB_NYALA=1 SERVICE_JALAN=worker WORKER_JALAN=1 KLIEN=$(klien fms-worker 2) mk site-add SITE=mbma
+urut 'no-deps web$' '-p fms-mbma .*up -d'; tidak_dipanggil FLUSHDB
+STATUS_SITE=t ADD_GAGAL=1 mk_tolak site-add SITE=mbma; hasnt 'site-service.sh flush'
+STATUS_SITE=f WEB_NYALA=1 mk_tolak site-add SITE=bka; has 'nonaktif di core.site'; tidak_dipanggil 'FLUSHDB|up -d --no-build'
+FMS_SITE_LIST= DB_MATI=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'site-db.sh add|FLUSHDB'
 ok "make site-up, site-down, site-add"
 
 mk_tolak seed; has 'SITE=<id>'; tidak_dipanggil pnpm
