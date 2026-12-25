@@ -36,7 +36,9 @@ export async function accountSites(
   c: Partial<SessionCookie>,
 ): Promise<{ account: AccountRow | null; sites: AccountSite[] }> {
   if (!c.userId) return { account: null, sites: [] }
-  const [account, grants, all] = await Promise.all([activeAccount(c), listGrants(core(), c.userId), sites()])
+  // dibuka dulu: kalau gagal di tengah daftar, `activeAccount` yang sudah jalan ditinggal tanpa penangkap error
+  const db = core()
+  const [account, grants, all] = await Promise.all([activeAccount(c), listGrants(db, c.userId), sites()])
   if (!account || account.mustChangePassword) return { account, sites: [] }
   return {
     account,
