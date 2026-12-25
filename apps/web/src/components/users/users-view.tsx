@@ -3,7 +3,7 @@
 import type { UserAdminRow, UsersData } from '@fms/shared'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, Users } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
@@ -14,6 +14,7 @@ import { SortHeader } from '@/components/ui/sort-header'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { nextSort, type SortState, sortRows } from '@/lib/report-table'
+import { useAccountGuard } from '@/lib/use-account-guard'
 import { type UserFilter, type UserTableRow, userRows } from '@/lib/user-rows'
 import { denialText } from '@/lib/user-text'
 import { cn } from '@/lib/utils'
@@ -40,10 +41,7 @@ export function UsersView() {
     refetchInterval: 30_000,
   })
   const failure = query.error instanceof ApiError ? query.error : null
-  useEffect(() => {
-    if (failure?.status === 401) window.location.assign('/login')
-    if (failure?.code === 'PASSWORD_CHANGE_REQUIRED') window.location.assign('/password')
-  }, [failure])
+  useAccountGuard(query.error)
 
   const save = useMutation({
     mutationKey: ['users'],

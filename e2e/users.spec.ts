@@ -1,15 +1,9 @@
 import { randomBytes } from 'node:crypto'
-import { createRequire } from 'node:module'
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { createDb } from '../packages/db/src/client'
-import { coreDbUrl } from '../packages/db/src/site-db'
+import { expect, type Page, test } from '@playwright/test'
+import { coreDb, openPanel, removeAccounts, secretHash, signedIn } from './accounts'
 import { BASE_URL, E2E_SITE, login, pickOption, s } from './helpers'
 
 // Halaman Pengguna. Semua akun dibuat sendiri dengan password acak dan dihapus di akhir; akun yang sudah ada cuma dibaca.
-const bcrypt = createRequire(new URL('../packages/db/package.json', import.meta.url))('bcryptjs') as {
-  hash(plain: string, rounds: number): Promise<string>
-}
-const SECRET = randomBytes(18).toString('base64url')
 const ADMIN = 'e2e-u-admin'
 const DEMO = 'e2e-u-demo'
 const DISPATCHER = 'e2e-u-disp'
@@ -19,19 +13,14 @@ const NEW = 'e2e-u-baru'
 const DEV = 'e2e-u-dev'
 const ALL = [ADMIN, DEMO, DISPATCHER, TWO_SITES, OFF, NEW, DEV]
 
-const core = createDb(coreDbUrl(), { max: 1, applicationName: 'e2e-users' })
+const core = coreDb()
 let otherSite: { id: string; name: string } | undefined
 
-async function removeAccounts() {
-  await core`DELETE FROM core.account_site WHERE account_id IN ${core(ALL)}`
-  await core`DELETE FROM core.account WHERE id IN ${core(ALL)}`
-}
-
 test.beforeAll(async () => {
-  await removeAccounts()
+  await removeAccounts(core, ALL)
   ;[otherSite] = await core<{ id: string; name: string }[]>`
     SELECT id, name FROM core.site WHERE is_active AND id <> ${E2E_SITE} ORDER BY sort LIMIT 1`
-  const hash = await bcrypt.hash(SECRET, 10)
+  const hash = await secretHash()
   for (const [id, role, isDemo] of [
     [ADMIN, 'admin', false],
     [DEMO, 'admin', true],
@@ -49,18 +38,11 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   try {
-    await removeAccounts()
+    await removeAccounts(core, ALL)
   } finally {
     await core.end({ timeout: 5 })
   }
 })
-
-async function signedIn(browser: Browser, username: string): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await browser.newContext({ baseURL: BASE_URL })
-  const res = await ctx.request.post('/api/auth/login', { data: { username, password: SECRET } })
-  expect(res.status()).toBe(200)
-  return { ctx, page: await ctx.newPage() }
-}
 
 /** Menu akun di bar atas. Diulang: klik sebelum halaman siap tidak membuka apa pun. */
 async function openAccountMenu(page: Page, name: string) {
@@ -69,12 +51,6 @@ async function openAccountMenu(page: Page, name: string) {
     if (!(await logout.isVisible())) await page.getByRole('button', { name }).click()
     await expect(logout).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 60_000 })
-}
-
-const openPanel = async (page: Page, id: string) => {
-  await page.getByRole('searchbox', { name: 'Cari nama atau username' }).fill(id)
-  await page.getByRole('button', { name: `Atur ${id}`, exact: true }).click()
-  return page.getByRole('dialog', { name: id })
 }
 
 test('buat akun, login pertama dipaksa ganti password, lalu masuk ke site-nya', async ({ browser }) => {

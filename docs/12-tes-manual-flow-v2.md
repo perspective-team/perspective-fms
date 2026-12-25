@@ -6,7 +6,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 
 - Di repo ini (MacBook): `make dev` (hot reload) atau `make up` (Docker; sesudah tarik kode baru pakai `make restart` supaya image dibangun ulang), buka `http://localhost:3200`. Cuma satu mode yang boleh jalan (dua-duanya pakai port 3200).
 - Login control room: `dispatcher`, `admin`, `safety`, `manager`, `maintenance` dengan password `demo1234`. Akun demo ini cuma bisa masuk selama saklar Masuk cepat menyala (Pengaturan > Umum, developer; `make seed` menyalakannya). `developer` pakai `DEVELOPER_PASSWORD` di `.env` (nilai waktu akunnya pertama dibuat; ganti password lewat `make user-add`).
-- Tablet: buka `http://<ip laptop>:3200/tablet` di tablet atau HP (`make lan-ip`), PIN operator `1234`.
+- Tablet: buka `http://<ip laptop>:3200/<site>/tablet` (mis. `/bka/tablet`) di tablet atau HP (`make lan-ip`), PIN operator `1234`.
 - Kalau halaman aneh atau error "is not a function": ikuti skill `restart-dev` (proses Next lama bisa masih memegang port).
 
 ## Tablet operator
