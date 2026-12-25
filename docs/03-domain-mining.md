@@ -128,6 +128,15 @@ Rumus di `packages/domain/src/report.ts`:
 - **Peningkatan** tindakan perbaikan (`improvement` di `report.ts`): baseline = jam kendala di periode Ringkasan saat tindakan dibuat (`baseline_hours` dalam `baseline_window_h` jam). Sesudah = jam kendala yang sama dari tindakan dibuat sampai sekarang (atau sampai ditandai selesai). Dibandingkan per 24 jam karena panjang jendelanya beda: `sebelum = baseline / jendela x 24`, `sesudah = jam sesudah / jendela sesudah x 24`, delta = (sesudah - sebelum) / sebelum. Turun = membaik. Jendela sesudah di bawah 1 jam = belum ada angka.
 - **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut fleet yang paling banyak dia muat di periode, kalau tidak memuat apa pun fleet aktifnya; aturan yang sama dipakai BBM per fleet, jadi excavator pengganti tidak terhitung dobel; bagian excavator tidak terpakai sejak 9 Des karena excavator bukan unit).
 
+### Plan hauling bulanan
+
+Rumus di `packages/domain/src/haul-plan.ts`, data dari Excel klien (tabel `haul_plan`), ton, internal dan external terpisah:
+
+- **Plan harian** = plan bulan / jumlah hari di bulan itu. **Plan per jam** = plan harian / 24.
+- **Plan sampai sekarang** = plan harian x hari produksi yang sudah lewat. Hari produksi berjalan dihitung sebagian (18:00 di hari 06:00 sampai 06:00 = 0,5 hari). Bulan ikut `shift_date`: 1 Januari 03:00 masih Desember.
+- **Plan untuk satu rentang** = plan sampai akhir rentang dikurangi plan sampai awal rentang, dijumlah per bulan yang tersentuh.
+- **Capaian** = aktual / plan, **selisih** = aktual - plan. Aktual bulanan = `reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
+
 ### Urutan status operator tablet
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
