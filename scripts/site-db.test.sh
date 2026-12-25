@@ -55,8 +55,11 @@ eq "belum ada site" 0 "$(q 'SELECT count(*) FROM core.site')"
 # itu Postgres, dia mengira prosesnya sendiri crash dan memutus semua koneksi
 penjaga() { q "SELECT pid FROM pg_stat_activity WHERE backend_type = 'checkpointer'"; }
 PID=$(penjaga)
-dc exec -T db sh -c '(sh -c "sleep 1; exit 2" >/dev/null 2>&1 &)' </dev/null
-sleep 3
+dc exec -T db sh -c '(sh -c "echo \$\$ >/tmp/yatim; sleep 1; exit 2" >/dev/null 2>&1 &)' </dev/null
+# tunggu sampai yatimnya benar-benar berakhir (sudah dipungut PID 1), baru beri Postgres waktu untuk bereaksi
+dc exec -T db sh -c 'for i in $(seq 100); do [ -s /tmp/yatim ] && ! kill -0 "$(cat /tmp/yatim)" 2>/dev/null && exit 0; sleep 0.2; done; exit 1' </dev/null ||
+  gagal "proses yatim tidak berakhir"
+sleep 2
 eq "proses yatim di container tidak me-restart Postgres" "$PID" "$(penjaga || true)"
 SEED=0 sdb add bka
 SEED=0 sdb add wbn

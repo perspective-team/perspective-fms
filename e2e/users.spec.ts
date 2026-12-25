@@ -255,7 +255,7 @@ test('offline: pesan langsung tampil, panel bisa dipakai lagi, tidak ada yang te
   await pickOption(role, 'Safety')
   await expect(dropped).toBeVisible()
   // muat ulang yang juga tidak akan sampai tidak ditunggu: panel tidak terkunci
-  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0)
+  await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 1_500 })
   await expect(dropped).toHaveCount(1)
   await page.keyboard.press('Escape')
 
