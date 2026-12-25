@@ -307,6 +307,7 @@ Otomatis: `haul-plan.service.test.ts`, `haul-plan-import.test.ts`, `packages/dom
 - [ ] Pengaturan > Target produksi > Import plan (login admin): pilih Excel klien, jenis terisi dari nama file. Ganti ke jenis lain: muncul peringatan. Pratinjau menampilkan 12 bulan Baru, baris triwulan dan YTD tidak ikut. Simpan, lalu pratinjau file yang sama: semua Sama dan tombol simpan mati.
 - [ ] Ubah satu angka plan di Excel, pilih file itu lagi: bulan itu Berubah dengan angka lama. Isi satu plan dengan teks: baris Salah dan tidak ada yang bisa disimpan.
 - [ ] Blok Plan bulanan: grafik dan tabel cocok dengan Excel, bulan tanpa aktual "-", label "Aktual dari Excel klien". Export Excel dan CSV berisi angka yang sama.
+- [ ] Ringkasan MBMA sesudah import, tab Internal: kartu produksi menulis "x% dari plan y ton", garis grafik "Plan", dan ada keterangan bahwa plan mencakup seluruh pekerjaan. Periode di bulan tanpa plan: kartu menulis jumlah ritase.
 - [ ] Login `manager` dan `owner`: blok terbaca, tombol Import plan tidak ada.
 - [ ] Mode EN, tema terang, dan lebar 390 px: dialog dan tabel terbaca.
 

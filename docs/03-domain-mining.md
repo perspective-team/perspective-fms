@@ -143,7 +143,7 @@ Rumus di `packages/domain/src/haul-plan.ts`, data dari Excel klien (tabel `haul_
 
 - **Plan harian** = plan bulan / jumlah hari di bulan itu. **Plan per jam** = plan harian / 24.
 - **Plan sampai sekarang** = plan harian x hari produksi yang sudah lewat. Hari produksi berjalan dihitung sebagian (18:00 di hari 06:00 sampai 06:00 = 0,5 hari). Bulan ikut `shift_date`: 1 Januari 03:00 masih Desember.
-- **Plan untuk satu rentang** = plan sampai akhir rentang dikurangi plan sampai awal rentang, dijumlah per bulan yang tersentuh (`haulPlanBetween`). Satu bulan saja belum punya plan = tidak ada pembanding, bukan plan yang kekecilan. Dipakai sebagai target material ton di tab Internal dan External.
+- **Plan untuk satu rentang** = plan sampai akhir rentang dikurangi plan sampai awal rentang, dijumlah per bulan yang tersentuh (`haulPlanBetween`). Satu bulan saja belum punya plan = tidak ada pembanding, bukan plan yang kekecilan. Dipakai sebagai target di tab Internal dan External, cuma kalau jenis itu mengangkut tepat satu material ton di periode itu (plan tidak menyebut material).
 - **Capaian** = aktual / plan, **selisih** = aktual - plan. Aktual bulanan = `reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
 
 ### Urutan status operator tablet

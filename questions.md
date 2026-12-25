@@ -4,6 +4,11 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari permintaan report 24 Des (`feat/report-24-des`):
+
+- **Kata "produksi" di halaman Produksi dan KPI Site Monitor**: di site yang punya internal dan external, angkanya masih menjumlahkan keduanya, padahal material yang sama bisa terhitung dua kali. Saran: tulis "Total diangkut" dulu, angkanya dipisah sesudah ada foto contoh. Asumsi: dibiarkan sampai Abel memutuskan.
+- **Foto contoh ringkasan, pareto, dan grafik fuel** dari klien belum ada. Asumsi: tampilan pareto dan fuel tidak diubah dulu.
+
 Dari permintaan CCR 24 Des (`feat/ccr-24-des`, rancangan `docs/superpowers/specs/2026-12-25-ccr-edit-cutover-design.md`):
 
 - **Arti "cutover per shift"**: catatan klien cuma "harus ada satu tampilan yang bisa ngedit semua data (cutover per shift)". Asumsi: dispatcher membetulkan data satu shift 12 jam lalu menutup shiftnya, dan cuma admin yang bisa membuka lagi. Mohon Abel konfirmasi ke yang meminta.
@@ -105,7 +110,7 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
 - **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
 - **D-11/12, nama ROM**: Keputusan sementara: semua "Area Dumping" jadi "Area Disposal", termasuk "Area Disposal ROM". Di lapangan ROM biasanya stockpile batubara, bukan disposal OB; kalau klien mau beda, ganti jadi mis. "ROM Stockpile" lewat Rute & Geofence. (bisa diubah)
-- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
+- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam ke-n sejak awal hari produksi, per hari, bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
 
