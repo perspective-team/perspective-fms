@@ -50,6 +50,8 @@ Login ke GHCR sekali saja. Token dibuat di GitHub: Settings, Developer settings,
 docker login ghcr.io -u USERNAME-GITHUB
 ```
 
+Siapkan akun developer dulu: isi `DEVELOPER_PASSWORD` di `.env` (12 karakter ke atas) sebelum `make site-add`, atau jalankan `make user-add-prod` sesudahnya (bagian Akun developer). Tanpa itu yang ada cuma akun demo, saklar Masuk cepat bawaannya mati, jadi tidak ada yang bisa masuk ke control room.
+
 Buat site pertama (sekalian diisi data awal dan jadi site aktif), lalu jalankan aplikasi. Pilihan site: `bka`, `wbn`, `mbma`.
 
 ```bash
@@ -317,7 +319,10 @@ Impor bisa berhenti dan meminta keputusan:
   menunya pindah dari log site ke `core`, supaya tetap tampil di halaman Hak akses.
 - **Dua database lama berisi site yang sama**: impor satu saja, yang datanya dipakai.
 
-Di akhir tercetak daftar akun demo. Cek satu per satu kalau site itu pernah memberi mereka password sendiri.
+Di akhir tercetak daftar akun demo. Cek satu per satu kalau site itu pernah memberi mereka password sendiri: akun baru
+dengan username demo (`dispatcher`, `safety`, `manager`, `maintenance`, `admin`) selalu jadi akun demo, jadi orangnya tidak
+bisa masuk selama saklar Masuk cepat mati. `make user-add` (server: `make user-add-prod`) dengan username itu menjadikannya
+akun biasa dengan password baru, dan aksesnya di site selain `SITE` dimatikan.
 
 Tes database memakai site `bka`. Kalau yang diimpor bukan `bka`, jalankan juga `make site-add SITE=bka`.
 

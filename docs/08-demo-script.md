@@ -16,7 +16,7 @@ Skrip ini untuk profil bka (35 unit, kode DT-/DZ-/GR-/FT-/WT-/LV-, tanpa excavat
 
 - Laptop & tablet di satu jaringan. Paling aman pakai **hotspot HP sendiri** (WiFi kantor klien sering memblokir koneksi antar perangkat).
 - `make up`, cek indikator "Live" hijau di laptop & tablet.
-- Login control room sebagai **Dispatcher** di laptop. Siapkan jendela kedua (atau HP) login sebagai **Safety** buat nunjukin notif overspeed nyampe ke tim safety.
+- Login control room sebagai **Dispatcher** di laptop. Siapkan jendela kedua (atau HP) login sebagai **Safety** buat nunjukin notif overspeed nyampe ke tim safety. Dua akun demo ini cuma bisa masuk kalau saklar Masuk cepat menyala (Pengaturan > Umum, login developer).
 - Kecepatan simulasi x1. Demo Panel ditutup (buka dengan `Ctrl+Shift+D`).
 
 ### Rencana cadangan
@@ -69,7 +69,7 @@ Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)
 
-Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make up`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Site yang dipotret = `FMS_SITE` di `.env`; skenario dan unit di skrip ini milik `bka`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
+Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make up`) dengan `DEMO_PANEL_ENABLED=true`. Saklar Masuk cepat harus menyala, karena skripnya masuk dengan akun demo. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Site yang dipotret = `FMS_SITE` di `.env`; skenario dan unit di skrip ini milik `bka`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
 
 | File                         | Viewport    | Tema   | Isi                                                       |
 | ---------------------------- | ----------- | ------ | --------------------------------------------------------- |
