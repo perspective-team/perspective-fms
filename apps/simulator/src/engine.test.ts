@@ -1100,6 +1100,53 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       expect(engine.dumps.get('DP_T2')?.occupants).not.toContain('DT-101')
     }, 60_000)
 
+    it.each([false, true])(
+      'dump_now saat sedang buang: selesai di tempat, slot lepas (Standby: %s)',
+      (standby) => {
+        const t = truck()
+        const { engine, u, until } = t
+        until(() => u.phase === 'dump')
+        if (standby)
+          engine.command({ cmd: 'set_status', unitId: 'DT-101', status: 'standby', reasonCode: 'S08' })
+        engine.command(order('dump_now', 513, { dumpNode: 'DP_T2' }))
+        if (standby)
+          engine.command({ cmd: 'set_status', unitId: 'DT-101', status: 'operating', reasonCode: null })
+        until(() => !u.loaded)
+        for (const d of engine.dumps.values()) expect(d.occupants).not.toContain('DT-101')
+        expect(u.dumpOverride ?? null).toBeNull()
+        driveTo(t, 'haul')
+        expect(u.path?.toNode).toBe('DP_T1')
+      },
+      60_000,
+    )
+
+    it('reset() saat buang yang diselingi Standby: selesai di titik khusus, slot lepas, tanpa lompat', () => {
+      const t = truck()
+      const { engine, u, until } = t
+      until(() => u.phase === 'haul')
+      engine.command(order('dump_now', 514, { dumpNode: 'DP_T2' }))
+      until(() => u.phase === 'dump')
+      engine.command({ cmd: 'set_status', unitId: 'DT-101', status: 'standby', reasonCode: 'S08' })
+      expect(u).toMatchObject({ phase: 'standby', resume: 'dump' })
+      engine.command({ cmd: 'reset' })
+      expect(u).toMatchObject({ phase: 'dump', status: 'operating', path: { toNode: 'DP_T2' } })
+      driveTo(t, 'loading')
+      expect(u.dumpOverride ?? null).toBeNull()
+      expect(engine.dumps.get('DP_T2')?.occupants).not.toContain('DT-101')
+    }, 60_000)
+
+    it('reset() saat ISHOMA: istirahat selesai dulu, Assign dilupakan, lalu lanjut di fleet', () => {
+      const t = truck()
+      const { engine, u, until } = t
+      until(() => u.phase === 'ishoma', 8 * 3600)
+      engine.command(order('next_dump', 515, { dumpNode: 'DP_T2' }))
+      engine.command({ cmd: 'reset' })
+      expect(u).toMatchObject({ phase: 'ishoma', status: 'standby', reason: 'S03', pendingDump: null })
+      driveTo(t, 'haul')
+      expect(u.status).toBe('operating')
+      expect(u.path?.toNode).toBe('DP_T1')
+    }, 60_000)
+
     it.each([
       { loaded: false, tablet: false },
       { loaded: true, tablet: false },

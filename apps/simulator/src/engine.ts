@@ -2295,7 +2295,9 @@ export class SimEngine {
         u.pendingLoadOrder = c.orderId
         return
       case 'dump_now': {
-        if (!c.dumpNode || !u.loaded) return
+        // sedang buang (juga yang diselingi Standby): selesai di tempat dan slotnya lepas di sana. Worker menutup
+        // perintahnya: batal, atau selesai kalau tujuannya memang area ini
+        if (!c.dumpNode || !u.loaded || this.doing(u) === 'dump') return
         this.setDumpOverride(u, c.dumpNode)
         u.pendingDump = null
         // sedang angkut: keluar antrian buang lama, belok ke titik buang baru dari posisi sekarang
