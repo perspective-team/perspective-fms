@@ -8,6 +8,8 @@ import type { TabletBreakdown, TabletMessage } from './types'
 
 type TabletLive = {
   connected: boolean
+  /** jam site saat mulai putus (ISO), null = tersambung atau belum pernah gagal */
+  downSince: string | null
   me: UnitLite | null
   rit: Ritase | null
   messages: TabletMessage[]
@@ -24,8 +26,15 @@ type TabletLive = {
   setOverlay: (o: TabletLive['overlay']) => void
 }
 
+/** Posisi dan speed unit sendiri yang benar-benar live: null selama putus, angka terakhir tidak ditampilkan. */
+export const liveMe = (s: Pick<TabletLive, 'connected' | 'me'>): UnitLite | null =>
+  s.connected ? s.me : null
+
+export const isOverspeed = (me: UnitLite | null): boolean => me?.lim != null && me.spd > me.lim
+
 export const useTablet = create<TabletLive>((set) => ({
   connected: false,
+  downSince: null,
   me: null,
   rit: null,
   messages: [],

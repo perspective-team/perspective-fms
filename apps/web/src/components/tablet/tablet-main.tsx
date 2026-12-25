@@ -28,6 +28,7 @@ import {
   Search,
   Sun,
   TriangleAlert,
+  WifiOff,
   Wrench,
   X,
 } from 'lucide-react'
@@ -68,7 +69,7 @@ import { OtherUnitCard } from './other-unit-card'
 import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useLimitAlerts, useSignAlerts } from './sign-alerts'
-import { useTablet } from './store'
+import { isOverspeed, liveMe, useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
 import { useTabletToasts } from './toasts'
@@ -213,7 +214,10 @@ export function TabletMain({
   onLeave: () => void
 }) {
   const unitId = state.unit?.id ?? ''
+  // `me` = terakhir diketahui (status, muatan); `lm` cuma selama tersambung (speed, posisi, batas)
   const me = useTablet((s) => s.me)
+  const lm = useTablet(liveMe)
+  const downSince = useTablet((s) => s.downSince)
   const rit = useTablet((s) => s.rit)
   const overlay = useTablet((s) => s.overlay)
   const setOverlay = useTablet((s) => s.setOverlay)
@@ -255,8 +259,8 @@ export function TabletMain({
   const routeKey = orderRoute
     ? `order-${orderRoute.orderId}`
     : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
-  useSignAlerts({ route, routeKey, me: me ?? null, signs })
-  useLimitAlerts({ route, routeKey, me: me ?? null, roads, geofences })
+  useSignAlerts({ route, routeKey, me: lm, signs })
+  useLimitAlerts({ route, routeKey, me: lm, roads, geofences })
   // unit rusak tidak dipandu (kartu arah, suara, dan blok Menuju disembunyikan)
   const broken = me?.st === 'breakdown' || activeBd !== null
   // pemandu arah: truk di rute fleet, atau unit apa pun dengan perintah ikuti rute (S6)
@@ -269,12 +273,12 @@ export function TabletMain({
           ? state.fleet.haulSteps
           : state.fleet.retSteps
         : NO_STEPS
-  const guidance = useGuidance({ steps, route, routeKey, me: me ?? null, dest: destination })
+  const guidance = useGuidance({ steps, route, routeKey, me: lm, dest: destination })
   const remainingM = useMemo(() => {
-    if (!route || !me || route.coordinates.length < 2) return null
+    if (!route || !lm || route.coordinates.length < 2) return null
     try {
       const end = route.coordinates[route.coordinates.length - 1] as [number, number]
-      const sliced = lineSlice(point([me.lon, me.lat]), point(end), {
+      const sliced = lineSlice(point([lm.lon, lm.lat]), point(end), {
         type: 'Feature',
         geometry: route,
         properties: {},
@@ -283,13 +287,13 @@ export function TabletMain({
     } catch {
       return null
     }
-  }, [route, me])
-  const etaMin = remainingM != null ? (remainingM / 1000 / Math.max(15, me?.spd ?? 0)) * 60 : null
+  }, [route, lm])
+  const etaMin = remainingM != null ? (remainingM / 1000 / Math.max(15, lm?.spd ?? 0)) * 60 : null
   const target = state.fleet?.calibration.ritase_per_truck_per_shift
   const unread = messages.filter((m) => m.senderKind === 'dispatcher' && !m.readAt).length
-  const limit = me?.lim ?? null
-  const over = me != null && limit != null && me.spd > limit
-  const restricted = useTablet((s) => s.restricted)
+  const limit = lm?.lim ?? null
+  const over = isOverspeed(lm)
+  const restricted = useTablet((s) => (s.connected ? s.restricted : null))
   const pendingOrders = useTablet((s) => s.orders.length)
   const start = useStartWork({ st: me?.st, refresh })
   const cardShown = showAssignmentCard({
@@ -398,6 +402,15 @@ export function TabletMain({
         {/* sudah lewat jam shift: pita merah tipis di bawah bar atas, operator tetap bisa kerja */}
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
+      {downSince ? (
+        <p
+          role="alert"
+          className="flex shrink-0 items-center gap-2 border-b border-st-breakdown bg-st-breakdown/15 px-4 py-2 text-section text-ink max-md:px-3 max-md:text-dense"
+        >
+          <WifiOff className="size-5 shrink-0" aria-hidden />
+          {tr('Koneksi putus sejak {0}. Speed dan posisi tidak live.', fmtTime(downSince))}
+        </p>
+      ) : null}
 
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_560px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
@@ -419,7 +432,7 @@ export function TabletMain({
           <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2">
             {over || restricted ? (
               <ViolationBanner
-                overspeed={over && me && limit != null ? { spd: Math.round(me.spd), limit } : null}
+                overspeed={over && lm && limit != null ? { spd: Math.round(lm.spd), limit } : null}
                 zone={restricted?.name ?? null}
               />
             ) : null}
@@ -492,13 +505,14 @@ export function TabletMain({
                 )}
               >
                 <span
+                  data-testid="tablet-speed"
                   className={cn(
                     'stretch-condensed tabular font-bold',
                     guidance ? 'text-hero leading-none' : 'text-speed max-md:text-hero',
                     over ? 'animate-pulse text-st-breakdown' : 'text-ink',
                   )}
                 >
-                  {me ? Math.round(me.spd) : '-'}
+                  {lm ? Math.round(lm.spd) : '-'}
                 </span>
                 <span className="text-section font-medium text-ink-2">{tr('km/jam')}</span>
               </div>
@@ -586,11 +600,11 @@ export function TabletMain({
                 {me ? (
                   <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
                 ) : null}
-                Status
+                {downSince ? tr('Status terakhir') : 'Status'}
               </span>
               <span className="text-title font-semibold text-ink max-md:text-section">{statusText}</span>
-              {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
-              {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
+              {lm?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[lm.act]}</span> : null}
+              {lm?.loc ? <span className="text-dense text-ink-3">{lm.loc}</span> : null}
             </div>
           </div>
           {/* Arahan penugasan (sebelum Mulai kerja, dengan tombolnya) atau Penugasan aktif + Shift selesai, satu bagian.
@@ -681,6 +695,7 @@ export function TabletMain({
       ) : null}
       {shiftEnd === 'form' ? (
         <ShiftEndSheet
+          sessionId={state.session.id}
           info={{
             unitId,
             operatorName: state.operator?.name ?? null,

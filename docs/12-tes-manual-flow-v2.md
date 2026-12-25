@@ -299,6 +299,15 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Playback: slider kecepatan 1x sampai 100x dengan mouse dan panah keyboard. Site Editor: sakelar View / Editor view; role tanpa hak edit cuma melihat View.
 - [ ] Mode EN dan tema terang: semua teks berbahasa Inggris dan terbaca.
 
+## 26 Des: tablet tanpa sinyal
+
+Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
+
+- [ ] Matikan WiFi tablet selagi truk jalan: dalam 12 detik pita "Koneksi putus sejak ..." tampil, speed jadi "-", ikon unit abu-abu. Nyalakan lagi: pita hilang sendiri dan speed kembali.
+- [ ] Matikan WiFi selagi bip overspeed berbunyi: bip dan bingkai merah berhenti.
+- [ ] Isi sebagian P2H, muat ulang halaman (WiFi nyala): jawaban, alasan, catatan, dan HM ketikan masih ada. Keluar dari unit, login operator lain: formulirnya kosong.
+- [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

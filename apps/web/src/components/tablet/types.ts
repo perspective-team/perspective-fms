@@ -40,6 +40,7 @@ export type TabletState = {
   }
   /** sesi operator yang sedang berjalan */
   session: {
+    id: number
     loginAt: string
     hmStart: number | null
     unitKind: 'hauler' | 'loader' | 'support'

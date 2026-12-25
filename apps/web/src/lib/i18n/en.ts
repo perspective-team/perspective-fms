@@ -1660,6 +1660,9 @@ export const EN: Record<string, string> = {
   'Perintah dibatalkan': 'Order cancelled',
   'Ritase ke-{0} tercatat': 'Trip {0} recorded',
   'Ritase hari ini': 'Trips today',
+  'Status terakhir': 'Last known status',
+  'Koneksi putus sejak {0}. Speed dan posisi tidak live.':
+    'Connection lost since {0}. Speed and position are not live.',
   'Shift ini {0} / {1}': 'This shift {0} / {1}',
   'Shift ini {0}': 'This shift {0}',
   'Unit hari ini {0}': 'Unit today {0}',

@@ -11,6 +11,8 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const TABLET_SEEN_EVERY_MS = 60_000
+/** Tanda server masih mengirim: komentar ping SSE tidak terlihat oleh kode halaman (tablet: `live-stream.ts`). */
+const HEARTBEAT_MS = 5000
 
 /**
  * SSE tablet: event khusus unit (`ui:unit:{id}`: pesan, perintah, breakdown, alert unit) + posisi unit
@@ -38,6 +40,10 @@ export const GET = handle(async (req: Request) => {
         .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
+    const beat = setInterval(
+      () => send(JSON.stringify({ type: 'heartbeat', data: { at: new Date().toISOString() } })),
+      HEARTBEAT_MS,
+    )
     // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
     // posisi awal unit sendiri dari snapshot: unit yang diam tidak muncul di event `units` (cuma yang berubah)
     const pickUnits = createTabletUnits(
@@ -61,6 +67,7 @@ export const GET = handle(async (req: Request) => {
     })
     return () => {
       clearInterval(seen)
+      clearInterval(beat)
       unsubscribe()
     }
   })

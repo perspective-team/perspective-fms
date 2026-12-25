@@ -71,6 +71,19 @@ describe('SSE tablet', () => {
   })
 })
 
+it('SSE tablet: heartbeat sebagai pesan (bukan komentar) tiap 5 detik', async () => {
+  vi.useFakeTimers()
+  active.mockResolvedValue(true)
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  const reader = res.body?.getReader()
+  if (!reader) throw new Error('tanpa body')
+  await reader.read() // retry
+  await vi.advanceTimersByTimeAsync(5000)
+  const { value } = await reader.read()
+  expect(new TextDecoder().decode(value)).toMatch(/^data: \{"type":"heartbeat"/)
+  await reader.cancel()
+})
+
 describe('SSE tablet: broadcast site_changed', () => {
   it('kind road diteruskan, kind geofence tidak', async () => {
     active.mockResolvedValue(true)

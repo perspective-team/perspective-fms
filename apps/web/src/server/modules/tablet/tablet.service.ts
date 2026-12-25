@@ -877,6 +877,7 @@ export async function state(t: TabletSession) {
       tzLabel: tzLabel(),
     },
     session: {
+      id: t.sessionId,
       loginAt: (sess?.loginAt ?? now).toISOString(),
       hmStart: sess?.hmLogin ?? null,
       unitKind: kind,

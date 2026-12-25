@@ -387,7 +387,10 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 ### B9. Mode tanpa sinyal [B]
 
-- Kalau koneksi putus: banner "Offline, data disimpan di tablet", antrian aksi dikirim ulang saat online.
+- Putus = `EventSource` gagal, atau tidak ada pesan 12 detik (server mengirim `heartbeat` tiap 5 detik), atau browser melapor offline. Pita merah "Koneksi putus sejak HH.MM. Speed dan posisi tidak live." di bawah bar atas; speed dan batas jadi "-", pemandu arah, jarak, dan pengumuman rambu berhenti, bingkai merah dan bip overspeed berhenti, ikon unit sendiri abu-abu tanpa cincin, status berjudul "Status terakhir". Tablet terus mencoba menyambung (jeda 1 sampai 15 detik), lalu mengambil ulang state.
+- Batas yang diketahui: `heartbeat` membuktikan server web hidup, bukan worker. Kalau worker mati, speed terakhir masih bisa tampil.
+- Isian P2H dan HM akhir yang belum dikirim disimpan di tablet (localStorage, per site dan per sesi), jadi bertahan sesudah halaman dimuat ulang. Dihapus sesudah terkirim atau sesi berakhir.
+- **Membuka atau memuat ulang halaman tanpa koneksi tetap gagal**: belum ada service worker (langkah terpisah, belum disetujui). Mode ini cuma berlaku selama halaman sudah terbuka.
 
 ### B10. Shift selesai + HM akhir [W]
 

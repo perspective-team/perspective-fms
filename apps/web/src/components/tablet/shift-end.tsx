@@ -25,6 +25,7 @@ import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
 import { LAYER } from './layers'
+import { readDraft, saveDraft } from './local'
 
 /** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
 export type ShiftInfo = {
@@ -279,10 +280,12 @@ function SummarySkeleton() {
  * dengan server; selisih HM besar butuh tekan kedua ("Ya, HM sudah benar").
  */
 export function ShiftEndSheet({
+  sessionId,
   info,
   onClose,
   onDone,
 }: {
+  sessionId: number
   /** jam login dan nama shift diambil dari ringkasan server (shift milik sesi) */
   info: Omit<ShiftInfo, 'loginAt' | 'shiftName' | 'materialNames'>
   onClose: () => void
@@ -295,8 +298,10 @@ export function ShiftEndSheet({
     staleTime: 0,
     retry: false,
   })
-  const [hmText, setHmText] = useState('')
-  const [hmTouched, setHmTouched] = useState(false)
+  // angka yang sudah diketik bertahan sesudah halaman dimuat ulang (dihapus saat sesi berakhir)
+  const [draft] = useState(() => readDraft<string>('hm', sessionId))
+  const [hmText, setHmText] = useState(draft ?? '')
+  const [hmTouched, setHmTouched] = useState(draft !== null)
   const [armed, setArmed] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverWarning, setServerWarning] = useState<string | null>(null)
@@ -475,6 +480,7 @@ export function ShiftEndSheet({
                 onChange={(text) => {
                   setHmTouched(true)
                   setHmText(text)
+                  saveDraft('hm', sessionId, text)
                   // angka berubah: konfirmasi dan pesan server lama tidak berlaku lagi
                   setArmed(false)
                   setServerError(null)
