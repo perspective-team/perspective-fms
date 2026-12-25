@@ -2,7 +2,6 @@
 
 import { DEFAULT_FLEET_TRUCKS, FLEET_TRUCKS_CEILING, type FleetLimit } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -12,11 +11,18 @@ import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-/** Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site. */
-export function FleetLimitSection() {
+/**
+ * Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site.
+ * `text` null = sama dengan nilai tersimpan; disimpan di halaman supaya ikut penjaga perubahan belum disimpan.
+ */
+export function FleetLimitSection({
+  text,
+  setText,
+}: {
+  text: string | null
+  setText: (v: string | null) => void
+}) {
   const qc = useQueryClient()
-  // null = belum disentuh, isian mengikuti nilai tersimpan
-  const [text, setText] = useState<string | null>(null)
   const q = useQuery({
     queryKey: ['fleet-limit'],
     queryFn: () => api<FleetLimit>('/api/settings/fleet-limit'),
@@ -76,7 +82,10 @@ export function FleetLimitSection() {
               aria-invalid={invalid}
               aria-describedby="fleet-limit-hint"
               value={value}
-              onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '')
+                setText(v === String(q.data.maxTrucks) ? null : v)
+              }}
               className="w-20 text-right tabular-nums"
             />
             <Button type="submit" size="sm" disabled={invalid || n === q.data.maxTrucks || save.isPending}>

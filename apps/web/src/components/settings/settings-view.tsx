@@ -188,6 +188,7 @@ export function SettingsView({
     .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
   const [section, setSection] = useState(0)
+  const [limit, setLimit] = useState<string | null>(null)
 
   useEffect(() => {
     if (q.data) setForm(toForm(q.data.effective))
@@ -232,7 +233,11 @@ export function SettingsView({
   const d = q.data
   const saved = d ? flat(toForm(d.effective)) : {}
   const changes = form && d ? Object.entries(flat(form)).filter(([k, v]) => v !== saved[k]).length : 0
-  const guard = useUnsavedGuard(changes > 0, () => d && setForm(toForm(d.effective)))
+  const unsaved = changes + (limit === null ? 0 : 1)
+  const guard = useUnsavedGuard(unsaved > 0, () => {
+    if (d) setForm(toForm(d.effective))
+    setLimit(null)
+  })
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
@@ -417,7 +422,7 @@ export function SettingsView({
               </dl>
             </section>
           ) : null}
-          {tab === 'general' && developer ? <FleetLimitSection /> : null}
+          {tab === 'general' && developer ? <FleetLimitSection text={limit} setText={setLimit} /> : null}
           {tab === 'general' && developer ? <QuickLoginSection /> : null}
           {tab === 'demo' && demo && !readOnly ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
@@ -453,7 +458,7 @@ export function SettingsView({
       ) : null}
       <DiscardDialog
         open={guard.pendingHref !== null}
-        count={changes}
+        count={unsaved}
         onStay={guard.stay}
         onLeave={guard.leave}
       />
