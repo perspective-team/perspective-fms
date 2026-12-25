@@ -25,7 +25,7 @@ simulator ──raw telemetry──▶ Redis ──▶ worker ──▶ PostgreS
 - The simulator only sends raw data (GPS, speed, fuel), exactly what real hardware would send.
 - The worker turns it into trips (ritase), unit status, overspeed, idle time, fuel use, alerts, KPIs, and dispatch suggestions.
 - Browsers get live updates over Server-Sent Events (`/<site>/api/stream`, `/<site>/api/tablet/stream`).
-- Every site has its own address (`/<site>/live`, `/<site>/tablet`). One login covers all sites the account may open; the worker and simulator still run for the active site only.
+- Every site has its own address (`/<site>/live`, `/<site>/tablet`). One login covers all sites the account may open (more than one: it lands on the overview at `/sites`); the worker and simulator still run for the active site only.
 
 Because the simulator never writes derived data, connecting real hardware later only means swapping the data source.
 

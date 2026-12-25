@@ -40,6 +40,7 @@ describe('pintu masuk memasang site', () => {
     'app/api/auth/me/route.ts',
     'app/api/auth/password/route.ts',
     'app/api/brand/[file]/route.ts',
+    'app/api/sites/route.ts',
     'app/api/users/[id]/global-role/route.ts',
     'app/api/users/[id]/password/route.ts',
     'app/api/users/[id]/sites/[siteId]/route.ts',
@@ -76,6 +77,7 @@ describe('pintu masuk memasang site', () => {
   /** Halaman tanpa site: cuma membaca core. Manifest tanpa site membuka alamat tablet lama. */
   const WITHOUT_SITE = [
     'app/(core)/layout.tsx',
+    'app/(core)/sites/page.tsx',
     'app/(core)/users/page.tsx',
     'app/login/page.tsx',
     'app/manifest.ts',

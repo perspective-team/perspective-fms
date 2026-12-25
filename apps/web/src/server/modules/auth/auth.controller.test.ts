@@ -29,7 +29,7 @@ const SITES = [
 ]
 const access = (ids: string[]) =>
   accountSites.mockResolvedValue({
-    account: { id: 'u1', fullName: 'Uji', mustChangePassword: false },
+    account: { id: 'u1', fullName: 'Uji', globalRole: null, mustChangePassword: false },
     sites: SITES.filter((s) => ids.includes(s.id)),
   })
 
@@ -62,11 +62,11 @@ describe('redirectTo sesudah login', () => {
     expect(await redirectAfterLogin('/mbma/alerts')).toBe('/mbma/alerts')
   })
 
-  it('dua site: redirectTo site di cookie fms_last_site kalau masih boleh, selain itu site pertama', async () => {
+  it('tanpa next yang sah: dua site ke /sites walau ada site terakhir, satu site ke site itu', async () => {
     access(['mbma', 'wbn'])
-    expect(await redirectAfterLogin()).toBe('/mbma')
     jar.set('fms_last_site', 'wbn')
-    expect(await redirectAfterLogin()).toBe('/wbn')
+    for (const next of [undefined, '//evil.com', '/bka/live'])
+      expect(await redirectAfterLogin(next)).toBe('/sites')
     access(['mbma'])
     expect(await redirectAfterLogin()).toBe('/mbma')
   })
@@ -76,9 +76,10 @@ describe('redirectTo sesudah login', () => {
     expect(await redirectAfterLogin('/mbma/alerts')).toBe('/password')
   })
 
-  it('akun tanpa site: redirectTo /', async () => {
+  it('akun tanpa site: redirectTo /sites', async () => {
     access([])
-    expect(await redirectAfterLogin('/mbma/alerts')).toBe('/')
+    for (const next of [undefined, '/mbma/alerts', '/alerts'])
+      expect(await redirectAfterLogin(next)).toBe('/sites')
   })
 
   it.each([

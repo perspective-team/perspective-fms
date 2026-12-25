@@ -45,6 +45,7 @@ test.describe
     test('ubah jam, pratinjau, simpan, lalu batalkan', async ({ page }) => {
       test.setTimeout(180_000)
       await login(page, 'developer', DEVELOPER_PASSWORD)
+      await page.goto(s('/live'))
 
       // Jam shift = tab di Pengaturan (rail cuma menampilkan Pengaturan)
       await page
@@ -122,6 +123,7 @@ test.describe
 
 test('role lain tidak melihat Jam shift dan API 403', async ({ page }) => {
   await login(page, 'dispatcher')
+  await page.goto(s('/live'))
   await expect(page.getByRole('navigation', { name: 'Menu utama' })).toBeVisible()
   await expect(page.locator(`nav a[href="${s('/shifts')}"]`)).toHaveCount(0)
   await page.goto('/shifts')

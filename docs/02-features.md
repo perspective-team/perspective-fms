@@ -28,6 +28,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 - Form username + password, ditambah daftar "Masuk cepat" untuk akun demo yang aktif (`core.account.is_demo`). Daftar itu cuma tampil, dan akun demo cuma bisa masuk, kalau saklar Masuk cepat menyala (A16, bawaan mati). Tulisan di bawah form: tablet dibuka di `/<site>/tablet`. Akun `developer` bukan akun demo, jadi tidak pernah muncul di Masuk cepat dan memakai password sendiri (`DEVELOPER_PASSWORD` waktu akunnya pertama dibuat seed, sesudah itu diganti lewat `make user-add`).
 - Akun dan password berlaku untuk semua site (schema `core`). Yang bisa masuk: semua akun aktif. Site yang bisa dibuka dicek sesudahnya di tiap request; role developer dan Admin pusat membuka semua site.
+- Halaman pertama sesudah login (dan alamat `/`): satu site langsung ke halaman awal role di site itu; lebih dari satu site, Admin pusat, dan developer ke Semua site (A21).
 - Akun dengan password sementara dipaksa ke halaman Ganti password sebelum bisa membuka apa pun (minimal 12 karakter, maksimal 72 byte, harus beda dari yang sementara). Password berubah atau akun dinonaktifkan: semua sesi lama akun itu keluar, layar yang sedang terbuka paling lama sekitar 1 menit.
 - Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi. Login berhasil, logout, dan login gagal dicatat di `core.audit_log` (`login`, `logout`, `login_failed`, data `{ ip, ua }` plus `username` dan `reason` untuk yang gagal: `unknown_user`, `wrong_password`, `inactive` (akun nonaktif), `quick_login_off` (akun demo, saklar mati), `rate_limited`). Pesan ke pengguna tetap sama untuk semua alasan; gagal mencatat tidak pernah menggagalkan login.
 
@@ -304,6 +305,14 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 - Tambah pengguna dan Reset password menampilkan password sementara sekali, dengan tombol Salin. Wajib diganti saat masuk pertama.
 - Mengaktifkan lagi akun yang dulu dimatikan karena sesinya dicuri: reset juga password-nya (diingatkan di dialog).
 - Kriteria: e2e `e2e/users.spec.ts` (butuh dua site aktif dan Masuk cepat menyala, selain itu dua tesnya dilewati).
+
+### A21. Semua site [S] (akun dengan lebih dari satu site, Admin pusat, developer)
+
+- Halaman `/sites` di luar site: halaman pertama sesudah login, juga di menu akun ("Semua site"). Satu kartu per site yang boleh dibuka, tanpa total antar site (satuan dan jam shift tiap site beda).
+- Kartu: nama, status, jumlah unit Operasi/Delay/Standby/Breakdown (Maintenance ikut Breakdown), produksi shift berjalan dan target per material aktif (maksimal 3), alert terbuka, tombol **Buka site** ke halaman awal role di site itu. Role tanpa menu: keterangan, tanpa tombol.
+- Status: **Live**; **Data terputus** kalau data alat terakhir yang diolah lebih dari 2 menit lalu (worker mati, tertinggal, atau alat berhenti mengirim; simulasi yang dijeda juga), cuma umurnya yang tampil, bukan angka lama; **Belum ada data**; **Tidak terjangkau** kalau data site itu tidak menjawab dalam 1,5 detik. Satu site bermasalah tidak menahan kartu lain.
+- Dimuat ulang tiap 15 detik, berhenti selama tab tidak terlihat. Akun tanpa site melihat keterangan untuk minta akses ke admin.
+- Kriteria: `sites.service.test.ts`, `sites.test.ts` (`landingPath`), e2e `e2e/sites.spec.ts` (tes dua kartu butuh dua site aktif).
 
 ---
 

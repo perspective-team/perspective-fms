@@ -50,7 +50,20 @@ export async function accountSites(
   }
 }
 
-/** Site yang dibuka kalau alamatnya tanpa site: yang terakhir dibuka kalau masih boleh, selain itu yang pertama. */
+/**
+ * Halaman pertama akun ini: sesudah login tanpa `next`, dan alamat `/`. Akun tanpa site ikut ke /sites, yang
+ * menjelaskan keadaannya; mengirimnya ke /login berputar terus.
+ */
+export function landingPath(
+  a: Pick<AccountRow, 'mustChangePassword' | 'globalRole'>,
+  sites: { id: string }[],
+): string {
+  if (a.mustChangePassword) return '/password'
+  const [only, second] = sites
+  return a.globalRole || !only || second ? '/sites' : `/${only.id}`
+}
+
+/** Site untuk halaman yang alamatnya tanpa site (`/live`): yang terakhir dibuka kalau masih boleh, selain itu yang pertama. */
 export function landingSite(sites: { id: string }[], last: string | undefined): string | null {
   return (sites.find((s) => s.id === last) ?? sites[0])?.id ?? null
 }

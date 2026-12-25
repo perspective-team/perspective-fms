@@ -225,8 +225,6 @@ export const EN: Record<string, string> = {
   // berlaku langsung (components/shell/access-watcher.tsx)
   'Hak akses kamu diperbarui': 'Your access rights were updated',
   'Akses ke {0} sudah dicabut': 'Access to {0} was revoked',
-  'Akun ini belum punya akses ke site mana pun. Hubungi admin.':
-    'This account has no access to any site yet. Contact an admin.',
   'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
@@ -3133,6 +3131,23 @@ export const EN: Record<string, string> = {
   // halaman Pengguna (25 Des)
   'Pengguna|judul': 'Users',
   'Semua site': 'All sites',
+  // halaman Semua site (25 Des)
+  'Kondisi shift berjalan di tiap site yang bisa kamu buka.': 'The current shift at each site you can open.',
+  'Daftar site belum bisa dimuat': 'The site list could not be loaded',
+  'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
+  'Minta admin memberi akses.': 'Ask an admin to give access.',
+  'Data terputus': 'Data interrupted',
+  'Tidak terjangkau': 'Unreachable',
+  'Buka site': 'Open site',
+  'Role kamu di site ini belum punya menu. Minta admin menambah akses.':
+    'Your role at this site has no menu yet. Ask an admin to add access.',
+  'Angka muncul begitu alat di site ini mengirim data.':
+    'Figures appear once equipment at this site sends data.',
+  'Data site ini tidak bisa dibaca. Dicoba lagi otomatis.':
+    'The data of this site cannot be read. Retrying automatically.',
+  'Data terakhir {0} menit lalu': 'Last data {0} min ago',
+  'Data terakhir {0} jam lalu': 'Last data {0} h ago',
+  'Data terakhir {0} hari lalu': 'Last data {0} days ago',
   '{0} sampai {1} dari {2}': '{0} to {1} of {2}',
   'Baris per halaman': 'Rows per page',
   'Halaman sebelumnya': 'Previous page',
