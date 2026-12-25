@@ -1636,7 +1636,6 @@ export const EN: Record<string, string> = {
   '{0} masalah': '{0} problems',
   'Pesan belum terkirim': 'Message not sent',
   'Chat control room': 'Control room chat',
-  'Belum ada pesan. Pakai pesan cepat di kanan.': 'No messages yet. Use the quick messages on the right.',
   'Belum ada pesan. Pakai pesan cepat di bawah.': 'No messages yet. Use the quick messages below.',
   Saya: 'Me',
   'Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.':

@@ -26,7 +26,8 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Menu Unit > klik unit > tab Riwayat: Shift ini, Hari ini, Rentang tanggal (jalan pintas Kemarin = satu hari produksi penuh kemarin, 7 hari, 30 hari, Bulan ini; rentang 2 jam = 1 baris, jam di luar rentang diarsir), baris kartu mengisi penuh (jam, % dan berapa kali per status), bar status per hari, kejadian, breakdown, operator.
 - [ ] Peta tablet: pencet unit lain, ikon berwarna status, kamera ikut unit itu, kartu info muncul tanpa nama operator; Kembali ke unit saya mengembalikan kamera ke unit sendiri.
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
-- [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
+- [ ] Chat saat unit diam: Enter kirim, Shift+Enter baris baru.
+- [ ] Tablet 1280 x 800: tombol Chat di kiri bawah, Laporan Event di kanannya. Chat terbuka cuma menutup peta: speed tetap jalan, Shift selesai dan Laporan Event bisa ditekan tanpa menutup chat dulu. HP: chat satu layar penuh.
 - [ ] Shift selesai: modal konfirmasi dulu ("Ya, lanjut"), layar ringkasan (nama material, bukan kode) dengan kolom HM akhir terisi HM sistem dan bisa diganti (di bawah HM awal ditolak, selisih besar minta konfirmasi), Selesai shift.
 - [ ] Pesan dispatcher (truk diam atau jalan): popup besar di tengah, latar dan Esc tidak menutup. Tekan satu tombol Balas cepat: balasan muncul di Komunikasi control room, toast "Balasan terkirim", popup tertutup. Pesan berikutnya: OK menutup, Buka Chat membuka layar Chat. Cek juga di 393 px (HP).
 - [ ] Ritase tablet per operator: operator A bawa truk sampai ada ritase, Shift selesai, operator B login di truk yang sama: counter ritase tablet mulai dari 0, dashboard control room tetap menghitung ritase unit.

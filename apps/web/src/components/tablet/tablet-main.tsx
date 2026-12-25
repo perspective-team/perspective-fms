@@ -440,6 +440,8 @@ export function TabletMain({
               onBack={() => setPicked(null)}
             />
           ) : null}
+          {/* di dalam kotak peta: mulai 1024 px lembar cuma menutup peta, di bawah itu tetap satu layar */}
+          {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
         </div>
 
         {/* panel kanan */}
@@ -604,18 +606,8 @@ export function TabletMain({
       </div>
 
       {/* bar bawah */}
-      <footer className="grid h-24 shrink-0 grid-cols-[2fr_1fr] gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
-        {/* Laporan Event (docs/14 T-1): satu tombol merah untuk Breakdown + Standby/Delay/Idle. Status sekarang
-            cukup di panel kanan (feedback 12 Nov: chip "Sekarang: ..." dihapus) */}
-        <Button
-          variant="destructive"
-          size="touch"
-          className="h-full min-w-0 text-title max-md:text-section"
-          onClick={() => setOverlay(activeBd ? 'breakdown' : 'status')}
-        >
-          <Wrench className="size-6 max-md:size-5" aria-hidden />
-          {activeBd ? tr('Status breakdown') : tr('Laporan Event')}
-        </Button>
+      <footer className="grid h-24 shrink-0 grid-cols-[1fr_2fr] gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
+        {/* Chat di kiri (permintaan klien 24 Des): lembarnya terbuka di atas peta, tepat di atas tombolnya */}
         <Button
           variant="secondary"
           size="touch"
@@ -629,6 +621,17 @@ export function TabletMain({
             </span>
           ) : null}
         </Button>
+        {/* Laporan Event (docs/14 T-1): satu tombol merah untuk Breakdown + Standby/Delay/Idle. Status sekarang
+            cukup di panel kanan (feedback 12 Nov: chip "Sekarang: ..." dihapus) */}
+        <Button
+          variant="destructive"
+          size="touch"
+          className="h-full min-w-0 text-title max-md:text-section"
+          onClick={() => setOverlay(activeBd ? 'breakdown' : 'status')}
+        >
+          <Wrench className="size-6 max-md:size-5" aria-hidden />
+          {activeBd ? tr('Status breakdown') : tr('Laporan Event')}
+        </Button>
       </footer>
 
       {overlay === 'status' || overlay === 'breakdown' ? (
@@ -639,7 +642,6 @@ export function TabletMain({
           refresh={refresh}
         />
       ) : null}
-      {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
       {/* di bawah lembar yang dibuka dari sini (Lapor kendala, Chat) dan di bawah popup chat/perintah */}
       {assignModal && overlay === null && shiftEnd === null ? (
         <AssignmentModal
@@ -823,18 +825,25 @@ function LoadIcon({ loaded }: { loaded: boolean }) {
 function Sheet({
   title,
   onClose,
+  overMap,
   children,
 }: {
   title: string
   onClose: () => void
+  /** mulai 1024 px cuma menutup kotak peta (induknya), panel kanan dan bar tetap bisa ditekan */
+  overMap?: boolean
   children: React.ReactNode
 }) {
   return (
     <div
       role="dialog"
-      aria-modal="true"
+      aria-modal={!overMap}
       aria-label={title}
-      className={cn('fixed inset-0 flex flex-col bg-bg p-6 max-md:p-4', LAYER.sheet)}
+      className={cn(
+        'fixed inset-0 flex flex-col bg-bg p-6 max-md:p-4',
+        LAYER.sheet,
+        overMap && 'lg:absolute lg:p-4',
+      )}
     >
       <div className="mb-5 flex items-center justify-between gap-3 max-md:mb-4">
         <h2 className="text-title font-semibold text-ink">{title}</h2>
@@ -1434,14 +1443,11 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
   }
 
   return (
-    <Sheet title={tr('Chat control room')} onClose={onClose}>
-      <div className="grid h-full grid-cols-[1fr_420px] gap-5 max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto] max-md:gap-3">
+    <Sheet title={tr('Chat control room')} onClose={onClose} overMap>
+      <div className="grid h-full grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface-1 p-4">
           {messages.length === 0 ? (
-            <p className="text-section text-ink-2">
-              <span className="max-md:hidden">{tr('Belum ada pesan. Pakai pesan cepat di kanan.')}</span>
-              <span className="md:hidden">{tr('Belum ada pesan. Pakai pesan cepat di bawah.')}</span>
-            </p>
+            <p className="text-section text-ink-2">{tr('Belum ada pesan. Pakai pesan cepat di bawah.')}</p>
           ) : null}
           {messages.map((m) => (
             <div
@@ -1461,13 +1467,8 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
           <div ref={end} />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          {/* tablet: pesan cepat maksimal setengah kolom (digulir), sisanya kotak Tulis pesan */}
-          <div
-            className={cn(
-              'grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52',
-              !moving && 'md:max-h-1/2',
-            )}
-          >
+          {/* tiga baris kelihatan, sisanya digulir: riwayat pesan tetap punya tempat */}
+          <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto max-md:grid-cols-1">
             {state.quickMessages.map((q) => (
               <Button
                 key={q.code}
@@ -1486,9 +1487,8 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               {tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')}
             </p>
           ) : (
-            // tablet: kotak pesan mengisi sisa tinggi kolom, Kirim di bawahnya; HP: sebaris supaya riwayat tetap kelihatan
             <form
-              className="flex gap-2 md:min-h-0 md:flex-1 md:flex-col"
+              className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (text.trim()) void send(text.trim(), null)
@@ -1507,9 +1507,9 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none"
               />
-              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim() || sending}>
+              <Button type="submit" size="touch" disabled={!text.trim() || sending}>
                 {tr('Kirim')}
               </Button>
             </form>
