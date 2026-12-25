@@ -15,6 +15,7 @@ import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
+import { useReadOnly } from '@/lib/read-only'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { FleetLimitSection } from './fleet-limit-section'
@@ -175,6 +176,7 @@ export function SettingsView({
   developer?: boolean
 }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
   const setDemoOpen = useDemoPanel((s) => s.setOpen)
@@ -241,7 +243,7 @@ export function SettingsView({
           'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai tanpa restart.',
         )}
         actions={
-          d && form ? (
+          d && form && !readOnly ? (
             <>
               <Button
                 variant="ghost"
@@ -417,7 +419,7 @@ export function SettingsView({
           ) : null}
           {tab === 'general' && developer ? <FleetLimitSection /> : null}
           {tab === 'general' && developer ? <QuickLoginSection /> : null}
-          {tab === 'demo' && demo ? (
+          {tab === 'demo' && demo && !readOnly ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
               <header className="border-b border-line-subtle px-5 py-3">
                 <h2 className="text-section font-semibold text-ink">Demo Panel</h2>
@@ -485,6 +487,7 @@ function NumberRow(p: {
             id={p.id}
             inputMode="decimal"
             aria-required
+            disabled={useReadOnly()}
             value={p.value}
             aria-invalid={!!p.error}
             aria-describedby={`${p.id}-hint`}

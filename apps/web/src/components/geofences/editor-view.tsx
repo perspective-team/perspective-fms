@@ -36,6 +36,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
@@ -109,12 +110,14 @@ function errMsg(e: unknown, fallback: string) {
 }
 
 export function EditorView({
-  readOnly = false,
+  readOnly: viewOnly = false,
   canEdit = false,
 }: {
   readOnly?: boolean
   canEdit?: boolean
 } = {}) {
+  const viewer = useReadOnly()
+  const readOnly = viewOnly || viewer
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
@@ -720,7 +723,7 @@ export function EditorView({
               : tr('Perubahan langsung berlaku untuk hitungan ritase, overspeed, dan zona.')}
           </p>
         </div>
-        {readOnly && canEdit ? (
+        {readOnly && canEdit && !viewer ? (
           <Button asChild size="sm" variant="secondary" className="mb-3 self-center">
             <Link href="/site/editor">
               <PencilRuler />

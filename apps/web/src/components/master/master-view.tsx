@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { useReadOnly } from '@/lib/read-only'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
@@ -155,6 +156,7 @@ type Deleting = {
 }
 
 export function MasterView() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const [tab, setTab] = useState<TabKey>('units')
   const [q, setQ] = useState('')
@@ -190,20 +192,22 @@ export function MasterView() {
     isActive: boolean,
   ) => (
     <td className="px-4 py-1.5">
-      <div className="flex items-center justify-end gap-1">
-        <Button variant="edit" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
-          <Pencil aria-hidden />
-          {tr('Ubah')}
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
-        >
-          <Trash2 aria-hidden />
-          {tr('Hapus')}
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="edit" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
+            <Pencil aria-hidden />
+            {tr('Ubah')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
+          >
+            <Trash2 aria-hidden />
+            {tr('Hapus')}
+          </Button>
+        </div>
+      )}
     </td>
   )
   const status = (active: boolean) => (
@@ -260,7 +264,7 @@ export function MasterView() {
           ))}
         </div>
         <SearchInput value={q} onChange={setQ} placeholder={SEARCH_HINT[tab]} className="ml-auto" />
-        {isCrud(tab) ? (
+        {isCrud(tab) && !readOnly ? (
           <Button onClick={() => openNew(tab)} disabled={!d}>
             <Plus aria-hidden />
             {d ? crudOf(tab, d, 'create').add : tr('Tambah')}
@@ -393,6 +397,7 @@ export function MasterView() {
                         {g.speedLimitKmh != null ? (
                           <input
                             type="number"
+                            disabled={readOnly}
                             min={5}
                             max={80}
                             defaultValue={g.speedLimitKmh}
@@ -411,6 +416,7 @@ export function MasterView() {
                       <td className="px-4 py-1.5">
                         <Switch
                           checked={g.isActive}
+                          disabled={readOnly}
                           aria-label={tr('Aktifkan {0}', g.name)}
                           onCheckedChange={(v) => gf.mutate({ id: g.id, body: { isActive: v } })}
                         />

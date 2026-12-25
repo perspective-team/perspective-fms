@@ -382,7 +382,9 @@ function Thread({
           <p className="text-ui text-ink-2">
             {isBroadcast
               ? tr('Belum ada broadcast di kanal ini.')
-              : tr('Belum ada pesan dengan {0}. Kirim pesan cepat di bawah.', unitId)}
+              : readOnly
+                ? tr('Belum ada pesan')
+                : tr('Belum ada pesan dengan {0}. Kirim pesan cepat di bawah.', unitId)}
           </p>
         ) : (
           <MessageList list={messages.data} isBroadcast={isBroadcast} />
@@ -390,74 +392,76 @@ function Thread({
         <div ref={endRef} />
       </div>
 
-      <footer className="flex flex-col gap-2 border-t border-line bg-surface-1 p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {templates.map((t) => (
-            <button
-              key={t.code}
-              type="button"
-              onClick={() => send.mutate({ body: fillTemplate(t.text, vars), quickCode: t.code })}
-              disabled={send.isPending}
-              title={fillTemplate(t.text, vars)}
-              className="max-w-[320px] truncate rounded-control border border-line px-2.5 py-1 text-left text-label text-ink hover:bg-surface-2 disabled:opacity-50"
-            >
-              {fillTemplate(t.text, vars)}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
-          {usesLoader && loader ? (
-            <div className="flex items-center gap-1.5">
-              {tr('Fleet untuk pesan cepat')}
-              <SearchSelect
-                aria-label={tr('Fleet untuk pesan cepat')}
-                value={loader}
-                onChange={setLoader}
-                className="h-7 w-auto min-w-32 text-label"
-                options={loaderOptions.map((l) => ({
-                  value: l,
-                  label: l === ownLoader ? tr('{0} (fleet unit ini)', l) : l,
-                }))}
-              />
-            </div>
-          ) : null}
-          {usesJam ? (
-            <label className="flex items-center gap-1.5">
-              {tr('Jam untuk pesan cepat')}
-              <input
-                value={jam}
-                onChange={(e) => setJam(e.target.value)}
-                placeholder={vars.jam}
-                aria-describedby="chat-jam-hint"
-                className="h-7 w-20 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
-              />
-              <span id="chat-jam-hint" className="text-ink-3">
-                {tr('kosong = 30 menit dari sekarang')}
-              </span>
-            </label>
-          ) : null}
-          {isBroadcast && fleets.data ? <span>{tr('Sasaran: {0}', conv?.title)}</span> : null}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (text.trim()) send.mutate({ body: text.trim(), quickCode: null })
-          }}
-        >
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={isBroadcast ? tr('Tulis broadcast') : tr('Tulis pesan ke {0}', unitId)}
-            aria-label={tr('Isi pesan')}
-            maxLength={500}
-            className="h-9 flex-1 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink placeholder:text-ink-3"
-          />
-          <Button type="submit" disabled={!text.trim() || send.isPending}>
-            <Send /> {isBroadcast ? tr('Kirim broadcast') : tr('Kirim pesan')}
-          </Button>
-        </form>
-      </footer>
+      {readOnly ? null : (
+        <footer className="flex flex-col gap-2 border-t border-line bg-surface-1 p-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {templates.map((t) => (
+              <button
+                key={t.code}
+                type="button"
+                onClick={() => send.mutate({ body: fillTemplate(t.text, vars), quickCode: t.code })}
+                disabled={send.isPending}
+                title={fillTemplate(t.text, vars)}
+                className="max-w-[320px] truncate rounded-control border border-line px-2.5 py-1 text-left text-label text-ink hover:bg-surface-2 disabled:opacity-50"
+              >
+                {fillTemplate(t.text, vars)}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
+            {usesLoader && loader ? (
+              <div className="flex items-center gap-1.5">
+                {tr('Fleet untuk pesan cepat')}
+                <SearchSelect
+                  aria-label={tr('Fleet untuk pesan cepat')}
+                  value={loader}
+                  onChange={setLoader}
+                  className="h-7 w-auto min-w-32 text-label"
+                  options={loaderOptions.map((l) => ({
+                    value: l,
+                    label: l === ownLoader ? tr('{0} (fleet unit ini)', l) : l,
+                  }))}
+                />
+              </div>
+            ) : null}
+            {usesJam ? (
+              <label className="flex items-center gap-1.5">
+                {tr('Jam untuk pesan cepat')}
+                <input
+                  value={jam}
+                  onChange={(e) => setJam(e.target.value)}
+                  placeholder={vars.jam}
+                  aria-describedby="chat-jam-hint"
+                  className="h-7 w-20 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
+                />
+                <span id="chat-jam-hint" className="text-ink-3">
+                  {tr('kosong = 30 menit dari sekarang')}
+                </span>
+              </label>
+            ) : null}
+            {isBroadcast && fleets.data ? <span>{tr('Sasaran: {0}', conv?.title)}</span> : null}
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (text.trim()) send.mutate({ body: text.trim(), quickCode: null })
+            }}
+          >
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={isBroadcast ? tr('Tulis broadcast') : tr('Tulis pesan ke {0}', unitId)}
+              aria-label={tr('Isi pesan')}
+              maxLength={500}
+              className="h-9 flex-1 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink placeholder:text-ink-3"
+            />
+            <Button type="submit" disabled={!text.trim() || send.isPending}>
+              <Send /> {isBroadcast ? tr('Kirim broadcast') : tr('Kirim pesan')}
+            </Button>
+          </form>
+        </footer>
+      )}
     </section>
   )
 }

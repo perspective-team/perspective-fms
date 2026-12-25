@@ -55,6 +55,7 @@ import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib/orders'
 import { useOperators } from '@/lib/queries'
+import { useReadOnly } from '@/lib/read-only'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { filterFleetTrucks, matchesText } from './fleet-search'
@@ -118,6 +119,7 @@ type Preview = {
 type Fig = { mf: number; prodPerHour: number; queueMin: number; hangMin: number }
 
 export function DispatchBoard() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const params = useSearchParams()
   const board = useQuery({
@@ -296,18 +298,23 @@ export function DispatchBoard() {
               )}
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button onClick={() => decideOnce({ id: s.id, decision: 'approve' })} disabled={decide.isPending}>
-              {tr('Setujui saran')}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => decideOnce({ id: s.id, decision: 'reject' })}
-              disabled={decide.isPending}
-            >
-              {tr('Abaikan')}
-            </Button>
-          </div>
+          {readOnly ? null : (
+            <div className="flex gap-2">
+              <Button
+                onClick={() => decideOnce({ id: s.id, decision: 'approve' })}
+                disabled={decide.isPending}
+              >
+                {tr('Setujui saran')}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => decideOnce({ id: s.id, decision: 'reject' })}
+                disabled={decide.isPending}
+              >
+                {tr('Abaikan')}
+              </Button>
+            </div>
+          )}
         </section>
       ))}
 
@@ -428,7 +435,7 @@ export function DispatchBoard() {
                     </div>
                   ) : null}
                   {f.isActive ? <OutTrucksNote ids={out} /> : null}
-                  {f.isActive ? null : (
+                  {f.isActive || readOnly ? null : (
                     <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
                       <Power /> {tr('Aktifkan fleet')}
                     </Button>
@@ -460,11 +467,11 @@ export function DispatchBoard() {
                       onReplace={() => setReplaceFor(t.id)}
                     />
                   ))}
-                  {f.isActive && trucks.length === 0 ? (
+                  {f.isActive && trucks.length === 0 && !readOnly ? (
                     <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
                   ) : null}
                 </div>
-                {f.isActive && trucks.length === 0 ? (
+                {f.isActive && trucks.length === 0 && !readOnly ? (
                   <button
                     type="button"
                     disabled={fleetAction.isPending}
@@ -564,6 +571,7 @@ function TruckCard({
   /** perintah ke truk ini masih dikirim: menu dikunci supaya tidak terkirim dobel */
   busy: boolean
 }) {
+  const readOnly = useReadOnly()
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
   const act = useUnits((s) => s.units[t.id]?.act)
@@ -582,7 +590,7 @@ function TruckCard({
   const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
   // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
   const prod = unit && payload ? (rit ?? 0) * payload : null
-  const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
+  const replaceable = !readOnly && st === 'breakdown' && !!t.fleetId && !!onReplace
   const statusText = `${STATUS_LABEL[st]}${
     out
       ? `, ${tr('di luar hitungan match factor')}`
@@ -592,14 +600,15 @@ function TruckCard({
   }`
   return (
     <article
-      draggable
+      draggable={!readOnly}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/unit', t.id)
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
         // shrink-0: papan setinggi layar, tanpa ini kartu ikut gepeng (overflow-hidden) dan tidak ada yang di-scroll
-        'group relative flex shrink-0 cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
+        'group relative flex shrink-0 items-stretch overflow-hidden rounded-control border bg-surface-2',
+        !readOnly && 'cursor-grab active:cursor-grabbing',
         highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >
@@ -670,33 +679,37 @@ function TruckCard({
           </span>
         ) : null}
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={tr('Perintah untuk {0}', t.id)}
-          disabled={busy}
-          className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
-        >
-          <MoreVertical className="size-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>{tr('Kirim perintah ke {0}', t.id)}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => onCommand({ kind: 'standby', reasonCode: 'S06', label: tr('Menunggu perintah') })}
+      {readOnly ? null : (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={tr('Perintah untuk {0}', t.id)}
+            disabled={busy}
+            className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
           >
-            {tr('Standby, menunggu perintah')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>
-            {tr('Lanjut kerja')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
-            {tr('Isi BBM di Fuel Station')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
-            {tr('Ke Workshop')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <MoreVertical className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>{tr('Kirim perintah ke {0}', t.id)}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() =>
+                onCommand({ kind: 'standby', reasonCode: 'S06', label: tr('Menunggu perintah') })
+              }
+            >
+              {tr('Standby, menunggu perintah')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>
+              {tr('Lanjut kerja')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
+              {tr('Isi BBM di Fuel Station')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
+              {tr('Ke Workshop')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </article>
   )
 }
