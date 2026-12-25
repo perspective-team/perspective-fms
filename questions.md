@@ -4,6 +4,10 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari permintaan tablet 24 Des (`feat/tablet-24-des`):
+
+- **Breakdown yang baru terkirim sesudah operatornya keluar**: sekarang cuma dicatat di `tablet_sync`, control room tidak diberi tahu, dan operator diberi tahu laporannya tidak diterima. Saran: munculkan peringatan di control room. Asumsi: dibiarkan sampai Abel memutuskan.
+
 Dari permintaan report 24 Des (`feat/report-24-des`):
 
 - **Kata "produksi" di halaman Produksi dan KPI Site Monitor**: di site yang punya internal dan external, angkanya masih menjumlahkan keduanya, padahal material yang sama bisa terhitung dua kali. Saran: tulis "Total diangkut" dulu, angkanya dipisah sesudah ada foto contoh. Asumsi: dibiarkan sampai Abel memutuskan.
