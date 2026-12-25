@@ -131,6 +131,15 @@ export function sessionTimedOut(p: {
   return p.lastSeenMs === null || p.wallNowMs - p.lastSeenMs >= TABLET_IDLE_MIN * MIN_MS
 }
 
+/**
+ * Umur maksimal satu login tablet: sampai shift SESUDAH shift sesinya selesai (dobel shift), ditambah jeda yang sama
+ * dengan timeout worker. Lewat itu operator masuk lagi pakai PIN, walau halamannya terbuka terus.
+ */
+export function sessionExpiresAt(session: { shiftDate: string; shiftCode: ShiftCode }): Date {
+  const next = shiftAt(shiftByDate(session.shiftDate, session.shiftCode).end)
+  return new Date(next.end.getTime() + SESSION_TIMEOUT_AFTER_SHIFT_MIN * MIN_MS)
+}
+
 /** Akhir jendela kerja sesi: shift_end pakai waktu logout, sebab lain tidak boleh melewati terakhir tablet terlihat. */
 export function workWindowEnd(p: {
   reason: SessionEndReason

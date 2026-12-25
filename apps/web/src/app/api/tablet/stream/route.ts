@@ -1,7 +1,6 @@
 import { KEYS, type UiEvent, type UnitLite } from '@fms/shared'
 import { handle } from '@/server/http'
-import { sessionActive } from '@/server/modules/tablet/tablet.repository'
-import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
+import { liveSession, requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { createTabletUnits } from '@/server/realtime/tablet-units'
@@ -33,9 +32,9 @@ export const GET = handle(async (req: Request) => {
       )
     }
     // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung).
-    // Sesi sudah ditutup (Shift selesai, login lain, timeout): stream ditutup, tablet menyambung ulang lalu dapat 401.
+    // Sesi sudah ditutup (Shift selesai, login lain, timeout) atau lewat umur maksimal login: stream ditutup, tablet menyambung ulang lalu dapat 401.
     const seen = setInterval(() => {
-      sessionActive(t.sessionId)
+      liveSession(t.sessionId)
         .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)

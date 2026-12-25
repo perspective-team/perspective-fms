@@ -26,6 +26,7 @@ import {
   type RouteStep,
   routeManeuvers,
   SHIFT_CHANGE_REASON,
+  sessionExpiresAt,
   sessionShiftFor,
   shiftAt,
   shiftByDate,
@@ -71,6 +72,7 @@ import {
   fitCheckDone,
   lockLogin,
   openSession,
+  openSessionInfo,
   operatorForLogin,
   p2hInfo,
   reasonCategory,
@@ -78,7 +80,6 @@ import {
   rosterOperator,
   saveFitCheck,
   saveP2h,
-  sessionActive,
   sessionInfo,
   tabletContext,
   tabletUnits,
@@ -117,22 +118,31 @@ function loginRequired(): AppError {
   )
 }
 
+/**
+ * Sesi yang masih boleh dipakai: barisnya terbuka di DB dan belum lewat umur maksimal login. null = masuk lagi pakai
+ * PIN. Batasnya selalu dihitung dari baris DB, cookie tidak membawanya.
+ */
+export async function liveSession(sessionId: number) {
+  const s = await openSessionInfo(sessionId)
+  return s && (await siteNow()) <= sessionExpiresAt(s) ? s : null
+}
+
 /** Cookie tablet disimpan ulang paling sering sekali per jam, bukan di setiap request. */
 const RENEW_AFTER_MS = 3_600_000
 
-/** Sesi tablet yang valid (cookie milik site ini + baris operator_session masih terbuka). */
+/** Sesi tablet yang valid (cookie milik site ini + `liveSession`). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
   // nomor sesi dihitung per site: sesi 12 di MBMA bukan sesi 12 di WBN
   const siteId = currentSite().id
   if (s.siteId !== siteId) throw loginRequired()
-  if (!s.unitId || !s.operatorId || !s.sessionId || !(await sessionActive(s.sessionId))) {
-    throw loginRequired()
-  }
+  if (!s.unitId || !s.operatorId || !s.sessionId) throw loginRequired()
+  const open = await liveSession(s.sessionId)
+  if (!open) throw loginRequired()
   await touchTablet(s.sessionId)
-  // cookie cuma tahan 13 jam sejak disimpan: diperpanjang selama sesinya masih terbuka di DB, supaya satu login yang
-  // lanjut ke shift 2 tidak terputus di tengah kerja
-  if (Date.now() - (s.renewedAt ?? 0) > RENEW_AFTER_MS) {
+  // cookie cuma tahan 13 jam sejak disimpan: diperpanjang selama sesinya masih berlaku (`liveSession` di atas), supaya
+  // satu login yang lanjut ke shift 2 tidak terputus di tengah kerja. Operator nonaktif tidak diperpanjang.
+  if (open.operatorActive && Date.now() - (s.renewedAt ?? 0) > RENEW_AFTER_MS) {
     s.renewedAt = Date.now()
     await s.save()
   }

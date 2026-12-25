@@ -8,8 +8,8 @@ const touch = vi.fn(async (_id: number) => {})
 vi.mock('@/server/modules/tablet/tablet.service', () => ({
   requireTablet: async () => ({ unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 7 }),
   touchTablet: (id: number) => touch(id),
+  liveSession: (id: number) => active(id),
 }))
-vi.mock('@/server/modules/tablet/tablet.repository', () => ({ sessionActive: (id: number) => active(id) }))
 const unsubscribe = vi.fn()
 let hubSite = ''
 let listener: ((ev: unknown, raw: string, unitId: string | null) => void) | null = null

@@ -3,6 +3,7 @@ import {
   checkHmEnd,
   crewOfShift,
   inEarlyLoginWindow,
+  sessionExpiresAt,
   sessionShiftFor,
   sessionTimedOut,
   shiftForLogin,
@@ -56,6 +57,17 @@ describe('tabletShift', () => {
   it('tanpa sesi: shift sekarang', () => {
     expect(key(null, '2026-11-07T16:30:00Z')).toBe('2026-11-07|NS')
   })
+})
+
+it('sessionExpiresAt: akhir shift berikutnya + 2 jam', () => {
+  // siang 7 Nov: shift malam selesai 8 Nov 06.00 WITA
+  expect(sessionExpiresAt({ shiftDate: '2026-11-07', shiftCode: 'DS' }).toISOString()).toBe(
+    '2026-11-08T00:00:00.000Z',
+  )
+  // malam 7 Nov: shift siang 8 Nov selesai 18.00 WITA
+  expect(sessionExpiresAt({ shiftDate: '2026-11-07', shiftCode: 'NS' }).toISOString()).toBe(
+    '2026-11-08T12:00:00.000Z',
+  )
 })
 
 describe('shiftForLogin', () => {
