@@ -7,9 +7,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 let simTime: string | null = null
+let redisStatus = 'ready'
 const pipeline = { publish: () => pipeline, exec: async () => [] }
 vi.mock('@/server/redis', () => ({
   redis: () => ({
+    status: redisStatus,
     set: async () => 'OK',
     get: async () => null,
     hget: async () => simTime,
@@ -64,6 +66,7 @@ beforeEach(() => {
   simTime = at('05:00').toISOString()
   published.length = 0
   opsDown = false
+  redisStatus = 'ready'
   cookie.siteId = 'bka'
 })
 
@@ -199,6 +202,27 @@ describe.skipIf(skip)('kiriman tertunda tablet (DB sungguhan)', () => {
       ])
       expect(await count(sql, 'breakdown', 'unit_id')).toBe(1)
       expect(ofType('breakdown_reported')).toHaveLength(1)
+    }))
+
+  it('kiriman langsung yang sebenarnya sudah berlaku, lalu dikirim ulang dengan jam tekan: berlaku, bukan ditolak', () =>
+    run(async (sql) => {
+      // balasannya hilang dan hasilnya tidak sempat tersimpan: yang ada cuma baris dengan jam server
+      await log(sql, '03:01', 'standby', 'S01', 'tablet')
+      expect(await send(standby('03:00'))).toEqual([['applied', null]])
+      await sql`
+        INSERT INTO breakdown (unit_id, operator_id, category_code, source, status, reported_at)
+        VALUES (${DT}, ${OPR}, 'B01', 'tablet', 'reported', ${at('04:01')})`
+      expect(await send(breakdown('04:00'))).toEqual([['applied', null]])
+      expect(await count(sql, 'breakdown', 'unit_id')).toBe(1)
+      // event yang hilang waktu itu ditegaskan lagi
+      expect(ofType('breakdown_reported')).toHaveLength(1)
+    }))
+
+  it('Redis putus: ditolak sementara sebelum ada yang tersimpan, tablet menyimpan antreannya', () =>
+    run(async (sql, id) => {
+      redisStatus = 'reconnecting'
+      await expect(send(standby('03:00'))).rejects.toMatchObject({ status: 503 })
+      expect(await sql`SELECT 1 FROM tablet_sync WHERE session_id = ${id}`).toHaveLength(0)
     }))
 
   it('status atau breakdown dari control room yang lebih baru tetap di atas', () =>

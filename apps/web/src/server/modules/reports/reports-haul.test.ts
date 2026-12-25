@@ -178,6 +178,43 @@ describe.skipIf(skip)('Ringkasan per jenis hauling', () => {
     expect(r.all.fuel.totalL).toBe(95)
   })
 
+  it('truk rusak yang diganti tetap ikut fleet terakhirnya, yang dilepas biasa tidak', async () => {
+    const r = await open(async (sql) => {
+      await scene(sql)
+      // dikeluarkan sejam sesudah rusak, tanpa fleet sampai lewat hari ini
+      await sql`UPDATE fleet_assignment SET ended_at = ${h(1)} WHERE unit_id = 'DT-102' AND reason = 'tes'`
+      await sql`
+        INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, ended_at, reason, breakdown_id)
+        SELECT 'DT-102', NULL, ${h(1)}, ${h(48)}, 'tes', id FROM breakdown
+        WHERE unit_id = 'DT-102' AND reported_at = ${h(0)}`
+      const replaced = await service.overview(period, 'internal')
+      await sql`UPDATE fleet_assignment SET breakdown_id = NULL WHERE unit_id = 'DT-102' AND reason = 'tes'`
+      return { replaced, detached: await service.overview(period, 'internal') }
+    })
+    const hours = (o: typeof r.replaced) => o.constraints.find((c) => c.key === 'bd:B01')?.hours
+    expect(hours(r.replaced)).toBeCloseTo(24)
+    // dilepas tanpa breakdown: shift siang masih punya fleet, shift malam cuma di Semua
+    expect(hours(r.detached)).toBeCloseTo(12)
+  })
+
+  it('belum ada ritase: plan tetap tampil dengan aktual 0; ritase tanpa BBM jenisnya: tanpa rasio', async () => {
+    const r = await open(async (sql) => {
+      await scene(sql)
+      await sql`DELETE FROM fuel_hourly WHERE unit_id = 'DT-101' AND hour_start = ${h(1)}`
+      const noFuel = await service.overview(period, 'internal')
+      await sql`DELETE FROM cycle WHERE dump_end_at >= ${h(0)} AND dump_end_at < ${h(24)}`
+      const [mat] = await sql<
+        { code: string }[]
+      >`SELECT code FROM material WHERE unit = 'TON' ORDER BY sort LIMIT 1`
+      await sql`UPDATE geofence SET material_code = ${mat?.code ?? null} WHERE props->>'haul_type' = 'external'`
+      await sql`INSERT INTO haul_plan (month, haul_type, plan_ton, updated_by) VALUES ('2020-03-01', 'external', 31000, 'tes')`
+      return { code: mat?.code, noFuel, ext: await service.overview(period, 'external') }
+    })
+    expect(r.noFuel.fuelRatio.OB).toBeNull()
+    expect(r.ext.production).toMatchObject([{ materialCode: r.code, actual: 0, ritase: 0 }])
+    expect(r.ext.production[0]?.target).toBeCloseTo(1000, 6)
+  })
+
   it('site tanpa area terklasifikasi: tanpa tab, tidak ada hitungan belum terklasifikasi', async () => {
     const r = await open(async (sql) => {
       await scene(sql, false)

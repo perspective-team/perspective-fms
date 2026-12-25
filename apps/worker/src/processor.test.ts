@@ -408,6 +408,21 @@ describe('Processor: jam data mundur', () => {
     expect(w.enqueue).toHaveBeenCalledTimes(1)
     expect(u.since).toBe(s.end.getTime())
   })
+
+  it('potongan ganti shift saat Operasi tercatat auto, bukan tombol operator', () => {
+    const s = shiftAt(new Date(TS))
+    const u = liveUnit('DT-101', {
+      hasOpenLog: true,
+      logShiftKey: `${s.shiftDate}:${s.code}`,
+      opSource: 'tablet',
+    })
+    const p = makeProcessor([u])
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    const transition = vi.spyOn(p as any, 'transition')
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).splitAtShift(u, s.end.getTime() + 1000)
+    expect(transition.mock.calls[0]?.at(-1)).toBe('auto')
+  })
 })
 
 describe('Processor.liteUnits', () => {

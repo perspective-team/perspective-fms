@@ -78,6 +78,9 @@ it('SSE tablet: heartbeat sebagai pesan (bukan komentar) tiap 5 detik', async ()
   const reader = res.body?.getReader()
   if (!reader) throw new Error('tanpa body')
   await reader.read() // retry
+  // tanpa simulator tidak ada event jam, jadi jam server selalu dikirim saat tersambung
+  const clock = new TextDecoder().decode((await reader.read()).value)
+  expect(clock).toMatch(/^data: \{"type":"clock","data":\{"simTime":"[^"]+","speed":1,"paused":false/)
   await vi.advanceTimersByTimeAsync(5000)
   const { value } = await reader.read()
   expect(new TextDecoder().decode(value)).toMatch(/^data: \{"type":"heartbeat"/)
@@ -91,6 +94,7 @@ describe('SSE tablet: broadcast site_changed', () => {
     const reader = res.body?.getReader()
     if (!reader) throw new Error('tanpa body')
     await reader.read() // retry
+    await reader.read() // jam
     await vi.waitFor(() => expect(listener).not.toBeNull())
     expect(hubSite).toBe(TEST_SITE.id)
     const road = { type: 'site_changed', data: { kind: 'road' } }
@@ -104,12 +108,26 @@ describe('SSE tablet: broadcast site_changed', () => {
     await reader.cancel()
   })
 
+  it('koreksi Cutover diteruskan (ritase tablet ambil ulang)', async () => {
+    active.mockResolvedValue(true)
+    const res = await GET(new Request('http://x/api/tablet/stream'))
+    const reader = res.body?.getReader()
+    if (!reader) throw new Error('tanpa body')
+    await reader.read() // retry
+    await reader.read() // jam
+    const ev = { type: 'site_changed', data: { kind: 'cutover' } }
+    await vi.waitFor(() => listener?.(ev, JSON.stringify(ev), null))
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('"cutover"')
+    await reader.cancel()
+  })
+
   it('kind basemap diteruskan (peta tablet ambil ulang peta dasar)', async () => {
     active.mockResolvedValue(true)
     const res = await GET(new Request('http://x/api/tablet/stream'))
     const reader = res.body?.getReader()
     if (!reader) throw new Error('tanpa body')
     await reader.read() // retry
+    await reader.read() // jam
     await vi.waitFor(() => expect(listener).not.toBeNull())
     // status konversi saja (peta aktif tetap) tidak diteruskan
     const st = { type: 'site_changed', data: { kind: 'basemap_status', id: 'BM-0002' } }

@@ -86,7 +86,18 @@ function readMonth(v: ReturnType<typeof cellValue>, r: SheetRow): string | null 
   else if (v instanceof Date) {
     const date = v.toISOString().slice(0, 10)
     // "Jan-27" yang diketik di Excel bisa berubah jadi 27 Januari tahun berjalan: tahunnya diam-diam salah
-    if (!date.endsWith('-01'))
+    // hari = 2 angka tahunnya sendiri ("May-26" jadi 26 Mei 2026) masih benar
+    const dayOfMonth = date.slice(8)
+    if (dayOfMonth !== '01' && dayOfMonth !== date.slice(2, 4)) {
+      r.errors.push(
+        tr(
+          'Sel berisi tanggal {0}, tahunnya bisa salah. Tulis bulan sebagai teks seperti Jan-26, atau pakai tanggal 1.',
+          fmtDate(startOfSiteDate(date)),
+        ),
+      )
+      return null
+    }
+    if (dayOfMonth !== '01')
       r.warnings.push(
         tr(
           'Sel berisi tanggal {0}, bukan tanggal 1. Dibaca sebagai {1}, cek bulan dan tahunnya.',

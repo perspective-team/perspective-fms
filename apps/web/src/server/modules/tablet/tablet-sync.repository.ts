@@ -45,25 +45,31 @@ export async function newerOwnStatus(sessionId: number, at: Date): Promise<boole
 
 /**
  * Status unit berubah dari luar kiriman ini sesudah `at`: breakdown dilaporkan atau selesai, atau status diset lewat
- * control room atau tombol lain di tablet (`dispatcherOnly`: cuma control room). Potongan baris karena ganti aktivitas atau ganti shift menyimpan `source`
+ * control room atau tombol lain di tablet (breakdown: cuma control room). Potongan baris karena ganti aktivitas atau ganti shift menyimpan `source`
  * yang sama, jadi yang dihitung cuma baris yang isinya beda dari status sebelum `at`. Offline bukan perubahan status.
+ * `own` = isi kiriman ini: kalau sudah berlaku lewat kiriman langsung yang balasannya hilang (jam server, jadi sedikit
+ * lebih baru dari jam tekan), itu bukan perubahan dari luar.
  */
 export async function statusChangedAfter(
   unitId: string,
   at: Date,
-  dispatcherOnly: boolean,
+  own: { breakdownBy: string } | { status: string; reasonCode: string | null },
 ): Promise<boolean> {
   const sql = db()
+  const breakdown = 'breakdownBy' in own
+  const [status, reasonCode] = breakdown ? ['breakdown', null] : [own.status, own.reasonCode]
   const [r] = await sql`
     WITH prev AS (
       SELECT status, reason_code FROM unit_state_log
       WHERE unit_id = ${unitId} AND started_at <= ${at} AND status <> 'offline'
       ORDER BY started_at DESC LIMIT 1)
     SELECT 1 WHERE EXISTS (
-        SELECT 1 FROM breakdown WHERE unit_id = ${unitId} AND (reported_at > ${at} OR resolved_at > ${at}))
+        SELECT 1 FROM breakdown WHERE unit_id = ${unitId} AND (resolved_at > ${at} OR (reported_at > ${at}
+          AND (source = 'tablet' AND operator_id = ${breakdown ? own.breakdownBy : null}::text) IS NOT TRUE)))
       OR EXISTS (
         SELECT 1 FROM unit_state_log l
-        WHERE l.unit_id = ${unitId} AND l.started_at > ${at} AND l.source IN ${sql(dispatcherOnly ? ['dispatcher'] : ['dispatcher', 'tablet'])} AND l.status <> 'offline'
+        WHERE l.unit_id = ${unitId} AND l.started_at > ${at} AND l.source IN ${sql(breakdown ? ['dispatcher'] : ['dispatcher', 'tablet'])} AND l.status <> 'offline'
+          AND NOT (l.status = ${status} AND l.reason_code IS NOT DISTINCT FROM ${reasonCode}::text)
           AND NOT EXISTS (SELECT 1 FROM prev p
                           WHERE p.status = l.status AND p.reason_code IS NOT DISTINCT FROM l.reason_code))`
   return !!r

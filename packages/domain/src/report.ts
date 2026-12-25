@@ -61,6 +61,14 @@ export function chartSlots(schedule: ShiftSchedule, from: Date, to: Date): Chart
   }
 }
 
+/** Berapa hari produksi (`starts`) yang jam ke-`hour`-nya tersentuh [from, to): pembagi rata-rata per hari. */
+export function daysWithHour(starts: readonly Date[], hour: number, from: Date, to: Date): number {
+  return starts.filter((s) => {
+    const t = s.getTime() + hour * HOUR_MS
+    return t + HOUR_MS > from.getTime() && t < to.getTime()
+  }).length
+}
+
 /** `key` = kunci masalah (`bd:<kategori>` / `dc:<kode delay>`) untuk tindakan perbaikan; null di "Kendala lain". */
 export type ParetoItem = { label: string; key: string | null; hours: number; cumPct: number }
 

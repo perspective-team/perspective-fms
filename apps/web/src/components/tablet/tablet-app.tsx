@@ -303,8 +303,8 @@ export function TabletApp() {
           return
         }
         case 'site_changed': {
-          // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute
-          if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
+          // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute; Cutover: ritase dikoreksi
+          if (ev.data.kind === 'fleets' || ev.data.kind === 'cutover') void refetch()
           // jalan digambar/dinonaktifkan di Site Editor: peta tablet ambil ulang ruas
           if ((ev.data as { kind?: string }).kind === 'road') void refetchRoads()
           // peta dasar diaktifkan atau overlay desain pit diubah: peta tablet ganti source tanpa dibuat ulang

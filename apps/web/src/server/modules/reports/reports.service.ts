@@ -158,7 +158,8 @@ async function rainOfSpans(p: Period, spans: readonly repo.HaulSpan[]) {
 export async function overview(p: Period, haul?: HaulType) {
   const cfg = loadSiteConfig()
   const classified = await repo.haulAreas()
-  const areas = haul && classified.filter((a) => a.haulType === haul).map((a) => a.id)
+  const own = classified.filter((a) => a.haulType === haul)
+  const areas = haul && own.map((a) => a.id)
   const spans = haul && (await haulSpans(p, haul))
   const slots = chartSlots(currentShiftSchedule(), p.from, p.end ?? p.to)
   const [prod, tgt, trips, fleets, status, loss, bd, fuelMat, mats, fuelUnits, rain, unclassified] =
@@ -184,41 +185,47 @@ export async function overview(p: Period, haul?: HaulType) {
         : 0,
     ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
-  const production = mats
-    .map((m) => {
-      const rows = tgt.filter((t) => t.materialCode === m.code)
-      const hours = rows.reduce((a, t) => {
-        const s = shiftByDate(t.shiftDate, t.shiftCode)
-        return a + (s.end.getTime() - s.start.getTime()) / 3_600_000
-      }, 0)
-      const target = rows.reduce((a, t) => a + t.target, 0)
-      const row = prod.find((x) => x.materialCode === m.code)
-      return {
-        materialCode: m.code,
-        name: m.name,
-        unit: m.unit,
-        kind: m.kind,
-        color: m.color,
-        actual: row?.volume ?? 0,
-        target,
-        targetPerHour: rows.length > 0 && hours > 0 ? target / hours : null,
-        ritase: row?.ritase ?? 0,
-      }
-    })
-    .filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
+  const byMaterial = mats.map((m) => {
+    const rows = tgt.filter((t) => t.materialCode === m.code)
+    const hours = rows.reduce((a, t) => {
+      const s = shiftByDate(t.shiftDate, t.shiftCode)
+      return a + (s.end.getTime() - s.start.getTime()) / 3_600_000
+    }, 0)
+    const target = rows.reduce((a, t) => a + t.target, 0)
+    const row = prod.find((x) => x.materialCode === m.code)
+    return {
+      materialCode: m.code,
+      name: m.name,
+      unit: m.unit,
+      kind: m.kind,
+      color: m.color,
+      actual: row?.volume ?? 0,
+      target,
+      targetPerHour: rows.length > 0 && hours > 0 ? target / hours : null,
+      ritase: row?.ritase ?? 0,
+    }
+  })
   if (haul) {
     const plan = haulPlanBetween(await haulPlan.byMonths(haul, haulPlanMonths(p.from, p.to)), p.from, p.to)
     // shortcut: plan tidak menyebut material, jadi cuma dipakai kalau jenis ini mengangkut satu material ton
-    const [row, other] = production.filter((x) => x.unit === 'TON')
+    const ton = byMaterial.filter((x) => x.unit === 'TON')
+    const hauled = ton.filter((x) => x.ritase > 0)
+    // belum ada ritase: material dari area dumping-nya, supaya plan dan pencapaian 0% tetap tampil
+    const [row, other] =
+      hauled.length > 0 ? hauled : ton.filter((x) => own.some((a) => a.materialCode === x.materialCode))
     if (plan && row && !other) {
       row.target = plan
       row.targetPerHour = plan / ((p.to.getTime() - p.from.getTime()) / 3_600_000)
     }
   }
+  const production = byMaterial.filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
   const fr = (m: string) => {
     const rows: { liter: number; volume?: number }[] = fuelMat.filter((f) => f.materialCode === m)
+    const liter = rows.reduce((a, b) => a + b.liter, 0)
+    // tab: ada ritase tapi BBM truknya ikut jenis lain, jadi tidak ada rasio (bukan 0)
+    if (spans && liter === 0) return null
     return fuelRatio(
-      rows.reduce((a, b) => a + b.liter, 0),
+      liter,
       // per fleet: cuma ritase yang punya fleet; per jenis hauling: semua ritase jenis itu
       spans
         ? (prod.find((x) => x.materialCode === m)?.volume ?? 0)

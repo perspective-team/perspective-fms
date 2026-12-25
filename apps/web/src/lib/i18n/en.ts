@@ -3698,6 +3698,9 @@ export const EN: Record<string, string> = {
   'Kolom {0} harus lebih dari 0. Kosongkan kalau belum ada.':
     'Column {0} must be more than 0. Leave it empty if there is no value yet.',
   'Kolom Month kosong. Isi bulan, mis. Jan-26.': 'The Month column is empty. Enter a month, e.g. Jan-26.',
+  'Sel berisi tanggal {0}, tahunnya bisa salah. Tulis bulan sebagai teks seperti Jan-26, atau pakai tanggal 1.':
+    'The cell holds the date {0}, so the year may be wrong. Type the month as text like Jan-26, or use day 1.',
+  'Server sedang terganggu. Coba lagi sebentar lagi.': 'The server is having trouble. Try again in a moment.',
   'Sel berisi tanggal {0}, bukan tanggal 1. Dibaca sebagai {1}, cek bulan dan tahunnya.':
     'The cell holds the date {0}, not the 1st. Read as {1}, check the month and year.',
   'Bulan "{0}" tidak dikenal. Tulis seperti Jan-26.': 'Month "{0}" is not recognized. Write it like Jan-26.',

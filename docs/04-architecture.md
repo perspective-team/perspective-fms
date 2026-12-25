@@ -200,7 +200,7 @@ Health    GET  /api/health                      (status db & redis, 503 kalau sa
 Stream    GET  /api/stream                      (SSE control room, difilter per role: alert sesuai `targetRoles` lewat role dasar, `message`
            (termasuk tanda baca) butuh `chat`, `order`/`order_updated`/`suggestion` butuh `dispatch`, `operator_changed`
            dan `shift_ended` butuh `live`, `attendance`, atau `dispatch`; hak akses dibaca saat terhubung dan ulang tiap `site_changed access`)
-          GET  /api/tablet/stream               (SSE tablet, unit dari session; tiap 5 detik pesan `{ type: "heartbeat", data: { at } }`; tiap 60 detik cek sesi masih terbuka dan belum lewat umur maksimal login: ya = memperbarui
+          GET  /api/tablet/stream               (SSE tablet, unit dari session; saat tersambung selalu kirim `clock` (jam server kalau simulator mati); tiap 5 detik pesan `{ type: "heartbeat", data: { at } }`; tiap 60 detik cek sesi masih terbuka dan belum lewat umur maksimal login: ya = memperbarui
            `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
            unit tiap 5 detik (perubahan unit jauh ditampung per koneksi), koordinat 6 desimal)
 Map       GET  /api/map/layout   (sesi control room atau tablet site itu, cache 5 menit: GeoJSON mentah `site-layout` profil site aktif, nama

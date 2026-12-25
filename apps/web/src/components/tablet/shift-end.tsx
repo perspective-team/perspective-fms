@@ -14,7 +14,7 @@ import {
 import type { SessionSummary, UnitStatus } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronLeft, LogOut, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { RequiredMark } from '@/components/ui/label'
@@ -25,7 +25,7 @@ import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
 import { LAYER } from './layers'
-import { readDraft, saveDraft } from './local'
+import { clearDrafts, readDraft, saveDraft } from './local'
 import { flushBeforeClose } from './offline-queue'
 
 /** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
@@ -317,13 +317,18 @@ export function ShiftEndSheet({
     if (closed) onDone(null)
   }, [closed, onDone])
 
+  // batal: angka yang diketik jangan muncul lagi berjam-jam kemudian sebagai bacaan HM terakhir
+  const cancel = useCallback(() => {
+    clearDrafts()
+    onClose()
+  }, [onClose])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sending.current) onClose()
+      if (e.key === 'Escape' && !sending.current) cancel()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [cancel])
 
   const d = q.data
   // isian awal = HM sistem, selama operator belum mengetik sendiri
@@ -514,7 +519,7 @@ export function ShiftEndSheet({
           </p>
         ) : null}
         <div className="flex items-center gap-3 max-md:gap-2">
-          <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={cancel}>
             <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
           <Button

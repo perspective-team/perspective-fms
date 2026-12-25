@@ -15,8 +15,8 @@ import type { RawP2hSession } from './p2h-report'
  * Kosong = site tanpa tab Internal / External.
  */
 export async function haulAreas() {
-  return db()<{ id: string; haulType: HaulType }[]>`
-    SELECT id, props->>'haul_type' AS haul_type FROM geofence
+  return db()<{ id: string; haulType: HaulType; materialCode: string | null }[]>`
+    SELECT id, props->>'haul_type' AS haul_type, material_code FROM geofence
     WHERE type = 'dumping' AND props->>'haul_type' = ANY(${[...HAUL_TYPES]}::text[]) ORDER BY id`
 }
 
@@ -43,7 +43,9 @@ export async function tripsOutside(from: Date, to: Date, areas: readonly string[
 /**
  * Jenis hauling + material tiap unit di tiap shift (`shift` = urutan di `shifts`): jenis dengan ritase terbanyak (seri =
  * yang terakhir). Tanpa ritase terklasifikasi: tujuan dumping fleet-nya di shift itu, supaya truk yang rusak sepanjang
- * shift tetap terhitung. Alat muat ikut ritase yang dimuatnya. Unit tanpa keduanya tidak keluar.
+ * shift tetap terhitung. Truk rusak yang dikeluarkan dari fleet karena diganti tetap ikut fleet terakhirnya. Alat muat
+ * ikut ritase yang dimuatnya. Unit tanpa keduanya tidak keluar.
+ * shortcut: tujuan fleet dibaca dari setelan sekarang, simpan tujuan per periode kalau fleet sering pindah jenis.
  */
 export async function haulUnitShifts(shifts: { start: Date; end: Date }[]) {
   if (shifts.length === 0) return []
@@ -67,15 +69,17 @@ export async function haulUnitShifts(shifts: { start: Date; end: Date }[]) {
       UNION ALL
       SELECT s.shift, a.unit_id, area.haul_type, f.material_code, 0, 0, a.started_at
       FROM s JOIN (
-        SELECT unit_id, fleet_id, started_at, coalesce(ended_at, 'infinity') AS ended_at FROM fleet_assignment
+        SELECT unit_id, coalesce(fleet_id, CASE WHEN breakdown_id IS NOT NULL
+                 THEN lag(fleet_id) OVER (PARTITION BY unit_id ORDER BY started_at, id) END) AS fleet_id,
+               started_at, coalesce(ended_at, 'infinity') AS ended_at FROM fleet_assignment
         UNION ALL SELECT loader_unit_id, id, '-infinity', 'infinity' FROM fleet WHERE is_active AND loader_unit_id IS NOT NULL
       ) a ON a.started_at < s.stop AND a.ended_at > s.start
-      LEFT JOIN fleet f ON f.id = a.fleet_id LEFT JOIN area ON area.id = f.dump_geofence_id
+      JOIN fleet f ON f.id = a.fleet_id JOIN area ON area.id = f.dump_geofence_id
     ), chosen AS (
       SELECT DISTINCT ON (shift, unit_id) shift, unit_id, haul_type, material_code FROM candidate
       ORDER BY shift, unit_id, type_n DESC, at DESC, haul_type, n DESC, material_code
     )
-    SELECT shift, unit_id, haul_type, material_code FROM chosen WHERE haul_type IS NOT NULL`
+    SELECT shift, unit_id, haul_type, material_code FROM chosen`
 }
 
 /** Unit per jendela shift, plus material shift itu (untuk fuel ratio). */

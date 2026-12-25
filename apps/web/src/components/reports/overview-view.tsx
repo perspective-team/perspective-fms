@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  daysWithHour,
   fmtDateShort,
   fmtNumber,
   fmtPct,
@@ -499,6 +500,8 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
   const ritase = useMemo(() => {
     if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: (number | null)[] }[] }
     const { daily, slots, hours } = d.chart
+    const days = slots.map((s) => new Date(s))
+    const [from, to] = [new Date(d.period.from), new Date(d.period.to)]
     const name = (id: string) => d.fleets.find((f) => f.fleetId === id)?.fleetName ?? id
     const ids = [...new Set(d.fleetHourly.map((h) => h.fleetId))].sort()
     return {
@@ -507,7 +510,9 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         const values = daily ? hours.map(() => 0) : emptySlots(hours, d.period.to)
         for (const h of d.fleetHourly)
           if (h.fleetId === id)
-            values[h.slot] = daily ? Math.round((h.ritase / slots.length) * 10) / 10 : h.ritase
+            values[h.slot] = daily
+              ? Math.round((h.ritase / Math.max(1, daysWithHour(days, h.slot, from, to))) * 10) / 10
+              : h.ritase
         return { name: name(id), values }
       }),
     }

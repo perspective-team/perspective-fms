@@ -100,6 +100,8 @@ describe('readHaulPlanSheet', () => {
     ['bulan tidak dikenal', ['Total', 100, null], /Bulan "Total" tidak dikenal/],
     ['bulan kosong', [null, 100, null], /Kolom Month kosong/],
     ['bulan angka', [202601, 100, null], /tidak dikenal/],
+    // "Jan-27" diketik di 2026: Excel menyimpannya sebagai 27 Januari 2026
+    ['tahun berubah jadi hari', [new Date('2026-01-27T00:00:00Z'), 100, null], /tahunnya bisa salah/],
   ])('baris salah: %s', async (_n, row, msg) => {
     const out = await rowsOf([HEAD, ['Dec-25', 10, null], row])
     expect(out.rows[0]?.errors).toEqual([])

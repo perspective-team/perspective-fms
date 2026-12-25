@@ -6,6 +6,7 @@ import { type TabletSession, tabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
+import { readyRedis } from '../../redis-ready'
 import { currentSite } from '../../site-context'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { messageSent } from '../chat/chat.repository'
@@ -46,6 +47,9 @@ type Result = SyncOutcome & { clientId: string }
  * mencoba lagi. Efek dijalankan dulu baru hasilnya disimpan: semuanya aman diulang kalau server mati di tengah.
  */
 export async function sync(t: TabletSession, raw: { clientId: string }[]): Promise<{ results: Result[] }> {
+  // tanpa Redis jam site jatuh ke jam server: sesi bisa salah dianggap berakhir dan hasilnya tersimpan. Tablet mencoba lagi
+  if (!readyRedis())
+    throw new AppError(503, 'UNAVAILABLE', tr('Server sedang terganggu. Coba lagi sebentar lagi.'))
   const info = await sessionInfo(t.sessionId)
   if (!info) throw loginRequired()
   const live = (await liveSession(t.sessionId)) !== null
@@ -113,7 +117,8 @@ async function receive(
     receivedAt: now,
     ...result,
   })
-  return result
+  // permintaan kembar yang selesai duluan yang menang: jawab hasil yang tersimpan
+  return (await savedOutcome(t.sessionId, item.clientId)) ?? result
 }
 
 async function decide(
@@ -136,7 +141,8 @@ async function decide(
       return recorded('SHIFT_CLOSED', tr('Shift sudah ditutup control room. Cuma jadi catatan.'))
     // breakdown tidak pernah kalah oleh status operator sendiri: control room wajib tahu
     if (item.kind === 'status' && (ownApplied || (await newerOwnStatus(t.sessionId, at)))) return SUPERSEDED
-    if (await statusChangedAfter(t.unitId, at, item.kind === 'breakdown'))
+    const own = item.kind === 'breakdown' ? { breakdownBy: t.operatorId } : item.payload
+    if (await statusChangedAfter(t.unitId, at, own))
       return recorded(
         'NEWER_STATUS',
         tr('Status unit sudah diubah lagi sesudah ini. Cuma jadi catatan, cek status sekarang.'),

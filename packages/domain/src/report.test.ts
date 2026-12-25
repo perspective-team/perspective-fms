@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartSlots, hourSlotLabels, improvement, pareto, perHourSlots } from './report'
+import { chartSlots, daysWithHour, hourSlotLabels, improvement, pareto, perHourSlots } from './report'
 import { INITIAL_SCHEDULE, productionDayIn } from './shift'
 import { SA } from './shift-fixtures'
 
@@ -46,6 +46,19 @@ describe('chartSlots', () => {
     expect(s.indexOf(2, 20)).toBe(2)
     expect(s.hours).toHaveLength(24)
     expect(s.hours[0]).toEqual(day('2026-11-05').start)
+  })
+
+  it('pembagi rata-rata per jam: cuma hari yang jamnya masuk rentang', () => {
+    const [a, b, c] = ['2026-11-03', '2026-11-04', '2026-11-05'].map((d) => day(d).start) as [
+      Date,
+      Date,
+      Date,
+    ]
+    // siang ke siang, 2 x 24 jam: 3 hari produksi tersentuh, tapi tiap jam cuma terjadi 2 kali
+    const [from, to] = [new Date(a.getTime() + 6 * H), new Date(c.getTime() + 6 * H)]
+    expect([0, 5, 6, 23].map((h) => daysWithHour([a, b, c], h, from, to))).toEqual([2, 2, 2, 2])
+    // hari berjalan: jam yang belum datang tidak ikut membagi
+    expect(daysWithHour([a, b], 20, a, new Date(b.getTime() + 3 * H))).toBe(1)
   })
 
   it('rentang kosong: tanpa batang', () => {

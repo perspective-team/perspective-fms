@@ -426,7 +426,8 @@ export class Processor {
       const { status, reason, activity } = u
       u.logShiftKey = ''
       u.status = '' as UnitStatus // paksa transisi
-      this.transition(u, boundary, status, reason, activity, u.opSource)
+      // Operasi/Delay otomatis tetap `auto`, sama dengan transisi biasa: ganti shift bukan perubahan oleh orang
+      this.transition(u, boundary, status, reason, activity, u.opStatus === 'operating' ? 'auto' : u.opSource)
     }
   }
 

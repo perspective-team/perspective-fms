@@ -169,11 +169,14 @@ export function SettingsView({
   nav,
   demo = false,
   developer = false,
+  haulPlan = false,
 }: {
   nav?: React.ReactNode
   demo?: boolean
   /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
   developer?: boolean
+  /** site punya area dumping Internal / External: plan bulanan cuma tampil di tab Ringkasan jenis itu */
+  haulPlan?: boolean
 }) {
   const qc = useQueryClient()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
@@ -366,7 +369,7 @@ export function SettingsView({
                   )}
                 </p>
               </div>
-              <HaulPlanImportButton />
+              {haulPlan ? <HaulPlanImportButton /> : null}
             </header>
             <div className="divide-y divide-line-subtle">
               {targetRows.map((m) => {
