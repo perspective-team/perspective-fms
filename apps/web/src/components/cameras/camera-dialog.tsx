@@ -24,7 +24,7 @@ const KIND_LABEL: Record<string, string> = localized({
   dashcam: 'Dashcam unit',
 })
 
-/** Lokasi CCTV di peta kecil (ikon kamera sama seperti Peta Live). */
+/** Lokasi CCTV di peta kecil (ikon kamera sama seperti Site Monitor). */
 function CameraMiniMap({ pos }: { pos: { lon: number; lat: number } }) {
   const meta = useSiteMeta()
   const points = useMemo<FeatureCollection>(
@@ -156,7 +156,7 @@ export function CameraDialog({
                 <UnitMiniMap unitId={c.id} />
                 <div className="flex flex-wrap gap-2">
                   <Button asChild size="sm" variant="secondary">
-                    <Link href={`/live?unit=${c.id}`}>{tr('Lihat di Peta Live')}</Link>
+                    <Link href={`/live?unit=${c.id}`}>{tr('Lihat di Site Monitor')}</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/units/${c.id}`}>{tr('Detail unit')}</Link>

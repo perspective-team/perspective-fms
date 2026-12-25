@@ -1,7 +1,7 @@
 import { ACCESS_CATALOG, ACCESS_KEYS, type AccessMap, accessMapFromSeed } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
-import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
+import { homeFor, MENU, menuFor, menuForPath, menuKeyOf, PAGE_KEYS, safeNextPath } from './nav'
 
 const MAP = accessMapFromSeed(masterFiles.users().role_access)
 
@@ -80,6 +80,14 @@ describe('menuForPath', () => {
   it('dispatcher punya Site Editor, safety tidak', () => {
     expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('site_editor')
     expect(menuFor(MAP, 'safety').map((m) => m.key)).not.toContain('site_editor')
+  })
+})
+
+describe('menuKeyOf', () => {
+  it('Editor view ikut menu Site Editor kalau role boleh View', () => {
+    expect(menuKeyOf('site_editor', ['geofences', 'site_editor'])).toBe('geofences')
+    expect(menuKeyOf('site_editor', ['site_editor'])).toBe('site_editor')
+    expect(menuKeyOf('live', ['geofences', 'live'])).toBe('live')
   })
 })
 

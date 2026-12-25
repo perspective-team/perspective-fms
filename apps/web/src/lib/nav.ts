@@ -25,16 +25,16 @@ export type MenuItem = {
 
 /** Halaman per kunci. Kunci tanpa entri tidak tampil di rail. */
 const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
-  live: { href: '/live', short: 'Peta' },
+  live: { href: '/live', short: 'Monitor' },
   units: { href: '/units', short: 'Unit' },
   overview: { href: '/overview', short: 'Ringkasan' },
-  alerts: { href: '/alerts', short: 'Alert' },
+  alerts: { href: '/alerts', short: 'Update' },
   attendance: { href: '/attendance', short: 'Hadir' },
   operators: { href: '/operators', short: 'Operator' },
   cameras: { href: '/cameras', short: 'Kamera' },
   dispatch: { href: '/dispatch', short: 'Dispatch' },
   chat: { href: '/chat', short: 'Chat' },
-  geofences: { href: '/site', short: 'Site' },
+  geofences: { href: '/site', short: 'Editor' },
   site_editor: { href: '/site/editor', short: 'Editor' },
   maintenance: { href: '/maintenance', short: 'Breakdown' },
   production: { href: '/production', short: 'Produksi' },
@@ -66,6 +66,14 @@ const MENU_RAW: MenuItem[] = ACCESS_CATALOG.flatMap((c) => {
 })
 
 export const MENU: readonly MenuItem[] = localized(localized(localized(MENU_RAW)))
+
+/**
+ * Site Editor satu menu dengan dua tampilan: role yang boleh View masuk lewat View, Editor view dibuka dari tombol di
+ * halamannya. Role yang cuma punya Editor view melihat menunya sendiri.
+ */
+export function menuKeyOf(key: AccessKey, keys: readonly AccessKey[]): AccessKey {
+  return key === 'site_editor' && keys.includes('geofences') ? 'geofences' : key
+}
 
 /** Kunci yang punya halaman (boleh jadi halaman awal). */
 export const PAGE_KEYS: readonly AccessKey[] = MENU_RAW.map((m) => m.key)

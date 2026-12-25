@@ -69,7 +69,7 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   await expect(row).toContainText('Aktif')
   await expect(page.getByRole('button', { name: 'Kembali ke peta bawaan' })).toBeVisible()
 
-  // Peta Live memuat tile peta upload
+  // Site Monitor memuat tile peta upload
   const tile = page.waitForResponse((r) => r.url().includes('/api/map/tiles/') && r.status() === 200, {
     timeout: 60_000,
   })
@@ -99,7 +99,7 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
     page.getByRole('group', { name: 'Lapisan peta' }).getByRole('switch', { name: 'Desain pit' }),
   ).toBeVisible()
 
-  // kembali ke peta bawaan: API tanpa peta dasar, Peta Live tidak meminta tile lagi
+  // kembali ke peta bawaan: API tanpa peta dasar, Site Monitor tidak meminta tile lagi
   await page.getByRole('button', { name: 'Kembali ke peta bawaan' }).click()
   await expect(row).not.toContainText('Aktif')
   await expect(page.getByRole('button', { name: 'Kembali ke peta bawaan' })).toHaveCount(0)

@@ -11,7 +11,7 @@ import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
-import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
+import { GROUP_LABEL, type MenuItem, menuForPath, menuKeyOf } from '@/lib/nav'
 import { useSitePathname } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { MENU_ICONS } from './menu-icons'
@@ -71,7 +71,10 @@ export function Rail({ items: all }: { items: MenuItem[] }) {
   const pathname = useSitePathname()
   // Jam shift & Hak akses jadi tab di Pengaturan (settings-tabs.tsx) kalau role boleh membuka Pengaturan
   const grouped = all.some((i) => i.key === 'settings')
-  const items = grouped ? all.filter((i) => !SETTINGS_TAB_KEYS.has(i.key)) : all
+  const allKeys = all.map((i) => i.key)
+  const items = all.filter(
+    (i) => menuKeyOf(i.key, allKeys) === i.key && !(grouped && SETTINGS_TAB_KEYS.has(i.key)),
+  )
   const wideScreen = useWideScreen()
   const [mode, setMode] = useState<RailMode>('auto')
   useEffect(() => {
@@ -92,7 +95,8 @@ export function Rail({ items: all }: { items: MenuItem[] }) {
 
   const badges = useRailBadges(new Set(items.map((i) => i.key)))
   const pathKey = menuForPath(pathname)?.key
-  const active = grouped && pathKey && SETTINGS_TAB_KEYS.has(pathKey) ? 'settings' : pathKey
+  const active =
+    grouped && pathKey && SETTINGS_TAB_KEYS.has(pathKey) ? 'settings' : pathKey && menuKeyOf(pathKey, allKeys)
   const groups = ACCESS_GROUPS.map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter(
     (x) => x.list.length > 0,
   )

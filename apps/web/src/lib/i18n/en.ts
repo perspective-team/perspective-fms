@@ -9,7 +9,7 @@ export const EN: Record<string, string> = {
   Kamera: 'Cameras',
   Komunikasi: 'Communication',
   BBM: 'Fuel',
-  'Peta Live': 'Live Map',
+  'Site Monitor': 'Site Monitor',
   Ringkasan: 'Overview',
   'Produksi & Ritase': 'Production & Trips',
   Laporan: 'Reports',
@@ -64,9 +64,9 @@ export const EN: Record<string, string> = {
   'Aktifkan suara': 'Enable sound',
   'Alert terbuka: {0}': 'Open alerts: {0}',
   'Alert terbuka': 'Open alerts',
-  'Gagal memuat alert. Buka Alert Center untuk mencoba lagi.':
-    'Could not load alerts. Open Alert Center to try again.',
-  'Buka Alert Center': 'Open Alert Center',
+  'Gagal memuat alert. Buka Fleet Update untuk mencoba lagi.':
+    'Could not load alerts. Open Fleet Update to try again.',
+  'Buka Fleet Update': 'Open Fleet Update',
   '{0} shift selesai, {1}': '{0} shift ended, {1}',
   Keluar: 'Log out',
   'Data belum bisa dimuat': 'Data could not be loaded',
@@ -79,7 +79,7 @@ export const EN: Record<string, string> = {
   Owner: 'Owner',
   Dispatcher: 'Dispatcher',
   Maintenance: 'Maintenance',
-  'Alert Center': 'Alert Center',
+  'Fleet Update': 'Fleet Update',
   Dispatch: 'Dispatch',
   Safety: 'Safety',
   Playback: 'Playback',
@@ -98,9 +98,13 @@ export const EN: Record<string, string> = {
   'Papan dispatch, perintah ke unit, dan saran dispatch':
     'Dispatch board, unit orders, and dispatch suggestions',
   'Pesan ke operator dan broadcast': 'Messages to operators and broadcasts',
-  'Site Monitoring': 'Site Monitoring',
   'Site Editor': 'Site Editor',
-  'Buka Site Editor': 'Open Site Editor',
+  'Site Editor (Editor view)': 'Site Editor (Editor view)',
+  'Tampilan Site Editor': 'Site Editor view',
+  View: 'View',
+  Kecepatan: 'Speed',
+  'Editor view': 'Editor view',
+  'Gambar atau isian yang belum disimpan akan hilang.': 'Unsaved drawings or fields will be lost.',
   'Peta site, geofence, dan rute. Mode lihat.': 'Site map, geofences, and routes. View only.',
   'Klik geofence di daftar atau di peta untuk melihat detailnya.':
     'Click a geofence in the list or on the map to see its details.',
@@ -447,7 +451,7 @@ export const EN: Record<string, string> = {
   'belum siap bekerja': 'not ready to work',
   'Terima laporan': 'Acknowledge report',
   Mekanik: 'Mechanic',
-  // feedback 14 Nov: papan Breakdown, Alert Center
+  // feedback 14 Nov: papan Breakdown, Fleet Update
   Urutkan: 'Sort',
   'Terbaru dulu': 'Newest first',
   'Terlama dulu': 'Oldest first',
@@ -480,7 +484,7 @@ export const EN: Record<string, string> = {
   'Saran dari teks laporan operator, klik untuk memakai':
     "Suggested from the operator's report text, click to use",
   'Saran: {0}': 'Suggested: {0}',
-  'Lihat di Peta Live': 'View on Live Map',
+  'Lihat di Site Monitor': 'View on Site Monitor',
   Lapor: 'Reported',
   '{0} km/jam, {1}': '{0} km/h, {1}',
   Ready: 'Ready',
@@ -2575,7 +2579,7 @@ export const EN: Record<string, string> = {
     '{0} is a built-in site fleet and cannot be deleted. Deactivate it if it is not used.',
   '{0} sudah punya riwayat ritase, perintah, atau penugasan. Nonaktifkan saja.':
     '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
-  // riwayat unit (tab Riwayat di halaman detail unit) dan tombol di panel Peta Live
+  // riwayat unit (tab Riwayat di halaman detail unit) dan tombol di panel Site Monitor
   'Buka detail': 'Open details',
   Kemarin: 'Yesterday',
   'Kemarin, {0}': 'Yesterday, {0}',
@@ -2644,7 +2648,7 @@ export const EN: Record<string, string> = {
   'Keadaan {0} sekarang': '{0} right now',
   'login {0}': 'login {0}',
   'Payload nominal': 'Rated payload',
-  'Buka {0} di Peta Live': 'Open {0} on Live Map',
+  'Buka {0} di Site Monitor': 'Open {0} on Site Monitor',
   'Posisi unit belum ada': 'No unit position yet',
   'Produksi yang dimuat alat ini': 'Loaded production',
   'Waktu siklus rata-rata': 'Average cycle time',

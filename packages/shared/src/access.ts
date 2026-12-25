@@ -49,7 +49,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'live',
     group: 'monitoring',
-    label: 'Peta Live',
+    label: 'Site Monitor',
     description: 'Posisi dan status semua unit secara langsung',
     lockedTo: null,
   },
@@ -70,7 +70,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'alerts',
     group: 'monitoring',
-    label: 'Alert Center',
+    label: 'Fleet Update',
     description: 'Daftar alert, terima, tugaskan, dan selesaikan',
     lockedTo: null,
   },
@@ -112,14 +112,15 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'geofences',
     group: 'controlling',
-    label: 'Site Monitoring',
+    label: 'Site Editor',
     description: 'Lihat peta site, geofence, jalan, dan rambu',
     lockedTo: null,
   },
   {
+    // satu menu dengan `geofences` (`menuKeyOf` di web): tampilan Editor view
     key: 'site_editor',
     group: 'controlling',
-    label: 'Site Editor',
+    label: 'Site Editor (Editor view)',
     description: 'Ubah geofence, jalan, STA, rambu, dan rute',
     lockedTo: null,
   },

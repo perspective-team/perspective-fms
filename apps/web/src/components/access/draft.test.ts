@@ -64,7 +64,7 @@ describe('draft hak akses', () => {
   it('cabut halaman awal: pindah otomatis, centang lagi kembali', () => {
     const d1 = toggleKey(D, EMPTY_DRAFT, 'safety', 'live')
     const r = effectiveRole(D, d1, 'safety')
-    // menu pertama yang tersisa setelah Peta Live = Unit
+    // menu pertama yang tersisa setelah Site Monitor = Unit
     expect(r.homeKey).toBe('units')
     expect(r.homeAuto).toBe(true)
     expect(changedCells(D, d1)).toEqual(new Set(['safety:live', 'safety:home']))

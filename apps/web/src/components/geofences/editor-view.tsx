@@ -6,6 +6,7 @@ import { bbox } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import {
   Circle,
+  Eye,
   FileUp,
   Hexagon,
   Map as MapIcon,
@@ -13,7 +14,6 @@ import {
   Minimize2,
   MousePointer2,
   Pencil,
-  PencilRuler,
   Plus,
   Redo2,
   Route as RouteIcon,
@@ -36,7 +36,9 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { useSitePathname } from '@/lib/site-router'
 import { useStored } from '@/lib/use-stored'
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
 import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
@@ -108,13 +110,12 @@ function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
 
-export function EditorView({
-  readOnly = false,
-  canEdit = false,
-}: {
-  readOnly?: boolean
-  canEdit?: boolean
-} = {}) {
+/**
+ * Menu Site Editor: View (`/site`, kunci geofences) dan Editor view (`/site/editor`, kunci site_editor). Dipasang di
+ * layout, jadi posisi peta, tab, dan pilihan tetap saat pindah tampilan. Akses tiap alamat dicek `proxy.ts` dan API.
+ */
+export function EditorView({ canSwitch }: { canSwitch: boolean }) {
+  const readOnly = !useSitePathname().startsWith('/site/editor')
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
@@ -589,6 +590,54 @@ export function EditorView({
     )
   }, [features, query])
 
+  // belum disimpan: pindah tampilan atau menu minta konfirmasi dulu
+  const formDirty =
+    mode.kind === 'new' ||
+    draft !== null ||
+    (mode.kind === 'edit' &&
+      selected !== null &&
+      JSON.stringify(form) !== JSON.stringify(formFrom(selected.properties)))
+  const dirty =
+    !readOnly &&
+    (formDirty ||
+      road.drawing ||
+      sta.placing ||
+      sign.placing ||
+      route.creating ||
+      dxf.open ||
+      overlayData != null)
+  const stopEditing = () => {
+    setBasemapPreview(null)
+    if (tab === 'map') return switchTab('geofence')
+    select(mode.kind === 'edit' ? mode.id : null)
+    if (road.drawing) road.cancel()
+    if (wp.adding) wp.cancel()
+    if (sta.placing) sta.cancel()
+    if (sign.placing) sign.cancel()
+    if (route.creating) route.cancel()
+    dxf.close()
+    overlay.reset()
+  }
+  const guard = useUnsavedGuard(dirty, stopEditing)
+  const { pendingHref } = guard
+  // biome-ignore lint/correctness/useExhaustiveDependencies: satu dialog per link yang ditahan
+  useEffect(() => {
+    if (!pendingHref) return
+    void confirm({
+      title: tr('Buang perubahan?'),
+      message: tr('Gambar atau isian yang belum disimpan akan hilang.'),
+      confirmLabel: tr('Buang perubahan'),
+      cancelLabel: tr('Tetap di sini'),
+    }).then((ok) => (ok ? guard.leave() : guard.stay()))
+  }, [pendingHref])
+  // masuk View (tombol, link lain, atau Back browser): alat edit yang masih terbuka ditutup
+  const wasEditing = useRef(!readOnly)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu pindah tampilan saja
+  useEffect(() => {
+    if (readOnly && wasEditing.current) stopEditing()
+    wasEditing.current = !readOnly
+  }, [readOnly])
+
   const switchTab = (t: Tab) => {
     setTab(t)
     reset()
@@ -711,22 +760,27 @@ export function EditorView({
       {/* bar atas */}
       <div className="col-span-full flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
         <div className="pb-3">
-          <h1 className="text-title font-semibold text-ink">
-            {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
-          </h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Site Editor')}</h1>
           <p className="text-dense text-ink-2">
             {readOnly
               ? tr('Peta site, geofence, dan rute. Mode lihat.')
               : tr('Perubahan langsung berlaku untuk hitungan ritase, overspeed, dan zona.')}
           </p>
         </div>
-        {readOnly && canEdit ? (
-          <Button asChild size="sm" variant="secondary" className="mb-3 self-center">
-            <Link href="/site/editor">
-              <PencilRuler />
-              {tr('Buka Site Editor')}
-            </Link>
-          </Button>
+        {canSwitch ? (
+          <nav
+            aria-label={tr('Tampilan Site Editor')}
+            className="mb-3 flex gap-0.5 self-center rounded-control bg-surface-2 p-0.5"
+          >
+            <ViewLink href="/site" active={readOnly}>
+              <Eye />
+              {tr('View')}
+            </ViewLink>
+            <ViewLink href="/site/editor" active={!readOnly}>
+              <Pencil />
+              {tr('Editor view')}
+            </ViewLink>
+          </nav>
         ) : null}
       </div>
 
@@ -1076,7 +1130,7 @@ export function EditorView({
               reshapeRoad={reshapeTarget}
               onRoadReshape={reshapeRoad}
               focus={focus}
-              trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+              trail={!readOnly && trailHours > 0 ? (trail.data?.geojson ?? null) : null}
               roads={roads.data ?? null}
               className="absolute inset-0"
             />
@@ -1330,6 +1384,29 @@ export function EditorView({
         )}
       </aside>
     </div>
+  )
+}
+
+function ViewLink({
+  href,
+  active,
+  children,
+}: {
+  href: '/site' | '/site/editor'
+  active: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-8 items-center gap-1.5 rounded-control px-3 text-dense font-medium transition-colors [&_svg]:size-4',
+        active ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink',
+      )}
+    >
+      {children}
+    </Link>
   )
 }
 

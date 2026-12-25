@@ -80,7 +80,7 @@ describe('filter SSE per role', () => {
       expect(filterForRole(ev, who('safety'), map)).toBe(false)
     }
   })
-  it('ganti operator ke role yang punya Peta Live, Kehadiran, atau Dispatch', () => {
+  it('ganti operator ke role yang punya Site Monitor, Kehadiran, atau Dispatch', () => {
     const ev: UiEvent = {
       type: 'operator_changed',
       data: { unitId: 'DT-101', operatorId: null, operatorName: null, sessionId: null, at: 'x' },

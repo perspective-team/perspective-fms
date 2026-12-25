@@ -39,7 +39,7 @@ describe('changeText', () => {
         homeTo: 'alerts',
         homeAuto: true,
       }),
-    ).toBe('Safety: hapus Peta Live; halaman awal pindah otomatis ke Alert Center')
+    ).toBe('Safety: hapus Site Monitor; halaman awal pindah otomatis ke Fleet Update')
   })
 
   it('bahasa Inggris', () => {

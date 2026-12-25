@@ -8,7 +8,7 @@ export function alertVisibleTo(a: Pick<AlertLite, 'targetRoles'>, baseRole: Buil
 
 /**
  * Event yang cuma boleh sampai ke role dengan salah satu kunci menu ini. Event lain (posisi, jam, KPI,
- * breakdown, site_changed) ke semua role. `operator_changed` juga ke Peta Live: panel unit menampilkan operator.
+ * breakdown, site_changed) ke semua role. `operator_changed` juga ke Site Monitor: panel unit menampilkan operator.
  */
 const NEEDS: Partial<Record<UiEvent['type'], AccessKey[]>> = {
   message: ['chat'],

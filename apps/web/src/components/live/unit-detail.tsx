@@ -59,7 +59,7 @@ function AssignRows({ unitId }: { unitId: string }) {
   if (q.isError) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
   return (
     <>
-      <Row label={tr('Front loading')}>{q.isPending ? tr('Memuat') : (a?.loader?.unitId ?? '-')}</Row>
+      <Row label={tr('Front loading')}>{q.isPending ? tr('Memuat') : (a?.load?.name ?? '-')}</Row>
       <Row label={tr('Dumping')}>
         {q.isPending ? tr('Memuat') : (a?.dump?.name ?? '-')}
         {a?.dumpOverridden ? <span className="text-ink-3"> {tr('(diubah)')}</span> : null}

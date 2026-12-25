@@ -5,7 +5,7 @@ import { currentKeys } from '@/server/auth/access'
 import { enterSite } from '@/server/auth/session'
 import { pageTitle } from '@/server/i18n'
 
-export const generateMetadata = localized(localized(pageTitle('Peta Live')))
+export const generateMetadata = localized(localized(pageTitle('Site Monitor')))
 
 export default async function LivePage({ searchParams }: { searchParams: Promise<{ unit?: string }> }) {
   await enterSite()

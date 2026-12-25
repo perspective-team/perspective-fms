@@ -14,7 +14,7 @@ import { useSiteRouter } from '@/lib/site-router'
 /**
  * Tur otomatis (`/live?tour=1`, fitur C2) untuk rekam video sekitar 85 detik.
  * Urutan: overview site, terbang ke Pit Utara, ikuti DT-204 sampai ban pecah di KM 5 (SCN-01),
- * buka Alert Center, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
+ * buka Fleet Update, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
  * Skenario dijalankan lewat API demo (jalur asli). Status tur disimpan per tab supaya lanjut saat pindah halaman.
  */
 const key = () => siteKey('fms.tour')

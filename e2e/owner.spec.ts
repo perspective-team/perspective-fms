@@ -47,7 +47,7 @@ function recordWrites(page: Page): string[] {
   return writes
 }
 
-test('owner melihat Alert Center dan Breakdown tanpa tombol ubah, dan bisa logout', async ({ page }) => {
+test('owner melihat Fleet Update dan Breakdown tanpa tombol ubah, dan bisa logout', async ({ page }) => {
   const writes = recordWrites(page)
   await login(page, OWNER, password)
   await expect(page).toHaveURL(new RegExp(`/${SITE}/overview$`), { timeout: 60_000 })

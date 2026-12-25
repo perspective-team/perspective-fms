@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { s } from './helpers'
 
-// Alur utama demo (docs/04-architecture.md bagian 12): login, Peta Live bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
+// Alur utama demo (docs/04-architecture.md bagian 12): login, Site Monitor bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
 const { password_demo: PASSWORD } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
 ) as { password_demo: string }

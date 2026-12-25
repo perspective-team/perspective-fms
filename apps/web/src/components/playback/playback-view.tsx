@@ -2,6 +2,7 @@
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { fmtNumber, fmtTimeSec } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { Feature, FeatureCollection } from 'geojson'
 import { Pause, Play } from 'lucide-react'
@@ -88,7 +89,7 @@ const KEEP = new Set([
   'km-post',
   'place-label',
 ])
-const RATES = [1, 10, 30]
+const MAX_RATE = 100
 
 /** Sama dengan `MAX_TRACK_MS` server: 24 jam jejak 5 detik masih di bawah batas titik query. */
 const MAX_TRACK_MS = 24 * 3_600_000
@@ -99,7 +100,9 @@ export function PlaybackView() {
   const params = useSearchParams()
   const meta = useSiteMeta()
   const units = useUnitsMaster()
-  const [unitId, setUnitId] = useState(params.get('unit') ?? 'DT-204')
+  const [picked, setPicked] = useState(params.get('unit'))
+  // tanpa `?unit=`: truk pertama site ini
+  const unitId = picked ?? (units.data?.find((u) => isHauler(u.cls)) ?? units.data?.[0])?.id ?? ''
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'shift' })
   const [idx, setIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -108,6 +111,7 @@ export function PlaybackView() {
   const q = useQuery({
     queryKey: ['track', unitId, key],
     queryFn: () => api<Track>(`/api/units/${unitId}/track?${key}`),
+    enabled: unitId !== '',
   })
   const pts = useMemo(() => q.data?.points ?? [], [q.data])
   const ref = useRef<HTMLDivElement>(null)
@@ -244,9 +248,12 @@ export function PlaybackView() {
     })
   }, [ready, cur, iconKind])
 
-  // putar: maju sesuai kecepatan (jejak tersimpan tiap ~5 detik). idx dibaca lewat ref supaya loop tidak restart tiap frame.
+  // putar: maju sesuai kecepatan (jejak tersimpan tiap ~5 detik). idx dan kecepatan dibaca lewat ref: loop tidak restart
+  // tiap frame atau saat slider kecepatan digeser.
   const idxRef = useRef(idx)
   idxRef.current = idx
+  const rateRef = useRef(rate)
+  rateRef.current = rate
   useEffect(() => {
     if (!playing || pts.length === 0) return
     let last = performance.now()
@@ -254,7 +261,7 @@ export function PlaybackView() {
     let acc = pts[i]?.t ?? 0
     let raf = 0
     const loop = (now: number) => {
-      acc += (now - last) * rate
+      acc += (now - last) * rateRef.current
       last = now
       while (i < pts.length - 1 && (pts[i + 1]?.t ?? 0) <= acc) i++
       setIdx(i)
@@ -263,7 +270,7 @@ export function PlaybackView() {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [playing, rate, pts])
+  }, [playing, pts])
 
   // aktivitas per titik jejak: menjelaskan kenapa speed turun ke 0 (muat, antri, buang, delay)
   const spans = useMemo(() => q.data?.activity ?? [], [q.data])
@@ -358,7 +365,7 @@ export function PlaybackView() {
           <SearchSelect
             aria-label="Unit"
             value={unitId}
-            onChange={setUnitId}
+            onChange={setPicked}
             className="h-8 w-auto min-w-28 text-dense"
             options={trucks.map((id) => ({ value: id, label: id }))}
           />
@@ -397,20 +404,19 @@ export function PlaybackView() {
           >
             {playing ? <Pause /> : <Play />}
           </Button>
-          {RATES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={rate === r}
-              onClick={() => setRate(r)}
-              className={cn(
-                'h-8 min-w-10 rounded-control border px-2 text-dense',
-                rate === r ? 'border-accent-line bg-surface-3 text-ink' : 'border-line text-ink-2',
-              )}
-            >
-              x{r}
-            </button>
-          ))}
+          <label className="flex items-center gap-2 text-dense text-ink-2">
+            {tr('Kecepatan')}
+            <input
+              type="range"
+              min={1}
+              max={MAX_RATE}
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value))}
+              aria-valuetext={`${rate}x`}
+              className="w-48 accent-[var(--accent)]"
+            />
+            <output className="tabular w-10 text-ui font-semibold text-ink">{rate}x</output>
+          </label>
           <span data-activity className="ml-auto text-ui text-ink-2">
             {curSpan ? activityText(curSpan) : ''}
           </span>

@@ -177,9 +177,9 @@ test.describe
       const { ctx, page } = await devPage(browser)
       const safety = original.roles.find((r) => r.id === 'safety')
       const labels: Record<string, string> = {
-        live: 'Peta Live',
+        live: 'Site Monitor',
         units: 'Unit',
-        alerts: 'Alert Center',
+        alerts: 'Fleet Update',
         attendance: 'Kehadiran',
         operators: 'Operator',
         cameras: 'Kamera',
@@ -196,7 +196,7 @@ test.describe
       await page.screenshot({ path: `${SHOTS}/e2e-access-invalid.png` })
       await page.getByRole('button', { name: 'Batalkan' }).click()
 
-      await page.getByRole('checkbox', { name: 'Peta Live untuk Safety', exact: true }).click()
+      await page.getByRole('checkbox', { name: 'Site Monitor untuk Safety', exact: true }).click()
       await expect(page.getByText('otomatis', { exact: true })).toBeVisible()
       const rail = page.getByRole('navigation', { name: 'Menu utama' })
       await rail.locator(`a[href="${s('/live')}"]`).click()

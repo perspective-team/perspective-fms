@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/states/states'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
-import { MENU } from '@/lib/nav'
+import { MENU, menuKeyOf } from '@/lib/nav'
 import { useFleets, useGeofences, useUnitsMaster } from '@/lib/queries'
 import { type QuickGroup, type QuickItem, search } from '@/lib/quick-search'
 import { useSiteRouter } from '@/lib/site-router'
@@ -101,7 +101,9 @@ function QuickSearchBody({ menuKeys, onDone }: { menuKeys: AccessKey[]; onDone: 
   const failed = queries.some((x) => x.isError)
 
   const items = useMemo<QuickItem[]>(() => {
-    const out: QuickItem[] = MENU.filter((m) => menuKeys.includes(m.key)).map((m) => ({
+    const out: QuickItem[] = MENU.filter(
+      (m) => menuKeys.includes(m.key) && menuKeyOf(m.key, menuKeys) === m.key,
+    ).map((m) => ({
       id: `menu-${m.key}`,
       group: 'menu',
       title: m.label,

@@ -158,7 +158,7 @@ export function AlertsView() {
   return (
     <PageBody>
       <PageHeader
-        title="Alert Center"
+        title="Fleet Update"
         description={tr(
           readOnly
             ? 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail.'

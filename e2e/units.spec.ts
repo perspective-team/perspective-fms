@@ -72,7 +72,7 @@ test('export', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^unit-\d{4}-\d{2}-\d{2}-(DS|NS)\.xlsx$/)
 })
 
-test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
+test('detail: kolom kiri, tab, peta mini ke Site Monitor', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/units/DT-103')
   await expect(page.getByRole('heading', { name: 'DT-103', level: 1 })).toBeVisible()
@@ -93,7 +93,7 @@ test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
   await expect(page).toHaveURL(/period=today/)
   await expect(page).not.toHaveURL(/fromAt/)
 
-  const mini = page.getByRole('link', { name: 'Buka DT-103 di Peta Live' })
+  const mini = page.getByRole('link', { name: 'Buka DT-103 di Site Monitor' })
   await expect(mini).toHaveAttribute('href', s('/live?unit=DT-103'))
   await mini.click()
   await expect(page.getByRole('region', { name: 'Detail DT-103' })).toBeVisible({ timeout: 30_000 })

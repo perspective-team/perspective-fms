@@ -13,7 +13,7 @@ import { StatusBadge } from './status-badge'
 
 export type UnitHover = { id: string; x: number; y: number; w: number; h: number }
 
-/** Store terpisah supaya gerak mouse cuma me-render kartu ini, bukan seluruh Peta Live. */
+/** Store terpisah supaya gerak mouse cuma me-render kartu ini, bukan seluruh Site Monitor. */
 export const useUnitHover = create<{ hover: UnitHover | null }>(() => ({ hover: null }))
 export const setUnitHover = (hover: UnitHover | null) => useUnitHover.setState({ hover })
 

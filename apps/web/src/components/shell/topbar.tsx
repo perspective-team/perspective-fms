@@ -81,7 +81,7 @@ function ShiftClock() {
   )
 }
 
-/** Lonceng navbar: 5 alert terbuka terbaru, tiap baris membuka detailnya di Alert Center. */
+/** Lonceng navbar: 5 alert terbuka terbaru, tiap baris membuka detailnya di Fleet Update. */
 function AlertBell({ openAlerts }: { openAlerts: number }) {
   const [open, setOpen] = useState(false)
   const list = useQuery({
@@ -113,7 +113,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
           </div>
         ) : list.isError ? (
           <p className="px-2 py-3 text-dense text-ink-2">
-            {tr('Gagal memuat alert. Buka Alert Center untuk mencoba lagi.')}
+            {tr('Gagal memuat alert. Buka Fleet Update untuk mencoba lagi.')}
           </p>
         ) : list.data.items.length === 0 ? (
           <p className="px-2 py-3 text-dense text-ink-2">{tr('Tidak ada alert terbuka')}</p>
@@ -138,7 +138,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/alerts" className="justify-center text-dense font-medium">
-            {tr('Buka Alert Center')}
+            {tr('Buka Fleet Update')}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

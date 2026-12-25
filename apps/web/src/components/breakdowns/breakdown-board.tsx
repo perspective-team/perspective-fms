@@ -591,7 +591,7 @@ function Card({
               <Link
                 href={`/live?unit=${b.unitId}`}
                 onClick={() => useLive.getState().select(b.unitId)}
-                title={tr('Lihat di Peta Live')}
+                title={tr('Lihat di Site Monitor')}
                 className="text-accent-text underline-offset-2 hover:underline"
               >
                 {b.locationLabel ?? tr('Lihat di peta')}
