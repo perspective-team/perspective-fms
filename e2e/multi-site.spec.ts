@@ -267,11 +267,12 @@ test('akses dicabut saat tab terbuka: request berikutnya 404', async ({ browser 
   await grant(false)
   try {
     expect(await units()).toBe(404)
-    expect((await page.goto('/mbma/alerts'))?.status()).toBe(404)
+    // tab baru: tab lama sudah pindah sendiri begitu aksesnya dicabut, goto di situ bisa terpotong
+    expect((await (await ctx.newPage()).goto('/mbma/alerts'))?.status()).toBe(404)
   } finally {
     await grant(true)
   }
-  expect((await page.goto('/mbma/alerts'))?.status()).toBe(200)
+  expect((await (await ctx.newPage()).goto('/mbma/alerts'))?.status()).toBe(200)
   await ctx.close()
 })
 
