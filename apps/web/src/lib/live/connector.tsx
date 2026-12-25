@@ -202,6 +202,8 @@ export function LiveConnector() {
             splitSite(window.location.pathname).site,
           )
           if (to) {
+            // perubahan belum disimpan: pengguna bisa memilih tetap di halaman ini, yang sudah tidak live
+            useLive.getState().setConnection('offline')
             window.location.href = to
             return
           }
