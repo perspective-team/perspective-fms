@@ -67,6 +67,13 @@ describe('kamus', () => {
     expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
     expect(translateData('Pit Utara')).toBe('Pit Utara')
     expect(
+      translateData(
+        'Pindahkan DT-208 & DT-209 dari Fleet EX-02 ke Fleet EX-04. Antri Fleet EX-02 6,5 jadi 0,9 mnt/rit, produksi naik ~99 BCM/jam.',
+      ),
+    ).toBe(
+      'Move DT-208 & DT-209 from Fleet EX-02 to Fleet EX-04. Queue at Fleet EX-02 6.5 to 0.9 min/trip, production up about 99 BCM/h.',
+    )
+    expect(
       translateData('P2H tidak lolos (1 poin): Tidak ada kebocoran angin saat mesin hidup (rusak)'),
     ).toBe('P2H failed (1 item): No air leaks with the engine running (rusak)')
     expect(
