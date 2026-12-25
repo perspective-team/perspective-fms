@@ -37,6 +37,8 @@ test('tombol Cari: klik hasil menu membuka halamannya', async ({ page }) => {
 
 test('grup ikut hak akses: maintenance tidak melihat operator', async ({ page }) => {
   await login(page, 'maintenance')
+  // jam baru muncul sesudah hydration, sebelum itu pintasan keyboard belum terpasang
+  await expect(page.locator('header').getByRole('progressbar', { name: 'Progres shift' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
   await box(page).fill('Agus Setiawan')
   await expect(page.getByText('Tidak ada hasil')).toBeVisible({ timeout: 15_000 })

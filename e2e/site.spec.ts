@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { purgeE2eRoads, purgeRoadPoints } from './db'
 import { login, pickOption, s } from './helpers'
 
-// Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
+// Site Editor: View (baca saja) dan Editor view (kunci site_editor).
 
 // sorotan berdenyut membuat peta tidak pernah 'idle'; kurangi gerak = sorotan statis, helper bisa tunggu idle
 test.use({ reducedMotion: 'reduce' })
@@ -35,7 +35,7 @@ async function confirmDialog(page: import('@playwright/test').Page, title: strin
 test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
-  await expect(page.getByRole('heading', { name: 'Site Monitoring' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Site Editor' })).toBeVisible()
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
   // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA, Rambu, dan Desain pit (jejak khusus editor)
@@ -79,9 +79,15 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await page.getByRole('tab', { name: 'Rute' }).click()
   await expect(page.getByRole('button', { name: 'Rute baru' })).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Buka Site Editor' }).click()
+  // pindah ke Editor view: halaman yang sama, tab yang terbuka tetap
+  await page
+    .getByRole('navigation', { name: 'Tampilan Site Editor' })
+    .getByRole('link', { name: 'Editor view' })
+    .click()
   await expect(page).toHaveURL(/\/site\/editor$/)
   await expect(page.getByRole('heading', { name: 'Site Editor' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rute baru' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Geofence' }).click()
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toBeVisible()
 })
 
@@ -112,7 +118,7 @@ test('role tanpa site_editor: halaman dialihkan, API ubah ditolak', async ({ pag
   expect((await page.request.post(s('/api/site/road-points'), { data: {} })).status()).toBe(403)
 })
 
-test('Site Monitoring: tab Road dan Rambu & STA tanpa tombol ubah', async ({ page }) => {
+test('Site Editor View: tab Road dan Rambu & STA tanpa tombol ubah', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
   // mode lihat: 4 tab sama lebar (tanpa Peta)
@@ -297,7 +303,7 @@ test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
   expect((await page.request.get(s('/api/site/trail?hours=1'))).status()).toBe(403)
 })
 
-test('Site Monitoring: kotak antrian tampil di peta, tanpa tombol', async ({ page }) => {
+test('Site Editor View: kotak antrian tampil di peta, tanpa tombol', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
   await expect(page.getByRole('region', { name: 'Kotak antrian' })).toBeVisible()
@@ -586,7 +592,7 @@ test.describe('Rambu', () => {
   // patok KM 1 HR-01 (sama dengan tes STA)
   const km1: [number, number] = [116.857117, -0.62712]
 
-  test('Rambu tampil di Site Monitoring', async ({ page }) => {
+  test('Rambu tampil di Site Editor View', async ({ page }) => {
     await login(page, 'dispatcher')
     const created = await page.request.post(s('/api/site/road-signs'), {
       data: { signType: 'sharp_curve', label: 'E2E tikungan', lon: km1[0], lat: km1[1] },
@@ -657,7 +663,7 @@ test.describe('Rambu', () => {
     await expect(page.getByRole('button', { name: /Batas speed 65/ })).toHaveCount(0, { timeout: 15_000 })
   })
 
-  test('Rambu: akses safety ditolak, Site Monitoring tanpa tombol tambah', async ({ page }) => {
+  test('Rambu: akses safety ditolak, Site Editor View tanpa tombol tambah', async ({ page }) => {
     await login(page, 'safety')
     expect((await page.request.post(s('/api/site/road-signs'), { data: {} })).status()).toBe(403)
     expect(

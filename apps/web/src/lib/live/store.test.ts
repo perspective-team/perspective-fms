@@ -1,4 +1,4 @@
-import type { UnitLite } from '@fms/shared'
+import type { UnitLite, UnitLive } from '@fms/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anyTrackMoving, tracks, useUnits } from './store'
 
@@ -95,6 +95,16 @@ describe('applyLite', () => {
     const before = useUnits.getState()
     useUnits.getState().applyLite([unit(117, -1), { ...unit(118, -1), id: 'DT-102' }])
     expect(useUnits.getState()).toBe(before)
+  })
+
+  it('keeps values that only the snapshot has in step with later messages', () => {
+    const since = '2026-11-07T00:00:00.000Z'
+    const snap = { ...unit(117, -1), rs: null, lim: 40, limit: 40, hm: 100, payload: null, since }
+    useUnits.getState().applySnapshot([snap as unknown as UnitLive])
+    useUnits.getState().applyLite([{ ...unit(117.0001, -1), rs: null, lim: 20, hm: 200, payload: 41 }])
+    expect(useUnits.getState().units['DT-101']).toMatchObject({ limit: 20, hm: 200, payload: 41, since })
+    useUnits.getState().applyLite([{ ...unit(117.0001, -1), st: 'standby', rs: 'S06', lim: 20, hm: 200 }])
+    expect(useUnits.getState().units['DT-101']?.since).not.toBe(since)
   })
 
   it('replaces only the unit that changed', () => {

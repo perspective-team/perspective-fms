@@ -3572,6 +3572,196 @@ export const EN: Record<string, string> = {
     'Prefilled with the system HM, change it if the HM gauge shows a different number.',
   'Sama dengan HM sistem. Ganti kalau angka di HM meter berbeda.':
     'Same as the system HM. Change it if the HM gauge shows a different number.',
+  // Cutover shift dan ubah data dari Site Monitor
+  'Cutover shift': 'Shift cutover',
+  'Betulkan data satu shift lalu tutup shift': "Correct one shift's data, then close the shift",
+  'dibetulkan control room': 'corrected by the control room',
+  'Ubah ritase {0} jam {1}': 'Edit trip {0} at {1}',
+  'Tambah ritase': 'Add trip',
+  'Ubah ritase': 'Edit trip',
+  'Untuk ritase yang benar terjadi tapi tidak tercatat alat, misalnya saat GPS mati.':
+    'For a trip that did happen but was not recorded by the device, for example when GPS was down.',
+  'Ritase {0} diubah': 'Trip for {0} updated',
+  'Ritase {0} ditambah': 'Trip for {0} added',
+  'Jam buang': 'Dump time',
+  'Di luar jam shift ini': "Outside this shift's hours",
+  'Pilih operator': 'Select an operator',
+  'Hitung ritase {0} jam {1}?': 'Count trip {0} at {1}?',
+  'Batalkan ritase {0} jam {1}?': 'Void trip {0} at {1}?',
+  'Ritase ini masuk ke hitungan produksi.': 'This trip will count towards production.',
+  'Ritase ini tidak dihitung lagi, tapi tetap ada di daftar dan bisa dihitung lagi.':
+    'This trip no longer counts, but it stays in the list and can be counted again.',
+  Hitung: 'Count',
+  'Hitung ritase': 'Count trip',
+  'Batalkan ritase': 'Void trip',
+  'Ritase dihitung': 'Trip counted',
+  'Ritase dibatalkan': 'Trip voided',
+  'Ubah fuel {0}': 'Edit fuel {0}',
+  'Ubah fuel shift': 'Edit shift fuel',
+  'Total pemakaian satu shift. Sekarang {0}.': 'Total use for the shift. Now {0}.',
+  'Fuel {0} diubah': 'Fuel for {0} updated',
+  'Fuel satu shift': 'Fuel for the shift',
+  'Ubah HM {0}': 'Edit HM {0}',
+  'Ubah HM unit': 'Edit unit HM',
+  'Ubah HM sesi operator': 'Edit operator session HM',
+  'Login {0} di {1}': 'Logged in {0} on {1}',
+  'HM {0} diubah': 'HM for {0} updated',
+  'Desimal pakai koma': 'Use a comma for decimals',
+  'Diisi sesudah operator selesai shift': 'Filled in after the operator ends the shift',
+  'Lebih kecil dari HM awal': 'Lower than the start HM',
+  'Pilih status': 'Select a status',
+  'Alasan {0}': '{0} reason',
+  'Pilih alasan': 'Select a reason',
+  'Ubah status {0}': 'Change status {0}',
+  'Ubah riwayat status unit': 'Edit unit status history',
+  'Ubah status unit dari control room': 'Change unit status from the control room',
+  'Pilih operator unit dari control room': 'Select unit operator from the control room',
+  'Catatan status di jam ini diganti. Papan Breakdown tidak ikut berubah.':
+    'The status record for these hours is replaced. The Breakdown board does not change.',
+  'Status {0} diubah': 'Status of {0} changed',
+  'Dari jam': 'From',
+  'Sampai jam': 'To',
+  'Harus sesudah jam mulai': 'Must be after the start time',
+  'Coba lagi sebentar.': 'Try again in a moment.',
+  'Betulkan data satu shift, lalu tutup shiftnya supaya angkanya terkunci.':
+    "Correct one shift's data, then close the shift to lock its numbers.",
+  'Daftar shift belum bisa dimuat': 'Shift list could not be loaded',
+  'Tutup {0}?': 'Close {0}?',
+  'Masih ada {0} ritase yang perlu dicek dan belum dihitung.':
+    '{0} trips still need checking and are not counted yet.',
+  'Data shift ini tidak bisa diubah lagi. Cuma admin yang bisa membukanya.':
+    "This shift's data can no longer be changed. Only an admin can reopen it.",
+  'Tutup shift': 'Close shift',
+  'Shift ditutup': 'Shift closed',
+  '{0} (ditutup)': '{0} (closed)',
+  'Ditutup {0} oleh {1}': 'Closed {0} by {1}',
+  'Selesai, belum ditutup': 'Ended, not closed yet',
+  'Masih berjalan sampai {0}': 'Running until {0}',
+  'Buka lagi': 'Reopen',
+  'Buka lagi shift': 'Reopen shift',
+  'Minta admin untuk membukanya lagi': 'Ask an admin to reopen it',
+  'Bisa ditutup sesudah jam shift selesai': 'Can be closed after the shift ends',
+  'Buka lagi {0}?': 'Reopen {0}?',
+  'Data shift ini bisa diubah lagi sampai ditutup ulang.':
+    "This shift's data can be changed again until it is closed.",
+  'Shift dibuka lagi': 'Shift reopened',
+  'Data shift belum bisa dimuat': 'Shift data could not be loaded',
+  'Ritase per login': 'Trips per login',
+  'Semua ritase': 'All trips',
+  'Riwayat status': 'Status history',
+  'Riwayat koreksi': 'Correction history',
+  'Tidak dihitung': 'Not counted',
+  'Standby dan delay': 'Standby and delay',
+  'Data per unit': 'Data per unit',
+  'Semua jenis unit': 'All unit types',
+  'Tambah unit di Master Data.': 'Add units in Master Data.',
+  'Tidak login di shift ini': 'Did not log in this shift',
+  Login: 'Login',
+  Logout: 'Logout',
+  'Masih login': 'Still logged in',
+  'Cari operator atau unit': 'Search operator or unit',
+  'Semua login': 'All logins',
+  'Belum ada operator yang login': 'No operator has logged in yet',
+  'Login operator di tablet muncul di sini.': 'Operator logins on the tablet appear here.',
+  Sekarang: 'Now',
+  'Otomatis dari alat': 'Automatic from the device',
+  'Riwayat status belum bisa dimuat': 'Status history could not be loaded',
+  'Riwayat status {0}': 'Status history {0}',
+  'Cari status atau alasan': 'Search status or reason',
+  'Ubah rentang jam': 'Edit a time range',
+  'Ubah status jam {0}': 'Edit status at {0}',
+  'Belum ada catatan status': 'No status records yet',
+  'Unit ini tidak mengirim data di shift ini.': 'This unit sent no data in this shift.',
+  Perubahan: 'Change',
+  Sebelum: 'Before',
+  Sesudah: 'After',
+  'Cari unit, orang, atau alasan': 'Search unit, person, or reason',
+  'Semua perubahan': 'All changes',
+  'Belum ada koreksi': 'No corrections yet',
+  'Setiap perubahan data shift tercatat di sini, lengkap dengan nilai lamanya.':
+    'Every change to shift data is recorded here, with its old value.',
+  'Ubah kata cari atau filter.': 'Change the search or filter.',
+  'Belum tersimpan. Periksa koneksi lalu coba lagi.': 'Not saved. Check the connection and try again.',
+  'Alasan perubahan': 'Reason for the change',
+  'Contoh: dicek lewat radio': 'Example: checked by radio',
+  'Dihitung, dikoreksi': 'Counted, corrected',
+  Dihitung: 'Counted',
+  Hitungan: 'Counting',
+  'Perlu dicek atau dibatalkan': 'Needs checking or voided',
+  'Daftar ritase': 'Trip list',
+  'Cari unit, operator, atau lokasi': 'Search unit, operator, or location',
+  'Batalkan ritase {0} jam {1}': 'Void trip {0} at {1}',
+  'Belum ada ritase': 'No trips yet',
+  'Ritase muncul begitu truk selesai buang.': 'Trips appear once a truck has finished dumping.',
+  'Buka papan Breakdown': 'Open the Breakdown board',
+  'Menunggu login: {0}': 'Waiting for login: {0}',
+  'Sekarang {0}. Langsung berlaku dan operator diberi tahu di tablet.':
+    'Now {0}. Takes effect at once and the operator is told on the tablet.',
+  'Ubah status': 'Change status',
+  'Ganti operator {0}': 'Change operator {0}',
+  'Sekarang {0}.': 'Now {0}.',
+  'Belum ada operator yang login.': 'No operator is logged in.',
+  'Di unit bertablet, operator baru tetap masuk dengan PIN dan mengisi P2H sebelum unit jalan.':
+    'On a unit with a tablet, the new operator still logs in with a PIN and fills in the P2H before the unit runs.',
+  'Ganti operator': 'Change operator',
+  '{0} dipilih, menunggu login di tablet': '{0} selected, waiting for tablet login',
+  'Operator {0} sekarang {1}': 'The operator of {0} is now {1}',
+  'Operator baru': 'New operator',
+  'HM dari alat {0}. Selisihnya dipakai terus untuk data berikutnya.':
+    'Device HM {0}. The difference is applied to all later data.',
+  'HM sekarang': 'Current HM',
+  'Ritase dan payload {0}': 'Trips and payload {0}',
+  'Ritase shift ini. Perubahan langsung masuk ke hitungan produksi.':
+    'Trips in this shift. Changes go straight into the production count.',
+  'Ritase belum bisa dimuat': 'Trips could not be loaded',
+  'Dipilih control room': 'Selected by the control room',
+  'Ritase {0} dihitung': 'Trip {0} counted',
+  'Ritase {0} tidak dihitung': 'Trip {0} not counted',
+  'Shift ini belum mulai.': 'This shift has not started yet.',
+  'Ritase ini belum dihitung. Tekan Hitung dulu, baru datanya diubah.':
+    'This trip is not counted yet. Press Count first, then edit it.',
+  'Ritase cuma untuk unit pengangkut.': 'Trips are only for hauling units.',
+  'Jam buang harus di dalam shift ini dan sudah lewat.':
+    'The dump time must be within this shift and in the past.',
+  'Unit ini sudah punya ritase di sekitar jam itu. Periksa daftarnya dulu.':
+    'This unit already has a trip around that time. Check the list first.',
+  'Ritase ini baru saja diubah orang lain. Muat ulang daftarnya.':
+    'Someone else just changed this trip. Reload the list.',
+  'Sesi operator': 'Operator session',
+  'Sesi ini masih berjalan. HM akhir diisi sesudah operator selesai shift.':
+    'This session is still open. The end HM is filled in after the operator ends the shift.',
+  'HM akhir tidak boleh lebih kecil dari HM awal.': 'The end HM cannot be lower than the start HM.',
+  'Jam mulai harus sebelum jam selesai, dan keduanya di dalam shift ini.':
+    'The start must be before the end, and both within this shift.',
+  'Unit ini tidak punya catatan status di jam itu.': 'This unit has no status record at that time.',
+  'Rentang ini menyentuh status yang sedang berjalan. Ubah status sekarang dari Site Monitor.':
+    'This range touches the current status. Change the current status from Site Monitor.',
+  'Shift ini sudah ditutup. Minta admin membukanya lagi.': 'This shift is closed. Ask an admin to reopen it.',
+  'Pilihan sudah tidak ada. Muat ulang lalu pilih lagi.':
+    'That option no longer exists. Reload and choose again.',
+  'Shift ini masih berjalan. Tutup sesudah jam shift selesai.':
+    'This shift is still running. Close it after the shift ends.',
+  'Shift ini sudah ditutup.': 'This shift is already closed.',
+  'Shift ini belum ditutup.': 'This shift is not closed.',
+  'Unit masih breakdown. Selesaikan dulu di papan Breakdown.':
+    'The unit is still in breakdown. Resolve it on the Breakdown board first.',
+  'Operator belum mengirim P2H. Unit baru bisa Operasi sesudah P2H dikirim.':
+    'The operator has not submitted the P2H. The unit can only operate after that.',
+  'Belum ada operator yang login di unit ini. Pilih operatornya dulu.':
+    'No operator is logged in to this unit. Select the operator first.',
+  'Status unit ini sudah begitu. Tidak ada yang diubah.':
+    'The unit already has this status. Nothing was changed.',
+  'Operator ini tidak aktif. Pilih operator lain.': 'This operator is inactive. Choose another operator.',
+  '{0} sedang login di tablet unit lain.': "{0} is logged in on another unit's tablet.",
+  '{0} sudah login di unit ini.': '{0} is already logged in to this unit.',
+  'Unit ini tidak punya tablet. Atur operatornya di Master Data.':
+    'This unit has no tablet. Set its operator in Master Data.',
+  'Unit ini belum mengirim HM. Betulkan HM sesi operatornya di halaman Cutover shift.':
+    'This unit has not sent an HM yet. Correct the operator session HM on the Shift cutover page.',
+  'HM sudah sama. Tidak ada yang diubah.': 'The HM is already the same. Nothing was changed.',
+  'Bergerak saat Standby': 'Moving while on Standby',
+  'Dibatalkan control room': 'Voided by the control room',
+  'Datang setelah shift ditutup': 'Arrived after the shift was closed',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -3743,6 +3933,8 @@ export const EN_DATA: Record<string, string> = {
   'Dozing disposal barat': 'West disposal dozing',
   'Penyiraman debu': 'Dust suppression',
   'Isi BBM lapangan': 'Field refuelling',
+  'Control room mengatur unit ini Standby, tapi unit berjalan lebih dari 1 menit. Ubah statusnya kalau unit memang bekerja.':
+    'The control room set this unit to Standby, but it has been moving for more than 1 minute. Change its status if the unit is working.',
 }
 
 const num = (s: string) => s.replace(/\./g, '').replace(',', '.')
@@ -3783,11 +3975,22 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     'No data for more than $1 seconds. Data held on the device arrives automatically when the signal returns.',
   ],
   [
-    /^Pindahkan (.+) dari (\S+) ke (\S+)\. Antri \S+ ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
+    /^Pindahkan (.+) dari (.+?) ke (.+?)\. Antri .+? ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
     (_, u, a, b, q1, q2, g, unit) =>
       `Move ${u} from ${a} to ${b}. Queue at ${a} ${num(q1 as string)} to ${num(q2 as string)} min/trip, production up about ${num(g as string)} ${unit}/h.`,
   ],
   [/^Saran dispatch: (.+) ke (.+)$/, 'Dispatch suggestion: $1 to $2'],
+  // perubahan dari panel unit di control room (unit-control.service.ts) dan alert Standby dari worker
+  [
+    /^Status unit diubah control room menjadi (Operasi|Standby|Delay)(?:, (.+?))?\.(?: Catatan: ([\s\S]+))?$/,
+    (_, st, reason, note) =>
+      `The control room changed the unit status to ${EN[st as string] ?? st}${reason ? `, ${EN_DATA[reason] ?? reason}` : ''}.${note ? ` Note: ${note}` : ''}`,
+  ],
+  [
+    /^Control room memilih (.+) untuk unit ini\. Masuk dengan PIN lalu isi P2H\.$/,
+    'The control room chose $1 for this unit. Log in with your PIN, then fill in the P2H.',
+  ],
+  [/^(\S+) bergerak saat Standby$/, '$1 is moving while on Standby'],
   [/^(\S+) masuk (.+)$/, '$1 entered $2'],
   [/^(\S+) breakdown: (.+)$/, (_, u, c) => `${u} breakdown: ${EN_DATA[c as string] ?? c}`],
   [

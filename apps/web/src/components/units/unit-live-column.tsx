@@ -70,6 +70,7 @@ export function UnitLiveColumn({
   const fleetId = u ? u.fl : (master?.fleetId ?? null)
   const fleet = fleets.data?.find((f) => f.id === fleetId)
   const hm = u?.hm ?? stats.data?.hmLast
+  const fuelLph = (stats.data?.live ?? u)?.fuelLph
   const over = u?.limit != null && u.spd > u.limit
   const hauler = isHauler(master?.cls)
   const [assignOpen, setAssignOpen] = useState(false)
@@ -147,7 +148,7 @@ export function UnitLiveColumn({
             </Row>
           ) : null}
           {pending ? <PendingAssignLine pending={pending} canCancel={canDispatch} className="py-2" /> : null}
-          <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
+          <Row label={tr('Fuel rate')}>{fuelLph != null ? fmtQty(fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
           {/* HMBD = HM yang dicatat saat breakdown terakhir dilaporkan (snapshot), bukan jam perbaikan */}
           <Row label={tr('HM saat breakdown terakhir')}>

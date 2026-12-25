@@ -26,4 +26,10 @@ export async function initialSnapshot(): Promise<{
   }
 }
 
+/** Data live satu unit dari worker, null kalau unit belum mengirim data. */
+export async function liveUnit(id: string): Promise<UnitLive | null> {
+  const raw = await redis().get(KEYS.liveUnit(id))
+  return raw ? (JSON.parse(raw) as UnitLive) : null
+}
+
 export { alertVisibleTo, filterForRole } from '@/lib/live/filter'

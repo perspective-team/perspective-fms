@@ -3,7 +3,7 @@ import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, type GfProps, gfTypeLabel } from './labels'
 
-/** Panel info geofence untuk Site Monitoring (baca saja). */
+/** Panel info geofence untuk Site Editor tampilan View (baca saja). */
 export function GeofenceInfo({
   props: p,
   materialName,

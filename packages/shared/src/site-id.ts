@@ -25,6 +25,7 @@ export const RESERVED_SITE_IDS: readonly string[] = [
   'attendance',
   'cameras',
   'chat',
+  'cutover',
   'dispatch',
   'fuel',
   'geofences',

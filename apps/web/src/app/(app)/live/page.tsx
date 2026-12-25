@@ -10,6 +10,16 @@ export const generateMetadata = localized(localized(pageTitle('Site Monitor')))
 export default async function LivePage({ searchParams }: { searchParams: Promise<{ unit?: string }> }) {
   await enterSite()
   const { unit } = await searchParams
-  const canUnits = (await currentKeys()).includes('units')
-  return <LiveView initialUnit={unit && UNIT_ID.test(unit) ? unit : null} canUnits={canUnits} />
+  const keys = await currentKeys()
+  return (
+    <LiveView
+      initialUnit={unit && UNIT_ID.test(unit) ? unit : null}
+      canUnits={keys.includes('units')}
+      access={{
+        dispatch: keys.includes('dispatch'),
+        cutover: keys.includes('cutover'),
+        maintenance: keys.includes('maintenance'),
+      }}
+    />
+  )
 }

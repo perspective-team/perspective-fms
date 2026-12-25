@@ -62,6 +62,8 @@ export const KEYS = {
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
   /** jumlah PIN tablet salah per operator (TTL = jeda 30 detik, dihapus saat PIN benar) */
   tabletPinFails: (operatorId: string) => `tablet:pin_fail:${operatorId}`,
+  /** operator yang dipilih control room untuk unit ini, menunggu login di tablet (TTL satu shift) */
+  tabletExpected: (unitId: string) => `tablet:expected:${unitId}`,
   /** percobaan login salah per username dan per username + IP (nomor 0, TTL jendela rate limit) */
   loginAttempts: (username: string) => `rl:login:${username}`,
   loginAttemptsIp: (username: string, ip: string) => `rl:login:${username}:${ip}`,

@@ -448,6 +448,52 @@ describe('Processor.liteUnits', () => {
       ignition: true,
       fuelLevelL: 471.3,
     } as never)
-    expect(p.liteUnits('2026-11-11:DS')[0]).toMatchObject({ fuel: 62, fuelL: 471 })
+    expect(p.liteUnits('2026-11-11:DS')[0]).toMatchObject({ fuel: 62, fuelL: 471, hm: null, payload: null })
+  })
+})
+
+describe('Processor: perubahan dari control room', () => {
+  const drive = (p: Processor, s: number, speedKmh: number, hm?: number) =>
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + s * 1000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh,
+      headingDeg: 0,
+      ignition: true,
+      hm,
+    } as never)
+  const standbyAlerts = (p: Processor) =>
+    vi
+      .mocked((p as unknown as { writer: DbWriter }).writer.enqueue)
+      .mock.calls.filter(([name]) => name === 'alert').length
+
+  it('koreksi HM dari control room ditambahkan ke HM alat', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    const info = (p as unknown as { ctx: Ctx }).ctx.units.get('DT-103')
+    if (info) info.hmOffset = 19.6
+    drive(p, 60, 0, 100.4)
+    expect(p.units.get('DT-103')?.hm).toBeCloseTo(120)
+  })
+
+  it('Standby dari control room tapi unit jalan lebih dari 1 menit: satu alert, status tetap Standby', () => {
+    const unit = liveUnit('DT-103', { opStatus: 'standby', opReason: 'S06', opSource: 'dispatcher' })
+    const interp = interpretation({ x: 5, y: 0 })
+    const p = makeProcessor([unit], interp)
+    const at = (s: number, v: number) => {
+      interp.ts = TS + s * 1000
+      drive(p, s, v)
+    }
+    at(10, 20)
+    at(50, 0) // berhenti: hitungan mulai lagi
+    at(60, 20)
+    at(110, 20)
+    expect(standbyAlerts(p)).toBe(0)
+    at(125, 20)
+    at(200, 20)
+    expect(standbyAlerts(p)).toBe(1)
+    expect(p.units.get('DT-103')?.status).toBe('standby')
   })
 })

@@ -64,6 +64,10 @@ export type UnitStats = {
   /** detik mesin hidup selama breakdown itu (null kalau belum tercatat / masih terbuka) */
   hmBreakdownEngineSeconds: number | null
   loginAt: string | null
+  /** operator yang dipilih control room, belum login di tablet */
+  expectedOperatorId: string | null
+  /** fuel rate dan waktu data terakhir, segar tiap panel mengambil ulang */
+  live: { fuelLph: number | null; ts: string } | null
 }
 
 const STATIC = { staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY }

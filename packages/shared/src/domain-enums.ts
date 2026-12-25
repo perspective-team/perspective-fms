@@ -113,6 +113,8 @@ export const ALERT_TYPES = [
   'fit_to_work',
   /** truk bermuatan masuk area buang lalu keluar sebelum selesai buang (C-2) */
   'left_dump_loaded',
+  /** unit bergerak padahal Standby diset control room */
+  'standby_moving',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]

@@ -89,7 +89,7 @@ export async function ritasePerDay(unitId: string, from: Date, to: Date, tz: str
   return db()<{ day: string; ritase: number }[]>`
     SELECT (dump_end_at AT TIME ZONE ${tz})::date AS day, count(*)::int AS ritase
     FROM cycle
-    WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'valid'
+    WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
     GROUP BY 1 ORDER BY 1`
 }
 

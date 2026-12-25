@@ -115,7 +115,7 @@ Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Huj
 - **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
 - **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 
-Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
+Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Site Monitor, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 
@@ -195,6 +195,13 @@ Sejak 9 Des 2026 (excavator bukan unit, fleet dikunci front): "dekat excavator" 
 
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
+**Koreksi control room** (Cutover shift, 25 Des 2026):
+- Yang dihitung di semua angka = `status <> 'suspect'`, jadi `valid` dan `manual` (ditambah atau dikoreksi orang).
+- Ritase yang dibatalkan = `suspect` dengan alasan `voided`: tidak dihitung, tidak dihapus.
+- Ritase yang datang telat ke shift yang sudah ditutup = `suspect` dengan alasan `shift_closed`.
+- Koreksi HM dari panel unit menyimpan selisihnya di `unit.hm_offset`, ditambahkan ke setiap HM dari alat sesudahnya.
+- Operator unit simulasi yang dipilih control room menggantikan operator roster, cuma di shift itu.
+
 **Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.
 
 Payload per ritase:
@@ -206,7 +213,7 @@ Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sa
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 
-**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (waste) dan ore LIM, LAM, SAP (product), semua dalam ton (sejak 3 Des 2026; waste boleh BCM atau ton, WMT khusus product). Urutan di profil menentukan `sort` dan 3 kotak KPI Peta Live: WASTE, LIM, SAP, TOPSOIL, QUARRY, LAM (berlaku setelah seed ulang). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload nominal semua hauler 35 ton per rit, jadi produksi = ritase x 35 t (histori impor juga; kolom Ton WBN klien 32,5 t/rit cuma disimpan di `meta.ton_wbn`). Stripping ratio ton/ton, fuel ratio L/ton. Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
+**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (waste) dan ore LIM, LAM, SAP (product), semua dalam ton (sejak 3 Des 2026; waste boleh BCM atau ton, WMT khusus product). Urutan di profil menentukan `sort` dan 3 kotak KPI Site Monitor: WASTE, LIM, SAP, TOPSOIL, QUARRY, LAM (berlaku setelah seed ulang). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload nominal semua hauler 35 ton per rit, jadi produksi = ritase x 35 t (histori impor juga; kolom Ton WBN klien 32,5 t/rit cuma disimpan di `meta.ton_wbn`). Stripping ratio ton/ton, fuel ratio L/ton. Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
 
 ## 5. Match factor dan saran dispatch
 

@@ -4,6 +4,11 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari permintaan CCR 24 Des (`feat/ccr-24-des`, rancangan `docs/superpowers/specs/2026-12-25-ccr-edit-cutover-design.md`):
+
+- **Arti "cutover per shift"**: catatan klien cuma "harus ada satu tampilan yang bisa ngedit semua data (cutover per shift)". Asumsi: dispatcher membetulkan data satu shift 12 jam lalu menutup shiftnya, dan cuma admin yang bisa membuka lagi. Mohon Abel konfirmasi ke yang meminta.
+- **Fuel dan status yang telat dari alat** masih bisa mengubah shift yang sudah ditutup (ritase telat tidak). Asumsi: cukup untuk sekarang.
+
 Dari cek status tim dan server 23 Des (`docs/team-status-23-des`, lihat `PROGRESS.md > Catatan sesi`):
 
 - **Repo ini public**: dicek 23 Des, `perspective-team/perspective-fms` bisa dibaca siapa saja, padahal CLAUDE.md menulis private dan catatan 11 Des masih private. Isinya termasuk data turunan Excel klien (profil WBN dan MBMA), logo Enigma, dokumen internal (serah terima, langkah deploy, alamat server), dan akun demo (PIN 1234; server masih menyalakan Masuk cepat sesuai keputusan audit #3). Rahasia asli tidak ada yang ke-commit. GitHub mencatat event "dibuat public" dari akun `dynaldynerd` dan `marcoabelz`. Asumsi: belum tentu disengaja. Mohon putuskan: kembalikan ke private, atau tetap public.

@@ -22,6 +22,7 @@ export const ACCESS_KEYS = [
   'geofences',
   'site_editor',
   'maintenance',
+  'cutover',
   'production',
   'fuel',
   'safety',
@@ -129,6 +130,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'controlling',
     label: 'Breakdown',
     description: 'Papan breakdown dan perbaikan unit',
+    lockedTo: null,
+  },
+  {
+    key: 'cutover',
+    group: 'controlling',
+    label: 'Cutover shift',
+    description: 'Betulkan data satu shift lalu tutup shift',
     lockedTo: null,
   },
   {

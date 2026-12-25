@@ -62,6 +62,7 @@ import { list as listMaterials } from '../materials/materials.repository'
 import { photo as operatorPhoto } from '../operators/operators.service'
 import { roadGraph, routeBetween } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
+import { clearExpectedOperator, expectedOperator } from './expected-operator'
 import {
   activeOrderRoute,
   crewOperatorsElsewhere,
@@ -73,6 +74,7 @@ import {
   p2hInfo,
   reasonCategory,
   roster,
+  rosterOperator,
   saveFitCheck,
   saveP2h,
   sessionActive,
@@ -156,12 +158,23 @@ export async function rosterFor(unitId: string) {
   const crew = crewOfShift(shift.code)
   // 60 menit sebelum shift berikutnya operator crew berikutnya sudah boleh login (sesinya dihitung shift itu)
   const crews: Crew[] = inEarlyLoginWindow(now) ? ['A', 'B'] : [crew]
-  const [operators, others] = await Promise.all([
+  const expectedId = await expectedOperator(unitId)
+  const [operators, others, expected] = await Promise.all([
     roster(unitId, crews),
     crewOperatorsElsewhere(unitId, crews),
+    expectedId ? rosterOperator(expectedId) : null,
   ])
   // zona site ikut di layar masuk (sebelum ada sesi) supaya jam di tablet Android sudah benar sejak awal
-  return { shiftName: shift.name, crew, operators, others, timeZone: siteTimeZone(), tzLabel: tzLabel() }
+  return {
+    shiftName: shift.name,
+    crew,
+    /** dipilih control room: baris pertama, langsung terpilih di layar masuk */
+    expected: expected?.id ?? null,
+    operators: expected ? [expected, ...operators.filter((o) => o.id !== expected.id)] : operators,
+    others,
+    timeZone: siteTimeZone(),
+    tzLabel: tzLabel(),
+  }
 }
 
 /**
@@ -244,6 +257,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     return { sessionId: id, replaced: closed }
   })
   await touchTablet(sessionId)
+  await clearExpectedOperator(unitId)
   // operator pindah dari unit lain: unit lama yang dipegang tablet ditahan seperti Shift selesai (di unit yang
   // sama, login baru yang memegang). Sesi simulasi di unit lain cuma ditutup: simulator tetap menjalankan unitnya.
   const others = replaced.filter((r) => r.unitId !== unitId)

@@ -62,7 +62,7 @@ Fase 0 sampai 5 selesai, Fase 6 hampir selesai (sisanya di `PROGRESS.md`). Buat 
 
 Urutan fase:
 0. Fondasi
-1. Mesin live + Peta Live
+1. Mesin live + Site Monitor
 2. Tablet + breakdown + chat
 3. Dispatch (bagian Controlling)
 4. Laporan + histori 30 hari

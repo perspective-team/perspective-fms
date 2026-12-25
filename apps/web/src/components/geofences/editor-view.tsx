@@ -770,7 +770,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
         {canSwitch ? (
           <nav
             aria-label={tr('Tampilan Site Editor')}
-            className="mb-3 flex gap-0.5 self-center rounded-control bg-surface-2 p-0.5"
+            className="mb-3 ml-auto flex gap-0.5 self-center rounded-control bg-surface-2 p-0.5"
           >
             <ViewLink href="/site" active={readOnly}>
               <Eye />

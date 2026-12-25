@@ -103,6 +103,8 @@ type RosterOperator = { id: string; name: string; employeeNo: string | null; pho
 type Roster = {
   shiftName: string
   crew: string
+  /** operator yang dipilih control room untuk unit ini */
+  expected: string | null
   operators: (RosterOperator & { isRoster: boolean })[]
   /** operator crew yang sama yang terjadwal di unit lain (kotak cari) */
   others: (RosterOperator & { unitId: string })[]
@@ -156,12 +158,14 @@ export function LoginScreen({
   onUnpair,
 }: {
   unitId: string
-  onLogin: () => void
+  onLogin: () => Promise<void>
   onUnpair: () => void
 }) {
   const roster = useQuery({
     queryKey: ['tablet-roster', unitId],
     queryFn: () => api<Roster>(`/api/tablet/roster?unit=${unitId}`),
+    // control room bisa memilih operator saat layar ini sudah terbuka
+    refetchInterval: 30_000,
   })
   // unit tersimpan di tablet sudah tidak ada (mis. profil site diganti): balik ke pilih unit
   const gone = roster.error instanceof ApiError && roster.error.status === 404
@@ -190,6 +194,17 @@ export function LoginScreen({
     setError(null)
   }
 
+  const expected = roster.data?.operators.find((o) => o.id === roster.data.expected)
+  const expectedId = expected?.id
+  const expectedName = expected?.name
+  useEffect(() => {
+    if (!expectedId || !expectedName) return
+    setOpId(expectedId)
+    setOpName(expectedName)
+    setPin('')
+    setError(null)
+  }, [expectedId, expectedName])
+
   async function submit(p = pin) {
     if (!opId || p.length < 4) return
     setBusy(true)
@@ -197,7 +212,7 @@ export function LoginScreen({
     void unlock() // klik login = interaksi pertama, aktifkan suara peringatan
     try {
       await api('/api/tablet/login', { method: 'POST', json: { unitId, operatorId: opId, pin: p } })
-      onLogin()
+      await onLogin()
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : tr('Gagal masuk. Coba lagi.')
       setError(msg)
@@ -251,7 +266,13 @@ export function LoginScreen({
                   <OperatorButton
                     unitId={unitId}
                     op={o}
-                    sub={o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
+                    sub={
+                      o.id === expectedId
+                        ? tr('Dipilih control room')
+                        : o.isRoster
+                          ? tr('Operator unit ini')
+                          : tr('Operator cadangan')
+                    }
                     selected={opId === o.id}
                     onPick={() => pick(o.id, o.name)}
                   />
@@ -389,6 +410,7 @@ export function P2hScreen({
   liveHm,
   onDone,
   onLeave,
+  onSessionEnded,
 }: {
   unitId: string
   template: P2hTemplate | null
@@ -402,6 +424,8 @@ export function P2hScreen({
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
   /** sudah keluar dari unit (sesi ditutup) */
   onLeave: () => void
+  /** sesi ditutup dari luar, mis. operator diganti control room */
+  onSessionEnded: () => void
 }) {
   const [answers, setAnswers] = useState<Record<string, boolean>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -467,6 +491,7 @@ export function P2hScreen({
       }
       await onDone({ breakdown: !r.ok })
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return onSessionEnded()
       setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
     } finally {
       setBusy(false)

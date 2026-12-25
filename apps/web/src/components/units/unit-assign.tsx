@@ -141,9 +141,7 @@ export function AssignDialog({
         <DialogHeader>
           <DialogTitle>{tr('Penugasan baru {0}', unitId)}</DialogTitle>
           <DialogDescription>
-            {a
-              ? tr('Sekarang: loading {0}, dumping {1}', a.loader?.unitId ?? '-', a.dump?.name ?? '-')
-              : null}
+            {a ? tr('Sekarang: loading {0}, dumping {1}', a.load?.name ?? '-', a.dump?.name ?? '-') : null}
           </DialogDescription>
         </DialogHeader>
         {q.isPending ? (

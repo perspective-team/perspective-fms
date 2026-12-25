@@ -50,6 +50,7 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
       fatigue: 'Fatigue operator',
       fit_to_work: 'Operator belum fit',
       left_dump_loaded: 'Keluar area buang bermuatan',
+      standby_moving: 'Bergerak saat Standby',
       system: 'Sistem',
     }),
   ),

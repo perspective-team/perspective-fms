@@ -413,6 +413,27 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
   })
 
+  it('koreksi HM: HM unit yang diam langsung bergeser saat unit dimuat ulang', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const u = proc.units.get(DT)
+      if (!u) throw new Error('unit tidak ada')
+      u.hm = 100
+      await sql`UPDATE unit SET hm_offset = 20 WHERE id = ${DT}`
+      const reload = {
+        type: 'units_changed',
+        ts: at('03:00').toISOString(),
+        actor: 'dispatcher',
+        unitId: DT,
+      } as const
+      await proc.handleOps(reload)
+      expect(u.hm).toBe(120)
+      await proc.handleOps(reload)
+      expect(u.hm).toBe(120)
+    })
+  })
+
   describe('sesi operator simulasi', () => {
     // DS 2020-03-02: login sim 06:10 WITA = 22:10Z hari sebelumnya, logout 18:00 WITA = 10:00Z
     const LOGIN_TS = '2020-03-01T22:10:00.000Z'
@@ -449,6 +470,18 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         }[]
       >`
         SELECT id, source, logout_at, end_reason, hm_logout FROM operator_session WHERE unit_id = ${DT} ORDER BY id`
+
+    it('control room mengganti operator di tengah shift: atribusi pindah, shift berikutnya kembali ke roster', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const { proc } = makeProcessor(sql)
+        await proc.init(null)
+        await proc.handleOps(sim('login', LOGIN_TS, 'OPR-1002'))
+        await proc.handleOps(sim('login', at('02:00').toISOString()))
+        expect(operatorFor(proc, DT, at('02:01').getTime())).toBe(OPR)
+        expect(operatorFor(proc, DT, at('11:00').getTime())).toBe('OPR-1003')
+      })
+    })
 
     it('loggedInOperator: tablet didahulukan', () => {
       expect(loggedInOperator({ sessionOperatorId: 'A' })).toBe('A')
@@ -551,7 +584,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         await proc.handleOps(sim('login', LOGIN_TS))
         await runJobs()
         expect(proc.units.get(DT)).toMatchObject({ noOperator: false, simOperatorId: OPR })
-        expect(operatorFor(proc, DT, Date.parse(LOGIN_TS))).toBe('OPR-1002')
+        expect(operatorFor(proc, DT, Date.parse(LOGIN_TS))).toBe(OPR)
       })
     })
 

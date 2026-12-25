@@ -98,7 +98,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
              percentile_cont(0.5) WITHIN GROUP (ORDER BY total_s - coalesce(queue_load_s, 0)) FILTER (WHERE total_s IS NOT NULL) AS ct_s,
              avg(queue_load_s) FILTER (WHERE total_s IS NOT NULL) AS queue_s,
              count(total_s)::int AS closed
-      FROM cycle WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status = 'valid'
+      FROM cycle WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status <> 'suspect'
         AND fleet_id IS NOT NULL
       GROUP BY fleet_id`,
     rainTime(sql, shift.start, nowD),

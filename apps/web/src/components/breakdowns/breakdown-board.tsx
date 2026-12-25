@@ -14,7 +14,7 @@ import {
   tzLabel,
 } from '@fms/domain'
 import { isHauler, isLoader } from '@fms/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowDownWideNarrow,
@@ -56,47 +56,19 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
-import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
 import { useReadOnly } from '@/lib/read-only'
 import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
-
-type Status = 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
-
-type Breakdown = {
-  id: number
-  unitId: string
-  unitModel: string
-  operatorName: string | null
-  categoryCode: string
-  categoryName: string
-  mttrMin: [number, number] | null
-  description: string | null
-  source: string
-  status: Status
-  locationLabel: string | null
-  lon: number | null
-  lat: number | null
-  reportedAt: string
-  acknowledgedAt: string | null
-  mechanicDispatchedAt: string | null
-  mechanicArrivedAt: string | null
-  resolvedAt: string | null
-  assignedTo: string | null
-  unitClass: string
-  replacementUnitId: string | null
-  returnFleetId: string | null
-  readyEtaAt: string | null
-  readyEtaByName: string | null
-  hmAtReport: number | null
-  hmAtResolve: number | null
-  hmSource: 'auto' | 'manual'
-  engineSeconds: number | null
-}
-
-type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
+import { ReportDialog } from './report-dialog'
+import {
+  type Breakdown,
+  type BreakdownCategory,
+  type BreakdownStatus as Status,
+  useBreakdownBoard,
+} from './use-breakdown-board'
 
 const COLUMNS: { status: Status; title: string; hint: string }[] = localized(
   localized(
@@ -156,11 +128,7 @@ export function BreakdownBoard() {
   const qc = useQueryClient()
   const readOnly = useReadOnly()
   useTick(1000)
-  const board = useQuery({
-    queryKey: ['breakdowns'],
-    queryFn: () => api<Board>('/api/breakdowns'),
-    refetchInterval: 30_000,
-  })
+  const board = useBreakdownBoard()
   const [reportOpen, setReportOpen] = useState(false)
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const [etaFor, setEtaFor] = useState<Breakdown | null>(null)
@@ -328,11 +296,7 @@ export function BreakdownBoard() {
           </div>
         </>
       )}
-      <ReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        categories={board.data?.categories ?? []}
-      />
+      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} />
       <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
       <EtaDialog
         b={etaFor}
@@ -481,7 +445,7 @@ function Card({
   categories,
 }: {
   b: Breakdown
-  categories: Board['categories']
+  categories: BreakdownCategory[]
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
@@ -922,91 +886,6 @@ function HmDialog({
             onClick={() => onSave(done ? { hmAtReport: r, hmAtResolve: e } : { hmAtReport: r })}
           >
             {tr('Simpan HM')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ReportDialog({
-  open,
-  onOpenChange,
-  categories,
-}: {
-  open: boolean
-  onOpenChange: (o: boolean) => void
-  categories: { code: string; name: string }[]
-}) {
-  const qc = useQueryClient()
-  const units = useUnitsField('st')
-  const [unitId, setUnitId] = useState('')
-  const [cat, setCat] = useState('B01')
-  const [note, setNote] = useState('')
-  const create = useMutation({
-    mutationFn: () =>
-      api('/api/breakdowns', {
-        method: 'POST',
-        json: { unitId, categoryCode: cat, note: note || undefined },
-      }),
-    onSuccess: () => {
-      toast.success(tr('Breakdown {0} dicatat', unitId))
-      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
-      onOpenChange(false)
-      setNote('')
-    },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal mencatat breakdown')),
-  })
-  const ids = Object.keys(units).sort()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-line bg-surface-2">
-        <DialogHeader>
-          <DialogTitle>{tr('Lapor breakdown')}</DialogTitle>
-          <DialogDescription>
-            {tr('Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.')}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          <div className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>Unit</LabelText>
-            <SearchSelect
-              aria-label="Unit"
-              aria-required
-              value={unitId}
-              onChange={setUnitId}
-              placeholder={tr('Pilih unit')}
-              className="bg-surface-1"
-              options={ids.map((id) => ({ value: id, label: id }))}
-            />
-          </div>
-          <div className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>{tr('Kategori')}</LabelText>
-            <SearchSelect
-              aria-label={tr('Kategori')}
-              aria-required
-              value={cat}
-              onChange={setCat}
-              className="bg-surface-1"
-              options={categories.map((c) => ({ value: c.code, label: c.name }))}
-            />
-          </div>
-          <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Catatan')}
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={500}
-              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            />
-          </label>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {tr('Batal')}
-          </Button>
-          <Button disabled={!unitId || create.isPending} onClick={() => create.mutate()}>
-            {tr('Catat breakdown')}
           </Button>
         </DialogFooter>
       </DialogContent>

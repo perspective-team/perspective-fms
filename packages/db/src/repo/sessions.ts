@@ -77,7 +77,7 @@ export async function operatorShiftRitase(
   const [r] = await sql<{ n: number }[]>`
     SELECT count(*)::int AS n FROM cycle
     WHERE shift_date = ${p.shiftDate} AND shift_code = ${p.shiftCode}
-      AND operator_id = ${p.operatorId} AND status = 'valid'`
+      AND operator_id = ${p.operatorId} AND status <> 'suspect'`
   return r?.n ?? 0
 }
 
@@ -113,7 +113,7 @@ export async function sessionSummary(sql: Db, params: SessionSummaryParams): Pro
       FROM cycle c
       JOIN material m ON m.code = c.material_code
       WHERE ${owner}
-        AND c.status = 'valid'
+        AND c.status <> 'suspect'
         AND c.load_end_at >= ${p.from}::timestamptz
         AND c.load_end_at < ${p.to}::timestamptz
       GROUP BY c.material_code, m.unit

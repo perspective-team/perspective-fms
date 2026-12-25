@@ -453,10 +453,8 @@ export function TabletApp() {
           // satu request: cek sesi sekaligus segarkan state (dulu body dibuang)
           const r = await refetch()
           if (stopped) return
-          if (r.error instanceof ApiError && r.error.status === 401) {
-            setStage('login')
-            return
-          }
+          // sesi ditutup: efek `expired` di bawah yang pindah ke login
+          if (r.error instanceof ApiError && r.error.status === 401) return
           retry++
           // jitter plus minus 50%: tablet tidak menyambung serentak setelah server restart (#39)
           timer = setTimeout(
@@ -487,6 +485,23 @@ export function TabletApp() {
       setStage('login')
     }
   }, [])
+  const sessionEnded = useCallback(() => shiftDone(null), [shiftDone])
+  // sesi ditutup dari luar saat bekerja (operator diganti control room, login di tablet lain): langsung ke login,
+  // tidak menunggu stream diputus server (dicek tiap menit)
+  const expired = state.error instanceof ApiError && state.error.status === 401
+  useEffect(() => {
+    if (stage !== 'main' || !expired) return
+    // jeda: Shift selesai dan perbaikan selesai juga menutup sesi, layar mereka sendiri didahulukan
+    const t = setTimeout(sessionEnded, 1500)
+    return () => clearTimeout(t)
+  }, [stage, expired, sessionEnded])
+  // data sesi operator sebelumnya masih di cache (P2H-nya sudah selesai, formulirnya kosong): ambil punya sesi baru
+  // dulu, layar P2H memegang formulir dari render pertama. Gagal = cache dikosongkan, layar P2H menawarkan coba lagi
+  const login = useCallback(async () => {
+    const r = await refetch()
+    if (r.isError) await qc.resetQueries({ queryKey: ['tablet-state'] })
+    setStage('p2h')
+  }, [refetch, qc])
   // Keluar dari unit sebelum Mulai kerja: sesi sudah ditutup server, kembali ke pilih nama
   const leftUnit = useCallback(() => {
     useTablet.setState({ overlay: null, me: null, breakdown: null })
@@ -521,7 +536,7 @@ export function TabletApp() {
     return (
       <LoginScreen
         unitId={unitId}
-        onLogin={() => setStage('p2h')}
+        onLogin={login}
         onUnpair={() => {
           writeLocal(UNIT_KEY, null)
           setUnitId(null)
@@ -530,9 +545,8 @@ export function TabletApp() {
       />
     )
   }
-  if (stage === 'p2h') {
-    // formulir P2H ikut kelas unit (dari state server), jadi tunggu state dulu
-    if (!state.data) return <Skeleton className="h-dvh rounded-none" />
+  // formulir P2H ikut kelas unit (dari state server): tanpa state, layar memuat atau gagal di bawah yang tampil
+  if (stage === 'p2h' && state.data) {
     return (
       <P2hScreen
         unitId={unitId}
@@ -553,11 +567,11 @@ export function TabletApp() {
           setStage(breakdown ? 'main' : 'fit')
         }}
         onLeave={leftUnit}
+        onSessionEnded={sessionEnded}
       />
     )
   }
-  if (stage === 'fit') {
-    if (!state.data) return <Skeleton className="h-dvh rounded-none" />
+  if (stage === 'fit' && state.data) {
     return (
       <FitCheckScreen
         name={state.data.operator?.name ?? ''}
@@ -566,6 +580,7 @@ export function TabletApp() {
           setStage('main')
         }}
         onLeave={leftUnit}
+        onSessionEnded={sessionEnded}
       />
     )
   }
