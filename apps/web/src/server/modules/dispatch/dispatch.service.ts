@@ -1,13 +1,20 @@
 import 'server-only'
-import { assignmentFor, loadFleetLimit, loadModelPayloads, openTruckSessions } from '@fms/db'
-import { assignBlocked, assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
+import { assignmentFor, type Db, loadFleetLimit, loadModelPayloads, openTruckSessions } from '@fms/db'
+import {
+  assignBlocked,
+  assignmentAcknowledged,
+  fleetFigures,
+  fleetOverLimit,
+  nominalPayload,
+  statusOnAck,
+} from '@fms/domain'
 import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, UNIT_ASSIGN_KINDS, type UnitAssignKind, type UnitLive } from '@fms/shared'
 import { siteFiles } from '@fms/shared/master'
 import { fleetLimitMessage } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -26,10 +33,12 @@ import {
   dumpingArea,
   dumpingAreas,
   fleets,
-  fleetTruckCount,
+  fleetTruckIds,
   getOrder,
   type InsertedOrder,
   insertOrder,
+  lockFleetLimit,
+  openMoves,
   openOrdersForUnit,
   openSuggestion,
   recentOrders,
@@ -138,6 +147,8 @@ export type CreateOrderOpts = {
   suggestionId?: number | null
   /** penugasan diperbarui: boleh fleet yang sama dengan fleet truk sekarang (rute fleet berubah) */
   refresh?: boolean
+  /** bagian dari simpan, import, atau aktivasi fleet: batas hauler dicek lagi. Memindahkan satu truk tidak dibatasi */
+  limited?: boolean
   /** isian tambahan di `target` (mis. `replaces`, `breakdownId`) */
   target?: Record<string, unknown>
 }
@@ -306,6 +317,11 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
   const inserted = await db().begin(async (tx) => {
+    if (opts.limited && input.fleetId) {
+      // dispatcher lain bisa mengisi fleet yang sama sesudah cek awal
+      await lockFleetLimit(tx, input.fleetId)
+      await checkFleetLimit(input.fleetId, [input.unitId], tx)
+    }
     const r = await insertOrder(p.row, tx)
     if (isUnitAssign(input.kind))
       await auditOrder(tx, {
@@ -398,16 +414,24 @@ function frontInUse(front: string, other: string) {
   )
 }
 
+/** Tolak kalau `unitIds` ditambahkan ke fleet ini melebihi batas hauler. */
+async function checkFleetLimit(fleetId: string, unitIds: string[], sql: Db | Tx = db()) {
+  const [max, inFleet, moves] = await Promise.all([
+    loadFleetLimit(sql),
+    fleetTruckIds(fleetId, sql),
+    openMoves(sql),
+  ])
+  const waiting = fleetOverLimit({ fleetId, inFleet, asked: [...inFleet, ...unitIds], moves, max })
+  if (waiting) throw new AppError(400, 'FLEET_LIMIT', fleetLimitMessage(max, waiting.length))
+}
+
 export async function setFleet(id: string, active: boolean, actor: string, unitIds: string[] = []) {
   const f = (await fleets()).find((x) => x.id === id)
   if (!f) throw Errors.notFound('Fleet')
-  if (!active && (await fleetTruckCount(id)) > 0) {
+  if (!active && (await fleetTruckIds(id)).length > 0) {
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
-  if (unitIds.length > 0) {
-    const max = await loadFleetLimit(db())
-    if (unitIds.length > max) throw new AppError(400, 'FLEET_LIMIT', fleetLimitMessage(max))
-  }
+  if (unitIds.length > 0) await checkFleetLimit(id, unitIds)
   if (active && !f.isActive) {
     const other = await activeFleetConflict(id)
     if (other) throw frontInUse(f.loadName, other.name)
@@ -427,7 +451,7 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   const skipped: { unitId: string; reason: string }[] = []
   for (const unitId of unitIds) {
     try {
-      orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
+      orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor, { limited: true }))
     } catch (e) {
       if (!(e instanceof AppError)) logger.error({ err: e, unitId }, 'perintah aktivasi fleet gagal')
       skipped.push({

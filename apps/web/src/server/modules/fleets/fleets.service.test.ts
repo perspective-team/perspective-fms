@@ -1,7 +1,7 @@
 // Tes Setting fleet: simpan fleet + rute + perintah, pratinjau, ubah, hapus, dan penjaga excavator.
 // Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withFleetRollback (butuh `make infra && make seed`).
-import { type Db, nextFleetId } from '@fms/db'
-import { asRootDb, dbReady, resetSeedFleetState, withFleetRollback } from '@fms/db/test-db'
+import { createDb, type Db, nextFleetId } from '@fms/db'
+import { asRootDb, dbReady, resetSeedFleetState, testDbUrl, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -40,7 +40,7 @@ vi.mock('@/server/db', () => ({
 }))
 
 const svc = await import('./fleets.service')
-const { setFleet } = await import('../dispatch/dispatch.service')
+const { createOrder, setFleet } = await import('../dispatch/dispatch.service')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -66,6 +66,9 @@ let ID = 'F6'
 async function open(sql: Db) {
   current = sql
   await resetSeedFleetState(sql)
+  // batas dan perintah dari pemakaian aplikasi di DB yang sama
+  await sql`DELETE FROM site_setting WHERE key = 'fleet_limit'`
+  await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
   ID = await nextFleetId(sql)
   const [u] = await sql<{ id: string }[]>`SELECT id FROM app_user WHERE id = 'dispatcher'`
   if (!u) throw new Error('akun dispatcher belum di-seed')
@@ -85,6 +88,14 @@ async function assign(sql: Db, unitId: string, fleetId: string | null) {
   await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason) VALUES (${unitId}, ${fleetId}, ${at}, 'uji')`
 }
 
+const setLimit = (sql: Db, maxTrucks: number) =>
+  sql`INSERT INTO site_setting (key, value) VALUES ('fleet_limit', ${sql.json({ maxTrucks })})
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
+
+/** Perintah pindah fleet yang belum berlaku, dari dispatcher lain. */
+const incoming = (sql: Db, unitId: string, fleetId: string | null, kind = 'assign_fleet', status = 'sent') =>
+  sql`INSERT INTO dispatch_order (unit_id, kind, fleet_id, status) VALUES (${unitId}, ${kind}, ${fleetId}, ${status})`
+
 const orders = (sql: Db, unitIds: string[]) =>
   sql<{ unitId: string; kind: string; fleetId: string | null; target: Record<string, unknown> }[]>`
     SELECT unit_id, kind, fleet_id, target FROM dispatch_order
@@ -99,7 +110,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       expect((await svc.fleetSetting()).maxTrucks).toBe(60)
-      await sql`INSERT INTO site_setting (key, value) VALUES ('fleet_limit', '{"maxTrucks": 1}')`
+      await setLimit(sql, 1)
       expect((await svc.fleetSetting()).maxTrucks).toBe(1)
       const before = await counts(sql)
       const message = 'Satu fleet maksimal 1 hauler.'
@@ -122,6 +133,87 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
       ).resolves.toMatchObject({
         orders: [],
       })
+    })
+  })
+
+  it('aktivasi: truk di fleet, truk yang sedang menuju ke sana, dan yang diminta dihitung bersama, masing-masing sekali', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await setLimit(sql, 3)
+      await assign(sql, 'DT-305', 'F5')
+      await incoming(sql, 'DT-305', 'F5')
+      await incoming(sql, 'DT-306', 'F5', 'next_load', 'in_progress')
+      // sudah diterima = sudah jadi assignment, barisnya tidak dihitung lagi
+      await incoming(sql, 'DT-103', 'F5', 'assign_fleet', 'in_progress')
+      await expect(setFleet('F5', true, actor, ['DT-101', 'DT-102'])).rejects.toMatchObject({
+        status: 400,
+        code: 'FLEET_LIMIT',
+        message: 'Satu fleet maksimal 3 hauler, termasuk 1 truk yang sedang menuju fleet ini.',
+      })
+      expect(published).toHaveLength(0)
+      await expect(setFleet('F5', true, actor, ['DT-101'])).resolves.toMatchObject({ skipped: [] })
+      // penuh: aktivasi kedua ditolak, pindah satu truk tetap boleh
+      await expect(setFleet('F5', true, actor, ['DT-102'])).rejects.toMatchObject({ code: 'FLEET_LIMIT' })
+      await expect(
+        createOrder({ unitId: 'DT-102', kind: 'assign_fleet', fleetId: 'F5' }, actor),
+      ).resolves.toMatchObject({ unitId: 'DT-102' })
+    })
+  })
+
+  it('editor: truk yang sedang menuju fleet dihitung, yang sedang keluar tidak', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      const here = (await svc.fleetSetting()).fleets.find((f) => f.id === 'F1')?.truckIds ?? []
+      await setLimit(sql, here.length + 1)
+      await incoming(sql, 'DT-201', 'F1')
+      const add = () =>
+        svc.updateFleet('F1', { truckIds: [...here, 'DT-204'], confirmRouteChange: false }, actor)
+      expect((await svc.fleetSetting()).moves).toEqual([{ unitId: 'DT-201', fleetId: 'F1' }])
+      await expect(add()).rejects.toMatchObject({
+        status: 400,
+        message: `Satu fleet maksimal ${here.length + 1} hauler, termasuk 1 truk yang sedang menuju fleet ini.`,
+      })
+      await incoming(sql, here[0] as string, null)
+      await expect(add()).resolves.toMatchObject({ skipped: [], orders: [{ unitId: 'DT-204' }] })
+    })
+  })
+
+  it('editor: tukar truk di fleet yang penuh, tidak ada yang dilewati', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      const here = (await svc.fleetSetting()).fleets.find((f) => f.id === 'F1')?.truckIds ?? []
+      await setLimit(sql, here.length)
+      const res = await svc.updateFleet(
+        'F1',
+        { truckIds: [...here.slice(1), 'DT-204'], confirmRouteChange: false },
+        actor,
+      )
+      expect(res.skipped).toEqual([])
+      expect(res.orders.map((o) => o.unitId).sort()).toEqual([here[0], 'DT-204'].sort())
+    })
+  })
+
+  it('dispatcher lain mengisi fleet sesudah cek awal: truk yang melebihi batas dilewati, fleet dikunci', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await setLimit(sql, 2)
+      redisMock.get.mockImplementationOnce(async () => {
+        await incoming(sql, 'DT-101', 'F5')
+        return live
+      })
+      const res = await setFleet('F5', true, actor, NEW.truckIds)
+      expect(res.orders.map((o) => o.unitId)).toEqual(['DT-305'])
+      expect(res.skipped).toEqual([
+        { unitId: 'DT-306', reason: expect.stringContaining('maksimal 2 hauler') },
+      ])
+      const other = createDb(testDbUrl(), { max: 1 })
+      try {
+        const [r] = await other<{ free: boolean }[]>`
+          SELECT pg_try_advisory_xact_lock(hashtext('fleet-limit:F5')) AS free`
+        expect(r?.free).toBe(false)
+      } finally {
+        await other.end({ timeout: 5 })
+      }
     })
   })
 

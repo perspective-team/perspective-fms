@@ -1,6 +1,10 @@
 import { tr } from './i18n'
 
-export const fleetLimitMessage = (max: number | string) => tr('Satu fleet maksimal {0} hauler.', max)
+/** `waiting` = truk yang sedang menuju fleet itu: ikut dihitung padahal tidak terlihat di isiannya. */
+export const fleetLimitMessage = (max: number | string, waiting = 0) =>
+  waiting > 0
+    ? tr('Satu fleet maksimal {0} hauler, termasuk {1} truk yang sedang menuju fleet ini.', max, waiting)
+    : tr('Satu fleet maksimal {0} hauler.', max)
 
 /** Centang awal dialog Aktifkan fleet: truk semodel kalibrasi fleet, berhenti di batas. */
 export function initialTrucks(

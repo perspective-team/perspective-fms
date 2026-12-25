@@ -87,7 +87,7 @@ Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Ver
 
 Catatan per tanggal di bawah ini riwayat. Yang sebelum 24 Des 2026 menulis "isi database", artinya sekarang: data site aktif.
 
-Batas hauler per fleet (25 Des 2026): migration `20261226050000_fleet_limit_setting.sql` menambah key `fleet_limit` ke `site_setting` tiap site. Tanpa seed, bawaan 60, diubah developer di Pengaturan > Umum.
+Batas hauler per fleet (25 Des 2026): migration `20261226050000_fleet_limit_setting.sql` menambah key `fleet_limit` ke `site_setting` tiap site. Tanpa seed, bawaan 60, diubah developer di Pengaturan > Umum. Migration `20261226060000_dispatch_order_open_indexes.sql` menambah dua index di `dispatch_order` supaya papan Dispatch tetap cepat dengan riwayat perintah yang panjang.
 
 Satu database `fms_app` (24 Des 2026, multi-site tahap 1): akun, role, dan menu per role pindah ke schema `core` (`infra/db/core/20261224000000_core.sql`) dan berlaku untuk semua site. Role baru Admin pusat. Menu per role cuma bisa disimpan Admin pusat dan developer. Butuh pemindahan data, belum boleh naik ke server.
 

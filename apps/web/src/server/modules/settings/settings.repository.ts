@@ -40,15 +40,22 @@ export async function materialCodes(): Promise<string[]> {
   return rows.map((r) => r.code)
 }
 
+/** Perubahan terakhir aturan dan target (tab Aturan alert dan Target). */
 export async function lastUpdate() {
   const [r] = await db()<{ updatedAt: Date | null; updatedBy: string | null }[]>`
-    SELECT max(updated_at) AS updated_at, (array_agg(updated_by ORDER BY updated_at DESC))[1] AS updated_by FROM site_setting`
+    SELECT max(updated_at) AS updated_at, (array_agg(updated_by ORDER BY updated_at DESC))[1] AS updated_by
+    FROM site_setting WHERE key IN ('rules', 'targets')`
   return r ?? { updatedAt: null, updatedBy: null }
 }
 
 export async function audit(tx: Tx, actor: string, data: Record<string, unknown>) {
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, 'settings_update', 'site_setting', 'site', ${tx.json(data as never)})`
+}
+
+/** Dua developer bersamaan: yang kedua membaca nilai lama sesudah yang pertama selesai. */
+export async function lockFleetLimit(tx: Tx) {
+  await tx`SELECT pg_advisory_xact_lock(hashtext('fleet_limit'))`
 }
 
 export async function auditFleetLimit(tx: Tx, actor: string, data: { from: number; to: number }) {

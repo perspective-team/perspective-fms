@@ -44,7 +44,7 @@ export function FleetLimitSection() {
         <h2 className="text-section font-semibold text-ink">{tr('Batas hauler per fleet')}</h2>
         <p className="text-dense text-ink-2">
           {tr(
-            'Dipakai saat membuat, mengubah, import, dan mengaktifkan fleet di site ini. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.',
+            'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.',
           )}
         </p>
       </header>
@@ -88,7 +88,7 @@ export function FleetLimitSection() {
             >
               {invalid
                 ? tr('Isi angka {0} sampai {1}', 1, FLEET_TRUCKS_CEILING)
-                : `Default ${DEFAULT_FLEET_TRUCKS}`}
+                : tr('Bawaan {0}', DEFAULT_FLEET_TRUCKS)}
             </span>
           </form>
         )}

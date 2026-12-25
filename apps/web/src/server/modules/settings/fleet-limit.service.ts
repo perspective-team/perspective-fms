@@ -12,6 +12,7 @@ export async function get(): Promise<FleetLimit> {
 
 export async function save(maxTrucks: number, actor: string): Promise<FleetLimit> {
   await db().begin(async (tx) => {
+    await repo.lockFleetLimit(tx)
     const from = await loadFleetLimit(tx)
     if (from === maxTrucks) return
     await repo.save(tx, 'fleet_limit', { maxTrucks }, actor)

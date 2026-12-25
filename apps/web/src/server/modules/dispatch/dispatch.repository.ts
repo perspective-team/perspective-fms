@@ -1,5 +1,6 @@
 import 'server-only'
 import type { Db } from '@fms/db'
+import type { FleetMove } from '@fms/domain'
 import { HAULER_CLASSES } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 import { db, type Tx } from '../../db'
@@ -69,13 +70,35 @@ const toOrder = (r: OrderRow) => ({
 })
 const ORDER_COLS = `id, unit_id, kind, fleet_id, status, note, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
 
+/** Semua perintah terbuka (kartu truk membacanya), ditambah maksimal 60 yang sudah selesai sejak `since`. */
 export async function recentOrders(since: Date) {
   const sql = db()
+  const cols = sql.unsafe(ORDER_COLS)
   const rows = await sql<OrderRow[]>`
-    SELECT ${sql.unsafe(ORDER_COLS)} FROM dispatch_order
-    WHERE created_at >= ${since} OR status IN ('sent', 'acknowledged', 'in_progress')
-    ORDER BY created_at DESC LIMIT 60`
+    SELECT ${cols} FROM dispatch_order WHERE status IN ('sent', 'acknowledged', 'in_progress')
+    UNION ALL
+    (SELECT ${cols} FROM dispatch_order
+     WHERE created_at >= ${since} AND status NOT IN ('sent', 'acknowledged', 'in_progress')
+     ORDER BY created_at DESC LIMIT 60)
+    ORDER BY created_at DESC, id DESC`
   return rows.map(toOrder)
+}
+
+/**
+ * Perintah pindah fleet yang belum berlaku. `assign_fleet` dan `load_now` berlaku begitu diterima, `next_load` baru
+ * sesudah buang berikutnya. Paling banyak satu per truk: `insertOrder` membatalkan yang lama.
+ */
+export async function openMoves(sql: Db | Tx = db()): Promise<FleetMove[]> {
+  return sql<FleetMove[]>`
+    SELECT unit_id, fleet_id FROM dispatch_order
+    WHERE status IN ('sent', 'in_progress') AND kind IN ('assign_fleet', 'load_now', 'next_load')
+      AND (status = 'sent' OR kind = 'next_load')
+    ORDER BY id`
+}
+
+/** Penambahan truk ke satu fleet antre di sini sampai transaksi selesai. Diambil sebelum kunci unit (`insertOrder`). */
+export async function lockFleetLimit(tx: Tx, fleetId: string) {
+  await tx`SELECT pg_advisory_xact_lock(hashtext(${`fleet-limit:${fleetId}`}))`
 }
 
 export async function openOrdersForUnit(unitId: string) {
@@ -229,8 +252,8 @@ export async function activeFleetConflict(id: string): Promise<{ id: string; nam
   return r ?? null
 }
 
-export async function fleetTruckCount(id: string): Promise<number> {
-  const [r] = await db()<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM fleet_assignment WHERE fleet_id = ${id} AND ended_at IS NULL`
-  return r?.n ?? 0
+export async function fleetTruckIds(id: string, sql: Db | Tx = db()): Promise<string[]> {
+  const rows = await sql<{ unitId: string }[]>`
+    SELECT unit_id FROM fleet_assignment WHERE fleet_id = ${id} AND ended_at IS NULL`
+  return rows.map((r) => r.unitId)
 }

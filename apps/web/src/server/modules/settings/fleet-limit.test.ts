@@ -1,6 +1,6 @@
 // Batas hauler per fleet lewat route yang asli, dengan pintu akun yang asli. DB lokal lewat withCoreRollback.
-import type { Db } from '@fms/db'
-import { dbReady, withCoreRollback } from '@fms/db/test-db'
+import { createDb, type Db } from '@fms/db'
+import { dbReady, testDbUrl, withCoreRollback } from '@fms/db/test-db'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bindTx } from '@/server/test-db-mock'
 
@@ -86,6 +86,19 @@ describe.skipIf(skip)('batas hauler per fleet (DB sungguhan)', () => {
       expect(await audits(sql)).toEqual([
         { actor: 'uji.dev', entity: 'site_setting', entityId: 'fleet_limit', data: { from: 60, to: 80 } },
       ])
+    }))
+
+  it('simpan mengunci setelan: developer lain menunggu, jadi angka lama di log pasti benar', () =>
+    open(async () => {
+      await put({ maxTrucks: 80 })
+      const other = createDb(testDbUrl(), { max: 1 })
+      try {
+        const [r] = await other<{ free: boolean }[]>`
+          SELECT pg_try_advisory_xact_lock(hashtext('fleet_limit')) AS free`
+        expect(r?.free).toBe(false)
+      } finally {
+        await other.end({ timeout: 5 })
+      }
     }))
 
   it.each([{}, { maxTrucks: 0 }, { maxTrucks: 201 }, { maxTrucks: 1.5 }, { maxTrucks: '80' }])(

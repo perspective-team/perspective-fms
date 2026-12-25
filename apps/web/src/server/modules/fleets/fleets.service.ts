@@ -20,6 +20,7 @@ import {
   type FleetCycleBase,
   type FleetDraft,
   type FleetDraftContext,
+  type FleetMove,
   fleetCycleBase,
   fleetPlanFigures,
   loaderSwapCalibration,
@@ -50,6 +51,7 @@ import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { openMoves } from '../dispatch/dispatch.repository'
 import { createOrder, isUniqueViolation } from '../dispatch/dispatch.service'
 import { type RouteBetween, roadGraph, routeBetween } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
@@ -71,6 +73,7 @@ type EditorData = {
   payloads: Record<string, Record<string, number>>
   status: Record<string, UnitStatus>
   maxTrucks: number
+  moves: FleetMove[]
 }
 
 async function liveStatus(): Promise<Record<string, UnitStatus>> {
@@ -81,25 +84,29 @@ async function liveStatus(): Promise<Record<string, UnitStatus>> {
 
 async function loadEditorData(): Promise<EditorData> {
   const sql = db()
-  const [fleets, fronts, dumps, trucks, materials, payloadRows, status, maxTrucks] = await Promise.all([
-    repo.fleetRows(),
-    repo.frontRows(),
-    repo.dumpRows(),
-    repo.truckRows(),
-    loadMaterials(sql),
-    loadModelPayloads(sql),
-    liveStatus(),
-    loadFleetLimit(sql),
-  ])
+  const [fleets, fronts, dumps, trucks, materials, payloadRows, status, maxTrucks, moves] = await Promise.all(
+    [
+      repo.fleetRows(),
+      repo.frontRows(),
+      repo.dumpRows(),
+      repo.truckRows(),
+      loadMaterials(sql),
+      loadModelPayloads(sql),
+      liveStatus(),
+      loadFleetLimit(sql),
+      openMoves(sql),
+    ],
+  )
   const payloads: Record<string, Record<string, number>> = {}
   for (const p of payloadRows) payloads[p.modelId] = { ...payloads[p.modelId], [p.materialCode]: p.payload }
-  return { fleets, fronts, dumps, trucks, materials, payloads, status, maxTrucks }
+  return { fleets, fronts, dumps, trucks, materials, payloads, status, maxTrucks, moves }
 }
 
 function draftContext(d: EditorData, editingId: string | null): FleetDraftContext {
   return {
     editingId,
     maxTrucks: d.maxTrucks,
+    moves: d.moves,
     fleets: d.fleets.map((f) => ({
       id: f.id,
       name: f.name,
@@ -337,6 +344,7 @@ async function moveTrucks(
     try {
       const o = await createOrder({ unitId: m.unitId, kind: 'assign_fleet', fleetId: m.fleetId }, actor, {
         refresh: m.refresh,
+        limited: true,
       })
       orders.push({ id: o.id, unitId: o.unitId })
     } catch (e) {
@@ -385,6 +393,7 @@ export async function fleetSetting(): Promise<FleetSetting> {
   }))
   return {
     maxTrucks: d.maxTrucks,
+    moves: d.moves,
     fleets,
     fronts: d.fronts.map((g) => {
       const used = d.fleets.find((f) => f.isActive && f.loadGeofenceId === g.id)
@@ -749,8 +758,9 @@ export async function updateFleet(
   const before = new Set(cur.truckIds)
   const after = new Set(draft.truckIds)
   const moves = [
-    ...draft.truckIds.filter((t) => !before.has(t)).map((unitId) => ({ unitId, fleetId: id })),
+    // yang keluar dulu, supaya tempatnya bisa diisi truk baru di fleet yang penuh
     ...cur.truckIds.filter((t) => !after.has(t)).map((unitId) => ({ unitId, fleetId: null })),
+    ...draft.truckIds.filter((t) => !before.has(t)).map((unitId) => ({ unitId, fleetId: id })),
     ...(routeChanged && draft.isActive
       ? draft.truckIds.filter((t) => before.has(t)).map((unitId) => ({ unitId, fleetId: id, refresh: true }))
       : []),

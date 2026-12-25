@@ -618,10 +618,12 @@ export const EN: Record<string, string> = {
   '{0} {1}, {2} rit': '{0} {1}, {2} trips',
   'Hauler tersedia': 'Available haulers',
   'Satu fleet maksimal {0} hauler.': 'A fleet can have at most {0} haulers.',
+  'Satu fleet maksimal {0} hauler, termasuk {1} truk yang sedang menuju fleet ini.':
+    'A fleet can have at most {0} haulers, counting those already on their way to it ({1}).',
   'Satu fleet maksimal 200 hauler.': 'A fleet can have at most 200 haulers.',
   'Batas hauler per fleet': 'Hauler limit per fleet',
-  'Dipakai saat membuat, mengubah, import, dan mengaktifkan fleet di site ini. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.':
-    'Used when a fleet on this site is created, edited, imported, or activated. Fleets already above the limit stay as they are. Visible to developers only.',
+  'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.':
+    'Applies when a fleet is created, edited, imported, or activated, while moving a single truck is always allowed. Fleets already above the limit stay as they are. Visible to developers only.',
   'Hauler maksimal': 'Maximum haulers',
   'Isi angka {0} sampai {1}': 'Enter a number from {0} to {1}',
   'Batas hauler gagal dimuat': 'Could not load the hauler limit',

@@ -103,6 +103,7 @@ export function FleetEditor({
     () => ({
       editingId: card?.id ?? null,
       maxTrucks: data.maxTrucks,
+      moves: data.moves,
       fleets: data.fleets.map((f) => ({
         id: f.id,
         name: f.name,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type FleetDraft, type FleetDraftContext, truckFit, validateFleetDraft } from './fleet-draft'
+import {
+  type FleetDraft,
+  type FleetDraftContext,
+  fleetOverLimit,
+  truckFit,
+  validateFleetDraft,
+} from './fleet-draft'
 
 const PASSES_EX05: Record<string, number> = { 'FMX440-8x4': 8, 'HD465-7R': 6 }
 const PAYLOADS: Record<string, Record<string, number>> = {
@@ -25,6 +31,7 @@ function ctx(over: Partial<FleetDraftContext> = {}): FleetDraftContext {
   return {
     editingId: null,
     maxTrucks: 60,
+    moves: [],
     fleets: [fleet(1), fleet(2), fleet(3), fleet(4), fleet(5, false)],
     fronts: [1, 2, 3, 4, 5].map((n) => ({ id: `GF-LZ-0${n}`, nodeId: `LP0${n}`, isActive: true })),
     dumps: [
@@ -180,7 +187,7 @@ describe('truckFit', () => {
   it('batas hauler: pas batas lolos, lebih satu ditolak dengan angkanya', () => {
     expect(codes(draft(), ctx({ maxTrucks: 2 }))).toEqual([])
     expect(validateFleetDraft(draft(), ctx({ maxTrucks: 1 }))).toEqual([
-      { field: 'trucks', code: 'too_many_trucks', ref: '1' },
+      { field: 'trucks', code: 'too_many_trucks', ref: '1', unitIds: [] },
     ])
   })
 
@@ -190,5 +197,41 @@ describe('truckFit', () => {
     const c = ctx({ editingId: 'F2', maxTrucks: 1 })
     expect(codes(f2(['DT-201', 'DT-204']), c)).toEqual([])
     expect(codes(f2(['DT-201', 'DT-204', 'DT-101']), c)).toEqual(['too_many_trucks'])
+  })
+})
+
+describe('fleetOverLimit', () => {
+  const over = (p: Partial<Parameters<typeof fleetOverLimit>[0]>) =>
+    fleetOverLimit({ fleetId: 'F1', inFleet: ['A', 'B'], asked: ['A', 'B', 'C'], moves: [], max: 3, ...p })
+
+  it('truk yang sedang menuju fleet ikut dihitung dan disebut', () => {
+    expect(over({})).toBeNull()
+    expect(over({ moves: [{ unitId: 'D', fleetId: 'F1' }] })).toEqual(['D'])
+    expect(over({ moves: [{ unitId: 'D', fleetId: 'F2' }] })).toBeNull()
+  })
+
+  it('truk di fleet yang juga punya perintah ke fleet itu, atau yang diminta lagi, dihitung sekali', () => {
+    const moves = [
+      { unitId: 'A', fleetId: 'F1' },
+      { unitId: 'C', fleetId: 'F1' },
+    ]
+    expect(over({ moves })).toBeNull()
+    expect(over({ moves, max: 2 })).toBeNull()
+    expect(over({ moves, asked: ['A', 'B', 'C', 'E'], max: 3 })).toEqual([])
+  })
+
+  it('truk yang sedang keluar dihitung di fleet tujuannya saja', () => {
+    expect(over({ max: 2 })).toEqual([])
+    expect(over({ max: 2, moves: [{ unitId: 'A', fleetId: 'F2' }] })).toBeNull()
+    expect(over({ max: 2, moves: [{ unitId: 'A', fleetId: null }] })).toBeNull()
+  })
+
+  it('truk yang dikeluarkan dari isian tidak dihitung walau punya perintah penyegaran ke fleet itu', () => {
+    expect(over({ asked: ['B', 'C'], max: 2, moves: [{ unitId: 'A', fleetId: 'F1' }] })).toBeNull()
+  })
+
+  it('fleet baru: truk yang sedang dilepas dari fleet lain tetap dihitung', () => {
+    const moves = [{ unitId: 'A', fleetId: null }]
+    expect(over({ fleetId: null, inFleet: [], asked: ['A', 'B'], max: 1, moves })).toEqual([])
   })
 })
