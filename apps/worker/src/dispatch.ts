@@ -140,25 +140,34 @@ export class Dispatch {
     this.lastAcked.set(unitId, orderId)
     this.writer.enqueue('order-ack', async (sql) => {
       const at = new Date(ts)
-      const [o] = await sql<OrderRow[]>`
-        UPDATE dispatch_order
-        SET acknowledged_at = coalesce(acknowledged_at, ${at}),
-            status = CASE WHEN kind IN ${sql(DONE_ON_ACK)} THEN 'completed' ELSE 'in_progress' END,
-            completed_at = CASE WHEN kind IN ${sql(DONE_ON_ACK)} THEN ${at} ELSE completed_at END
-        WHERE id = ${orderId} AND unit_id = ${unitId} AND status = 'sent'
-        RETURNING ${sql.unsafe(ORDER_COLS)}`
+      // perintah + penugasan sekaligus: batas hauler di web membaca truk ini di salah satunya, tidak pernah di luar keduanya
+      const o = await sql.begin(async (t) => {
+        const tx = t as unknown as Db
+        const [row] = await tx<OrderRow[]>`
+          UPDATE dispatch_order
+          SET acknowledged_at = coalesce(acknowledged_at, ${at}),
+              status = CASE WHEN kind IN ${tx(DONE_ON_ACK)} THEN 'completed' ELSE 'in_progress' END,
+              completed_at = CASE WHEN kind IN ${tx(DONE_ON_ACK)} THEN ${at} ELSE completed_at END
+          WHERE id = ${orderId} AND unit_id = ${unitId} AND status = 'sent'
+          RETURNING ${tx.unsafe(ORDER_COLS)}`
+        if (!row) return null
+        if (ASSIGN_KINDS.includes(row.kind)) {
+          await tx`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
+          await tx`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at, acknowledged_by)
+                    VALUES (${unitId}, ${row.fleetId}, ${at}, ${row.createdBy}, ${`Perintah dispatch #${row.id}`}, ${at}, ${operatorId})`
+        }
+        // Dumping langsung: titik buang khusus berlaku untuk muatan sekarang (dihapus lagi di onDumped)
+        if (row.kind === 'dump_now' && row.target?.dumpGeofenceId)
+          await tx`UPDATE fleet_assignment SET dump_geofence_id = ${row.target.dumpGeofenceId}
+                    WHERE unit_id = ${unitId} AND ended_at IS NULL`
+        return row
+      })
       if (!o) return
       if (ASSIGN_KINDS.includes(o.kind)) {
-        await sql`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
-        await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at, acknowledged_by)
-                  VALUES (${unitId}, ${o.fleetId}, ${at}, ${o.createdBy}, ${`Perintah dispatch #${o.id}`}, ${at}, ${operatorId})`
         this.setFleet(unitId, o.fleetId)
         this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
       }
       if (o.kind === 'dump_now' && o.target?.dumpGeofenceId) {
-        // Dumping langsung: titik buang khusus berlaku untuk muatan sekarang (dihapus lagi di onDumped)
-        await sql`UPDATE fleet_assignment SET dump_geofence_id = ${o.target.dumpGeofenceId}
-                  WHERE unit_id = ${unitId} AND ended_at IS NULL`
         const info = this.ctx.units.get(unitId)
         if (info) info.dumpGeofenceId = o.target.dumpGeofenceId
       }

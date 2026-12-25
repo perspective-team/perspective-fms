@@ -33,7 +33,7 @@ function setup(txSql: Db) {
     await writer.flush()
     expect(log.error).not.toHaveBeenCalled()
   }
-  return { dispatch, writer, publish, flush, ctx }
+  return { dispatch, writer, publish, flush, ctx, log }
 }
 
 async function insertOrder(
@@ -86,6 +86,19 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       expect(open).toMatchObject({ fleetId: 'F2', acknowledgedAt: ts, acknowledgedBy: OPR })
       expect(rows.some((r) => r.endedAt?.getTime() === ts.getTime())).toBe(true)
       expect((await order(sql, id))?.status).toBe('in_progress')
+    })
+  })
+
+  it('penugasan gagal disimpan: perintah tetap terkirim, tidak setengah diterima', async () => {
+    await withFleetRollback(async (sql) => {
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'assign_fleet', fleetId: 'F2' })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), 'OPR-TIDAK-ADA')
+      await s.writer.flush()
+      expect(s.log.error).toHaveBeenCalledOnce()
+      expect((await order(sql, id))?.status).toBe('sent')
+      expect(s.ctx.units.get(DT)?.fleetId).toBeNull()
+      expect(s.publish).not.toHaveBeenCalled()
     })
   })
 

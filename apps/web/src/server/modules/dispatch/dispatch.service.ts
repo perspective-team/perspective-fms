@@ -416,11 +416,10 @@ function frontInUse(front: string, other: string) {
 
 /** Tolak kalau `unitIds` ditambahkan ke fleet ini melebihi batas hauler. */
 async function checkFleetLimit(fleetId: string, unitIds: string[], sql: Db | Tx = db()) {
-  const [max, inFleet, moves] = await Promise.all([
-    loadFleetLimit(sql),
-    fleetTruckIds(fleetId, sql),
-    openMoves(sql),
-  ])
+  const max = await loadFleetLimit(sql)
+  // perintah dulu, baru isi fleet: truk yang menerima di antara dua bacaan ini muncul di keduanya, bukan hilang
+  const moves = await openMoves(sql)
+  const inFleet = await fleetTruckIds(fleetId, sql)
   const waiting = fleetOverLimit({ fleetId, inFleet, asked: [...inFleet, ...unitIds], moves, max })
   if (waiting) throw new AppError(400, 'FLEET_LIMIT', fleetLimitMessage(max, waiting.length))
 }

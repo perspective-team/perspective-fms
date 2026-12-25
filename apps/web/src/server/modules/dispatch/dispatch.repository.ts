@@ -70,12 +70,14 @@ const toOrder = (r: OrderRow) => ({
 })
 const ORDER_COLS = `id, unit_id, kind, fleet_id, status, note, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
 
-/** Semua perintah terbuka (kartu truk membacanya), ditambah maksimal 60 yang sudah selesai sejak `since`. */
+/** Perintah terbuka terbaru tiap truk (kartu truk membacanya), ditambah maksimal 60 yang sudah selesai sejak `since`. */
 export async function recentOrders(since: Date) {
   const sql = db()
   const cols = sql.unsafe(ORDER_COLS)
   const rows = await sql<OrderRow[]>`
-    SELECT ${cols} FROM dispatch_order WHERE status IN ('sent', 'acknowledged', 'in_progress')
+    (SELECT DISTINCT ON (unit_id) ${cols} FROM dispatch_order
+     WHERE status IN ('sent', 'acknowledged', 'in_progress')
+     ORDER BY unit_id, created_at DESC, id DESC)
     UNION ALL
     (SELECT ${cols} FROM dispatch_order
      WHERE created_at >= ${since} AND status NOT IN ('sent', 'acknowledged', 'in_progress')

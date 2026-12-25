@@ -27,6 +27,7 @@ import {
   matchFactor,
   planSteps,
   type RoadGraph,
+  stayingTrucks,
   type TruckSpeedSpec,
   toCalibration,
   unitLabel,
@@ -695,14 +696,16 @@ export async function updateFleet(
     (await usesInactiveRoad([cur.haulRouteId, cur.returnRouteId]))
   // waktu muat front diubah di Site Editor: kalibrasi dihitung ulang tanpa mengubah rute (truk tidak diberi perintah)
   const loadChanged = Math.abs(cur.calibration.load_min - loadMinOf(front)) >= 0.05
-  if (routeChanged && cur.isActive && cur.truckIds.length > 0 && !patch.confirmRouteChange)
+  // perintah pindah yang sudah dikirim tidak diganti penyegaran; titik buang baru sampai lewat `announce`
+  const staying = stayingTrucks(id, cur.truckIds, d.moves)
+  if (routeChanged && cur.isActive && staying.length > 0 && !patch.confirmRouteChange)
     throw new AppError(
       409,
       'FLEET_ROUTE_CONFIRM',
       tr(
         'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
         cur.name,
-        cur.truckIds.length,
+        staying.length,
       ),
     )
   const plan =
@@ -762,7 +765,7 @@ export async function updateFleet(
     ...cur.truckIds.filter((t) => !after.has(t)).map((unitId) => ({ unitId, fleetId: null })),
     ...draft.truckIds.filter((t) => !before.has(t)).map((unitId) => ({ unitId, fleetId: id })),
     ...(routeChanged && draft.isActive
-      ? draft.truckIds.filter((t) => before.has(t)).map((unitId) => ({ unitId, fleetId: id, refresh: true }))
+      ? staying.filter((t) => after.has(t)).map((unitId) => ({ unitId, fleetId: id, refresh: true }))
       : []),
   ]
   return { id, ...(await moveTrucks(moves, actor)) }
@@ -770,6 +773,7 @@ export async function updateFleet(
 
 // ------------------------------------------- titik henti area dipindah (Site Editor)
 
+/** `trucks`: truk yang menerima perintah penyegaran kalau rutenya berubah */
 export type AreaFleet = { id: string; name: string; trucks: number; connected: boolean }
 
 /**
@@ -786,11 +790,12 @@ export async function activeFleetsAtArea(
   const fleets = (await repo.fleetRows(tx)).filter(
     (f) => f.isActive && (f.loadGeofenceId === geofenceId || f.dumpGeofenceId === geofenceId),
   )
+  const moves = await openMoves(tx)
   return fleets.map((f) => {
     const other = f.loadGeofenceId === geofenceId ? f.dumpNode : f.loadNode
     const connected =
       !!nodeId && !!other && !!routeBetween(g, nodeId, other) && !!routeBetween(g, other, nodeId)
-    return { id: f.id, name: f.name, trucks: f.truckIds.length, connected }
+    return { id: f.id, name: f.name, trucks: stayingTrucks(f.id, f.truckIds, moves).length, connected }
   })
 }
 

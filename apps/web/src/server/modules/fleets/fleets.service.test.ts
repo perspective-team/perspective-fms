@@ -1,6 +1,6 @@
 // Tes Setting fleet: simpan fleet + rute + perintah, pratinjau, ubah, hapus, dan penjaga excavator.
 // Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withFleetRollback (butuh `make infra && make seed`).
-import { createDb, type Db, nextFleetId } from '@fms/db'
+import { assignmentFor, createDb, type Db, nextFleetId } from '@fms/db'
 import { asRootDb, dbReady, resetSeedFleetState, testDbUrl, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -320,6 +320,61 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
       const o = await orders(sql, ids)
       expect(o).toHaveLength(9)
       expect(o.every((x) => x.target.refresh === true && x.fleetId === 'F2')).toBe(true)
+    })
+  })
+
+  it('rute berubah: truk yang sudah diperintah keluar dari fleet ini tidak dikirimi penyegaran', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await incoming(sql, 'DT-201', 'F1', 'next_load', 'in_progress')
+      await incoming(sql, 'DT-202', 'F1')
+      await incoming(sql, 'DT-203', null)
+      await incoming(sql, 'DT-204', 'F2') // penyegaran lama: diganti yang baru
+      const patch = { dumpGeofenceId: 'GF-DZ-T2' }
+      await expect(
+        svc.updateFleet('F2', { ...patch, confirmRouteChange: false }, actor),
+      ).rejects.toMatchObject({
+        code: 'FLEET_ROUTE_CONFIRM',
+        message: expect.stringContaining('dan 6 truk menerima'),
+      })
+      const res = await svc.updateFleet('F2', { ...patch, confirmRouteChange: true }, actor)
+      expect(res.orders.map((o) => o.unitId).sort()).toEqual([4, 5, 6, 7, 8, 9].map((n) => `DT-20${n}`))
+      const kept = await sql`
+        SELECT unit_id, kind, fleet_id, status FROM dispatch_order
+        WHERE unit_id IN ('DT-201', 'DT-202', 'DT-203') AND status IN ('sent', 'in_progress') ORDER BY unit_id`
+      expect(kept).toEqual([
+        { unitId: 'DT-201', kind: 'next_load', fleetId: 'F1', status: 'in_progress' },
+        { unitId: 'DT-202', kind: 'assign_fleet', fleetId: 'F1', status: 'sent' },
+        { unitId: 'DT-203', kind: 'assign_fleet', fleetId: null, status: 'sent' },
+      ])
+      // muatan terakhir di fleet ini: tablet dan simulator memuat ulang fleet, jadi titik buang baru tetap sampai
+      expect((await assignmentFor(sql, 'DT-201')).dump?.id).toBe('GF-DZ-T2')
+      expect(uiEvents).toContainEqual({ type: 'site_changed', data: { kind: 'fleets', id: 'F2' } })
+      expect(simSent).toContainEqual({ cmd: 'fleets_changed' })
+    })
+  })
+
+  it('truk menerima perintah pindah di antara dua bacaan: tetap terhitung', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await setLimit(sql, 1)
+      await incoming(sql, 'DT-101', 'F5')
+      let reads = 0
+      // worker menyimpan penerimaan tepat sebelum bacaan kedua
+      current = new Proxy(sql, {
+        apply(target, self, args: unknown[]) {
+          const text = Array.isArray(args[0]) ? args[0].join('?') : ''
+          if (!/FROM fleet_assignment WHERE fleet_id|IN \('assign_fleet', 'load_now'/.test(text))
+            return Reflect.apply(target, self, args)
+          if (++reads === 2) {
+            void sql`UPDATE dispatch_order SET status = 'in_progress' WHERE unit_id = 'DT-101' AND status = 'sent'`.execute()
+            void sql`UPDATE fleet_assignment SET fleet_id = 'F5' WHERE unit_id = 'DT-101' AND ended_at IS NULL`.execute()
+          }
+          return Reflect.apply(target, self, args).execute() // kirim sekarang, urutannya tetap
+        },
+      })
+      await expect(setFleet('F5', true, actor, ['DT-305'])).rejects.toMatchObject({ code: 'FLEET_LIMIT' })
+      expect(reads).toBe(2)
     })
   })
 

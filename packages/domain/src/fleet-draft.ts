@@ -102,6 +102,10 @@ export function fleetOverLimit(p: {
   return adds && staying.length + waiting.length > p.max ? waiting : null
 }
 
+/** Truk fleet ini tanpa yang sudah diperintah keluar (ke fleet lain atau tanpa fleet). */
+export const stayingTrucks = (fleetId: string, truckIds: string[], moves: FleetMove[]) =>
+  truckIds.filter((id) => !moves.some((m) => m.unitId === id && m.fleetId !== fleetId))
+
 const norm = (s: string) => s.trim().toLowerCase()
 
 export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): FleetIssue[] {

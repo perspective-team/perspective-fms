@@ -54,7 +54,7 @@ export async function audit(tx: Tx, actor: string, data: Record<string, unknown>
 }
 
 /** Dua developer bersamaan: yang kedua membaca nilai lama sesudah yang pertama selesai. */
-export async function lockFleetLimit(tx: Tx) {
+export async function lockFleetLimitSetting(tx: Tx) {
   await tx`SELECT pg_advisory_xact_lock(hashtext('fleet_limit'))`
 }
 
