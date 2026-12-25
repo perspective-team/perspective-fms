@@ -11,9 +11,16 @@ import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
+export const useFleetLimit = (enabled = true) =>
+  useQuery({
+    queryKey: ['fleet-limit'],
+    queryFn: () => api<FleetLimit>('/api/settings/fleet-limit'),
+    enabled,
+  })
+
 /**
  * Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site.
- * `text` null = sama dengan nilai tersimpan; disimpan di halaman supaya ikut penjaga perubahan belum disimpan.
+ * `text` null = belum disentuh, isian mengikuti nilai tersimpan; disimpan di halaman supaya ikut penjaga perubahan belum disimpan.
  */
 export function FleetLimitSection({
   text,
@@ -23,10 +30,7 @@ export function FleetLimitSection({
   setText: (v: string | null) => void
 }) {
   const qc = useQueryClient()
-  const q = useQuery({
-    queryKey: ['fleet-limit'],
-    queryFn: () => api<FleetLimit>('/api/settings/fleet-limit'),
-  })
+  const q = useFleetLimit()
   const save = useMutation({
     mutationFn: (maxTrucks: number) =>
       api<FleetLimit>('/api/settings/fleet-limit', { method: 'PUT', json: { maxTrucks } }),
@@ -82,10 +86,7 @@ export function FleetLimitSection({
               aria-invalid={invalid}
               aria-describedby="fleet-limit-hint"
               value={value}
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '')
-                setText(v === String(q.data.maxTrucks) ? null : v)
-              }}
+              onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
               className="w-20 text-right tabular-nums"
             />
             <Button type="submit" size="sm" disabled={invalid || n === q.data.maxTrucks || save.isPending}>

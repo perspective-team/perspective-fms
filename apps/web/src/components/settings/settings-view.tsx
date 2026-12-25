@@ -13,12 +13,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
+import { limitUnsaved } from '@/lib/fleet-limit'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { useReadOnly } from '@/lib/read-only'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
-import { FleetLimitSection } from './fleet-limit-section'
+import { FleetLimitSection, useFleetLimit } from './fleet-limit-section'
 import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
 
@@ -189,6 +190,7 @@ export function SettingsView({
   const [form, setForm] = useState<Form | null>(null)
   const [section, setSection] = useState(0)
   const [limit, setLimit] = useState<string | null>(null)
+  const storedLimit = useFleetLimit(developer).data?.maxTrucks
 
   useEffect(() => {
     if (q.data) setForm(toForm(q.data.effective))
@@ -233,7 +235,7 @@ export function SettingsView({
   const d = q.data
   const saved = d ? flat(toForm(d.effective)) : {}
   const changes = form && d ? Object.entries(flat(form)).filter(([k, v]) => v !== saved[k]).length : 0
-  const unsaved = changes + (limit === null ? 0 : 1)
+  const unsaved = changes + (limitUnsaved(limit, storedLimit) ? 1 : 0)
   const guard = useUnsavedGuard(unsaved > 0, () => {
     if (d) setForm(toForm(d.effective))
     setLimit(null)

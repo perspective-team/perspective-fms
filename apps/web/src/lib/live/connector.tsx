@@ -181,7 +181,11 @@ export function LiveConnector() {
         useLive.getState().setConnection('live')
         // sambung ulang: server tidak memutar ulang alert/chat/perintah selama putus, ambil ulang data.
         // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
-        if (opened) void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'settings' })
+        if (opened) {
+          void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'settings' })
+          // role yang berubah selama putus tidak dikabari: stream baru sudah mulai dengan role baru
+          router.refresh()
+        }
         opened = true
       }
       es.onmessage = (m) => {
