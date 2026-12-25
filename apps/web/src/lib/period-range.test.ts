@@ -51,6 +51,11 @@ describe('defaultShortcuts', () => {
 describe('periodParams', () => {
   it('sends presets as period and ranges as ISO instants', () => {
     expect(periodParams({ preset: 'shift' })).toEqual({ period: 'shift' })
+    expect(periodParams({ preset: 'day', date: '2026-12-14' })).toEqual({
+      period: 'custom',
+      from: '2026-12-14',
+      to: '2026-12-14',
+    })
     expect(periodParams({ preset: 'custom', from: h(-2), to: h(-1) })).toEqual({
       period: 'custom',
       fromAt: h(-2).toISOString(),

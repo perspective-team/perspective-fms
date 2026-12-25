@@ -121,6 +121,7 @@ Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Site Monito
 Rumus di `packages/domain/src/report.ts`:
 
 - **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antri muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
+- **Batang grafik per jam** (`chartSlots`) = jam ke-n sejak awal hari produksi, bukan jam dinding, jadi benar juga untuk shift yang mulai di menit :15/:30/:45. Dikenali dari urutannya karena hari ganti jadwal (25 jam) mengulang satu label jam. BBM per jam tetap per jam penuh, jadi di batas seperti itu bisa bergeser maksimal 1 jam.
 - **Plan per jam fleet** = `fleet.calibration.productivity_per_hour` (angka perencanaan Setting fleet, sudah memasukkan JOB_EFF 0,83).
 - **Actual per jam ke-i shift** = volume ritase fleet yang dump di jam ke-i shift / jumlah shift (kode sama, mulai di periode) yang jam ke-i-nya sudah selesai. Jam yang sedang berjalan tidak dihitung. Kolom jam ikut shift terakhir di periode.
 - **Kunci kendala** tiap batang pareto: `bd:<kode kategori breakdown>` atau `dc:<kode delay>` ("Kendala lain" tanpa kunci). Dipakai tindakan perbaikan.

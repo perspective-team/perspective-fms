@@ -33,11 +33,29 @@ export async function shiftTargets(shifts: { shiftDate: string; shiftCode: Shift
 
 export const materials = () => loadMaterials(db())
 
-export async function productionHourly(from: Date, to: Date) {
-  return db()<{ hour: Date; materialCode: string; volume: number; ritase: number }[]>`
-    SELECT date_trunc('hour', dump_end_at) AS hour, material_code, sum(payload) AS volume, count(*)::int AS ritase
-    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
-    GROUP BY 1, 2 ORDER BY 1`
+export type TripHourRow = {
+  day: number
+  hour: number
+  materialCode: string
+  fleetId: string | null
+  volume: number
+  ritase: number
+}
+
+/**
+ * Ritase per jam ke-n sejak awal hari produksi (`day` = urutan di `days`), per material dan fleet. Bukan jam dinding:
+ * shift boleh mulai di menit :15, :30, atau :45.
+ */
+export async function tripsByHour(from: Date, to: Date, days: { start: Date; end: Date }[]) {
+  if (days.length === 0) return []
+  return db()<TripHourRow[]>`
+    SELECT d.n::int - 1 AS day, floor(EXTRACT(EPOCH FROM (c.dump_end_at - d.start)) / 3600)::int AS hour,
+           c.material_code, c.fleet_id, sum(c.payload)::float8 AS volume, count(*)::int AS ritase
+    FROM unnest(${days.map((d) => d.start.toISOString())}::timestamptz[], ${days.map((d) => d.end.toISOString())}::timestamptz[])
+      WITH ORDINALITY AS d(start, stop, n)
+    JOIN cycle c ON c.dump_end_at >= d.start AND c.dump_end_at < d.stop
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'
+    GROUP BY 1, 2, 3, 4`
 }
 
 export async function productionDaily(from: Date, to: Date) {
@@ -176,14 +194,6 @@ export async function problemName(key: string): Promise<string | null> {
       : await db()<{ name: string }[]>`
           SELECT name FROM delay_code WHERE code = ${code ?? ''} AND code <> ALL(${NOT_A_PROBLEM}::text[])`
   return row?.name ?? null
-}
-
-/** Ritase per jam per fleet. */
-export async function ritaseHourlyByFleet(from: Date, to: Date) {
-  return db()<{ hour: Date; fleetId: string; ritase: number }[]>`
-    SELECT date_trunc('hour', dump_end_at) AS hour, fleet_id, count(*)::int AS ritase
-    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND fleet_id IS NOT NULL
-    GROUP BY 1, 2 ORDER BY 1`
 }
 
 /** Volume per fleet per jam ke-n shift (slot dihitung dari jam mulai tiap shift). */

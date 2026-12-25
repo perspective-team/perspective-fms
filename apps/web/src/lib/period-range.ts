@@ -10,11 +10,13 @@ import { tr } from '@/lib/i18n'
 
 /**
  * Filter waktu seragam (permintaan Abel 15 Des): Shift ini, Hari ini, atau Rentang tanggal (tanggal + jam).
+ * `day` = satu hari produksi yang sudah lewat (Ringkasan), `date` = tanggal shift siangnya.
  * Batas hari = hari produksi tambang (mulai Shift Siang), sama dengan `resolvePeriod` di server.
  */
 export type PeriodValue =
   | { preset: 'shift' }
   | { preset: 'today' }
+  | { preset: 'day'; date: string }
   | { preset: 'custom'; from: Date; to: Date }
 
 export type RangeShortcut = { key: string; label: string; from: Date; to: Date }
@@ -72,11 +74,12 @@ export function defaultShortcuts(
   ]
 }
 
-/** Parameter URL untuk API laporan (`periodQuery` server): `period`, plus `fromAt`/`toAt` untuk rentang. */
+/** Parameter URL untuk API laporan (`periodQuery` server): `period`, plus `fromAt`/`toAt` (rentang) atau `from`/`to` (hari). */
 export function periodParams(v: PeriodValue): Record<string, string> {
-  return v.preset === 'custom'
-    ? { period: 'custom', fromAt: v.from.toISOString(), toAt: v.to.toISOString() }
-    : { period: v.preset }
+  if (v.preset === 'custom')
+    return { period: 'custom', fromAt: v.from.toISOString(), toAt: v.to.toISOString() }
+  if (v.preset === 'day') return { period: 'custom', from: v.date, to: v.date }
+  return { period: v.preset }
 }
 
 /** Kunci stabil untuk queryKey TanStack. */

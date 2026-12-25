@@ -1,5 +1,6 @@
 import 'server-only'
 import {
+  chartSlots,
   computeTimeModel,
   crewOfShift,
   currentShiftSchedule,
@@ -96,23 +97,39 @@ export function targetShifts(
     .map((s) => ({ shiftDate: s.shiftDate, shiftCode: s.code }))
 }
 
+/** Jumlahkan ritase dan volume per kunci. */
+function sumTrips<K extends object>(
+  rows: readonly repo.TripHourRow[],
+  keyOf: (t: repo.TripHourRow) => K,
+): (K & { volume: number; ritase: number })[] {
+  const out = new Map<string, K & { volume: number; ritase: number }>()
+  for (const t of rows) {
+    const key = keyOf(t)
+    const id = JSON.stringify(key)
+    const cur = out.get(id) ?? { ...key, volume: 0, ritase: 0 }
+    cur.volume += t.volume
+    cur.ritase += t.ritase
+    out.set(id, cur)
+  }
+  return [...out.values()]
+}
+
 export async function overview(p: Period) {
   const cfg = loadSiteConfig()
-  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly, rain] =
-    await Promise.all([
-      repo.productionByMaterial(p.from, p.to),
-      repo.shiftTargets(targetShifts(p)),
-      repo.productionHourly(p.from, p.to),
-      repo.cycleByFleet(p.from, p.to),
-      repo.statusSecondsByUnit(p.from, p.to),
-      repo.lossByReason(p.from, p.to),
-      repo.breakdownHoursByCategory(p.from, p.to),
-      repo.fuelByFleet(p.from, p.to),
-      repo.materials(),
-      repo.fuelByUnit(p.from, p.to),
-      repo.ritaseHourlyByFleet(p.from, p.to),
-      weather.rain(p.from, p.to),
-    ])
+  const slots = chartSlots(currentShiftSchedule(), p.from, p.end ?? p.to)
+  const [prod, tgt, trips, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, rain] = await Promise.all([
+    repo.productionByMaterial(p.from, p.to),
+    repo.shiftTargets(targetShifts(p)),
+    repo.tripsByHour(p.from, p.to, slots.days),
+    repo.cycleByFleet(p.from, p.to),
+    repo.statusSecondsByUnit(p.from, p.to),
+    repo.lossByReason(p.from, p.to),
+    repo.breakdownHoursByCategory(p.from, p.to),
+    repo.fuelByFleet(p.from, p.to),
+    repo.materials(),
+    repo.fuelByUnit(p.from, p.to),
+    weather.rain(p.from, p.to),
+  ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
   const production = mats
     .map((m) => {
@@ -172,18 +189,18 @@ export async function overview(p: Period) {
     timeModel: tm.overall,
     timeByClass: tm.perClass,
     rainS: Math.round(rain.rainS),
-    hourly: hourly.map((h) => ({
-      hour: h.hour.toISOString(),
-      materialCode: h.materialCode,
-      volume: h.volume,
-      ritase: h.ritase,
-    })),
+    chart: {
+      daily: slots.daily,
+      slots: slots.starts.map((s) => s.toISOString()),
+      hours: slots.hours.map((s) => s.toISOString()),
+    },
+    // urutan batang (`slot`), bukan jam: hari 25 jam mengulang satu label jam
+    hourly: sumTrips(trips, (t) => ({ slot: slots.indexOf(t.day, t.hour), materialCode: t.materialCode })),
     fleets,
-    fleetHourly: fleetHourly.map((h) => ({
-      hour: h.hour.toISOString(),
-      fleetId: h.fleetId,
-      ritase: h.ritase,
-    })),
+    fleetHourly: sumTrips(
+      trips.filter((t) => t.fleetId !== null),
+      (t) => ({ slot: slots.daily ? t.hour : slots.indexOf(t.day, t.hour), fleetId: t.fleetId as string }),
+    ),
     constraints,
     // detail kartu PA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
     unitModels: tm.perUnit

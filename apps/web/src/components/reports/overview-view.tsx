@@ -57,7 +57,10 @@ type Overview = {
   timeByClass: { cls: string; seconds: Record<string, number>; model: TM }[]
   /** jam hujan di periode (detik), standby di jam ini tidak menurunkan UA */
   rainS: number
-  hourly: { hour: string; materialCode: string; volume: number; ritase: number }[]
+  /** sumbu grafik: `slots` = awal tiap batang (jam, atau hari kalau `daily`), `hours` = jam untuk ritase per fleet */
+  chart: { daily: boolean; slots: string[]; hours: string[] }
+  /** `slot` = urutan batang di `chart.slots` */
+  hourly: { slot: number; materialCode: string; volume: number; ritase: number }[]
   fleets: {
     fleetId: string
     fleetName: string
@@ -70,14 +73,15 @@ type Overview = {
     returnS: number
     totalS: number
   }[]
-  fleetHourly: { hour: string; fleetId: string; ritase: number }[]
+  /** `slot` = urutan di `chart.hours` */
+  fleetHourly: { slot: number; fleetId: string; ritase: number }[]
   constraints: { label: string; key: string | null; hours: number; cumPct: number }[]
   unitModels: ({ unitId: string; cls: string } & TM)[]
   fuel: { totalL: number; units: { unitId: string; cls: string; usedL: number }[] }
 }
 
-/** Grafik per jam kalau rentangnya paling lama satu hari produksi (bisa 25 jam di hari ganti jadwal), selain itu per hari. */
-const isShortPeriod = (p: Overview['period']) => Date.parse(p.to) - Date.parse(p.from) <= 26 * 3_600_000
+/** Nilai awal tiap batang: 0, atau null (tanpa angka) untuk jam yang belum mulai. */
+const emptySlots = (starts: string[], to: string): (number | null)[] => starts.map((t) => (t < to ? 0 : null))
 
 type Detail = {
   title: string
@@ -232,31 +236,23 @@ export function OverviewView() {
     queryKey: ['overview', key],
     queryFn: () => api<Overview>(`/api/reports/overview?${key}`),
     // rentang tanggal tetap (akhirnya tidak bergerak) dan mahal (13 query agregat): refresh 5 menit, shift/hari ini 30 detik
-    refetchInterval: period.preset === 'custom' ? 300_000 : 30_000,
+    refetchInterval: period.preset === 'custom' || period.preset === 'day' ? 300_000 : 30_000,
   })
   const d = q.data
 
-  // per jam untuk periode pendek, per hari untuk periode panjang
+  // batang dari server: tiap jam sejak awal hari produksi (jam tanpa ritase = 0), atau tiap hari untuk periode panjang
   const series = useMemo(() => {
     const mats = d?.production ?? []
-    if (!d) return { labels: [] as string[], values: [] as number[][], mats, daily: false }
-    const daily = !isShortPeriod(d.period)
-    const idx = new Map(mats.map((m, i) => [m.materialCode, i]))
-    const map = new Map<string, { v: number[]; t: number }>()
-    for (const h of d.hourly) {
-      const i = idx.get(h.materialCode)
-      if (i === undefined) continue
-      const date = new Date(h.hour)
-      const key = daily ? fmtDateShort(date) : fmtTime(date)
-      const cur = map.get(key) ?? { v: mats.map(() => 0), t: date.getTime() }
-      cur.v[i] = (cur.v[i] ?? 0) + h.volume
-      map.set(key, cur)
-    }
-    const entries = [...map.entries()].sort((a, b) => a[1].t - b[1].t)
+    if (!d) return { labels: [] as string[], values: [] as (number | null)[][], mats, daily: false }
+    const { daily, slots } = d.chart
     return {
-      labels: entries.map((e) => e[0]),
-      // values[material][bucket]
-      values: mats.map((_, i) => entries.map((e) => Math.round(e[1].v[i] ?? 0))),
+      labels: slots.map((t) => (daily ? fmtDateShort(t) : fmtTime(t))),
+      // values[material][batang]
+      values: mats.map((m) => {
+        const v = emptySlots(slots, d.period.to)
+        for (const h of d.hourly) if (h.materialCode === m.materialCode) v[h.slot] = Math.round(h.volume)
+        return v
+      }),
       mats,
       daily,
     }
@@ -377,29 +373,20 @@ export function OverviewView() {
     [d],
   )
 
-  // ritase per jam per fleet; periode panjang = rata-rata per jam jam-dinding (06-07 dst) per hari
+  // ritase per jam per fleet; periode panjang = rata-rata jam ke-i sejak awal hari produksi, per hari
   const ritase = useMemo(() => {
-    if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: number[] }[] }
-    const short = isShortPeriod(d.period)
-    const H = 3_600_000
-    const from = Math.floor(new Date(d.period.from).getTime() / H) * H
-    const to = new Date(d.period.to).getTime()
-    const days = Math.max(1, Math.ceil((to - from) / 86_400_000))
-    // semua jam tetap tampil (jam tanpa ritase = 0, bukan hilang dari sumbu)
-    const n = short ? Math.min(24, Math.ceil((to - from) / H)) : 24
-    const labels = Array.from({ length: n }, (_, i) => fmtTime(from + i * H))
-    const idx = new Map(labels.map((l, i) => [l, i]))
+    if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: (number | null)[] }[] }
+    const { daily, slots, hours } = d.chart
     const name = (id: string) => d.fleets.find((f) => f.fleetId === id)?.fleetName ?? id
     const ids = [...new Set(d.fleetHourly.map((h) => h.fleetId))].sort()
     return {
-      labels,
+      labels: hours.map((t) => fmtTime(t)),
       fleets: ids.map((id) => {
-        const values = labels.map(() => 0)
-        for (const h of d.fleetHourly) {
-          const i = idx.get(fmtTime(h.hour))
-          if (h.fleetId === id && i !== undefined) values[i] = (values[i] ?? 0) + h.ritase
-        }
-        return { name: name(id), values: values.map((v) => (short ? v : Math.round((v / days) * 10) / 10)) }
+        const values = daily ? hours.map(() => 0) : emptySlots(hours, d.period.to)
+        for (const h of d.fleetHourly)
+          if (h.fleetId === id)
+            values[h.slot] = daily ? Math.round((h.ritase / slots.length) * 10) / 10 : h.ritase
+        return { name: name(id), values }
       }),
     }
   }, [d])
@@ -558,7 +545,7 @@ export function OverviewView() {
             ? tr('Produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
             : tr('Produksi, ketersediaan alat, dan fuel dibanding target.')
         }
-        actions={<PeriodRange value={period} onChange={setPeriod} />}
+        actions={<PeriodRange value={period} onChange={setPeriod} days />}
       />
       {q.isPending ? (
         <LoadingRows rows={8} />
@@ -665,7 +652,7 @@ export function OverviewView() {
                   build={buildProduction}
                   table={{
                     columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
-                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
+                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i]))]),
                   }}
                 />
               </section>
@@ -768,7 +755,7 @@ export function OverviewView() {
                   columns: [tr('Jam'), ...ritase.fleets.map((f) => f.name)],
                   rows: ritase.labels.map((l, i) => [
                     l,
-                    ...ritase.fleets.map((f) => fmtNumber(f.values[i] ?? 0, series.daily ? 1 : 0)),
+                    ...ritase.fleets.map((f) => fmtNumber(f.values[i], series.daily ? 1 : 0)),
                   ]),
                 }}
               />
