@@ -51,7 +51,8 @@ export type ActivitySummary = {
   tablet: number
 }
 
-export type ActivityUser = { id: string; name: string; role: string }
+/** `role` null = akun tanpa akses ke site ini. */
+export type ActivityUser = { id: string; name: string; role: string | null }
 
 /** Kontrak `GET /api/activity`. */
 export type ActivityData = {
