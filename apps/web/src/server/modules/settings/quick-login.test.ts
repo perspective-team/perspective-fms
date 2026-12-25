@@ -56,7 +56,7 @@ const put = async (body: unknown) => {
 }
 const audits = (sql: Db) =>
   sql`SELECT site_id, actor, entity, entity_id, data FROM core.audit_log
-    WHERE action = 'quick_login_update' AND actor LIKE 'uji.%' ORDER BY id`
+    WHERE action = 'quick_login_update' AND actor IN ('uji.dev', 'uji.pusat', 'uji.admin', 'uji.demo') ORDER BY id`
 
 beforeEach(() => {
   cookie = signedIn('uji.dev')
