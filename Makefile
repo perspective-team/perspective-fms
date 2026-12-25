@@ -177,8 +177,11 @@ site-up: ## Nyalakan worker, simulator, mapconv satu site: make site-up SITE=mbm
 site-down: ## Matikan service satu site, site lain tetap jalan: make site-down SITE=mbma
 	@$(SVC) down "$(SITE)"
 
+# flush: alasannya sama dengan di site-add. Impor cuma berhasil di site yang masih kosong, jadi tidak ada data live yang hilang
 site-import: infra-base ## Pindahkan database lama ke site: make site-import SITE=wbn FROM=fms_wbn [SAME="budi"] [ROLES=core]
 	@SAME="$(SAME)" ROLES="$(ROLES)" scripts/site-db.sh import "$(SITE)" "$(FROM)"
+	@$(SVC) flush "$(SITE)" || { \
+	  echo "Data site $(SITE) sudah masuk tapi Redis-nya belum dikosongkan. Bereskan sebab di atas, lalu: scripts/site-service.sh flush $(SITE)" >&2; exit 1; }
 
 site-db-test: ## Tes skema dan impor multi-site di project Docker terpisah
 	@scripts/site-db.test.sh

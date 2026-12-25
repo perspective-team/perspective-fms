@@ -418,6 +418,7 @@ maps_site() {
 # import_site <site> <db lama>
 import_site() {
   local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo rc=0
+  local lanjut="Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-service.sh flush $1, lalu scripts/site-db.sh maps $1"
   lama_q() { db_psql "$lama" -tAc "$1" </dev/null; }
   tolak() { echo "$1" >&2; exit 1; }
   cek_aplikasi() {
@@ -444,7 +445,7 @@ Lalu ulangi perintah impor yang sama."
   profil=$(profil_lama "$lama")
   [ "$profil" = "$id" ] || tolak "$lama berisi site $profil, bukan $id"
   if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan.
-Kalau impor sebelumnya terputus, datanya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"; fi
+Kalau impor sebelumnya terputus, datanya sudah tersimpan. $lanjut"; fi
   cek_aplikasi
 
   STEP="impor $lama ke site $id"
@@ -470,7 +471,7 @@ Kalau impor sebelumnya terputus, datanya sudah tersimpan. Lanjutkan: scripts/sit
 
   # psql di container bisa tetap menyelesaikan transaksinya walau skrip ini mati
   ULANG="Hasil impor belum pasti. Tunggu 1 menit, lalu ulangi perintah yang sama: kalau ditolak karena site $id sudah berisi
-data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
+data, impornya sudah tersimpan. $lanjut"
   # kunci: impor lain menunggu, karena semuanya lewat schema public. terse: DETAIL bisa memuat isi baris (hash password)
   db_psql "$DB" -1 -c "SELECT pg_advisory_xact_lock(hashtext('fms_import'))" -v VERBOSITY=terse \
     -v import=1 -v site="$id" -v lama="$lama" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
@@ -478,7 +479,7 @@ data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scri
   # 3 = SQL gagal, psql sudah membatalkan semuanya
   [ "$rc" != 3 ] || ULANG='Perbaiki lalu ulangi perintah yang sama.'
   [ "$rc" = 0 ] || exit "$rc"
-  ULANG="Impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
+  ULANG="Impornya sudah tersimpan. $lanjut"
 
   if ! move_maps "$id" impor; then
     echo "PERHATIAN: peta upload belum pindah. Datanya sendiri sudah masuk. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2

@@ -487,7 +487,7 @@ eq "database lama tidak berubah" "$JEJAK" "$(jejak fms_wbn)"
 eq "peta di folder pindah" peta "$(cat "$FMS_MAPS_DIR/wbn/uploads/peta.txt")"
 eq "peta di volume pindah" "ubin 1000" "$(di_volume 'echo $(cat /d/wbn/tiles/a) $(stat -c %u /d/wbn/tiles/a)')"
 
-fails "scripts/site-db.sh maps wbn" scripts/site-db.sh import wbn fms_wbn
+fails "scripts/site-service.sh flush wbn, lalu scripts/site-db.sh maps wbn" scripts/site-db.sh import wbn fms_wbn
 eq "impor ulang tidak menyentuh data" 3 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
 
 # pemeriksaan yang sama di dalam transaksi, untuk data yang masuk sesudah pemeriksaan pertama
@@ -594,6 +594,7 @@ sebagai fms_site_mbma "DELETE FROM audit_log"
 mkdir "$FMS_MAPS_DIR/uploads"
 export PUTUS=1
 SAME='budi dev' fails "belum pasti" scripts/site-db.sh import mbma fms_mbma
+grep -qF "scripts/site-service.sh flush mbma, lalu scripts/site-db.sh maps mbma" "$LOG.last" || gagal "lanjutan impor tidak menyebut flush"
 export PUTUS=
 SAME='budi dev' fails "scripts/site-db.sh maps mbma" scripts/site-db.sh import mbma fms_mbma
 sdb migrate
@@ -797,8 +798,10 @@ env_isi FMS_DB_NAME fms_wbn
 fails "menunjuk ke database lama (fms_wbn)" make migrate
 fails "make site-import SITE=wbn FROM=fms_wbn" make db-reset
 env_isi FMS_DB_NAME fms_app
+for n in 0 1 2; do isi_live "$n"; done
 mk site-import SITE=wbn FROM=fms_wbn
 eq "site-import mendaftarkan site" wbn "$(terdaftar)"
+eq "site-import: cuma nomor Redis site itu yang dikosongkan" "0 1 2 7 1 2 7" "$(redis -n 1 DBSIZE) $(live 2) $(live 0)"
 mk infra
 mkdir -p "$FMS_MAPS_DIR/uploads"
 echo peta >"$FMS_MAPS_DIR/uploads/peta.txt"
