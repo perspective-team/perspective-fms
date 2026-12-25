@@ -154,5 +154,5 @@ The server is run by the ops side, not from this repo. They pull the images and 
 
 - **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3200/api/health>.
 - **Page keeps reloading in `make dev`:** stop it, delete `apps/web/.next`, start again.
-- **Port 3200 already in use:** only one of `make dev` and `make up` can run. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
+- **Port 3200 already in use:** only one of `make dev` and `make up` can run. Each one stops with a message, before it builds or replaces anything, when the workers of the other are still running. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
 - **Tablet can't open the address:** the tablet and laptop must be on the same Wi-Fi, and the macOS firewall must allow incoming connections.

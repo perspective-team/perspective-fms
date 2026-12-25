@@ -20,7 +20,7 @@ dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
 # isi $$ids: site yang diminta lewat SITE, atau semua site aktif
 AMBIL_IDS = ids=$$($(SVC) list "$(SITE)") && ids=$$(cut -d' ' -f1 <<<"$$ids")
 
-.PHONY: help cek-stack cek-dev infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate \
+.PHONY: help cek-stack cek-laptop cek-dev cek-image infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate \
         migrate-status migrate-new db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data \
         wbn-data site-up site-down site-add site-import site-db-test brand
 
@@ -33,7 +33,9 @@ help: ## Daftar perintah
 
 # ------------------------------------------------------------ jalanin app ---
 # Pola sama dengan repo lain: `up` = semua nyala di Docker (build lokal), akhiran `-prod` = buat server.
-up: cek-stack infra ## Semua jalan di Docker, build dari kode di laptop (pitching / tes sebelum push)
+# cek-laptop dua kali: selagi Redis mati, make dev yang masih jalan tidak terlihat
+up: cek-stack cek-laptop infra ## Semua jalan di Docker, build dari kode di laptop (pitching / tes sebelum push)
+	@$(SVC) cek-laptop
 	$(SVC) images build
 	$(COMPOSE) --profile app up -d --build --remove-orphans web
 	$(SVC) up-all
@@ -44,6 +46,7 @@ up: cek-stack infra ## Semua jalan di Docker, build dari kode di laptop (pitchin
 up-prod: .env cek-stack ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build, docs/09-deploy.md)
 	@for s in db redis; do \
 	  [ -n "$$($(COMPOSE) ps -q --status running $$s)" ] || $(COMPOSE) up -d --wait $$s || exit 1; done
+	@$(SVC) cek-laptop
 	@scripts/site-db.sh has-site
 	$(COMPOSE) --profile app pull web
 	$(SVC) images pull
@@ -58,9 +61,14 @@ up-prod: .env cek-stack ## Server: pull image terbaru dari GHCR lalu jalanin (ta
 cek-stack:
 	@$(SVC) cek-stack
 
-# sebelum mapconv: container dari make up jangan sampai diganti kalau make dev lalu batal
+# sebelum build dan sebelum web: web Docker dan web make dev bisa berbagi port tanpa error, lalu yang terbuka versi lama
+cek-laptop:
+	@$(SVC) cek-laptop
+
+# sebelum mapconv: container dari make up atau make dev lain jangan sampai diganti kalau make dev ini lalu batal
 cek-dev:
 	@$(SVC) cek-worker
+	@$(SVC) cek-laptop "$(SITE)"
 
 dev: cek-dev infra mapconv ## Develop: web + worker + simulator tiap site di laptop (hot reload), mapconv di Docker: make dev [SITE=mbma]
 	pnpm dev
@@ -141,9 +149,13 @@ db-reset: .env cek-stack ## HAPUS database (volume) lalu bikin ulang + migrate. 
 # SITE boleh kosong di laptop kalau site aktif cuma satu. `SITE_PROFILE` boleh kosong, kalau diisi harus sama.
 # Tiap site punya schema sendiri di database fms_app. Database lama (fms, fms_wbn, ...) dipindah sekali lewat
 # `make site-import`. Lihat docs/09-deploy.md.
+# Sebelum migrasi: ditolak berarti database juga belum berubah. Diulang di akhir site-add, karena seed bisa beberapa menit
+cek-image:
+	@web=$$($(COMPOSE) --profile app ps -q --status running web) && { [ -z "$$web" ] || $(SVC) images cek jalan; }
+
 # flush cuma kalau site didaftarkan di sini: nomor Redis yang baru dibagikan bisa berisi sisa site lain, sedangkan
 # nomor site yang sudah ada berisi datanya sendiri. Web dibuat ulang karena .env (password site baru) cuma dibaca waktu itu
-site-add: infra-base ## Buat site baru, isi datanya, nyalakan kalau app Docker jalan: make site-add SITE=mbma
+site-add: cek-image infra-base ## Buat site baru, isi datanya, nyalakan kalau app Docker jalan: make site-add SITE=mbma
 	@ada=$$($(SVC) terdaftar "$(SITE)") || exit 1; \
 	if [ -n "$$ada" ]; then scripts/site-db.sh add "$(SITE)" && $(SVC) one "$(SITE)" >/dev/null || exit 1; \
 	elif ! { scripts/site-db.sh add "$(SITE)" && $(SVC) flush "$(SITE)"; }; then \
