@@ -174,12 +174,13 @@ profil_lama() {
 }
 
 # Baris "<site> <db>" per database lama (satu database per site) yang berisi dan site-nya belum terdaftar. `semua`: juga
-# yang site-nya sudah terdaftar tapi database itu sendiri tidak pernah diimpor (tandanya komentar schema dari impor).
+# yang site-nya sudah terdaftar tapi database itu sendiri tidak pernah diimpor (tandanya komentar schema dari impor), dan
+# lama_<site>, nama untuk database lama yang sengaja tidak diimpor (docs/17-pindah-multi-site.md bagian B5).
 # `|| return`: set -e tidak berlaku di dalam $(...), dan gagal memeriksa tidak boleh terbaca "tidak ada data lama"
 database_lama() {
   local semua="${1:-}" dbs db jenis isi setting id sudah=
   dbs=$(db_psql postgres -tAc "SELECT datname FROM pg_database WHERE (datname = '$PGDB_' OR starts_with(datname, '${PGDB_}_')
-    OR datname = '$DB') AND datallowconn ORDER BY datname" </dev/null) || return 1
+    OR datname = '$DB' OR ('$semua' <> '' AND starts_with(datname, 'lama_'))) AND datallowconn ORDER BY datname" </dev/null) || return 1
   if [ -z "$semua" ]; then
     sudah=$(sites) || return 1
   elif grep -qxF "$DB" <<<"$dbs"; then

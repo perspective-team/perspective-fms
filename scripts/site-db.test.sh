@@ -553,9 +553,9 @@ sql fms_mbma "DELETE FROM app_user WHERE id = 'tamu'; DELETE FROM role WHERE id 
 # data lama belum diimpor: SEED=0 pun ditolak. Site kosong untuk tes berikut dibuat selagi database lamanya disembunyikan
 SEED=0 fails "make site-import SITE=mbma FROM=fms_mbma" scripts/site-db.sh add mbma
 eq "SEED=0 tidak mendaftarkan site" wbn "$(terdaftar)"
-sql postgres "ALTER DATABASE fms_mbma RENAME TO sembunyi"
+sql postgres "ALTER DATABASE fms_mbma RENAME TO lama_mbma" # nama yang dipakai docs/17-pindah-multi-site.md
 SEED=0 sdb add mbma
-sql postgres "ALTER DATABASE sembunyi RENAME TO fms_mbma"
+sql postgres "ALTER DATABASE lama_mbma RENAME TO fms_mbma"
 # view buatan akun site yang melepas SET ROLE lalu menaikkan akunnya: pemeriksaan di transaksi tidak boleh menjalankannya
 # dengan hak superuser
 sebagai fms_site_mbma "ALTER TABLE unit RENAME TO unit_asli;
@@ -814,6 +814,8 @@ fails "Reset menghapus SEMUA site" make db-reset SITE=wbn
 buat_lama fms_bekas wbn 'Budi Santoso'
 fails "SITE=wbn FROM=fms_bekas" make db-reset
 eq "yang sudah diimpor tidak disebut" "FROM=fms_bekas" "$(grep -o 'FROM=.*' "$LOG.last" | xargs)"
+sql postgres "ALTER DATABASE fms_bekas RENAME TO lama_wbn"
+fails "SITE=wbn FROM=lama_wbn" make db-reset
 mk db-reset FORCE=1
 eq "reset: tinggal bka kosong" bka "$(terdaftar)"
 mk db-reset
