@@ -10,7 +10,8 @@ import { pairAndLogin, releaseTablet, submitP2h } from './tablet-helpers'
 const expect = baseExpect.configure({ timeout: 40_000 })
 test.setTimeout(240_000)
 test.use({ actionTimeout: 40_000 })
-const UNIT = 'DT-104'
+// tidak dipakai tes tablet: unit yang ditinggal operatornya ditolak jadi Operasi dari control room
+const UNIT = 'DT-107'
 const REASON = 'tes e2e'
 
 const reason = (page: Page) => page.getByRole('textbox', { name: 'Alasan perubahan' })
