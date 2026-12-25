@@ -4,6 +4,7 @@ import type { UserAdminRow, UsersData } from '@fms/shared'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
@@ -18,7 +19,7 @@ import { type UserFilter, type UserTableRow, userRows } from '@/lib/user-rows'
 import { denialText } from '@/lib/user-text'
 import { cn } from '@/lib/utils'
 import { type IssuedPassword, TempPasswordDialog } from './temp-password-dialog'
-import { UserCreateDialog } from './user-create-dialog'
+import { CREATE_PATH, UserCreateDialog } from './user-create-dialog'
 import { type SaveUser, UserSheet, UserStatus } from './user-sheet'
 
 const NO_FILTER: UserFilter = { q: '', site: '', status: '' }
@@ -65,8 +66,14 @@ export function UsersView() {
       )
       void qc.invalidateQueries({ queryKey: ['users'] })
     },
-    // ditunggu: penolakan biasanya karena datanya sudah berubah, ubahan berikutnya harus dari baris yang baru
-    onError: () => qc.invalidateQueries({ queryKey: ['users'] }),
+    onError: (e, { path }) => {
+      const reload = qc.invalidateQueries({ queryKey: ['users'] })
+      // dialog tambah menulis galatnya sendiri dan tidak memakai baris lama
+      if (path === CREATE_PATH) return undefined
+      toast.error(e instanceof ApiError ? e.message : tr('Perubahan belum tersimpan. Coba lagi.'))
+      // ditunggu: penolakan biasanya karena datanya sudah berubah, ubahan berikutnya harus dari baris yang baru
+      return reload
+    },
   })
   const saving = useIsMutating({ mutationKey: ['users'] }) > 0
 
