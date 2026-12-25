@@ -529,7 +529,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            payload }] }` 1 sampai 100, payload sama dengan body route langsungnya, pesan wajib `quickCode`. Balasan
            `{ results: [{ clientId, outcome: applied|recorded|rejected, code, message }] }`. Kiriman yang TIDAK ada di `results` belum
            diproses: simpan dan kirim lagi. `message` terisi = tampilkan ke operator, null = tidak perlu ditampilkan.
-           Pintunya cookie tablet site ini, tanpa syarat sesi masih terbuka (401 cuma tanpa cookie yang sah); `sessionId`/`unitId` harus
+           Pintunya cookie tablet site ini, tanpa syarat sesi masih terbuka (401 cuma tanpa cookie yang sah; 503 selama Redis putus, kirim lagi nanti); `sessionId`/`unitId` harus
            sama dengan cookie (`SESSION_MISMATCH`). `at` dibatasi antara login dan sekarang. Diproses dari yang terbaru.
            Code: `SESSION_CLOSED` (sesi ditutup atau lewat batas umur login), `SHIFT_CLOSED`, `NEWER_STATUS` (control room atau tombol lain
            sesudah `at`), `SUPERSEDED` (kiriman operator sendiri yang lebih baru), semuanya `recorded` = cuma catatan; `INVALID`,
