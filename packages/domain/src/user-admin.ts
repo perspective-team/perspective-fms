@@ -14,12 +14,15 @@ export type UserTarget = {
   id: string
   globalRole: GlobalRole | null
   isDemo: boolean
-  /** semua site yang punya baris akses, termasuk yang nonaktif */
-  siteIds: readonly string[]
+  /** masih memakai password sementara, yang diketahui admin pembuatnya */
+  mustChangePassword: boolean
+  /** semua baris akses, termasuk yang nonaktif */
+  grants: readonly { siteId: string; isActive: boolean }[]
 }
 export type UserAction =
   | { kind: 'create'; siteIds: readonly string[]; globalRole: GlobalRole | null }
-  | { kind: 'grant'; siteId: string }
+  /** `isActive` kosong = tidak diubah, atau aktif untuk site yang belum punya baris */
+  | { kind: 'grant'; siteId: string; isActive?: boolean }
   | { kind: 'status' }
   | { kind: 'reset' }
   | { kind: 'global_role'; value: GlobalRole | null }
@@ -37,7 +40,7 @@ export function userDenial(
   if (!actor.globalRole) {
     const manages = (siteId: string) => actor.adminSites.includes(siteId)
     // akun yang membuka semua site tidak ada di daftarnya, jadi panggilan langsung pun tidak membocorkannya
-    if (target && (target.globalRole || !target.siteIds.some(manages))) return 'not_visible'
+    if (target && (target.globalRole || !target.grants.some((g) => manages(g.siteId)))) return 'not_visible'
     if (action.kind === 'grant' && !manages(action.siteId)) return 'not_visible'
     if (action.kind === 'create' && !action.siteIds.every(manages)) return 'not_visible'
   }
@@ -51,9 +54,19 @@ export function userDenial(
   if (
     !actor.globalRole &&
     (action.kind === 'status' || action.kind === 'reset') &&
-    target.siteIds.some((s) => !actor.adminSites.includes(s))
+    target.grants.some((g) => !actor.adminSites.includes(g.siteId))
   )
     return 'other_site'
   if (target.isDemo && (action.kind === 'reset' || action.kind === 'global_role')) return 'target_demo'
+  if (target.mustChangePassword && opensMore(target, action)) return 'password_pending'
   return null
+}
+
+/** Admin yang membuat akun tahu password sementaranya: site tambahan ikut terbuka untuk admin itu, bukan cuma orangnya. */
+function opensMore(target: UserTarget, action: UserAction): boolean {
+  if (action.kind === 'global_role') return action.value !== null
+  if (action.kind !== 'grant') return false
+  const row = target.grants.find((g) => g.siteId === action.siteId)
+  const opens = !row?.isActive && (action.isActive ?? !row)
+  return opens && target.grants.some((g) => g.siteId !== action.siteId)
 }
