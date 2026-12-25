@@ -47,7 +47,7 @@ const cookie = {
 }
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
 
-const { sync, setStatusOnce, reportBreakdownOnce } = await import('./tablet-sync')
+const { cookieOwner, sync, setStatusOnce, reportBreakdownOnce } = await import('./tablet-sync')
 const { syncItemSchema } = await import('./tablet.schema')
 
 const ready = await dbReady()
@@ -112,7 +112,7 @@ describe.skipIf(skip)('kiriman tertunda tablet (DB sungguhan)', () => {
   const breakdown = (hhmm: string) => item(hhmm, 'breakdown', { categoryCode: 'B01' })
   const message = (hhmm: string) => item(hhmm, 'message', { body: 'Antri lama', quickCode: 'Q02' })
   const send = async (...items: ({ clientId: string } & Record<string, unknown>)[]) => {
-    const { results } = await sync(items)
+    const { results } = await sync(await cookieOwner(), items)
     return items.map((i) => {
       const r = results.find((x) => x.clientId === i.clientId)
       return r ? [r.outcome, r.code] : null
@@ -274,7 +274,7 @@ describe.skipIf(skip)('kiriman tertunda tablet (DB sungguhan)', () => {
       ])
       expect(await sql`SELECT 1 FROM tablet_sync WHERE session_id = ${cookie.sessionId}`).toHaveLength(0)
       cookie.siteId = 'wbn'
-      await expect(sync([standby('03:00')])).rejects.toMatchObject({ status: 401 })
+      await expect(cookieOwner()).rejects.toMatchObject({ status: 401 })
     }))
 
   it('jam tablet yang meleset dibatasi antara login dan sekarang', () =>

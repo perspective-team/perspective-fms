@@ -31,12 +31,6 @@ export const QUEUE_MAX = 100
 /** permintaan yang menggantung selama ini dianggap tidak sampai */
 const TIMEOUT_MS = 10_000
 
-const PATH = {
-  status: '/api/tablet/status',
-  breakdown: '/api/tablet/breakdown',
-  message: '/api/tablet/messages',
-} as const
-
 /** Salinan antrean untuk layar. Sumbernya localStorage, selalu dibaca ulang sebelum diubah. */
 export const useQueue = create<{ items: QueueItem[] }>(() => ({ items: [] }))
 
@@ -153,7 +147,7 @@ export async function sendOrQueue(a: {
   const waiting = pendingOf(loadQueue())
   if (a.online || !session || (connected && waiting.length === 0)) {
     try {
-      await api(PATH[a.kind], {
+      await api(`/api/tablet/${a.kind === 'message' ? 'messages' : a.kind}`, {
         method: 'POST',
         json: { ...a.payload, clientId },
         signal: AbortSignal.timeout(TIMEOUT_MS),

@@ -31,7 +31,7 @@ const SUPERSEDED: SyncOutcome = { outcome: 'recorded', code: 'SUPERSEDED', messa
  * Pemilik cookie tablet, sesinya boleh sudah ditutup atau lewat batas login: kiriman yang tertinggal tetap diterima
  * sebagai catatan atas nama operator aslinya.
  */
-async function cookieOwner(): Promise<TabletSession> {
+export async function cookieOwner(): Promise<TabletSession> {
   const s = await tabletSession()
   const siteId = currentSite().id
   if (s.siteId !== siteId || !s.unitId || !s.operatorId || !s.sessionId) throw loginRequired()
@@ -45,8 +45,7 @@ type Result = SyncOutcome & { clientId: string }
  * lama cuma catatan. Kiriman yang gagal karena gangguan server tidak ada di hasil, jadi tablet menyimpannya dan
  * mencoba lagi. Efek dijalankan dulu baru hasilnya disimpan: semuanya aman diulang kalau server mati di tengah.
  */
-export async function sync(raw: { clientId: string }[]): Promise<{ results: Result[] }> {
-  const t = await cookieOwner()
+export async function sync(t: TabletSession, raw: { clientId: string }[]): Promise<{ results: Result[] }> {
   const info = await sessionInfo(t.sessionId)
   if (!info) throw loginRequired()
   const live = (await liveSession(t.sessionId)) !== null

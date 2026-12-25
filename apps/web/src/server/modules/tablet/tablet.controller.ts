@@ -14,7 +14,7 @@ import {
   tabletUnitIdSchema,
 } from './tablet.schema'
 import * as service from './tablet.service'
-import { reportBreakdownOnce, setStatusOnce, sync } from './tablet-sync'
+import { cookieOwner, reportBreakdownOnce, setStatusOnce, sync } from './tablet-sync'
 
 export async function unitsController() {
   return ok(await service.units())
@@ -88,7 +88,9 @@ export async function statusController(req: Request) {
 
 /** POST /api/tablet/sync: kiriman tertunda. Tidak lewat `requireTablet`: sesi yang sudah ditutup tetap boleh mencatat. */
 export async function syncController(req: Request) {
-  return ok(await sync((await parseJson(req, syncSchema)).items))
+  const t = await cookieOwner()
+  const b = await parseJson(req, syncSchema)
+  return ok(await sync(t, b.items))
 }
 
 export async function startWorkController() {
