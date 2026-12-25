@@ -19,6 +19,9 @@ vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 const published: Record<string, unknown>[] = []
 const simSent: SimCommand[] = []
 const uiEvents: { type: string; data: Record<string, unknown> }[] = []
+/** kabar "penugasan berubah" di kanal unit: satu-satunya yang sampai ke tablet truk itu */
+const tabletReload: string[] = []
+let redisDownFor = ''
 vi.mock('@/server/ops', () => ({
   publishOps: vi.fn(async (ev: Record<string, unknown>) => {
     published.push(ev)
@@ -26,8 +29,10 @@ vi.mock('@/server/ops', () => ({
   sendSim: vi.fn(async (c: SimCommand) => {
     simSent.push(c)
   }),
-  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
+  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }, unitId?: string) => {
     uiEvents.push(ev)
+    if (unitId && ev.type === 'order_updated' && ev.data.kind === 'assignment') tabletReload.push(unitId)
+    if (unitId && unitId === redisDownFor) throw new Error('redis putus')
   }),
 }))
 
@@ -58,6 +63,8 @@ beforeEach(() => {
   published.length = 0
   simSent.length = 0
   uiEvents.length = 0
+  tabletReload.length = 0
+  redisDownFor = ''
 })
 
 /** Kode fleet baru yang akan dibuat (F6 di DB seed bersih; e2e bisa meninggalkan fleet buatan nonaktif). */
@@ -344,16 +351,17 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
         code: 'FLEET_ROUTE_CONFIRM',
         message: expect.stringContaining('dan sampai 9 truk menerima'),
       })
+      redisDownFor = 'DT-206' // kabar yang gagal tidak membuat truknya dilaporkan gagal
       const res = await svc.updateFleet('F2', { ...patch, confirmRouteChange: true }, actor)
       expect(res.orders.map((o) => o.unitId).sort()).toEqual(['DT-207', 'DT-208', 'DT-209'])
+      expect(tabletReload).toEqual(waiting.map(([unit]) => unit))
       expect(res.skipped).toEqual([])
       const kept = await sql<{ unitId: string; kind: string; fleetId: string | null; status: string }[]>`
         SELECT unit_id, kind, fleet_id, status FROM dispatch_order
         WHERE unit_id BETWEEN 'DT-201' AND 'DT-206' AND status IN ('sent', 'in_progress') ORDER BY unit_id`
       expect(kept.map((o) => [o.unitId, o.kind, o.fleetId, o.status])).toEqual(waiting)
-      // muatan terakhir di fleet ini: tablet dan simulator memuat ulang fleet, jadi titik buang baru tetap sampai
+      // muatan terakhir di fleet ini: yang dimuat ulang tablet sudah berisi titik buang baru, simulator juga
       expect((await assignmentFor(sql, 'DT-201')).dump?.id).toBe('GF-DZ-T2')
-      expect(uiEvents).toContainEqual({ type: 'site_changed', data: { kind: 'fleets', id: 'F2' } })
       expect(simSent).toContainEqual({ cmd: 'fleets_changed' })
     })
   })
@@ -366,6 +374,24 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
         createOrder({ unitId, kind: 'assign_fleet', fleetId: 'F2' }, actor, { refresh: true, limited: true })
       expect(await refresh('DT-201')).toBeNull()
       expect(await refresh('DT-202')).toMatchObject({ unitId: 'DT-202', fleetId: 'F2' })
+    })
+  })
+
+  it('truk pindah fleet selama rute disimpan: tidak dilaporkan "fleet penuh"', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      await setLimit(sql, 1)
+      // bacaan status kedua = perintah pertama (DT-201), sesudah isi fleet dimuat
+      redisMock.get
+        .mockImplementationOnce(async () => live)
+        .mockImplementationOnce(async () => {
+          await assign(sql, 'DT-201', 'F1')
+          return live
+        })
+      const res = await svc.updateFleet('F2', { dumpGeofenceId: 'GF-DZ-T2', confirmRouteChange: true }, actor)
+      expect(res.skipped).toEqual([])
+      expect(res.orders).toHaveLength(8)
+      expect(tabletReload).toEqual(['DT-201'])
     })
   })
 

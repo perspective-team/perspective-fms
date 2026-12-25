@@ -46,6 +46,7 @@ import {
   type RouteGeo,
 } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
@@ -54,6 +55,7 @@ import { redis } from '../../redis'
 import { openMoves } from '../dispatch/dispatch.repository'
 import { createOrder, isUniqueViolation } from '../dispatch/dispatch.service'
 import { type RouteBetween, roadGraph, routeBetween } from '../routes/road-graph'
+import { notifyAssignmentChanged } from '../tablet/tablet-assignment'
 import { siteNow } from '../units/units.controller'
 import { buildTemplate, type ImportLookups, readFleetSheet, rowToDraft } from './fleet-import'
 import * as repo from './fleets.repository'
@@ -334,8 +336,9 @@ async function announce(
 }
 
 /**
- * Perintah `assign_fleet` biasa per truk; truk yang ditolak masuk `skipped` dengan alasannya. Penyegaran yang tidak
- * perlu dilewati diam-diam (`createOrder`): titik buang baru tetap sampai lewat `announce`.
+ * Perintah `assign_fleet` biasa per truk; truk yang ditolak masuk `skipped` dengan alasannya. Penyegaran yang
+ * dilewati (`createOrder`) tidak dilaporkan: tablet truk itu cuma disuruh memuat ulang rute dan titik buangnya, karena
+ * `site_changed fleets` dari `announce` tidak diteruskan ke tablet.
  */
 async function moveTrucks(
   moves: { unitId: string; fleetId: string | null; refresh?: boolean }[],
@@ -347,9 +350,11 @@ async function moveTrucks(
     try {
       const o = await createOrder({ unitId: m.unitId, kind: 'assign_fleet', fleetId: m.fleetId }, actor, {
         refresh: m.refresh,
-        limited: true,
+        // penyegaran tidak menambah truk
+        limited: !m.refresh,
       })
       if (o) orders.push({ id: o.id, unitId: o.unitId })
+      else await afterCommit('kabar rute baru ke tablet', () => notifyAssignmentChanged(m.unitId))
     } catch (e) {
       // fleet sudah tersimpan: error apa pun cukup melewatkan truk ini, jangan jadi 500 dengan truk setengah pindah
       if (!(e instanceof AppError)) logger.error({ err: e, unitId: m.unitId }, 'perintah pindah fleet gagal')
