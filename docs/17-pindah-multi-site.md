@@ -373,8 +373,13 @@ make ps
 
 `make up-prod` selalu sebelum `make seed-prod`. Seed memakai image yang ada di server dan cuma me-restart container yang sudah jalan.
 
-Berhenti dengan "Image web, worker, dan simulator beda versi": belum ada yang diganti. Tunggu workflow hijau semua, atau
-cek `FMS_IMAGE_TAG`.
+Kalau Redis baru saja dinyalakan (misalnya server habis restart), perintah ini diam 11 detik dulu. Itu normal.
+
+| Pesan                                                          | Artinya dan yang dilakukan                                                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| "Image web, worker, dan simulator beda versi"                  | Belum ada yang diganti. Tunggu workflow hijau semua, atau cek `FMS_IMAGE_TAG`                               |
+| "Worker atau simulator di luar Docker masih tersambung"        | Belum ada yang diganti. Ada `make dev` atau worker lain yang memakai Redis ini. Matikan, lalu ulangi        |
+| "Gagal menyalakan site: ..."                                   | Web dan site lain sudah jalan. Lihat `make logs`, betulkan sebabnya, lalu ulangi `make up-prod`             |
 
 ### B8. Pastikan ada akun developer. Belum pernah dites
 

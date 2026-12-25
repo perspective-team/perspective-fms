@@ -93,7 +93,7 @@ Sesudah update, jalankan `make up-prod` (laptop: `make up`) dulu sebelum seed ap
 
 Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Versi" + 7 huruf commit dan "Build" + jam build (dari build-arg `APP_VERSION`/`BUILD_TIME` workflow `Build images`). Huruf itu harus sama dengan hasil `git rev-parse --short origin/main` di server (atau commit terakhir `main` di GitHub). Masih versi lama = image belum tertarik: cek workflow sudah hijau, lalu ulangi `make up-prod`. Tulisan "Versi dev" berarti image dibangun lokal (`make up`), bukan dari GHCR.
 
-`make up-prod` menarik image baru, menjalankan migration schema `core`, lalu tiap site yang terdaftar (berhenti di kegagalan pertama, sebelum container diganti), jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site itu.
+`make up-prod` menjalankan migration schema `core`, lalu tiap site yang terdaftar. Image baru ditarik dan versinya dicek dulu, baru migration, baru web dan worker diganti. Kegagalan sebelum web diganti menghentikan perintahnya. Sesudah itu, site yang gagal dinyalakan dilewati, site lain tetap dinyalakan, dan perintahnya gagal di akhir dengan menyebut site itu. Jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site itu.
 
 Catatan per tanggal di bawah ini riwayat. Yang sebelum 24 Des 2026 menulis "isi database", artinya sekarang: data satu site, `make seed-prod SITE=<id>`.
 
