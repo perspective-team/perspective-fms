@@ -46,7 +46,7 @@ const material: MaterialDto = {
   code: 'OB',
   name: 'Overburden',
   kind: 'waste',
-  unit: 'bcm',
+  unit: 'BCM',
   densityTPerBcm: 2,
   color: 'chart-1',
   sort: 1,
