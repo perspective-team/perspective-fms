@@ -9,6 +9,7 @@ import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { notify } from './notify'
 
@@ -142,7 +143,7 @@ export function StaList({
           <div className="p-3">
             <LoadingRows rows={4} />
           </div>
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <div className="p-3">
             <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
           </div>

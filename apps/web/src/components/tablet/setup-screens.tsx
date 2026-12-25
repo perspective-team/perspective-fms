@@ -18,6 +18,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { rosterPhotoUrl } from '@/lib/operator-photo'
 import { searchOperators } from '@/lib/operator-search'
+import { failed } from '@/lib/query-client'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
@@ -74,7 +75,7 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
       </div>
       {units.isPending ? (
         <Skeleton className="h-64" />
-      ) : units.isError ? (
+      ) : failed(units) ? (
         <ErrorState message={units.error.message} onRetry={() => void units.refetch()} />
       ) : (
         <ul className="grid grid-cols-4 gap-3 max-md:grid-cols-2 lg:grid-cols-6">
@@ -240,7 +241,7 @@ export function LoginScreen({
         </div>
         {roster.isPending ? (
           <Skeleton className="h-48" />
-        ) : roster.isError ? (
+        ) : failed(roster) ? (
           <ErrorState message={roster.error.message} onRetry={() => void roster.refetch()} />
         ) : (
           <>

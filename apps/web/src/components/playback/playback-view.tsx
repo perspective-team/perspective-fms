@@ -21,6 +21,7 @@ import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMap, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors, type ThemeColors, type TokenName } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -371,7 +372,7 @@ export function PlaybackView() {
         ) : (
           <Skeleton className="h-full" />
         )}
-        {q.isError ? (
+        {failed(q) ? (
           <div className="absolute inset-4">
             <ErrorState message={q.error.message} />
           </div>

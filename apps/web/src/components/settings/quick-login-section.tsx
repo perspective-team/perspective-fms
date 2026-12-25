@@ -8,6 +8,7 @@ import { confirm } from '@/components/ui/confirm-dialog'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 
 type QuickLogin = { enabled: boolean; updatedBy: string | null; updatedAt: string | null }
 
@@ -48,7 +49,7 @@ export function QuickLoginSection() {
       <div className="flex flex-col gap-3 px-5 py-3">
         {q.isPending ? (
           <LoadingRows rows={1} />
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <ErrorState
             message={q.error.message || tr('Setelan masuk cepat gagal dimuat')}
             onRetry={() => void q.refetch()}

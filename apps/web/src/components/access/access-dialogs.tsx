@@ -18,6 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { changeText, historyLines } from '@/lib/access-text'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 
 export function SaveDialog({
   open,
@@ -121,7 +122,7 @@ export function HistorySheet({
         <div className="p-5">
           {q.isPending ? (
             <LoadingRows rows={4} />
-          ) : q.isError ? (
+          ) : failed(q) ? (
             <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
           ) : q.data.length === 0 ? (
             <EmptyState

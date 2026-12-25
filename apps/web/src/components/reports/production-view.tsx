@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, materialOf, useMaterials } from '@/lib/materials'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { labelOf, SUSPECT_REASON } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 
@@ -165,7 +166,7 @@ export function ProductionView() {
       />
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || mq.isError || !d ? (
+      ) : failed(q) || failed(mq) || !d ? (
         <ErrorState
           message={q.error?.message ?? mq.error?.message ?? tr('Data produksi gagal dimuat')}
           onRetry={() => {
@@ -332,7 +333,7 @@ function UnitCycles({
             <div className="p-5">
               <LoadingRows rows={8} />
             </div>
-          ) : q.isError ? (
+          ) : failed(q) ? (
             <div className="p-5">
               <ErrorState message={q.error.message} />
             </div>

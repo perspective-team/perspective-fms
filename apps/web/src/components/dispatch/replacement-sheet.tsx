@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ApiError, api } from '@/lib/api'
 import type { ReplacementView } from '@/lib/fleet-setting'
 import { localized, tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 
 const REASON_LABEL: Record<string, string> = localized({
@@ -91,7 +92,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
           {q.isPending ? (
             <LoadingRows rows={6} />
-          ) : q.isError || !v ? (
+          ) : failed(q) || !v ? (
             <ErrorState
               message={q.error?.message ?? tr('Kandidat gagal dimuat')}
               onRetry={() => void q.refetch()}

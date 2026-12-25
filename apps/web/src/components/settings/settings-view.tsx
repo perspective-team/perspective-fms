@@ -15,6 +15,7 @@ import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { FleetLimitSection } from './fleet-limit-section'
@@ -266,7 +267,7 @@ export function SettingsView({
       {nav}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || mq.isError ? (
+      ) : failed(q) || failed(mq) ? (
         <ErrorState
           message={q.error?.message ?? mq.error?.message ?? tr('Pengaturan gagal dimuat')}
           onRetry={() => {

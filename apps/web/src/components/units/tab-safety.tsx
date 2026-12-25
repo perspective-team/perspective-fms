@@ -8,6 +8,7 @@ import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import type { P2hFindingView } from '@/lib/p2h'
 import type { PeriodValue } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
 import { useUnitTab } from '@/lib/units-queries'
 import { cn } from '@/lib/utils'
@@ -34,7 +35,7 @@ export function TabSafety({ unitId, period }: { unitId: string; period: PeriodVa
   const d = q.data
 
   if (q.isPending) return <LoadingRows rows={6} />
-  if (q.isError || !d)
+  if (failed(q) || !d)
     return (
       <ErrorState
         message={q.error?.message ?? tr('Data keselamatan gagal dimuat')}

@@ -33,6 +33,7 @@ import { RequiredMark } from '@/components/ui/label'
 import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import type { CorrectiveActionDto } from '@/server/modules/corrective-actions/corrective-actions.service'
@@ -207,7 +208,7 @@ export function ActionsSection({
       </div>
       {q.isPending ? (
         <LoadingRows rows={3} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState
           message={q.error?.message ?? tr('Tindakan perbaikan gagal dimuat')}
           onRetry={() => void q.refetch()}

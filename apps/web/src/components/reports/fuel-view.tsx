@@ -13,6 +13,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 
@@ -121,7 +122,7 @@ export function FuelView() {
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Data fuel gagal dimuat')}
           onRetry={() => void q.refetch()}

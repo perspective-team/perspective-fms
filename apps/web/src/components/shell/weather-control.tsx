@@ -19,6 +19,7 @@ import {
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 
 const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = localized(
   localized(
@@ -143,7 +144,7 @@ export function WeatherControl({ canEdit }: { canEdit: boolean }) {
         <div className="flex flex-col gap-1.5 px-2 py-1.5 text-dense">
           {q.isPending ? (
             <Skeleton className="h-12" />
-          ) : q.isError || !d ? (
+          ) : failed(q) || !d ? (
             <p className="text-ink-2">
               {tr('Catatan cuaca gagal dimuat. Buka lagi menu ini untuk mencoba.')}
             </p>

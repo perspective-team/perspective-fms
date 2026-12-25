@@ -58,6 +58,7 @@ import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -262,7 +263,7 @@ export function BreakdownBoard() {
       />
       {board.isPending ? (
         <LoadingRows rows={6} />
-      ) : board.isError ? (
+      ) : failed(board) ? (
         <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
       ) : (
         <>
