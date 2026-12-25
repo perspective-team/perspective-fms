@@ -57,7 +57,7 @@
   <h2><span class="n">1</span>Tiga bagian yang saling terhubung real-time</h2>
   <div class="grid3">
     <div class="card"><b>Control Room</b><span>Web untuk dispatcher, safety, maintenance, dan manajer. Dibuka di laptop atau TV.</span></div>
-    <div class="card"><b>Tablet Operator</b><span>Layar di kabin (<code>/tablet</code>): P2H, Arahan penugasan, speed, rute, status, breakdown, chat, perintah, Shift selesai + HM akhir, toast.</span></div>
+    <div class="card"><b>Tablet Operator</b><span>Layar di kabin (<code>/&lt;site&gt;/tablet</code>): P2H, Arahan penugasan, speed, rute, status, breakdown, chat, perintah, Shift selesai + HM akhir, toast.</span></div>
     <div class="card"><b>Simulator</b><span>35 unit bergerak di site fiktif "Site Bukit Arang", Kaltim: 5 fleet, 3 pit, 2 disposal.</span></div>
   </div>
 
@@ -67,7 +67,7 @@
     <tr><td><b>Monitoring</b></td><td>Peta Live, Unit (daftar live + detail per unit), Ringkasan KPI, Alert, Kamera, Playback, Kehadiran operator (Excel; tablet cari crew sama).</td></tr>
     <tr><td><b>Controlling</b></td><td>Papan Dispatch (drag truk, saran match factor, lencana Siap), Setting fleet (fleet dikunci ke front, rute otomatis + angka rencana), Cari pengganti truk breakdown (+ Kembalikan), perintah ke tablet, chat, papan Breakdown.</td></tr>
     <tr><td><b>Reporting</b></td><td>Produksi dan ritase, BBM (flow meter + rekonsiliasi isi ulang), Safety (overspeed, titik rawan), statistik breakdown (MTTR, MTBF, PA), laporan cetak dan Excel. Histori 30 hari sudah terisi.</td></tr>
-    <tr><td><b>Pengaturan</b></td><td>Material (payload per model, bebas OB/COAL), Jam shift berversi, Hak akses 8 role bawaan + role buatan sendiri (diubah Admin pusat dan developer, admin cuma melihat).</td></tr>
+    <tr><td><b>Pengaturan</b></td><td>Material (payload per model, bebas OB/COAL), Jam shift berversi, Hak akses 8 role bawaan + role buatan sendiri (diubah Admin pusat dan developer, admin cuma melihat). Semua site hidup bareng: satu login, halaman Semua site, dan halaman Pengguna.</td></tr>
     <tr><td><b>Demo</b></td><td>Demo Panel (<code>Ctrl+Shift+D</code>): 10 skenario siap pakai, kecepatan simulasi, cuaca, reset. Tur otomatis <code>/live?tour=1</code> untuk rekam video.</td></tr>
   </table>
 
@@ -108,7 +108,7 @@
   <h2><span class="n">2</span>Pertama kali</h2>
   <span class="cmd">pnpm install
 make up        # semua di Docker, versi produksi (.env dibuat sendiri, migrasi otomatis)
-make seed      # data master, peta, histori 30 hari (sekitar 30 detik), app di-restart otomatis</span>
+make seed      # data master, peta, histori 30 hari (sekitar 30 detik), worker dan simulator di-restart otomatis</span>
 
   <h2><span class="n">3</span>Pilih mode</h2>
   <div class="grid2">

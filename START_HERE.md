@@ -1,6 +1,6 @@
 # Mulai di sini
 
-Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-team/perspective-fms` (private, minta akses dulu). Cara jalanin singkat ada di `README.md`. Isi repo:
+Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-team/perspective-fms` (public, jangan commit file klien atau rahasia). Cara jalanin singkat ada di `README.md`. Isi repo:
 
 - **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
@@ -109,7 +109,7 @@ perspective-fms/
   PROGRESS.md            checklist fase + catatan antar sesi
   apps/                  web (Next.js), worker, simulator
   packages/              domain (rumus), shared (tipe & channel), db (client & seed)
-  docs/                  spesifikasi (01 sampai 10)
+  docs/                  spesifikasi (01 sampai 17)
   prompts/               prompt siap paste
   data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
   data/master/           master data JSON

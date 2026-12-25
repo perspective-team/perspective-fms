@@ -11,7 +11,7 @@ Ringkasan untuk lanjut kerja di akun Claude baru. Baca ini dulu, lalu `PROGRESS.
   - `perspective-fms` (repo web gede): `github.com/perspective-team/perspective-fms`. Next.js + worker + simulator, monorepo pnpm.
   - `fms-tablet-android` (tablet operator native): `github.com/perspective-team/fms-android-tablet`. Kotlin + Jetpack Compose.
 - Marco (= Abel, author commit `Abel <marcoabel25@gmail.com>`) mengerjakan sebagian item MoM di repo web.
-- Server produksi pakai profil site **wbn** (nikel, zona WIT). Lokal juga pakai wbn: `SITE_PROFILE=wbn make seed`.
+- Server produksi pakai profil site **wbn** (nikel, zona WIT). Lokal: `make site-add SITE=wbn`, isi ulang dengan `make seed SITE=wbn` (sejak 24 Des `SITE_PROFILE` tidak dipakai lagi untuk memilih site).
 - (Tidak berlaku lagi sejak 24 Des, lihat peringatan di atas `docs/09-deploy.md`.) Deploy server (setelah GitHub "Build images" hijau), di server: `git pull && make up-prod && SITE_PROFILE=wbn make seed-prod`.
 - Aturan komunikasi di kedua `CLAUDE.md`: Bahasa Indonesia santai, singkat, jangan pakai em dash / en dash, kasih label perintah dijalankan di MacBook atau server.
 - Sumber kebenaran per repo: `CLAUDE.md`, `PROGRESS.md`, plus `docs/16-feedback-meeting-11-des.md` (web) dan `docs/MIGRATION.md` (Android).
