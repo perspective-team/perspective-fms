@@ -8,7 +8,7 @@ import { getRoleAccess } from '@/server/auth/access'
 import { controlSessionOptions, LAST_SITE_COOKIE } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { runWithSite, SITE_HEADER } from '@/server/site-context'
-import { accountSites, findSite, landingSite, type SessionCookie } from '@/server/sites'
+import { accountSites, findSite, landingPath, landingSite, type SessionCookie } from '@/server/sites'
 
 const MANIFEST = '/manifest.webmanifest'
 const TABLET_PAGE = /^\/tablet(?:\/|$)/
@@ -89,9 +89,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!id) {
-    const landing = landingSite(sites, request.cookies.get(LAST_SITE_COOKIE)?.value)
-    if (!landing) return forbidden(say('Akun ini belum punya akses ke site mana pun. Hubungi admin.'))
-    return redirect(withSite(landing, path) + search)
+    const last = landingSite(sites, request.cookies.get(LAST_SITE_COOKIE)?.value)
+    return redirect(last && route !== '/' ? withSite(last, path) + search : landingPath(account, sites))
   }
 
   const site = sites.find((s) => s.id === id)

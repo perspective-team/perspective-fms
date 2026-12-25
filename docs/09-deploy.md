@@ -197,7 +197,7 @@ Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang di
 ## Alamat per site dan login pusat (multi-site tahap 3)
 
 Tiap site punya alamat sendiri: control room `/<site>/live`, tablet `/<site>/tablet`, API `/<site>/api/...`. Login cuma
-satu (`/login`) untuk semua site yang boleh dibuka akun itu.
+satu (`/login`) untuk semua site yang boleh dibuka akun itu; akun dengan lebih dari satu site mendarat di Semua site (`/sites`).
 
 Sebelum dan sesudah rilis:
 

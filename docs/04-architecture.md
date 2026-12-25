@@ -181,10 +181,10 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 
 **Alamat per site.** Halaman dan API milik site diawali id site: `/mbma/live`, `/mbma/api/units`, `/mbma/tablet`. `src/proxy.ts` meneruskannya ke route tanpa awalan dengan header `x-fms-site` (kiriman klien selalu dibuang). Daftar di bawah dan di bagian lain menulis alamat tanpa awalan.
 
-- Global, tidak pernah berawalan: `/login`, `/sites`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/api/users/*`, `/api/sites`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`; `/sites` belum ada halamannya, `/api/sites` belum ada route-nya). Dengan awalan site = 404. Halaman tanpa site ada di `app/(core)`: `layout.tsx`-nya cuma memasang `CoreTopBar` dan `ConfirmHost` (tanpa SSE, rail, jam shift), dan layout maupun tiap halamannya memanggil `pageAccount()`.
+- Global, tidak pernah berawalan: `/login`, `/sites`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/api/users/*`, `/api/sites`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`). Dengan awalan site = 404. Halaman tanpa site ada di `app/(core)`: `layout.tsx`-nya cuma memasang `CoreTopBar` dan `ConfirmHost` (tanpa SSE, rail, jam shift), dan layout maupun tiap halamannya memanggil `pageAccount()`.
 - Tanpa login control room, cukup site-nya ada dan aktif: `/<site>/tablet`, `/<site>/api/tablet/*`, `/<site>/api/map/(tiles|site|layout)` (sesi dicek controller), `/<site>/manifest.webmanifest`.
 - Selain itu wajib akun: tanpa login, API 401 dan halaman ke `/login?next=`. Site yang tidak ada dan site tanpa akses sama-sama 404.
-- Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404.
+- Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404. `/` dan login tanpa `next` memakai `landingPath()` (`server/sites.ts`): satu site ke `/<site>`, selain itu (lebih dari satu, role global, atau tanpa site) ke `/sites`. Akun tanpa site selalu dialihkan ke `/sites`.
 - `/tablet` (307) dan `/api/tablet/*` (diteruskan) tanpa awalan memakai `LEGACY_TABLET_SITE` untuk aplikasi Android lama; kosong = 404.
 - Matcher proxy cuma mengecualikan file statis (`_next/static`, `_next/image`, `map/`, `brand/`, `media/`, `favicon.ico`, `icon.svg`). `PUBLIC_PREFIXES` yang lama sudah tidak ada.
 - Body lewat proxy ditampung di memori web sampai 22 MB (`proxyClientMaxBodySize`); batas per path di reverse proxy: `docs/09-deploy.md`.
@@ -432,6 +432,10 @@ Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /a
            transaksi, jadi selalu tersisa satu developer aktif. Akun yang membuka semua site juga 404 untuk admin site.
            Mengaktifkan lagi akun tidak mematikan sesi dari sebelum dinonaktifkan (cookie berlaku sampai 13 jam). Kalau akun
            dimatikan karena sesinya diduga dicuri, reset juga password-nya: itu yang mematikan semua sesi lama)
+Sites     GET /api/sites   (global: `requireAccess()`; balasan `{ sites: SiteSummary[] }`, `packages/shared/src/site-summary.ts`, cuma site yang
+           boleh dibuka pemanggil. Dibaca dari Redis tiap site saja, batas 1,5 detik per site. Umur data dari `last-delivered-id` grup `worker`
+           di `tlm:raw`, bukan `KpiShift.updatedAt` (jam simulasi, tetap ditulis walau telemetri berhenti). Selama Redis satu site
+           menggantung, semua permintaan menunggu bacaan yang sama, jadi antrean perintahnya tidak bertambah)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

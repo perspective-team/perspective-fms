@@ -9,7 +9,7 @@ const listGrants = vi.fn<() => Promise<SiteGrant[]>>()
 const findAccount = vi.fn<() => Promise<(AccountRow & { passwordHash: string }) | null>>()
 vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), listSites, listGrants, findAccount }))
 
-const { accountSites, findSite, landingSite, passwordStamp } = await import('./sites')
+const { accountSites, findSite, landingPath, landingSite, passwordStamp } = await import('./sites')
 const COOKIE = { userId: 'u1', pw: passwordStamp('rahasia') }
 
 const row = (id: string, sort: number, isActive = true): SiteRow => ({
@@ -82,4 +82,14 @@ it('landingSite: site terakhir kalau masih boleh, selain itu yang pertama', () =
   expect(landingSite(two, 'bka')).toBe('mbma')
   expect(landingSite(two, undefined)).toBe('mbma')
   expect(landingSite([], 'mbma')).toBeNull()
+})
+
+it('landingPath: satu site langsung ke site-nya, lebih dari satu, role global, dan tanpa site ke /sites', () => {
+  const one = [{ id: 'mbma' }]
+  const two = [...one, { id: 'wbn' }]
+  expect(landingPath({ ...ACCOUNT, mustChangePassword: true }, one)).toBe('/password')
+  expect(landingPath({ ...ACCOUNT, globalRole: 'central_admin' }, one)).toBe('/sites')
+  expect(landingPath(ACCOUNT, two)).toBe('/sites')
+  expect(landingPath(ACCOUNT, one)).toBe('/mbma')
+  expect(landingPath(ACCOUNT, [])).toBe('/sites')
 })

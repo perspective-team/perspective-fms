@@ -4,7 +4,7 @@ import { withSite } from '@/lib/site-path'
 import { controlSession, currentAccess, currentAccount, lastSite } from '../../auth/session'
 import { env } from '../../env'
 import { Errors, ok, parseJson } from '../../http'
-import { accountSites, landingSite, type SessionCookie } from '../../sites'
+import { accountSites, landingPath, landingSite, type SessionCookie } from '../../sites'
 import { loginSchema, passwordSchema } from './auth.schema'
 import * as service from './auth.service'
 
@@ -15,15 +15,14 @@ function clientIp(req: Request): string {
   return xff?.split(',').at(-1)?.trim() || 'direct'
 }
 
-/** Tujuan sesudah login. `next` cuma dipakai kalau sah dan site-nya boleh dibuka, selain itu halaman awal site. */
+/** Tujuan sesudah login. `next` cuma dipakai kalau sah dan site-nya boleh dibuka, selain itu `landingPath`. */
 async function redirectTarget(cookie: SessionCookie, rawNext?: string): Promise<string> {
   const { account, sites } = await accountSites(cookie)
-  if (account?.mustChangePassword) return '/password'
-  const landing = landingSite(sites, await lastSite())
-  if (!landing) return '/'
+  // dinonaktifkan persis saat login: `/` membawanya kembali ke /login
+  if (!account) return '/'
   const next = safeNextPath(rawNext)
-  const site = next?.site ?? landing
-  return next && sites.some((s) => s.id === site) ? withSite(site, next.path) : `/${landing}`
+  const site = next?.site ?? landingSite(sites, await lastSite())
+  return next && sites.some((s) => s.id === site) ? withSite(site, next.path) : landingPath(account, sites)
 }
 
 async function saveSession(cookie: SessionCookie): Promise<void> {

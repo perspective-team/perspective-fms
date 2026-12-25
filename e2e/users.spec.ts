@@ -108,7 +108,7 @@ test('buat akun, login pertama dipaksa ganti password, lalu masuk ke site-nya', 
   const tab = await fresh.newPage()
   await login(tab, NEW, temporary)
   await expect(tab).toHaveURL(/\/password$/)
-  for (const path of [s('/live'), '/users']) {
+  for (const path of [s('/live'), '/users', '/sites']) {
     await tab.goto(path)
     await expect(tab, path).toHaveURL(/\/password$/)
   }

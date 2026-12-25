@@ -10,7 +10,7 @@ import { tr } from '@/lib/i18n'
 import { env } from '../env'
 import { Errors, isReadRequest } from '../http'
 import { applyRequestSite, requestSite } from '../site-context'
-import { type AccountSite, accountSites, landingSite, type SessionCookie } from '../sites'
+import { type AccountSite, accountSites, landingPath, type SessionCookie } from '../sites'
 
 export type ControlSession = { userId: string; name: string; role: RoleId; baseRole: BuiltinRole }
 /** Menu lintas site di menu akun. */
@@ -82,20 +82,23 @@ export async function currentAccount(): Promise<AccountRow | null> {
   return (await currentAccess()).account
 }
 
-/** Wajib login, tanpa melihat site (untuk API global). Akun yang wajib ganti password ditolak 403. */
-export async function requireAccount(): Promise<AccountRow> {
-  const account = await currentAccount()
+/** Wajib login (untuk API global), berikut site yang boleh dibuka. Akun yang wajib ganti password ditolak 403. */
+export async function requireAccess(): Promise<{ account: AccountRow; sites: AccountSite[] }> {
+  const { account, sites } = await currentAccess()
   if (!account) throw Errors.unauthorized()
   if (account.mustChangePassword) throw Errors.passwordChangeRequired()
-  return account
+  return { account, sites }
 }
 
-/** Alamat yang dibuka kalau alamatnya tanpa site. null = belum login, atau tidak punya site. */
+/** [requireAccess] untuk pemanggil yang cuma butuh akunnya. */
+export async function requireAccount(): Promise<AccountRow> {
+  return (await requireAccess()).account
+}
+
+/** Halaman pertama akun yang sedang login (`landingPath`). null = belum login. */
 export async function currentLanding(): Promise<string | null> {
   const { account, sites } = await currentAccess()
-  if (account?.mustChangePassword) return '/password'
-  const site = landingSite(sites, await lastSite())
-  return site && `/${site}`
+  return account && landingPath(account, sites)
 }
 
 /** Akun ini di satu site. null = tidak punya akses ke sana. */
@@ -159,7 +162,7 @@ export async function pageAccount(): Promise<AccountRow> {
 /** Halaman lintas site yang boleh dibuka akun ini. Sama dengan pintu `GET /api/users`: role global atau admin di satu site. */
 export function accountLinks(account: AccountRow, sites: AccountSite[]): AccountLinks {
   return {
-    sites: account.globalRole !== null || sites.length > 1,
+    sites: landingPath(account, sites) === '/sites',
     users: account.globalRole !== null || sites.some((s) => s.roleId === 'admin'),
   }
 }
