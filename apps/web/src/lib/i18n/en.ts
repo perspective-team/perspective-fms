@@ -3218,6 +3218,35 @@ export const EN: Record<string, string> = {
   'Ubah unit': 'Edit unit',
   'Hapus unit': 'Delete unit',
   'Tambah pengguna': 'Add user',
+  'Ubah akses site pengguna': 'Change user site access',
+  'Ubah role semua site': 'Change all-sites role',
+  'Ubah status akun': 'Change account status',
+  'Reset password pengguna': 'Reset user password',
+  'Akun demo cuma bisa melihat. Masuk dengan akun sendiri untuk mengubah pengguna.':
+    'Demo accounts can only view. Sign in with your own account to change users.',
+  'Cuma admin yang bisa mengelola pengguna. Minta admin kalau ada akun yang perlu diubah.':
+    'Only admins can manage users. Ask an admin if an account needs changing.',
+  'Akun atau site tidak ditemukan. Muat ulang halaman lalu coba lagi.':
+    'Account or site not found. Reload the page and try again.',
+  'Akun sendiri tidak bisa diubah di sini. Minta admin lain yang mengubahnya.':
+    'You cannot change your own account here. Ask another admin to do it.',
+  'Akun ini membuka semua site, jadi aksesnya tidak diatur per site. Yang lain cuma bisa diubah developer.':
+    'This account opens every site, so its access is not set per site. Only a developer can change the rest.',
+  'Akun demo memakai password demo dan tidak bisa membuka semua site. Buat akun baru untuk orangnya.':
+    'Demo accounts use the demo password and cannot open every site. Create a new account for this person.',
+  'Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.':
+    'This account is also used at another site. Ask a central admin to change it.',
+  'Cuma developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',
+  'Username harus 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip':
+    'Username must be 3 to 32 lowercase letters, digits, dots, underscores, or hyphens',
+  'Nama wajib diisi': 'Name is required',
+  'Pilih minimal satu site, atau role semua site': 'Pick at least one site, or an all-sites role',
+  'Akun dengan role semua site tidak butuh akses per site':
+    'An account with an all-sites role does not need per-site access',
+  'Satu site cuma boleh dipilih sekali': 'Each site can only be picked once',
+  'Username {0} sudah dipakai. Pilih username lain.': 'Username {0} is already taken. Pick another one.',
+  'Role yang dipilih tidak bisa diberikan. Muat ulang halaman lalu pilih role lain.':
+    'The selected role cannot be granted. Reload the page and pick another role.',
   'Ubah pengguna': 'Edit user',
   'Username tidak terdaftar': 'Username not registered',
   'Password salah': 'Wrong password',

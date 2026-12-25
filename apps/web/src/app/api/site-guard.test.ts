@@ -10,6 +10,8 @@ import { passwordStamp } from '@/server/sites'
 import { listApiRoutes } from '@/server/testing/api-routes'
 
 vi.mock('server-only', () => ({}))
+// tes pertama yang membuka sebuah route ikut menunggu semua modulnya dimuat: lewat 5 detik di laptop yang sibuk
+vi.setConfig({ testTimeout: 30_000 })
 const SECRET = 'x'.repeat(32)
 let sent = new Headers()
 vi.mock('next/headers', () => ({
@@ -97,6 +99,7 @@ const SAMPLE: Record<string, string> = {
   decision: 'approve',
   file: 'site-meta.json',
   n: '1',
+  siteId: 'mbma',
   type: 'p2h',
   unitId: 'DT-101',
   x: '0',
@@ -182,6 +185,8 @@ describe('sesi MBMA di site WBN', () => {
 })
 
 describe('route global selain yang terbuka', () => {
+  it('daftarnya tidak kosong', () => expect(GLOBAL_PRIVATE.length).toBeGreaterThan(0))
+
   it.each(GLOBAL_PRIVATE)('%s %s: tanpa sesi 401, wajib ganti password 403', async (method, path) => {
     expect((await direct(method, path, null, '')).status).toBe(401)
     const res = await direct(method, path, null, mustChange)
@@ -212,8 +217,9 @@ describe('owner cuma melihat', () => {
       role = 'dispatcher'
     }
   })
-  // tablet punya sesi sendiri, dan logout harus tetap bisa
-  const writes = cases([]).filter(([m, p]) => m !== 'GET' && !/^\/api\/(?:tablet|auth)\//.test(p))
+  // tablet punya sesi sendiri, dan logout harus tetap bisa. Route global tidak ada di alamat site (404), owner
+  // ditolak di sana oleh aturannya sendiri (users.service.test.ts)
+  const writes = cases(globalPrivate).filter(([m, p]) => m !== 'GET' && !/^\/api\/(?:tablet|auth)\//.test(p))
 
   it.each(writes)('%s %s ditolak 403', async (method, path) => {
     const res = await viaProxy(method, path, 'mbma')

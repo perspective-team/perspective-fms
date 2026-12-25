@@ -40,6 +40,11 @@ describe('pintu masuk memasang site', () => {
     'app/api/auth/me/route.ts',
     'app/api/auth/password/route.ts',
     'app/api/brand/[file]/route.ts',
+    'app/api/users/[id]/global-role/route.ts',
+    'app/api/users/[id]/password/route.ts',
+    'app/api/users/[id]/sites/[siteId]/route.ts',
+    'app/api/users/[id]/status/route.ts',
+    'app/api/users/route.ts',
   ]
 
   it('handleGlobal() cuma di route global', () => {

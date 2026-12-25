@@ -181,7 +181,7 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 
 **Alamat per site.** Halaman dan API milik site diawali id site: `/mbma/live`, `/mbma/api/units`, `/mbma/tablet`. `src/proxy.ts` meneruskannya ke route tanpa awalan dengan header `x-fms-site` (kiriman klien selalu dibuang). Daftar di bawah dan di bagian lain menulis alamat tanpa awalan.
 
-- Global, tidak pernah berawalan: `/login`, `/sites`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`; `/sites` dan `/users` belum ada halamannya). Dengan awalan site = 404.
+- Global, tidak pernah berawalan: `/login`, `/sites`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/api/users/*`, `/api/sites`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`; `/sites` dan `/users` belum ada halamannya, `/api/sites` belum ada route-nya). Dengan awalan site = 404.
 - Tanpa login control room, cukup site-nya ada dan aktif: `/<site>/tablet`, `/<site>/api/tablet/*`, `/<site>/api/map/(tiles|site|layout)` (sesi dicek controller), `/<site>/manifest.webmanifest`.
 - Selain itu wajib akun: tanpa login, API 401 dan halaman ke `/login?next=`. Site yang tidak ada dan site tanpa akses sama-sama 404.
 - Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404.
@@ -418,6 +418,17 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
            `site_profile_switch` tidak dikirim lagi. Profil yang dikenal: `bka`, `wbn`, `mbma`)
           GET/PUT /api/settings/quick-login   (saklar Masuk cepat untuk semua site, cuma `developer`; PUT `{ enabled }`, balasan
            keduanya `{ enabled, updatedBy, updatedAt }`; nilai yang sama tidak menulis apa pun)
+Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /api/users/:id/sites/:siteId | POST /api/users/:id/password
+          (global, tanpa site: `requireAccount()`, lalu `userDenial()` di `packages/domain/src/user-admin.ts`. Dibuka developer, Admin pusat,
+           dan akun dengan role `admin` di minimal satu site; selain itu 403. Admin site cuma melihat dan mengubah akun yang punya baris di
+           site-nya; akun, site, atau akses di luar itu 404 tanpa menyebut site-nya, dan akun yang juga ada di site lain tidak bisa
+           dinonaktifkan atau direset (409). Role semua site cuma diatur developer. Akun sendiri tidak bisa diubah, akun demo cuma melihat.
+           GET -> `UsersData`, tiap baris memuat `denied` = alasan aksi yang ditolak (`lib/user-text.ts`).
+           POST `{ username, fullName, title?, globalRole?, grants: [{ siteId, roleId }] }` -> 201 `{ user, temporaryPassword }`, username
+           sudah ada 409 `USERNAME_TAKEN`. Reset password -> `{ user, temporaryPassword }`. Password sementara cuma ada di balasan itu
+           (`no-store`) dan wajib diganti saat masuk. Body lain: status `{ isActive }`, global-role `{ globalRole }` (null = cabut, semua
+           akses site-nya jadi nonaktif), sites `{ roleId, isActive }`. Semua tulis antre di satu kunci dan membaca ulang pelakunya di dalam
+           transaksi, jadi selalu tersisa satu developer aktif)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

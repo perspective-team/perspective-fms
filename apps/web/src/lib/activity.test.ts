@@ -58,6 +58,12 @@ describe('label log aktivitas', () => {
     ).toBe('Masuk cepat dimatikan, username "admin"')
   })
 
+  it('perubahan pengguna punya label, detailnya username', () => {
+    for (const a of ['user_create', 'user_access', 'user_status', 'user_global_role', 'user_password_reset'])
+      expect(actionLabel(a), a).not.toBe(a)
+    expect(activityDetail({ kind: 'change', entity: 'account', entityId: 'budi.s', data: {} })).toBe('budi.s')
+  })
+
   it('perubahan role menampilkan nama role, bukan id acaknya', () => {
     const row = { kind: 'change' as const, entity: 'role', entityId: 'c_1a2b3c4d' }
     expect(activityDetail({ ...row, data: { name: 'Pengawas' } })).toBe('Pengawas')

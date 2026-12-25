@@ -43,6 +43,9 @@ describe('alamat per site', () => {
 
   it('isGlobalPath: cuma segmen utuh', () => {
     expect(isGlobalPath('/users/3')).toBe(true)
+    expect(isGlobalPath('/api/users/budi.s/status')).toBe(true)
+    expect(isGlobalPath('/api/sites')).toBe(true)
+    expect(isGlobalPath('/api/site/map')).toBe(false)
     expect(isGlobalPath('/api/map/layout')).toBe(false)
     expect(isGlobalPath('/api/brands')).toBe(false)
     expect(isGlobalPath('/mbma/login')).toBe(false)

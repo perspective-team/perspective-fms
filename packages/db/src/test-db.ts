@@ -1,7 +1,7 @@
 /** Helper tes yang butuh DB sungguhan. Diekspor lewat `@fms/db/test-db`, bukan dari index. */
 import { loadRootEnv } from '@fms/shared/config'
 import { createDb, type Db, type DbTx } from './client'
-import { dbUrl, siteDbUrl } from './site-db'
+import { coreDbUrl, dbUrl, siteDbUrl } from './site-db'
 
 // password akun database cuma ada di .env, dan vitest tidak memuatnya
 loadRootEnv()
@@ -54,6 +54,11 @@ export function withCoreRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
     await sql`SET LOCAL search_path = bka, public`
     return fn(sql)
   })
+}
+
+/** Seperti `withCoreRollback`, memakai akun `fms_core` seperti web: izin yang kurang ketahuan. Tanpa data site. */
+export function withCoreRoleRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
+  return rollback(coreDbUrl(), fn)
 }
 
 async function rollback<T>(url: string, fn: (sql: Db) => Promise<T>): Promise<T> {

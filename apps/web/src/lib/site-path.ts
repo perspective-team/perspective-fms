@@ -13,6 +13,8 @@ const GLOBAL_PATHS = [
   '/api/auth',
   '/api/health',
   '/api/brand',
+  '/api/users',
+  '/api/sites',
   '/map',
   '/brand',
   '/media',
