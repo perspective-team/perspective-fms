@@ -57,7 +57,7 @@ export const KEYS = {
    * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
    */
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
-  /** jumlah PIN tablet salah per operator (TTL = jeda 30 detik, dihapus saat PIN benar) */
+  /** percobaan PIN tablet per operator, dihitung sebelum dicocokkan (TTL = jeda 30 detik, dihapus saat PIN benar) */
   tabletPinFails: (operatorId: string) => `tablet:pin_fail:${operatorId}`,
   /** percobaan login salah per username dan per username + IP (nomor 0, TTL jendela rate limit) */
   loginAttempts: (username: string) => `rl:login:${username}`,

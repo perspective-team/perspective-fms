@@ -195,23 +195,25 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const failKey = KEYS.tabletPinFails(operatorId)
   const r = readyRedis()
-  const fails = r ? Number(await r.get(failKey).catch(() => 0)) : 0
-  if (r && fails >= PIN_MAX_FAILS) {
+  // dihitung sebelum PIN dicocokkan: tebakan yang dikirim bersamaan tidak bisa melewati batas
+  const n = r
+    ? await r
+        .multi()
+        .incr(failKey)
+        .expire(failKey, PIN_COOLDOWN_S, 'NX')
+        .exec()
+        .then((res) => Number(res?.[0]?.[1] ?? 0))
+        .catch(() => 0)
+    : 0
+  if (r && n > PIN_MAX_FAILS) {
     const ttl = await r.ttl(failKey).catch(() => PIN_COOLDOWN_S)
     throw pinCooldown(ttl > 0 ? ttl : PIN_COOLDOWN_S)
   }
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    const n = r
-      ? await r
-          .multi()
-          .incr(failKey)
-          .expire(failKey, PIN_COOLDOWN_S)
-          .exec()
-          .then((res) => Number(res?.[0]?.[1] ?? 0))
-          .catch(() => 0)
-      : 0
+    // jeda dihitung dari PIN salah terakhir; yang ditolak selama jeda (di atas) tidak memperpanjangnya
+    await r?.expire(failKey, PIN_COOLDOWN_S).catch(() => {})
     if (n >= PIN_MAX_FAILS) throw pinCooldown(PIN_COOLDOWN_S)
     throw new AppError(
       401,
