@@ -142,18 +142,18 @@ Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build
 
 Dua role ini membuka semua site, tanpa didaftarkan per site:
 
-| Role          | Menu                                 | Bisa mengubah menu per role (Hak akses) |
-| ------------- | ------------------------------------ | --------------------------------------- |
-| `developer`   | semua                                | ya                                      |
-| `admin_pusat` | semua kecuali Log aktivitas (bawaan) | ya                                      |
-| `admin`       | ikut Hak akses, cuma di site-nya     | tidak, cuma melihat                     |
+| Role            | Menu                                 | Bisa mengubah menu per role (Hak akses) |
+| --------------- | ------------------------------------ | --------------------------------------- |
+| `developer`     | semua                                | ya                                      |
+| `central_admin` | semua kecuali Log aktivitas (bawaan) | ya                                      |
+| `admin`         | ikut Hak akses, cuma di site-nya     | tidak, cuma melihat                     |
 
 Menu Hak akses cuma bisa dibuka tiga role itu dan tidak bisa diberikan ke role lain. Log aktivitas (`/activity`) cuma bisa dibuka `developer`. Akun `developer` tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Akun Admin pusat tidak dibuat seed. Sampai halaman Pengguna ada, keduanya dibuat (atau diganti password-nya) lewat perintah ini (password diketik tanpa tampil, tidak tersimpan di history shell):
 
 ```bash
 read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
 make user-add-prod USERNAME=developer ROLE=developer NAME="Developer"
-# Admin pusat: make user-add-prod USERNAME=<id> ROLE=admin_pusat NAME="<nama>"
+# Admin pusat: make user-add-prod USERNAME=<id> ROLE=central_admin NAME="<nama>"
 unset FMS_NEW_PASSWORD
 ```
 

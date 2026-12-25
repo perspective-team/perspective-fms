@@ -201,7 +201,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       })
     }))
 
-  it.each(['developer', 'admin_pusat'])(
+  it.each(['developer', 'central_admin'])(
     'user-add %s: global_role terisi, tanpa baris account_site, ganti password tanpa same',
     (role) =>
       withCoreRollback(async (sql) => {
@@ -222,7 +222,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       }),
   )
 
-  it.each(['developer', 'admin_pusat'])(
+  it.each(['developer', 'central_admin'])(
     '%s jadi manager: global_role null, baris nonaktif di site lain, aktif di site ini',
     (role) =>
       withCoreRollback(async (sql) => {

@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
+import { FLEET_LIMIT_MESSAGE, initialTrucks, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
@@ -902,9 +903,11 @@ function ActivateDialog({
   // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
   // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
   useEffect(() => {
-    if (fleet)
-      setPicked(unassigned.filter((t) => t.modelId === fleet.calibration.truck_model).map((t) => t.id))
+    if (fleet) setPicked(initialTrucks(unassigned, fleet.calibration.truck_model))
   }, [fleet?.id])
+  // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
+  const ids = picked.filter((id) => unassigned.some((t) => t.id === id))
+  const over = ids.length > MAX_FLEET_TRUCKS
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -919,7 +922,7 @@ function ActivateDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex max-h-[50dvh] flex-col gap-1.5 overflow-y-auto">
           {unassigned.length === 0 ? (
             <li className="text-dense text-ink-2">
               {tr('Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.')}
@@ -942,15 +945,16 @@ function ActivateDialog({
             </li>
           ))}
         </ul>
+        {over ? (
+          <p role="alert" className="text-dense text-st-breakdown">
+            {tr(FLEET_LIMIT_MESSAGE)}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button
-            disabled={busy}
-            // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
-            onClick={() => onConfirm(picked.filter((id) => unassigned.some((t) => t.id === id)))}
-          >
+          <Button disabled={busy || over} onClick={() => onConfirm(ids)}>
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>

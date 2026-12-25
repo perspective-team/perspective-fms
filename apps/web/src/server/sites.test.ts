@@ -21,7 +21,7 @@ const row = (id: string, sort: number, isActive = true): SiteRow => ({
 })
 const grant = (siteId: string, isActive = true): SiteGrant => ({
   siteId,
-  roleId: 'admin_pusat',
+  roleId: 'central_admin',
   baseRole: 'admin',
   isActive,
 })
@@ -52,7 +52,7 @@ it('findSite: cuma site aktif, daftar site dari cache', async () => {
 it('accountSites: cuma akses aktif, tanpa hash password, akses dibaca ulang tiap kali', async () => {
   expect(await accountSites(COOKIE)).toEqual({
     account: ACCOUNT,
-    sites: [{ ...row('mbma', 1), roleId: 'admin_pusat', baseRole: 'admin' }],
+    sites: [{ ...row('mbma', 1), roleId: 'central_admin', baseRole: 'admin' }],
   })
   listGrants.mockResolvedValue([])
   expect((await accountSites(COOKIE)).sites).toEqual([])

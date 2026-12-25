@@ -77,7 +77,11 @@ export function toErrorResponse(err: unknown): NextResponse {
     return fail(
       400,
       'VALIDATION',
-      tr('Data yang dikirim tidak valid{0}: {1}.', where, first ? zodMessage(first) : tr('cek isian')),
+      tr(
+        'Data yang dikirim tidak valid{0}: {1}.',
+        where,
+        first ? zodMessage(first).replace(/\.$/, '') : tr('cek isian'),
+      ),
     )
   }
   logger.error({ err }, 'unhandled error')

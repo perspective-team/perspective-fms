@@ -1,5 +1,6 @@
 import { currentLocale } from '@fms/domain'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import type { SiteCtx } from './site-context'
 import { setTestSite } from './test-site'
 
@@ -70,4 +71,13 @@ it('handleGlobal: tanpa site dan tanpa jadwal shift, error tetap JSON', async ()
   expect(res.status).toBe(409)
   expect(requestSite).not.toHaveBeenCalled()
   expect(syncShiftSchedule).not.toHaveBeenCalled()
+})
+
+it('pesan validasi yang sudah bertitik tidak jadi bertitik dua', async () => {
+  const res = await handleGlobal(async () => {
+    z.object({ n: z.array(z.string()).max(0, 'Satu fleet maksimal 60 hauler.') }).parse({ n: ['a'] })
+    return new Response()
+  })()
+  const { error: e } = (await res.json()) as { error: { message: string } }
+  expect(e.message).toMatch(/[^.]\.$/)
 })

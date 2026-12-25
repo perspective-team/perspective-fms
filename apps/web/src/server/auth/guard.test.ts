@@ -9,7 +9,7 @@ const { requireDeveloper } = await import('./guard')
 
 it('requireDeveloper: cuma developer, admin pusat pun 403', async () => {
   expect((await requireDeveloper()).userId).toBe('u1')
-  for (role of ['admin_pusat', 'admin', 'c_1']) {
+  for (role of ['central_admin', 'admin', 'c_1']) {
     await expect(requireDeveloper()).rejects.toMatchObject({ status: 403 })
   }
 })

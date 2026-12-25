@@ -1,6 +1,7 @@
 import 'server-only'
 import { type AccountRow, type Db, type DbTx, findAccount, insertCoreAudit } from '@fms/db'
 import { passwordProblem } from '@fms/domain'
+import { KEYS } from '@fms/shared'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { core } from '../../core-db'
@@ -53,8 +54,8 @@ type Fail = (actor: string | null, reason: LoginFailReason) => Promise<void>
 
 /** Pembatas dan catatan gagal untuk tiap tempat password akun ini ditebak: login dan ganti password. */
 async function startAttempt(username: string, meta: Client): Promise<{ fail: Fail; clear(): Promise<void> }> {
-  const rlUserKey = `rl:login:${username}`
-  const rlKey = `${rlUserKey}:${meta.ip}`
+  const rlUserKey = KEYS.loginAttempts(username)
+  const rlKey = KEYS.loginAttemptsIp(username, meta.ip)
   // actor cuma diisi kalau username memang ada; username asing disimpan di data (dipotong, bisa saja salah ketik)
   const fail: Fail = (actor, reason) =>
     auditSafe(actor, 'login_failed', { ...meta, username: username.slice(0, 64), reason })

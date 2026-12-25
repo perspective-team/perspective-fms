@@ -32,7 +32,7 @@ async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
     await sql`
       INSERT INTO core.account (id, full_name, password_hash, is_active, global_role) VALUES
         ('tes.safety', 'Tes Safety', ${HASH}, true, NULL),
-        ('tes.pusat', 'Tes Pusat', ${HASH}, true, 'admin_pusat'),
+        ('tes.pusat', 'Tes Pusat', ${HASH}, true, 'central_admin'),
         ('tes.nonaktif', 'Tes Nonaktif', ${HASH}, false, NULL),
         ('tes.dicabut', 'Tes Dicabut', ${HASH}, true, NULL),
         ('tes.sitelain', 'Tes Site Lain', ${HASH}, true, NULL)`

@@ -7,9 +7,9 @@ import * as service from './replacements.service'
 
 export async function replacementsController(req: Request) {
   await requireAccess('dispatch')
-  const { unitId } = replacementsQuerySchema.parse(Object.fromEntries(new URL(req.url).searchParams))
+  const { unit } = replacementsQuerySchema.parse(Object.fromEntries(new URL(req.url).searchParams))
   return NextResponse.json(
-    { data: await service.replacements(unitId) },
+    { data: await service.replacements(unit) },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }

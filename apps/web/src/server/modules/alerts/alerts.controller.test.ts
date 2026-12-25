@@ -70,6 +70,22 @@ describe.skipIf(skip)('alert disaring memakai role dasar', () => {
     }),
   )
 
+  it('catatan kepanjangan ditolak, body kosong dibaca sebagai tanpa isi', () =>
+    open(async (id) => {
+      baseRole = 'safety'
+      const long = new Request('http://x', {
+        method: 'POST',
+        body: JSON.stringify({ note: 'a'.repeat(501) }),
+      })
+      await expect(c.actionController(long, String(id.safety), 'resolve')).rejects.toThrow()
+      // body kosong lolos validasi dan sampai ke aturan service
+      const empty = new Request('http://x', { method: 'POST' })
+      await expect(c.actionController(empty, String(id.safety), 'note')).rejects.toMatchObject({
+        status: 400,
+        message: 'Catatan masih kosong. Tulis catatan lalu kirim lagi.',
+      })
+    }))
+
   it('role dasar admin melihat semua, jumlah terbuka ikut disaring', () =>
     open(async (id) => {
       baseRole = 'admin'

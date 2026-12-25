@@ -23,7 +23,7 @@ function data(version: number): AccessData {
     roles: BUILTIN_ROLES.map((id) => ({
       id,
       name: ROLE_NAMES[id],
-      baseRole: id === 'admin_pusat' ? 'admin' : id,
+      baseRole: id === 'central_admin' ? 'admin' : id,
       isBuiltin: true,
       fullAccess: MAP[id].fullAccess,
       homeKey: MAP[id].homeKey,

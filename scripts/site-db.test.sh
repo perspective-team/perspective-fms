@@ -77,10 +77,10 @@ eq "nilai lain di .env utuh" "SESSION_SECRET=abc" "$(grep '^SESSION_SECRET=' "$F
 
 # ------------------------------------------------------------------ view ---
 q "INSERT INTO core.account (id, full_name, password_hash, global_role) VALUES
-     ('dev', 'Dev', 'x', 'developer'), ('pusat', 'Pusat', 'x', 'admin_pusat'), ('a', 'A', 'x', NULL), ('b', 'B', 'x', NULL);
+     ('dev', 'Dev', 'x', 'developer'), ('pusat', 'Pusat', 'x', 'central_admin'), ('a', 'A', 'x', NULL), ('b', 'B', 'x', NULL);
    INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('a', 'bka', 'manager'), ('b', 'wbn', 'safety')"
 eq "bka: isi app_user" "a dev pusat" "$(sebagai fms_site_bka "SELECT string_agg(id, ' ' ORDER BY id) FROM app_user")"
-eq "wbn: role pusat" "admin_pusat t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'pusat'")"
+eq "wbn: role pusat" "central_admin t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'pusat'")"
 eq "app_user tanpa password_hash" 0 \
   "$(q "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'bka' AND table_name = 'app_user' AND column_name = 'password_hash'")"
 sebagai fms_site_bka "INSERT INTO site_setting (key, value, updated_by) VALUES ('site_profile', '{}', 'a')"
@@ -439,7 +439,7 @@ eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FRO
 eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
 eq "budi is_demo" f "$(q "SELECT is_demo FROM core.account WHERE id = 'budi'")"
 eq "safety punya reports di core" 0 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'safety' AND access_key = 'reports'")"
-eq "menu admin_pusat di core" 21 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'admin_pusat'")"
+eq "menu central_admin di core" 21 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'central_admin'")"
 eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
   WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'wbn'::regnamespace")"
 eq "impor: tabel" 48 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
@@ -591,8 +591,8 @@ tanpa_sisa "nama sama persis" "wbn mbma"
 
 SAME=budi fails "menu per role beda" scripts/site-db.sh import bka fms_bka
 grep -qF "cuma di site: safety fuel" "$LOG.last" || gagal "beda menu tidak disebut"
-if grep -q admin_pusat "$LOG.last"; then gagal "admin_pusat ikut dibandingkan"; fi
-ok "beda menu disebut, tanpa admin_pusat"
+if grep -q central_admin "$LOG.last"; then gagal "central_admin ikut dibandingkan"; fi
+ok "beda menu disebut, tanpa central_admin"
 tanpa_sisa "impor bka gagal" "wbn mbma"
 mkdir -p "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads"
 env_isi FMS_SITE ''

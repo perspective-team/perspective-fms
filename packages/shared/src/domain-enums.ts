@@ -75,7 +75,7 @@ export const BUILTIN_ROLES = [
   'manager',
   'maintenance',
   'admin',
-  'admin_pusat',
+  'central_admin',
   'developer',
   'owner',
 ] as const

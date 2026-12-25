@@ -62,6 +62,9 @@ export const KEYS = {
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
   /** jumlah PIN tablet salah per operator (TTL = jeda 30 detik, dihapus saat PIN benar) */
   tabletPinFails: (operatorId: string) => `tablet:pin_fail:${operatorId}`,
+  /** percobaan login salah per username dan per username + IP (nomor 0, TTL jendela rate limit) */
+  loginAttempts: (username: string) => `rl:login:${username}`,
+  loginAttemptsIp: (username: string, ip: string) => `rl:login:${username}:${ip}`,
   /** counter versi hak akses (`INCR` tiap simpan); web memuat ulang cache hak akses kalau berubah */
   accessVersion: 'access:version',
   /**

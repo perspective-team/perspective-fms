@@ -22,7 +22,7 @@ const SEED: Record<BuiltinRole, RoleAccessSeedEntry> = {
   manager: { home: 'overview', keys: ['live', 'overview'] },
   maintenance: { home: 'maintenance', keys: ['maintenance'] },
   admin: { home: 'live', keys: ['live'] },
-  admin_pusat: { home: 'live', keys: ['live'] },
+  central_admin: { home: 'live', keys: ['live'] },
   developer: { full_access: true, home: 'live' },
   owner: { home: 'overview', keys: ['overview'] },
 }
@@ -34,13 +34,13 @@ describe('katalog hak akses', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('access terkunci ke admin, admin_pusat, developer; kunci lain bebas', () => {
-    expect(accessLockedTo('access')).toEqual(['admin', 'admin_pusat', 'developer'])
+  it('access terkunci ke admin, central_admin, developer; kunci lain bebas', () => {
+    expect(accessLockedTo('access')).toEqual(['admin', 'central_admin', 'developer'])
     expect(accessLockedFor('access', 'admin')).toBe(false)
     expect(accessLockedFor('access', 'dispatcher')).toBe(true)
     expect(accessLockedTo('activity')).toEqual(['developer'])
     expect(accessLockedFor('activity', 'admin')).toBe(true)
-    expect(accessLockedFor('activity', 'admin_pusat')).toBe(true)
+    expect(accessLockedFor('activity', 'central_admin')).toBe(true)
     for (const k of ACCESS_KEYS) if (k !== 'access' && k !== 'activity') expect(accessLockedTo(k)).toBeNull()
     expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
   })
@@ -138,7 +138,7 @@ describe('katalog hak akses', () => {
         homeKey: 'live',
         keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
       },
-      admin_pusat: {
+      central_admin: {
         fullAccess: false,
         homeKey: 'live',
         keys: ACCESS_KEYS.filter((k) => k !== 'activity'),

@@ -321,7 +321,7 @@ ROLE_ACCESS = {
     "manager": {"home": "overview", "keys": ["live", "units", "overview", "attendance", "operators", "maintenance", "production", "fuel", "safety", "reports", "master"]},
     "maintenance": {"home": "maintenance", "keys": ["live", "units", "alerts", "maintenance", "fuel", "reports", "master"]},
     "admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
-    "admin_pusat": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
+    "central_admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "developer": {"full_access": True, "home": "live"},
     "owner": {"home": "overview", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports"]},
 }

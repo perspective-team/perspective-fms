@@ -32,7 +32,7 @@ async function open(fn: (sql: Db) => Promise<void>): Promise<void> {
     ;(globalThis as { __fmsSites?: unknown }).__fmsSites = null
     await sql`INSERT INTO core.site (id, name, redis_db, sort) VALUES ('uja', 'Uji A', 13, 101), ('ujb', 'Uji B', 14, 102)`
     await sql`INSERT INTO core.account (id, full_name, password_hash, global_role) VALUES
-      ('uji.disp', 'Rizky', 'x', NULL), ('uji.dev', 'Dev', 'x', 'developer'), ('uji.pusat', 'Pusat', 'x', 'admin_pusat')`
+      ('uji.disp', 'Rizky', 'x', NULL), ('uji.dev', 'Dev', 'x', 'developer'), ('uji.pusat', 'Pusat', 'x', 'central_admin')`
     await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.disp', 'uja', 'dispatcher')`
     bindTx(sql)
     try {
@@ -135,7 +135,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
 
   it.each([
     ['developer', 'uji.dev', 'developer'],
-    ['admin_pusat', 'uji.pusat', 'admin'],
+    ['central_admin', 'uji.pusat', 'admin'],
   ])('%s: bisa di semua site tanpa baris account_site, role = globalRole', (role, id, baseRole) =>
     open(async () => {
       cookie = signedIn(id)

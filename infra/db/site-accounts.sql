@@ -27,7 +27,7 @@ BEGIN
       CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END;
   END IF;
 
-  -- `role` di sini tabel lama site itu, belum punya admin_pusat: menu role itu di core tidak disentuh dan tidak dibandingkan
+  -- `role` di sini tabel lama site itu, belum punya central_admin: menu role itu di core tidak disentuh dan tidak dibandingkan
   IF NOT EXISTS (SELECT 1 FROM core.account_site WHERE site_id <> s) THEN
     -- site pertama: menu yang sudah diatur di site itu jadi milik core
     DELETE FROM core.role_access WHERE role_id IN (SELECT id FROM role);

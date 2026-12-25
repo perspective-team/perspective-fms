@@ -51,7 +51,7 @@ export function selectSeedUsers(
 }
 
 /** Role yang membuka semua site: disimpan di `account.global_role`, tanpa baris `account_site`. */
-export const isGlobalRole = (role: string): boolean => role === 'developer' || role === 'admin_pusat'
+export const isGlobalRole = (role: string): boolean => role === 'developer' || role === 'central_admin'
 
 export async function requireSite(core: Db, siteId: string): Promise<void> {
   const [site] = await core`SELECT 1 FROM core.site WHERE id = ${siteId}`

@@ -1,5 +1,6 @@
 import { ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
+import { FLEET_LIMIT_MESSAGE, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
 import { siteLat, siteLon } from '../../site-bounds'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
 
@@ -46,5 +47,7 @@ export const createOrderSchema = z
   })
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
 
-export const activateFleetSchema = z.object({ unitIds: z.array(unitIdSchema).max(12).default([]) })
+export const activateFleetSchema = z.object({
+  unitIds: z.array(unitIdSchema).max(MAX_FLEET_TRUCKS, FLEET_LIMIT_MESSAGE).default([]),
+})
 export const idSchema = z.coerce.number().int().positive()
