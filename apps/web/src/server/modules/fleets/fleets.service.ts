@@ -6,6 +6,7 @@ import {
   type FleetRouteWrite,
   haulRouteId,
   insertFleet,
+  loadFleetLimit,
   loadMaterials,
   loadModelPayloads,
   type MaterialRow,
@@ -69,6 +70,7 @@ type EditorData = {
   materials: MaterialRow[]
   payloads: Record<string, Record<string, number>>
   status: Record<string, UnitStatus>
+  maxTrucks: number
 }
 
 async function liveStatus(): Promise<Record<string, UnitStatus>> {
@@ -79,7 +81,7 @@ async function liveStatus(): Promise<Record<string, UnitStatus>> {
 
 async function loadEditorData(): Promise<EditorData> {
   const sql = db()
-  const [fleets, fronts, dumps, trucks, materials, payloadRows, status] = await Promise.all([
+  const [fleets, fronts, dumps, trucks, materials, payloadRows, status, maxTrucks] = await Promise.all([
     repo.fleetRows(),
     repo.frontRows(),
     repo.dumpRows(),
@@ -87,15 +89,17 @@ async function loadEditorData(): Promise<EditorData> {
     loadMaterials(sql),
     loadModelPayloads(sql),
     liveStatus(),
+    loadFleetLimit(sql),
   ])
   const payloads: Record<string, Record<string, number>> = {}
   for (const p of payloadRows) payloads[p.modelId] = { ...payloads[p.modelId], [p.materialCode]: p.payload }
-  return { fleets, fronts, dumps, trucks, materials, payloads, status }
+  return { fleets, fronts, dumps, trucks, materials, payloads, status, maxTrucks }
 }
 
 function draftContext(d: EditorData, editingId: string | null): FleetDraftContext {
   return {
     editingId,
+    maxTrucks: d.maxTrucks,
     fleets: d.fleets.map((f) => ({
       id: f.id,
       name: f.name,
@@ -380,6 +384,7 @@ export async function fleetSetting(): Promise<FleetSetting> {
     updatedByName: f.updatedByName,
   }))
   return {
+    maxTrucks: d.maxTrucks,
     fleets,
     fronts: d.fronts.map((g) => {
       const used = d.fleets.find((f) => f.isActive && f.loadGeofenceId === g.id)

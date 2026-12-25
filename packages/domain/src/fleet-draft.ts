@@ -15,6 +15,8 @@ export type FleetDraft = {
 
 export type FleetDraftContext = {
   editingId: string | null
+  /** hauler terbanyak per fleet (Pengaturan, developer) */
+  maxTrucks: number
   fleets: {
     id: string
     name: string
@@ -52,6 +54,7 @@ export type FleetIssueCode =
   | 'truck_no_payload'
   | 'truck_unavailable'
   | 'trucks_need_active'
+  | 'too_many_trucks'
 
 export type FleetIssue = { field: FleetIssueField; code: FleetIssueCode; ref?: string; unitIds?: string[] }
 
@@ -136,6 +139,12 @@ export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): Fleet
     if (noPayload.length) out.push({ field: 'trucks', code: 'truck_no_payload', unitIds: noPayload })
     if (unavailable.length) out.push({ field: 'trucks', code: 'truck_unavailable', unitIds: unavailable })
   }
+  // batas bisa diturunkan di bawah isi fleet yang sudah ada: fleet itu tetap bisa disimpan asal tidak ditambah truk
+  const added = d.truckIds.some(
+    (id) => ctx.editingId === null || ctx.trucks.find((t) => t.unitId === id)?.fleetId !== ctx.editingId,
+  )
+  if (added && d.truckIds.length > ctx.maxTrucks)
+    out.push({ field: 'trucks', code: 'too_many_trucks', ref: String(ctx.maxTrucks) })
   if (d.truckIds.length > 0 && !d.isActive) out.push({ field: 'trucks', code: 'trucks_need_active' })
   return out
 }

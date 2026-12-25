@@ -93,6 +93,7 @@ const openTruckSessions = vi.fn(async (_sql: unknown) => [
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   openTruckSessions: (sql: unknown) => openTruckSessions(sql),
+  loadFleetLimit: async () => 60,
 }))
 
 const { ackFromTablet, setFleet, board, announceOrder, approveSuggestion } = await import(

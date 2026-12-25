@@ -416,6 +416,7 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
            ditolak 409: `SITE_PROFILE_ACTIVE` kalau profil itu sudah aktif, selain itu `SITE_PROFILE_LOCKED` (pindah lewat
            `make site-prod SITE=<id>` di server, tiap site punya schema sendiri di `fms_app`). Perintah worker
            `site_profile_switch` tidak dikirim lagi. Profil yang dikenal: `bka`, `wbn`, `mbma`)
+          GET/PUT /api/settings/fleet-limit   (batas hauler per fleet di site ini, cuma `developer`; PUT `{ maxTrucks }` 1 sampai 200, bawaan 60)
           GET/PUT /api/settings/quick-login   (saklar Masuk cepat untuk semua site, cuma `developer`; PUT `{ enabled }`, balasan
            keduanya `{ enabled, updatedBy, updatedAt }`; nilai yang sama tidak menulis apa pun)
 Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /api/users/:id/sites/:siteId | POST /api/users/:id/password
@@ -598,6 +599,8 @@ Semua sumber data masuk lewat **adapter** yang mengubah format apa pun jadi `Tel
 | CCTV tambang                                           | RTSP/ONVIF lewat media gateway yang sama                                                                                                                                    |
 | Tablet operator                                        | PWA di tablet Android rugged (nanti bisa native), antrian offline                                                                                                           |
 | Timbangan ROM                                          | integrasi serial/API timbangan, isi `payload` ritase batubara                                                                                                               |
+
+Adapter menulis ke nomor Redis site-nya (`core.site.redis_db`). `unitId` harus sama persis dengan kode unit di master: worker membuang unit yang tidak dikenal tanpa pesan. Simulator site itu harus mati (`SIM_ENABLED=false`), kalau tidak data asli dan simulasi tercampur.
 
 Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data, worker wajib terima data telat.
 

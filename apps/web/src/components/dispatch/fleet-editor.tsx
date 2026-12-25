@@ -102,6 +102,7 @@ export function FleetEditor({
   const ctx: FleetDraftContext = useMemo(
     () => ({
       editingId: card?.id ?? null,
+      maxTrucks: data.maxTrucks,
       fleets: data.fleets.map((f) => ({
         id: f.id,
         name: f.name,

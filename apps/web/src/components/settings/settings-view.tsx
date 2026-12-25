@@ -17,6 +17,7 @@ import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
+import { FleetLimitSection } from './fleet-limit-section'
 import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
 import { SiteProfileSection } from './site-profile-section'
@@ -416,6 +417,7 @@ export function SettingsView({
             </section>
           ) : null}
           {tab === 'general' && developer ? <SiteProfileSection /> : null}
+          {tab === 'general' && developer ? <FleetLimitSection /> : null}
           {tab === 'general' && developer ? <QuickLoginSection /> : null}
           {tab === 'demo' && demo ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">

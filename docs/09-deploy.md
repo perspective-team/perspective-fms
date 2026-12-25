@@ -33,6 +33,7 @@ Ubah di `.env` sebelum lanjut:
 | `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                                                                                                   |
 | `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                                                                                                      |
 | `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka. Masuk cepat diatur terpisah (Pengaturan > Umum)                                                                                                                 |
+| `SIM_ENABLED`                               | `false` kalau data datang dari alat asli, lalu `make up-prod`. Berlaku untuk simulator semua site di server itu                                                                                               |
 | `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                                                                            |
 | `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                                                                                       |
 | `FMS_REDIS_DB`                              | jangan diisi manual: nomor Redis site aktif, ditulis skrip bersama `FMS_SITE`                                                                                                                                 |
@@ -85,6 +86,8 @@ Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Ver
 `make up-prod` menjalankan migration schema `core`, lalu tiap site yang terdaftar (berhenti di kegagalan pertama, sebelum image baru ditarik), jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site aktif.
 
 Catatan per tanggal di bawah ini riwayat. Yang sebelum 24 Des 2026 menulis "isi database", artinya sekarang: data site aktif.
+
+Batas hauler per fleet (25 Des 2026): migration `20261226050000_fleet_limit_setting.sql` menambah key `fleet_limit` ke `site_setting` tiap site. Tanpa seed, bawaan 60, diubah developer di Pengaturan > Umum.
 
 Satu database `fms_app` (24 Des 2026, multi-site tahap 1): akun, role, dan menu per role pindah ke schema `core` (`infra/db/core/20261224000000_core.sql`) dan berlaku untuk semua site. Role baru Admin pusat. Menu per role cuma bisa disimpan Admin pusat dan developer. Butuh pemindahan data, belum boleh naik ke server.
 

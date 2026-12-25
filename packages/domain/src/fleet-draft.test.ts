@@ -24,6 +24,7 @@ function ctx(over: Partial<FleetDraftContext> = {}): FleetDraftContext {
   })
   return {
     editingId: null,
+    maxTrucks: 60,
     fleets: [fleet(1), fleet(2), fleet(3), fleet(4), fleet(5, false)],
     fronts: [1, 2, 3, 4, 5].map((n) => ({ id: `GF-LZ-0${n}`, nodeId: `LP0${n}`, isActive: true })),
     dumps: [
@@ -174,5 +175,20 @@ describe('truckFit', () => {
     expect(truckFit({ modelId: 'HD465-7R', payloads: { OB: 24 } }, PASSES_EX05, 'COAL')).toBe('no_payload')
     expect(truckFit({ modelId: 'HD785-7', payloads: { COAL: 40 } }, null, 'COAL')).toBe('ok')
     expect(truckFit({ modelId: 'HD785-7', payloads: { OB: 40 } }, null, 'COAL')).toBe('no_payload')
+  })
+
+  it('batas hauler: pas batas lolos, lebih satu ditolak dengan angkanya', () => {
+    expect(codes(draft(), ctx({ maxTrucks: 2 }))).toEqual([])
+    expect(validateFleetDraft(draft(), ctx({ maxTrucks: 1 }))).toEqual([
+      { field: 'trucks', code: 'too_many_trucks', ref: '1' },
+    ])
+  })
+
+  it('batas diturunkan di bawah isi fleet: isian lain tetap bisa disimpan, tambah truk ditolak', () => {
+    const f2 = (truckIds: string[]) =>
+      draft({ loadGeofenceId: 'GF-LZ-02', materialCode: 'OB', dumpGeofenceId: 'GF-DZ-T1', truckIds })
+    const c = ctx({ editingId: 'F2', maxTrucks: 1 })
+    expect(codes(f2(['DT-201', 'DT-204']), c)).toEqual([])
+    expect(codes(f2(['DT-201', 'DT-204', 'DT-101']), c)).toEqual(['too_many_trucks'])
   })
 })

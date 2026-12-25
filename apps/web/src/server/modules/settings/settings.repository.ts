@@ -6,7 +6,7 @@ export async function load() {
   return loadSettings(db())
 }
 
-export async function save(tx: Tx, key: 'rules' | 'targets', value: unknown, actor: string) {
+export async function save(tx: Tx, key: 'rules' | 'targets' | 'fleet_limit', value: unknown, actor: string) {
   await saveSetting(tx, key, value, actor)
 }
 
@@ -49,4 +49,9 @@ export async function lastUpdate() {
 export async function audit(tx: Tx, actor: string, data: Record<string, unknown>) {
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, 'settings_update', 'site_setting', 'site', ${tx.json(data as never)})`
+}
+
+export async function auditFleetLimit(tx: Tx, actor: string, data: { from: number; to: number }) {
+  await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
+           VALUES (${actor}, 'fleet_limit_update', 'site_setting', 'fleet_limit', ${tx.json(data)})`
 }
