@@ -3,6 +3,7 @@
 import type { Route } from 'next'
 import { useCallback, useEffect, useState } from 'react'
 import { setLeaveGuard } from '@/lib/leave-guard'
+import { isGlobalPath } from '@/lib/site-path'
 import { useSiteRouter } from '@/lib/site-router'
 
 /**
@@ -35,7 +36,11 @@ export function useUnsavedGuard(
       e.preventDefault()
       e.stopPropagation()
       const href = `${url.pathname}${url.search}${url.hash}`
-      setPending({ href, go: () => router.push(href as Route) })
+      // alamat di luar site dimuat ulang penuh, sama seperti tautannya tanpa penjaga: data site tidak ikut terbawa
+      const go = isGlobalPath(href) ? () => window.location.assign(href) : () => router.push(href as Route)
+      // klik yang ditahan tidak sampai ke menu Radix, jadi menunya ditutup di sini supaya tidak tertinggal di balik dialog
+      if (a.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      setPending({ href, go })
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     document.addEventListener('click', onClick, true)

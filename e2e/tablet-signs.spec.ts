@@ -38,16 +38,16 @@ test.describe('tablet rambu', () => {
           await dispatcher.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
         ).ok(),
       ).toBeTruthy()
-      // DT-102: tidak dipakai spec lain. DT-103 disuruh ke Workshop oleh assignment.spec, jadi bisa masih di luar rutenya
-      await startTabletShift(page, 'DT-102')
+      // DT-201 (F2): "Cari pengganti" di fleet-setting.spec mengambil truk dari luar F2, saran SCN-05 memindah DT-208/209
+      await startTabletShift(page, 'DT-201')
       await waitTabletMain(page, 'Shift selesai')
       const state = await tabletState(page)
       const route = (state.orderRoute?.geom ?? (state.live?.ld ? state.fleet?.haul : state.fleet?.ret)) as {
         coordinates: [number, number][]
       }
-      expect(route, 'DT-102 tanpa rute').toBeTruthy()
+      expect(route, 'DT-201 tanpa rute').toBeTruthy()
       const at = alongRoute(route.coordinates, state.live.lon, state.live.lat)
-      expect(at?.offM ?? 999, 'DT-102 jauh dari rutenya, tes butuh unit di rute').toBeLessThan(100)
+      expect(at?.offM ?? 999, 'DT-201 jauh dari rutenya, tes butuh unit di rute').toBeLessThan(100)
       const [lon, lat] = pointAlong(route.coordinates, (at?.atM ?? 0) + 120)
       const created = await dispatcher.post(s('/api/site/road-signs'), {
         data: { signType: 'sharp_curve', label: 'E2E tikungan', direction: 'both', lon, lat },

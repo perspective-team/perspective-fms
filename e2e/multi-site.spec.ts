@@ -217,6 +217,27 @@ test('aturan alert belum disimpan: pindah site dan pindah menu ditanyakan dulu',
   expect(await lang()).toBe('id')
   await ask.getByRole('button', { name: 'Tetap di sini' }).click()
 
+  const menu = page.locator('[data-slot="dropdown-menu-content"]')
+  const allSites = async () => {
+    await page.getByRole('button', { name: new RegExp(OWNER) }).click()
+    await page.getByRole('menuitem', { name: 'Semua site' }).click()
+    await expect(ask).toContainText('1 perubahan belum disimpan akan hilang.')
+    await expect(menu).toHaveCount(0)
+  }
+  await allSites()
+  await ask.getByRole('button', { name: 'Tetap di sini' }).click()
+  await expect(page).toHaveURL(/\/mbma\/settings$/)
+  await allSites()
+  // tanda di window hilang = halaman dimuat ulang penuh, bukan pindah lewat router
+  await page.evaluate(() => {
+    ;(window as unknown as { __mark?: boolean }).__mark = true
+  })
+  await ask.getByRole('button', { name: 'Buang perubahan' }).click()
+  await expect(page).toHaveURL(/\/sites$/)
+  expect(await page.evaluate(() => (window as unknown as { __mark?: boolean }).__mark ?? false)).toBe(false)
+  await page.goto('/mbma/settings')
+  await dirty()
+
   const logout = async () => {
     await page.getByRole('button', { name: new RegExp(OWNER) }).click()
     await page.getByRole('menuitem', { name: 'Keluar' }).click()

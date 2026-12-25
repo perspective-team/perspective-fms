@@ -889,8 +889,10 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     const order = (kind: 'next_dump' | 'next_load' | 'dump_now', orderId: number, extra: object) =>
       ({ cmd: 'order', unitId: 'DT-101', kind, orderId, execute: true, ...extra }) as const
 
+    const world = loadWorld()
+
     function truck() {
-      const engine = new SimEngine(loadWorld(), sink, opts, start)
+      const engine = new SimEngine(world, sink, opts, start)
       const u = engine.units.get('DT-101') as U
       const until = (ok: () => boolean, max = 3 * 3600) => {
         for (let i = 0; i < max && !ok(); i++) engine.advance(1)
@@ -1013,6 +1015,41 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       engine.advance(30)
       expect(u.fleetId).toBe('F1')
     }, 60_000)
+
+    it.each([
+      { kind: 'go_to', loaded: false },
+      { kind: 'go_to', loaded: true },
+      { kind: 'go_to_workshop', loaded: false },
+    ] as const)(
+      'reset() mengakhiri perjalanan $kind (bermuatan: $loaded), truk kembali ke siklus fleet',
+      ({ kind, loaded }) => {
+        const { engine, u, until } = truck()
+        until(() => u.phase === (loaded ? 'haul' : 'to_loader') && u.loaded === loaded)
+        const dest = kind === 'go_to' ? 'PARK' : 'WS'
+        engine.command({ cmd: 'order', unitId: 'DT-101', kind, orderId: 521, execute: true, nodeId: dest })
+        engine.advance(20)
+        expect(u.phase).toBe('travel')
+        engine.command({ cmd: 'reset' })
+        const f = engine.fleets.get('F1')
+        expect(u.phase).toBe(loaded ? 'haul' : 'to_loader')
+        expect(u.path?.toNode).toBe(loaded ? f?.dumpNode : f?.loadNode)
+        expect(u.status).toBe('operating')
+        // belok di simpang di depan, bukan menyelesaikan perjalanan dulu lalu berbalik
+        const at = world.nodePt(dest)
+        let nearest = Number.POSITIVE_INFINITY
+        let last = { ...u.pos }
+        let jump = 0
+        until(() => {
+          nearest = Math.min(nearest, Math.hypot(u.pos.x - at.x, u.pos.y - at.y))
+          jump = Math.max(jump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+          last = { ...u.pos }
+          return u.phase === (loaded ? 'dump' : 'loading')
+        })
+        expect(nearest).toBeGreaterThan(100)
+        expect(jump).toBeLessThanOrEqual(25)
+      },
+      60_000,
+    )
 
     it('reset() melupakan titik buang khusus', () => {
       const { engine, u, until } = truck()
