@@ -44,6 +44,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: bash scripts/site-service.test.sh
+      - run: bash scripts/bench-sites.test.sh
 
   image:
     needs: check

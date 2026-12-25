@@ -111,7 +111,7 @@ describe('site per proses dan per request', () => {
       { FMS_SITE: 'mbma' },
       ...['', '0', '16', '1.5'].map((v) => ({ FMS_SITE: 'mbma', FMS_REDIS_DB: v })),
     ]) {
-      expect(() => processSite(env)).toThrow(/make site SITE=/)
+      expect(() => processSite(env)).toThrow(/make site-up SITE=/)
     }
   })
 

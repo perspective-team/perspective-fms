@@ -14,10 +14,9 @@ describe('siteDbUrl', () => {
     )
   })
 
-  it('FMS_DB_PASSWORD cuma berlaku untuk FMS_SITE', () => {
+  it('FMS_DB_PASSWORD dari .env lama tidak dipakai', () => {
     const env = { FMS_SITE: 'mbma', FMS_DB_PASSWORD: 'x' } as unknown as NodeJS.ProcessEnv
-    expect(siteDbUrl('mbma', env)).toBe('postgres://fms_site_mbma:x@localhost:5433/fms_app?sslmode=disable')
-    expect(() => siteDbUrl('wbn', env)).toThrow(/FMS_DB_PASSWORD_WBN/)
+    expect(() => siteDbUrl('mbma', env)).toThrow(/FMS_DB_PASSWORD_MBMA/)
   })
 
   it('password dengan tanda khusus di-encode', () => {
@@ -47,7 +46,7 @@ describe('coreDbUrl', () => {
 describe('pool', () => {
   it('getDb tanpa FMS_SITE melempar error', () => {
     vi.stubEnv('FMS_SITE', '')
-    expect(() => getDb()).toThrow(/make infra/)
+    expect(() => getDb()).toThrow(/make site-up SITE=/)
   })
 
   it('pool sama untuk site sama, beda untuk site beda, tetap sama sesudah modul dimuat ulang', async () => {

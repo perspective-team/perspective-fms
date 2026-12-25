@@ -30,7 +30,6 @@ describe.skipIf(skip)('site_setting site_profile', () => {
 
   it('tidak ada baris = null (site di FMS_SITE), simpan lalu baca, env menang saat aktivasi', async () => {
     vi.stubEnv('FMS_SITE', 'mbma')
-    vi.stubEnv('FMS_DB_PASSWORD', '') // password site di FMS_SITE, bukan bka
     const r = await withRollback(async (sql) => {
       await sql`DELETE FROM site_setting WHERE key = 'site_profile'`
       const none = await loadSiteProfileId(sql)

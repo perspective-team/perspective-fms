@@ -3357,36 +3357,8 @@ export const EN: Record<string, string> = {
   'Password salah': 'Wrong password',
   'Akun nonaktif': 'Account inactive',
   'Diblokir sementara (terlalu banyak percobaan)': 'Temporarily blocked (too many attempts)',
-  // Pengaturan > Umum > Profil site (developer)
+  // label log lama (site_profile_switch)
   'Ganti profil site': 'Switch site profile',
-  'Profil site': 'Site profile',
-  'Data master, peta, dan zona waktu site yang dipakai demo. Cuma terlihat oleh developer.':
-    'Master data, map, and site time zone used by the demo. Visible to developers only.',
-  'Profil site gagal dimuat': 'Site profile could not be loaded',
-  'Belum ada profil site. Cek folder data di server.':
-    'No site profiles yet. Check the data folder on the server.',
-  'Pakai profil ini': 'Use this profile',
-  'Ganti profil site ke {0}?': 'Switch site profile to {0}?',
-  'Semua data sekarang (unit, operator, ritase, histori, pengaturan, dan log aktivitas) dihapus lalu diganti data profil ini. Proses butuh beberapa menit dan tidak bisa dibatalkan. Selama proses, peta dan tablet berhenti, lalu worker dan simulator menyala ulang.':
-    'All current data (units, operators, trips, history, settings, and activity log) is deleted and replaced with this profile. It takes a few minutes and cannot be cancelled. During the process the map and tablets stop, then the worker and simulator restart.',
-  'Hapus data dan ganti profil': 'Delete data and switch profile',
-  'Gagal meminta ganti profil site': 'Failed to request the site profile switch',
-  'Menunggu worker': 'Waiting for the worker',
-  'Menghentikan simulator dan worker': 'Stopping simulator and worker',
-  'Mengisi master data dan peta': 'Loading master data and map',
-  'Mengisi histori': 'Loading history',
-  'Menyusun ringkasan harian': 'Building daily summaries',
-  'Sedang seed ulang ke {0}: {1}.': 'Reseeding to {0}: {1}.',
-  'Selesai: profil {0} aktif sejak {1}.': 'Done: profile {0} active since {1}.',
-  'Mode make dev: worker dan simulator berhenti sesudah seed, jalankan ulang make dev.':
-    'make dev mode: the worker and simulator stop after the seed, run make dev again.',
-  'Gagal ganti ke profil {0}. Cek log worker, perbaiki, lalu coba lagi.':
-    'Could not switch to profile {0}. Check the worker log, fix it, then try again.',
-  'Profil ini sudah aktif. Pilih profil lain.': 'This profile is already active. Choose another profile.',
-  'Ganti profil site masih berjalan. Tunggu sampai selesai, lalu coba lagi.':
-    'A site profile switch is still running. Wait until it finishes, then try again.',
-  'Worker tidak jalan, profil tidak diganti. Nyalakan worker (make up atau make dev) lalu coba lagi.':
-    'The worker is not running, the profile was not switched. Start the worker (make up or make dev) and try again.',
   // P2H dari template per kelas unit (Fase 7). Label poin form klien = data, tampil apa adanya.
   'Isian P2H tidak cocok dengan formulir unit ini. Muat ulang tablet lalu isi lagi.':
     "The P2H answers do not match this unit's form. Reload the tablet and fill it in again.",
@@ -3539,11 +3511,6 @@ export const EN: Record<string, string> = {
   'File peta': 'Map file',
   'File logo': 'Logo file',
   'Lewati animasi pembuka': 'Skip intro animation',
-  // pindah site lewat server (Abel 21 Des)
-  'Data tiap site terpisah. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
-    'Data is kept separate for each site. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',
-  'Ganti site sekarang lewat server supaya data site lain tidak hilang. Jalankan make site-prod SITE={0} di server.':
-    'Switch sites on the server so other sites keep their data. Run make site-prod SITE={0} on the server.',
   // HM ketik lagi, terisi HM sistem (Abel 16 Des)
   'Isi HM awal dulu.': 'Enter the start HM first.',
   'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.':

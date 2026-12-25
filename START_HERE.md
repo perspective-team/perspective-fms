@@ -84,7 +84,7 @@ Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil scre
 MacBook (Terminal):
 ```bash
 make up        # semua di Docker, sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
-make seed      # sekali saja kalau site aktif masih kosong, app yang jalan di-restart otomatis
+make seed      # sekali saja kalau site masih kosong (site lebih dari satu: make seed SITE=<id>), worker dan simulator di-restart otomatis
 ```
 
 Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.

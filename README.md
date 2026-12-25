@@ -43,13 +43,13 @@ make up      # pitch mode: everything in Docker as a production build (creates .
 make seed    # first time only: master data, site map, 30 days of history plus chat, dispatch orders and alerts (about 30 seconds); also turns quick login on
 ```
 
-`make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
+`make seed` restarts the running worker and simulator of that site by itself. With more than one site, name it: `make seed SITE=mbma`. Data already there? `make up` is enough. Stop with `make down`.
 
-Site profiles: `bka` (coal, Site Bukit Arang, WITA, default), `wbn` (nickel, real client data in `data/profiles/wbn`, WIT) and `mbma` (saprolite hauling, real client data in `data/profiles/mbma`, rough map, WITA). All sites live in one database, `fms_app`: a `core` schema (sites, accounts, roles) and one schema per site, each with its own database account. The scripts write `FMS_SITE` and the `FMS_DB_PASSWORD*` values in `.env`; do not fill them in by hand. `make site SITE=mbma` switches the active site (server: `make site-prod SITE=mbma`) and keeps the data of the other sites; on the laptop start `make dev` (or `make up`) again afterwards. `make seed` and `make seed-prod` only overwrite the active site and reject a different `SITE_PROFILE`. Pengaturan > Umum > Profil site is read only. Brand (name and logos) comes from `data/brands/<id>`: `make brand BRAND=enigma` (back: `make brand BRAND=btp`).
+Site profiles: `bka` (coal, Site Bukit Arang, WITA, default), `wbn` (nickel, real client data in `data/profiles/wbn`, WIT) and `mbma` (saprolite hauling, real client data in `data/profiles/mbma`, rough map, WITA). All sites live in one database, `fms_app`: a `core` schema (sites, accounts, roles) and one schema per site, each with its own database account. All registered sites run side by side: one web app, and one worker, simulator and map converter per site. Add a site with `make site-add SITE=mbma`, stop or start one with `make site-down SITE=mbma` / `make site-up SITE=mbma`. The scripts write the `FMS_DB_PASSWORD_*` values in `.env`; do not fill them in by hand. `make seed SITE=<id>` and `make seed-prod SITE=<id>` only overwrite that site. Brand (name and logos) comes from `data/brands/<id>`: `make brand BRAND=enigma` (back: `make brand BRAND=btp`).
 
-Data from before 24 Dec 2026 (one database per site) has to be moved once with `make site-import`. `make infra` stops and prints the exact command when it finds such data and no site exists yet. Steps: `docs/09-deploy.md` (Pindahkan data dari versi lama).
+Data from before 24 Dec 2026 (one database per site) has to be moved once with `make site-import`. `make infra` stops and prints the exact command when it finds such data and no site exists yet. Steps: `docs/09-deploy.md` (Pindahkan data dari versi lama), for a server `docs/17-pindah-multi-site.md`.
 
-To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
+To develop instead (web, plus a worker and simulator per site, on your machine with hot reload), use `make dev` (`make dev SITE=mbma` for one site). First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
 
 Site map import: in Site Editor > Peta, upload a GeoPDF or GeoTIFF (up to 1 GB, with coordinates) as the base map and a DXF as a pit design layer. The `mapconv` service converts the upload to tiles (GDAL, no internet access), so it must be running (`make up` and `make dev` start it). Uploaded files live in the Docker volume `site_maps` (`data/local/site-maps` in `make dev`). Details: `docs/02-features.md`, `docs/04-architecture.md`, `docs/09-deploy.md`.
 
@@ -73,16 +73,16 @@ The `developer` account has full access, is not in quick login and has no demo p
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `make`                                        | List every command                                                                                             |
 | `make up`                                     | Everything in Docker, built from local code (pitch mode)                                                       |
-| `make dev`                                    | Database in Docker, apps on the laptop with hot reload                                                         |
-| `make seed`                                   | Load sample data into the active site, then restart the Docker apps if running                                 |
+| `make dev [SITE=<id>]`                        | Database in Docker, apps on the laptop with hot reload, a worker and simulator per site                        |
+| `make seed [SITE=<id>]`                       | Load sample data into one site, then restart its Docker worker and simulator; `SITE` is optional with one site |
 | `make up-prod`                                | Server: pull GHCR images and run them (no build)                                                               |
-| `make seed-prod`                              | Server: load sample data into the active site through the worker image (no Node)                               |
-| `make site SITE=<id>`                         | Laptop: switch the active site; other sites keep their data (start `make dev` again)                           |
-| `make site-prod SITE=<id>`                    | Server: same as `make site`, through the worker image, then starts the apps again                              |
-| `make site-add SITE=<id>`                     | Create a site and load its sample data; the active site stays the same                                         |
+| `make seed-prod SITE=<id>`                    | Server: same, through the worker image (no Node); run `make up-prod` first                                     |
+| `make site-up SITE=<id>`                      | Start the worker, simulator and map converter of one site                                                      |
+| `make site-down SITE=<id>`                    | Stop them; the other sites keep running                                                                        |
+| `make site-add SITE=<id>`                     | Create a site and load its sample data; its services start if the Docker web is running                        |
 | `make site-import SITE=<id> FROM=<old db>`    | Move an old per-site database into `fms_app` (once)                                                            |
 | `make brand BRAND=<id>`                       | Switch the brand (name and logos from `data/brands`, default `btp`); no seed needed                            |
-| `make user-add USERNAME=.. ROLE=.. NAME=".."` | Create or update one account without wiping the database; password from `FMS_NEW_PASSWORD`                     |
+| `make user-add USERNAME=.. ROLE=.. NAME=".."` | Create or update one account; password from `FMS_NEW_PASSWORD`; add `SITE=<id>` with more than one site        |
 | `make user-add-prod ...`                      | Server: same as `make user-add`, through the worker image                                                      |
 | `make restart`                                | `make down` then `make up`                                                                                     |
 | `make check`                                  | Typecheck, lint (Biome), and unit tests (Vitest)                                                               |
@@ -95,9 +95,9 @@ The `developer` account has full access, is not in quick login and has no demo p
 | `make mapconv`                                | Only the map converter (`mapconv`, GDAL) in Docker; `make dev` runs it for you                                 |
 | `make mapconv-test`                           | Map converter tests in a container (GDAL is not on the Mac)                                                    |
 | `make down`                                   | Stop every container (database data is kept)                                                                   |
-| `make reset`                                  | Delete **every** site and account, migrate, then seed the active site only                                     |
-| `make logs` / `make ps`                       | Container logs and status                                                                                      |
-| `make psql` / `make redis-cli`                | Open a database shell as the active site's account, or a Redis shell                                           |
+| `make reset`                                  | Delete **every** site and account, migrate, then create and seed `bka` only                                    |
+| `make logs [SITE=<id>]` / `make ps`           | Container logs (all, or one site) and status                                                                   |
+| `make psql` / `make redis-cli` `[SITE=<id>]`  | Database shell as that site's account, or its Redis; without `SITE`: schema `core`, Redis number 0             |
 | `make migrate-new name=...`                   | Create a new SQL migration for the site schemas; add `SCHEMA=core` for `core`                                  |
 
 ## Project layout
@@ -123,18 +123,19 @@ Node 24, TypeScript (strict), pnpm workspaces, Next.js 16 (App Router), React 19
 
 The specs are in Indonesian.
 
-| Doc                                                      | Topic                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------- |
-| [`docs/01-brief.md`](docs/01-brief.md)                   | Client context and needs                                |
-| [`docs/02-features.md`](docs/02-features.md)             | Features and acceptance criteria                        |
-| [`docs/03-domain-mining.md`](docs/03-domain-mining.md)   | Mining terms and formulas (source of truth for numbers) |
-| [`docs/04-architecture.md`](docs/04-architecture.md)     | Architecture, message formats, Redis, API, stack        |
-| [`docs/05-data-model.md`](docs/05-data-model.md)         | Tables, seed, queries                                   |
-| [`docs/06-design-system.md`](docs/06-design-system.md)   | Colors, typography, layout, map, copy, i18n             |
-| [`docs/07-simulator.md`](docs/07-simulator.md)           | Simulator behavior and demo scenarios                   |
-| [`docs/08-demo-script.md`](docs/08-demo-script.md)       | Demo flow, screenshots, video                           |
-| [`docs/09-deploy.md`](docs/09-deploy.md)                 | Running the GHCR images on a server                     |
-| [`docs/10-migration-plan.md`](docs/10-migration-plan.md) | Plan to move to `fe-fms` and `be-fms` after the pitch   |
+| Doc                                                            | Topic                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------- |
+| [`docs/01-brief.md`](docs/01-brief.md)                         | Client context and needs                                |
+| [`docs/02-features.md`](docs/02-features.md)                   | Features and acceptance criteria                        |
+| [`docs/03-domain-mining.md`](docs/03-domain-mining.md)         | Mining terms and formulas (source of truth for numbers) |
+| [`docs/04-architecture.md`](docs/04-architecture.md)           | Architecture, message formats, Redis, API, stack        |
+| [`docs/05-data-model.md`](docs/05-data-model.md)               | Tables, seed, queries                                   |
+| [`docs/06-design-system.md`](docs/06-design-system.md)         | Colors, typography, layout, map, copy, i18n             |
+| [`docs/07-simulator.md`](docs/07-simulator.md)                 | Simulator behavior and demo scenarios                   |
+| [`docs/08-demo-script.md`](docs/08-demo-script.md)             | Demo flow, screenshots, video                           |
+| [`docs/09-deploy.md`](docs/09-deploy.md)                       | Running the GHCR images on a server                     |
+| [`docs/10-migration-plan.md`](docs/10-migration-plan.md)       | Plan to move to `fe-fms` and `be-fms` after the pitch   |
+| [`docs/17-pindah-multi-site.md`](docs/17-pindah-multi-site.md) | Moving an old server to all sites in one database       |
 
 `PROGRESS.md` holds the phase checklist and session notes. `CLAUDE.md` holds the coding rules (also read by Claude Code).
 
@@ -149,11 +150,11 @@ The specs are in Indonesian.
 
 Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build. Pull requests to `main` run `pnpm check` only, without building images.
 
-The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Do not upgrade a server to this version yet: its data has to be moved first, and the guide for that does not exist yet. Do not merge it to `main` either: that publishes a new `latest` image, which an old server checkout cannot start. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
+The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. A server that still has one database per site must not be upgraded directly: move it by hand with [`docs/17-pindah-multi-site.md`](docs/17-pindah-multi-site.md). Pin its version (step A1 there) before this version is merged to `main`: the merge publishes a new `latest` image, which an old server checkout cannot start. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
 
 ## Troubleshooting
 
 - **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3200/api/health>.
 - **Page keeps reloading in `make dev`:** stop it, delete `apps/web/.next`, start again.
-- **Port 3200 already in use:** only one of `make dev` and `make up` can run. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
+- **Port 3200 already in use:** only one of `make dev` and `make up` can run. Each one stops with a message, before it builds or replaces anything, when the workers of the other are still running. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
 - **Tablet can't open the address:** the tablet and laptop must be on the same Wi-Fi, and the macOS firewall must allow incoming connections.

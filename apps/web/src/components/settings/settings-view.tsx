@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils'
 import { FleetLimitSection } from './fleet-limit-section'
 import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
-import { SiteProfileSection } from './site-profile-section'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -172,7 +171,7 @@ export function SettingsView({
 }: {
   nav?: React.ReactNode
   demo?: boolean
-  /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
+  /** role developer: tab Umum menampilkan sakelar Masuk cepat (API juga cuma menerima developer) */
   developer?: boolean
 }) {
   const qc = useQueryClient()
@@ -416,7 +415,6 @@ export function SettingsView({
               </dl>
             </section>
           ) : null}
-          {tab === 'general' && developer ? <SiteProfileSection /> : null}
           {tab === 'general' && developer ? <FleetLimitSection /> : null}
           {tab === 'general' && developer ? <QuickLoginSection /> : null}
           {tab === 'demo' && demo ? (

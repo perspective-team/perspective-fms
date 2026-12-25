@@ -17,8 +17,7 @@ export function dbUrl(
 export function siteDbUrl(siteId: string, env: NodeJS.ProcessEnv = process.env): string {
   if (!SITE_ID_RE.test(siteId)) throw new Error(`Id site tidak sah: '${siteId}'`)
   const key = `FMS_DB_PASSWORD_${siteId.toUpperCase()}`
-  // FMS_DB_PASSWORD milik site aktif saja: jangan dipakai untuk masuk sebagai site lain
-  const password = env[key] || (env.FMS_SITE === siteId ? env.FMS_DB_PASSWORD : undefined)
+  const password = env[key]
   if (!password)
     throw new Error(
       `${key} belum ada di .env. Jalankan \`make infra\` atau \`make site-add SITE=${siteId}\`.`,
@@ -56,10 +55,10 @@ export function coreDb(opts: CreateDbOptions = {}): Db {
   return pool('fms_core', () => createDb(coreDbUrl(), { max: 5, ...opts }))
 }
 
-/** Pool site aktif (`FMS_SITE`). */
+/** Pool site proses ini (`FMS_SITE`). */
 export function getDb(opts: CreateDbOptions = {}): Db {
   const site = process.env.FMS_SITE
-  if (!site) throw new Error('FMS_SITE belum diisi di .env. Jalankan `make infra`.')
+  if (!site) throw new Error('FMS_SITE belum diisi. Jalankan lewat `make dev` atau `make site-up SITE=<id>`.')
   return siteDb(site, opts)
 }
 

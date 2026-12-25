@@ -5,7 +5,6 @@
  * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
  * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
  * `REDIS_URL` kosong = data live di Redis tidak disentuh, `FMS_REDIS_DB` tidak dibaca.
- * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
  */
@@ -34,7 +33,7 @@ async function main() {
   // paling awal, sebelum konek DB: argumen salah tidak boleh jatuh ke seed penuh
   const command = parseSeedCommand(process.argv.slice(2))
   const site = (command.cmd === 'user' && command.site) || process.env.FMS_SITE?.trim()
-  if (!site) throw new Error('FMS_SITE belum diisi di .env. Jalankan `make infra`.')
+  if (!site) throw new Error('FMS_SITE belum diisi. Jalankan `make seed SITE=<id>`.')
   if (command.cmd === 'user') {
     const problem = checkNewPassword(process.env.FMS_NEW_PASSWORD)
     if (problem) throw new Error(problem)
@@ -67,15 +66,13 @@ async function main() {
   const sql = siteDb(site, { max: 4, applicationName: 'fms-seed' })
   const t0 = performance.now()
 
-  // FMS_SITE dari terminal dengan FMS_REDIS_DB dari .env: yang dikosongkan data live site aktif, bukan site ini
+  // pasangan FMS_SITE dan FMS_REDIS_DB salah: yang dikosongkan data live site lain, bukan site ini
   if (redisDb !== null) await checkSiteRedis(sql, { id: site, redisDb })
 
   // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain
   const asked = process.env.SITE_PROFILE?.trim()
   if (asked && asked !== site)
-    throw new Error(
-      `SITE_PROFILE=${asked} tapi database aktif milik site ${site}. Pindah dulu: make site SITE=${asked}.`,
-    )
+    throw new Error(`SITE_PROFILE=${asked} tapi database aktif milik site ${site}. Pakai SITE=${asked}.`)
   const profile = await activateSiteProfile(sql, site)
   console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
 

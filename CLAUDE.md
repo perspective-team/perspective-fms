@@ -22,8 +22,9 @@ Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Se
    - `docs/07-simulator.md` perilaku simulator & skenario demo
    - `docs/08-demo-script.md` alur demo, screenshot, video
    - `docs/09-deploy.md` deploy ke server lewat image GHCR
+   - `docs/17-pindah-multi-site.md` panduan memindahkan server lama ke multi-site
    - `docs/10-migration-plan.md` dan `docs/migration/` rencana pindah ke repo baru `be-fms` + `fe-fms` dari project-template
-3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL per site, sudah dites), `infra/db/core/` (skema `core`: akun, role, daftar site), `data/profiles/wbn/` (profil nikel hasil `tools/wbn/build_wbn.py`, format di `data/profiles/wbn/README.md`), `data/profiles/mbma/` (hauling saprolite MBMA hasil `tools/mbma/build_mbma.py`, peta masih kerangka, lihat README-nya); Excel mentah `data/source/` di-gitignore. Satu database `fms_app`, satu schema per site (`make site SITE=<id>`, `docs/09-deploy.md` bagian Ganti site). Merek (nama + logo) di `data/brands/` (`make brand`).
+3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL per site, sudah dites), `infra/db/core/` (skema `core`: akun, role, daftar site), `data/profiles/wbn/` (profil nikel hasil `tools/wbn/build_wbn.py`, format di `data/profiles/wbn/README.md`), `data/profiles/mbma/` (hauling saprolite MBMA hasil `tools/mbma/build_mbma.py`, peta masih kerangka, lihat README-nya); Excel mentah `data/source/` di-gitignore. Satu database `fms_app`, satu schema per site, semua site hidup bareng (`make site-add SITE=<id>`, `docs/09-deploy.md` bagian Menambah dan mematikan site). Merek (nama + logo) di `data/brands/` (`make brand`).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
 
@@ -69,11 +70,11 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
 - Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
 - `operator.sim_profile` tidak boleh keluar ke klien.
-- Satu database `fms_app`: schema `core` (daftar site, akun, role, log login) dan satu schema per site (`bka`, `wbn`, `mbma`), masing-masing dengan akun database sendiri. `FMS_SITE`, `FMS_REDIS_DB`, dan `FMS_DB_PASSWORD*` di `.env` ditulis skrip, jangan diisi manual. `DATABASE_URL` dan `APP_DB` tidak dipakai lagi.
-- Pindah site cuma lewat `make site SITE=<id>` (server: `make site-prod`): migrate, buat + seed kalau site belum ada, ganti `FMS_SITE` dan `FMS_REDIS_DB`. Data live site lama tetap di nomor Redis-nya. `make seed` cuma mengisi ulang site aktif. **`make reset` dan `make db-reset` menghapus SEMUA site** (menolak jalan kalau ada database lama yang belum diimpor, kecuali `FORCE=1`). Profil site di Pengaturan hanya bisa dibaca.
+- Satu database `fms_app`: schema `core` (daftar site, akun, role, log login) dan satu schema per site (`bka`, `wbn`, `mbma`), masing-masing dengan akun database sendiri. `FMS_DB_PASSWORD_*` di `.env` ditulis skrip, jangan diisi manual. `FMS_SITE` dan `FMS_REDIS_DB` tidak ada di `.env`: skrip mengirimnya ke tiap proses worker, simulator, `mapconv`, dan seed dari `core.site`. `DATABASE_URL` dan `APP_DB` tidak dipakai lagi.
+- Tidak ada "site aktif" yang dipindah: web melayani semua site, dan tiap site di `core.site` yang `is_active` punya worker, simulator, dan `mapconv` sendiri di project compose `fms-<id>` (`docker-compose.site.yml`). Panggil cuma lewat `make` atau `scripts/site-service.sh`, jangan `docker compose -f docker-compose.site.yml` langsung. Satu site tidak boleh punya dua worker: `make dev` dan worker Docker saling menolak. Web dan semua site selalu dari commit yang sama. Site baru: `make site-add SITE=<id>`. `make seed SITE=<id>` cuma mengisi ulang satu site. **`make reset` dan `make db-reset` menghapus SEMUA site** (menolak jalan kalau ada database lama yang belum diimpor, kecuali `FORCE=1`).
 - Akun dan role berlaku untuk semua site. `make seed` cuma menambah akun yang belum ada, tidak pernah mengganti password; ganti password lewat `make user-add` atau halaman Pengguna (`/users`). Akun demo cuma bisa masuk selama saklar Masuk cepat menyala (Pengaturan > Umum, developer; bawaan mati, `make seed` menyalakan, `make seed-prod` tidak). Menu per role cuma bisa disimpan Admin pusat dan developer. Role `owner` cuma melihat: `requireUser()` menolak selain GET dan HEAD, jadi route baru wajib lewat `handle()`/`handleGlobal()` dan GET tidak boleh mengubah data (satu pengecualian lama: `GET /api/site/basemaps` menandai peta yang filenya hilang sebagai gagal). Cek "cookie ini masih akun yang sah" cuma lewat `activeAccount()` (`server/sites.ts`); API global yang butuh akun memakai `requireAccount()`, atau `requireAccess()` kalau juga butuh daftar site-nya.
 - Nama dan logo produk di web dari merek aktif (`data/brands/`, `FMS_BRAND`, `make brand`), dibaca lewat `useBrand()`. Jangan tulis nama produk langsung di komponen.
-- Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/<site>/api/map/tiles/...` (cookie dicek controller; `proxy.ts` cuma memastikan site ada). Seed tidak menyentuh `site_basemap`/`site_overlay`.
+- Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri per site, cuma melihat folder site itu, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/<site>/api/map/tiles/...` (cookie dicek controller; `proxy.ts` cuma memastikan site ada). Seed tidak menyentuh `site_basemap`/`site_overlay`.
 
 ## Aturan UI
 
@@ -110,7 +111,7 @@ Bahasa Indonesia santai, singkat, langsung ke inti. Jelaskan keputusan teknis pa
 
 ```
 make up          # semua di Docker, build lokal (mode pitching) + tampilkan alamat tablet
-make dev         # infra + mapconv (Docker) + web + worker + simulator di laptop (hot reload)
+make dev         # infra + mapconv (Docker) + web + worker dan simulator tiap site di laptop (hot reload), [SITE=x] satu site saja
 make infra       # laptop: PostGIS + Redis (Docker) + migration, buat site kosong kalau belum ada site
 make infra-base  # sama tanpa membuat site, dipakai semua perintah server
 make migrate     # migration yang belum jalan: core, lalu tiap site (status: make migrate-status)
@@ -118,21 +119,23 @@ make mapconv     # cuma service konversi peta dasar (GDAL) di Docker, folder dat
 make mapconv-test # tes konverter peta dasar di container (GDAL tidak ada di Mac)
 make down        # matikan semua container (data DB aman)
 make restart     # down lalu up (build lokal)
-make site SITE=mbma # pindah site aktif (data site lain tetap); server: make site-prod
-make site-add SITE=mbma # buat site baru dan isi datanya, site aktif tidak berubah
+make site-up SITE=mbma   # nyalakan worker, simulator, mapconv satu site
+make site-down SITE=mbma # matikan service satu site, site lain tetap jalan
+make site-add SITE=mbma # buat site baru, isi datanya, nyalakan kalau app Docker jalan
 make site-import SITE=wbn FROM=fms_wbn # pindahkan database lama ke fms_app, sekali saja (docs/09-deploy.md)
-make user-add USERNAME=.. ROLE=.. NAME=".." # buat akun atau ganti password; server: make user-add-prod
+make user-add USERNAME=.. ROLE=.. NAME=".." # buat akun atau ganti password, [SITE=x] wajib kalau site lebih dari satu; server: make user-add-prod
 make brand BRAND=enigma  # ganti nama + logo web (data/brands, bawaan btp), tanpa seed
-make seed        # master data + peta + histori 30 hari site aktif, lalu restart app Docker yang jalan
-make reset       # HAPUS semua site dan akun, migrate, lalu seed site aktif saja (volume peta upload `site_maps` ikut terhapus)
+make seed SITE=x # master data + peta + histori 30 hari satu site, lalu restart worker dan simulator Docker site itu. SITE boleh kosong kalau site cuma satu
+make reset       # HAPUS semua site dan akun, migrate, lalu buat dan seed bka saja (volume peta upload `site_maps` ikut terhapus)
 make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
-make seed-prod   # server: seed site aktif lewat image worker, data site itu diganti
+make seed-prod SITE=x # server: seed satu site lewat image worker, data site itu diganti. Sesudah make up-prod, bukan sebelum
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make wbn-data    # bersihkan Excel klien WBN di data/source/wbn jadi JSON di data/profiles/wbn (butuh uv)
 make capture     # screenshot otomatis
 make check       # typecheck + lint + test
-make psql        # masuk DB sebagai akun site aktif
+make psql SITE=x # masuk DB sebagai akun site itu, tanpa SITE: schema core. Redis: make redis-cli [SITE=x]
+make logs        # log semua container, [SITE=x] satu site. Status: make ps
 pnpm e2e         # smoke test Playwright (app harus jalan)
 pnpm docs:pdf    # render docs/internal/*.html jadi PDF
 ```
