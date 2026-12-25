@@ -443,6 +443,82 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
     })
   })
 
+  // buang di T1 yang sudah ditempati saat diterima tidak dihitung (tanpa sensor), jadi muat berikutnya yang menutupnya
+  it('dump_now: muat lagi sesudah buang yang tidak terbaca membatalkannya', async () => {
+    await withFleetRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'dump_now', target: { dumpGeofenceId: 'GF-DZ-B1' } })
+      s.dispatch.onLoadState(DT, true, at('01:50').getTime())
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      s.dispatch.onLoadState(DT, false, at('02:05').getTime())
+      s.dispatch.onDumped(DT, dumpAt('GF-DZ-T1', '01:50', '02:05'), null)
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('in_progress')
+      s.dispatch.onLoadState(DT, true, at('02:20').getTime())
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'cancelled', completedAt: null })
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: null })
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBeNull()
+      expect(s.dispatch.pendingFor(DT)).toBeNull()
+    })
+  })
+
+  // [bermuatan, jam, bermuatan menurut front]; semuanya muatan yang disuruh dibuang, bukan muatan baru
+  it.each([
+    [
+      'tanpa muat lagi',
+      [
+        [true, '01:50', true],
+        [false, '02:05', false],
+      ],
+    ],
+    [
+      'muat sebelum diterima datang telat',
+      [
+        [false, '01:40', false],
+        [true, '01:50', true],
+      ],
+    ],
+    [
+      'sensor cuma terbaca saat buang di B1',
+      [
+        [true, '01:50', true],
+        [false, '02:05', false],
+        [true, '02:20', false],
+      ],
+    ],
+    [
+      'diterima di front, sensor sudah terisi',
+      [
+        [false, '01:50', false],
+        [true, '01:55', false],
+        [true, '02:05', true],
+      ],
+    ],
+  ] as const)('dump_now tetap menunggu buang di B1: %s', async (_name, samples) => {
+    await withFleetRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'dump_now', target: { dumpGeofenceId: 'GF-DZ-B1' } })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      for (const [loaded, hhmm, front] of samples)
+        s.dispatch.onLoadState(DT, loaded, at(hhmm).getTime(), front)
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('in_progress')
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBe('GF-DZ-B1')
+      s.dispatch.onDumped(DT, dumpAt('GF-DZ-B1', '02:20', '02:25'), null)
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: at('02:25') })
+      expect(s.publish).toHaveBeenCalledWith(
+        { type: 'order_updated', data: expect.objectContaining({ id, status: 'completed' }) },
+        DT,
+      )
+    })
+  })
+
   it('onDumped tidak menghapus titik buang khusus yang lain di DB', async () => {
     await withFleetRollback(async (sql) => {
       await openF2(sql)

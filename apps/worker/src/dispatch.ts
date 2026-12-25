@@ -16,7 +16,7 @@ import {
   type XY,
 } from '@fms/domain'
 import { isHauler, type UiEvent, type UnitStatus } from '@fms/shared'
-import { type Ctx, type FleetInfo, payloadFor } from './context'
+import { type Ctx, type FleetInfo, payloadFor, type UnitInfo } from './context'
 import type { DbWriter } from './writer'
 
 type Publish = (ev: UiEvent, unitId?: string) => void
@@ -91,8 +91,11 @@ export class Dispatch {
   private deferred = new Map<string, Deferred>()
   /** dump_now yang menunggu muatannya dibuang */
   private dumpNow = new Map<string, { orderId: number; geofenceId: string; ackTs: number }>()
-  /** muatan terakhir per unit dari telemetri (undefined = belum tahu, mis. sesudah restart) */
-  private lastLoaded = new Map<string, boolean>()
+  /**
+   * Muatan terakhir per unit dari telemetri (undefined = belum tahu, mis. sesudah restart): `loaded` ikut sensor kalau
+   * ada, `front` cuma dari area muat, `since` = jam (ms) terakhir kosong jadi bermuatan
+   */
+  private lastLoaded = new Map<string, { loaded: boolean; front: boolean; since: number }>()
   private lastEval = 0
 
   constructor(
@@ -262,15 +265,21 @@ export class Dispatch {
     if (order) {
       const since = done || sensorLoaded === false ? c.dumpEndAt : (c.dumpArriveAt ?? c.dumpEndAt)
       if (since <= order.ackTs) return
-      this.dumpNow.delete(unitId)
     }
+    this.endDumpOverride(info, gf, done ? c.dumpEndAt : null)
+  }
+
+  /** Lepas titik buang khusus `gf` dan tutup Dumping langsung ke sana: `doneAt` = jam selesai, null = batal. */
+  private endDumpOverride(info: UnitInfo, gf: string, doneAt: number | null) {
+    const unitId = info.id
+    if (this.activeDumpNow(unitId)) this.dumpNow.delete(unitId)
     info.dumpGeofenceId = null
     this.writer.enqueue('dump-override-clear', async (sql) => {
       const closed = await sql.begin(async (t) => {
         const tx = t as unknown as Db
         const rows = await tx<OrderRow[]>`
           UPDATE dispatch_order
-          SET status = ${done ? 'completed' : 'cancelled'}, completed_at = ${done ? new Date(c.dumpEndAt) : null}
+          SET status = ${doneAt ? 'completed' : 'cancelled'}, completed_at = ${doneAt ? new Date(doneAt) : null}
           WHERE unit_id = ${unitId} AND kind = 'dump_now' AND status IN ('acknowledged', 'in_progress')
             AND target->>'dumpGeofenceId' = ${gf}
           RETURNING ${tx.unsafe(ORDER_COLS)}`
@@ -279,7 +288,7 @@ export class Dispatch {
                  WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id = ${gf}`
         return rows
       })
-      if (done) for (const o of closed) this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
+      if (doneAt) for (const o of closed) this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
       this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
     })
   }
@@ -288,11 +297,19 @@ export class Dispatch {
    * Muatan unit dari telemetri. Next to dump berlaku di muat selesai berikutnya: kosong jadi bermuatan sesudah
    * diterima. Truk yang bermuatan saat diterima buang dulu di titik buang lama (kosong, lalu muat lagi).
    * Muatan pertama sesudah restart cuma dicatat (belum tahu sebelumnya kosong atau tidak).
+   *
+   * Muat lagi di front (`front`) berarti muatan Dumping langsung sudah dibuang di tempat lain tanpa terbaca: batal.
+   * Sensor saja tidak cukup: ada yang cuma terbaca saat buang, jadi tampak baru bermuatan di tujuan.
    */
-  onLoadState(unitId: string, loaded: boolean, ts: number) {
+  onLoadState(unitId: string, loaded: boolean, ts: number, front = loaded) {
     const prev = this.lastLoaded.get(unitId)
-    this.lastLoaded.set(unitId, loaded)
-    if (prev !== false || !loaded) return
+    const since = prev?.loaded === false && loaded ? ts : (prev?.since ?? 0)
+    this.lastLoaded.set(unitId, { loaded, front, since })
+    const n = this.activeDumpNow(unitId)
+    const info = this.ctx.units.get(unitId)
+    if (n && info && prev?.front === false && front && since > n.ackTs)
+      this.endDumpOverride(info, n.geofenceId, null)
+    if (prev?.loaded !== false || !loaded) return
     const d = this.deferred.get(unitId)
     if (d?.kind !== 'next_dump' || ts <= d.ackTs) return
     this.deferred.delete(unitId)

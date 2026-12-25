@@ -211,7 +211,7 @@ describe('Processor: tiba di tujuan perintah', () => {
     )
   })
 
-  it('muatan truk diteruskan ke dispatch (pemicu Next to dump)', () => {
+  it('muatan truk diteruskan ke dispatch (pemicu Next to dump), juga menurut front saja', () => {
     const interp = interpretation({ x: 5, y: 0 })
     const p = makeProcessor([liveUnit('DT-103', {})], interp)
     const onLoad = vi.spyOn(p.dispatch as Dispatch, 'onLoadState')
@@ -219,9 +219,12 @@ describe('Processor: tiba di tujuan perintah', () => {
     interp.loaded = true
     interp.ts = TS + 65_000
     p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString() } as never)
+    const payload = 0
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString(), payload } as never)
     expect(onLoad.mock.calls).toEqual([
-      ['DT-103', false, TS + 60_000],
-      ['DT-103', true, TS + 65_000],
+      ['DT-103', false, TS + 60_000, false],
+      ['DT-103', true, TS + 65_000, true],
+      ['DT-103', false, TS + 65_000, true],
     ])
   })
 })

@@ -452,8 +452,8 @@ export class Processor {
     // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
     const sensorLoaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : null
     u.loaded = sensorLoaded ?? r.loaded
-    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan)
-    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts)
+    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan), Dumping langsung yang tersisa batal
+    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts, r.loaded)
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
     const tankL = info.specs.tank_l
