@@ -65,6 +65,8 @@ import {
 import { useGuidance } from './guidance'
 import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
+import { sendOrQueue, useQueue } from './offline-queue'
+import { QueueBar, QueueList } from './offline-queue-view'
 import { OtherUnitCard } from './other-unit-card'
 import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
@@ -411,6 +413,7 @@ export function TabletMain({
           {tr('Koneksi putus sejak {0}. Speed dan posisi tidak live.', fmtTime(downSince))}
         </p>
       ) : null}
+      <QueueBar onOpen={() => setOverlay('queue')} />
 
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_560px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
@@ -660,9 +663,15 @@ export function TabletMain({
         <EventSheet
           state={state}
           statusText={statusText}
+          workStarted={workStarted}
           onClose={() => setOverlay(null)}
           refresh={refresh}
         />
+      ) : null}
+      {overlay === 'queue' ? (
+        <Sheet title={tr('Belum terkirim')} onClose={() => setOverlay(null)}>
+          <QueueList />
+        </Sheet>
       ) : null}
       {/* di bawah lembar yang dibuka dari sini (Lapor kendala, Chat) dan di bawah popup chat/perintah */}
       {assignModal && overlay === null && shiftEnd === null ? (
@@ -885,10 +894,11 @@ const ACTIVE_RING = 'ring-[3px] ring-ink ring-offset-2 ring-offset-bg'
 /** "Status sekarang: Delay: Isi BBM" di atas lembar Problem productivity. */
 function CurrentStatus({ text }: { text: string }) {
   const st = useTablet((s) => s.me?.st)
+  const down = useTablet((s) => s.downSince !== null)
   return (
     <p className="flex items-center gap-2 rounded-control border border-line bg-surface-1 px-4 py-3 text-section text-ink">
       {st ? <span aria-hidden className={cn('size-3 shrink-0 rounded-full', STATUS_DOT[st])} /> : null}
-      {tr('Status sekarang: {0}', text)}
+      {down ? tr('Status terakhir: {0}', text) : tr('Status sekarang: {0}', text)}
     </p>
   )
 }
@@ -957,7 +967,17 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
   const send = async () => {
     setBusy(true)
     try {
-      await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode: BD_OTHER, note: text } })
+      const r = await sendOrQueue({
+        kind: 'breakdown',
+        payload: { categoryCode: BD_OTHER, note: text },
+        label: `Breakdown: ${text}`,
+      })
+      if (r !== 'sent') {
+        // masuk antrean: lembar ditutup supaya pita "Control room BELUM tahu" kelihatan
+        if (r === 'queued') useTablet.setState({ overlay: null })
+        else setBusy(false)
+        return
+      }
       toast.success(tr('Laporan breakdown terkirim ke control room'))
       // overlay tetap terbuka: lembar berganti jadi Status breakdown begitu breakdown masuk state
       useTablet.setState({ overlay: 'breakdown' })
@@ -1033,11 +1053,13 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
 function EventReportSheet({
   state,
   statusText,
+  workStarted,
   onClose,
   refresh,
 }: {
   state: TabletState
   statusText: string
+  workStarted: boolean
   onClose: () => void
   refresh: () => void
 }) {
@@ -1048,8 +1070,15 @@ function EventReportSheet({
   const set = async (status: string, reasonCode: string | null, label: string) => {
     setBusy(true)
     try {
-      await api('/api/tablet/status', { method: 'POST', json: { status, reasonCode } })
-      toast.success(`Status: ${label}`)
+      const r = await sendOrQueue({
+        kind: 'status',
+        payload: { status, reasonCode },
+        label: `Status: ${label}`,
+        // mulai kerja pertama butuh penugasan yang pasti masih berlaku: tidak pernah menunggu di antrean
+        online: status === 'operating' && !workStarted,
+      })
+      if (r === 'refused') return
+      if (r === 'sent') toast.success(`Status: ${label}`)
       onClose()
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Status belum terkirim'))
@@ -1432,11 +1461,13 @@ function ActiveBreakdown({
 function EventSheet({
   state,
   statusText,
+  workStarted,
   onClose,
   refresh,
 }: {
   state: TabletState
   statusText: string
+  workStarted: boolean
   onClose: () => void
   refresh: () => void
 }) {
@@ -1444,11 +1475,22 @@ function EventSheet({
   const active = breakdown && breakdown.status !== 'resolved' ? breakdown : null
   if (active) return <ActiveBreakdown b={active} onClose={onClose} />
   // belum ada breakdown terbuka (mis. baru terkirim, state belum masuk): lembar Laporan Event
-  return <EventReportSheet state={state} statusText={statusText} onClose={onClose} refresh={refresh} />
+  return (
+    <EventReportSheet
+      state={state}
+      statusText={statusText}
+      workStarted={workStarted}
+      onClose={onClose}
+      refresh={refresh}
+    />
+  )
 }
 
 function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
   const messages = useTablet((s) => s.messages)
+  const items = useQueue((s) => s.items)
+  const unsent = items.filter((i) => i.kind === 'message')
+  const connected = useTablet((s) => s.connected)
   // boolean saja: posisi/kecepatan berubah tiap detik, daftar pesan cuma render ulang saat status berhenti/jalan berubah
   const moving = useTablet((s) => (s.me?.spd ?? 0) > state.rules.chatBlockOverKmh)
   const [text, setText] = useState('')
@@ -1458,7 +1500,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
     markDispatcherRead()
-  }, [messages.length])
+  }, [messages.length, unsent.length])
 
   const { send: sendMessage, sending } = useSendMessage()
   const send = async (body: string, quickCode: string | null) => {
@@ -1469,7 +1511,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
     <Sheet title={tr('Chat control room')} onClose={onClose} overMap>
       <div className="grid h-full grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface-1 p-4">
-          {messages.length === 0 ? (
+          {messages.length === 0 && unsent.length === 0 ? (
             <p className="text-section text-ink-2">{tr('Belum ada pesan. Pakai pesan cepat di bawah.')}</p>
           ) : null}
           {messages.map((m) => (
@@ -1485,6 +1527,18 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               </p>
               <p className="text-section text-ink">{m.body}</p>
               <p className="tabular text-right text-dense text-ink-3">{fmtTimeSec(m.createdAt)}</p>
+            </div>
+          ))}
+          {unsent.map((i) => (
+            <div
+              key={i.clientId}
+              className="max-w-[80%] self-end rounded-float border border-st-delay border-dashed bg-surface-3 px-4 py-2.5"
+            >
+              <p className="text-dense text-ink-2">{tr('Saya')}</p>
+              <p className="text-section text-ink">{String(i.payload.body ?? '')}</p>
+              <p className="tabular text-right text-dense text-ink-2">
+                {i.rejected ? tr('Tidak diterima: {0}', i.rejected) : tr('Belum terkirim')}
+              </p>
             </div>
           ))}
           <div ref={end} />
@@ -1505,9 +1559,11 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               </Button>
             ))}
           </div>
-          {moving ? (
+          {moving || !connected ? (
             <p className="rounded-control border border-st-delay/60 bg-st-delay/10 px-4 py-3 text-section text-ink">
-              {tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')}
+              {connected
+                ? tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')
+                : tr('Tanpa koneksi cuma pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.')}
             </p>
           ) : (
             <form

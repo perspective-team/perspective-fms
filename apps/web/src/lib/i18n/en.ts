@@ -1661,6 +1661,59 @@ export const EN: Record<string, string> = {
   'Ritase ke-{0} tercatat': 'Trip {0} recorded',
   'Ritase hari ini': 'Trips today',
   'Status terakhir': 'Last known status',
+  'Status terakhir: {0}': 'Last known status: {0}',
+  'Belum terkirim': 'Not sent',
+  'Belum terkirim ({0})': 'Not sent ({0})',
+  'Belum terkirim: {0}. Dikirim otomatis saat sinyal kembali.':
+    'Not sent: {0}. It is sent automatically when the signal is back.',
+  'Belum terkirim. Control room BELUM tahu, pakai radio.':
+    'Not sent. The control room does NOT know, use the radio.',
+  'Breakdown belum terkirim. Control room BELUM tahu, pakai radio.':
+    'Breakdown not sent. The control room does NOT know, use the radio.',
+  'Laporan breakdown masih menunggu terkirim. Kabari control room lewat radio.':
+    'The breakdown report is still waiting to be sent. Tell the control room by radio.',
+  'Antrean penuh ({0}). Ini TIDAK tersimpan, pakai radio.':
+    'Queue full ({0}). This was NOT saved, use the radio.',
+  'Tablet tidak bisa menyimpan. Ini TIDAK terkirim, pakai radio.':
+    'The tablet cannot save this. It was NOT sent, use the radio.',
+  'Terkirim ke control room: {0}': 'Sent to the control room: {0}',
+  'Tidak diterima control room: {0}': 'Not accepted by the control room: {0}',
+  'Tidak diterima: {0}': 'Not accepted: {0}',
+  'Tidak diterima ({0}), ketuk untuk lihat alasannya': 'Not accepted ({0}), tap to see why',
+  'Mengerti, hapus yang tidak diterima': 'Understood, remove the ones not accepted',
+  'Tidak ada laporan yang menunggu.': 'No reports are waiting.',
+  'Ditolak server.': 'Rejected by the server.',
+  'Pesan: {0}': 'Message: {0}',
+  'Masih ada laporan yang belum terkirim. Tunggu sinyal, lalu coba lagi.':
+    'Some reports are not sent yet. Wait for a signal, then try again.',
+  'Tanpa koneksi cuma pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.':
+    'Without a connection only quick messages work. They are sent when the signal is back.',
+  'Laporan operator sebelumnya': 'Reports from the previous operator',
+  'Laporan ini tidak diterima control room. Sampaikan lewat radio kalau masih perlu.':
+    'The control room did not accept these reports. Use the radio if they still matter.',
+  'Belum ada koneksi. Login bisa sesudah laporan ini terkirim.':
+    'No connection yet. You can log in once these reports are sent.',
+  'Server belum bisa memproses laporan ini. Coba lagi sebentar lagi.':
+    'The server cannot process these reports yet. Try again shortly.',
+  'Sedang dikirim atas nama operator itu.': "Sending under that operator's name.",
+  'Hapus laporan yang belum terkirim?': 'Delete the reports that were not sent?',
+  'Control room tidak akan pernah menerimanya. Sampaikan dulu lewat radio.':
+    'The control room will never receive them. Report them by radio first.',
+  'Hapus dan lanjut login': 'Delete and go to login',
+  'Isi kiriman tidak dikenal. Kirim ulang dari layar utama.':
+    'The report could not be read. Send it again from the main screen.',
+  'Kiriman ini milik sesi operator lain, jadi tidak dikirim.':
+    "This report belongs to another operator's session, so it was not sent.",
+  'Sesi sudah berakhir sebelum ini terkirim. Control room tidak menerimanya.':
+    'The session ended before this was sent. The control room did not receive it.',
+  'Sesi sudah ditutup sebelum ini terkirim. Cuma jadi catatan, control room tidak menerimanya.':
+    'The session was closed before this was sent. It is only kept as a record, the control room did not receive it.',
+  'Shift sudah ditutup control room. Cuma jadi catatan.':
+    'The control room already closed the shift. It is only kept as a record.',
+  'Status unit sudah diubah lagi sesudah ini. Cuma jadi catatan, cek status sekarang.':
+    'The unit status changed after this. It is only kept as a record, check the current status.',
+  'Mulai kerja cuma bisa saat ada koneksi.': 'Work can only be started with a connection.',
+  'Status yang lebih baru sudah berlaku.': 'A newer status already applies.',
   'Koneksi putus sejak {0}. Speed dan posisi tidak live.':
     'Connection lost since {0}. Speed and position are not live.',
   'Shift ini {0} / {1}': 'This shift {0} / {1}',

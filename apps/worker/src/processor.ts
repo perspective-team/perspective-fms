@@ -117,6 +117,8 @@ export type LiveUnit = {
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
   opSince: number
+  /** control room terakhir mengubah status atau menyelesaikan breakdown; opsional supaya snapshot lama tetap aman */
+  controlAt?: number
   /** operator yang login di tablet (menimpa roster default) */
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
@@ -935,6 +937,7 @@ export class Processor {
             e.unitId,
           )
         })
+        u.controlAt = ts
         if (u.opStatus === 'breakdown') {
           // unit bertablet menunggu Mulai kerja (S06), unit ditahan tetap tanpa operator (S07), lainnya Operasi
           const next = statusAfterRepair({
@@ -1054,7 +1057,13 @@ export class Processor {
 
   /** Status dasar unit dari operator/dispatcher/tablet (jalur `status_set`). Selama breakdown, status lain diabaikan. */
   private setOpStatus(
-    e: { unitId: string; status: UnitStatus; reasonCode: string | null; source: LiveUnit['opSource'] },
+    e: {
+      unitId: string
+      status: UnitStatus
+      reasonCode: string | null
+      source: LiveUnit['opSource']
+      queued?: boolean
+    },
     ts: number,
   ) {
     const u = this.units.get(e.unitId)
@@ -1062,6 +1071,9 @@ export class Processor {
     // breakdown hanya selesai lewat breakdown_updated resolved (control room). Status lain yang datang
     // selama breakdown terbuka (mis. operator tiruan simulator yang memulihkan state lama) diabaikan.
     if (u.opStatus === 'breakdown' && e.status !== 'breakdown') return
+    // kiriman tertunda tablet tidak menimpa perubahan control room yang lebih baru
+    if (e.queued && ts < (u.controlAt ?? 0)) return
+    if (e.source === 'dispatcher') u.controlAt = ts
     if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
     u.opStatus = e.status
     u.opReason = e.reasonCode

@@ -135,6 +135,8 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Koreksi data control room dan Cutover shift (25 Des 2026): tiga migration, `20261227000000_ccr_corrections.sql` (per site: catatan tutup shift, `unit.hm_offset`, tipe alert `standby_moving`), `20261227010000_unit_hm_set.sql` (per site: `unit.hm_set`, `unit.hm_set_at`), dan `20261226050000_cutover_access.sql` (core: menu `cutover` untuk dispatcher, admin, dan central_admin). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web, worker, dan simulator harus naik bareng. Menu belum muncul: naikkan versi cache hak akses seperti di bagian Menu Unit.
 
+Tablet tanpa sinyal (26 Des 2026): satu migration `20261228020000_tablet_sync.sql` (per site: tabel `tablet_sync`), jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web dan worker harus naik bareng: worker lama mengabaikan tanda `queued`, jadi status tablet yang telat bisa menimpa status control room.
+
 Pintu akun dan password sementara: tanpa migration dan tanpa env baru. Isi cookie `fms_session` berubah, jadi sesudah `make up-prod` semua orang control room harus masuk sekali lagi (tablet tidak terpengaruh). Sejak itu mengganti password lewat `make user-add` langsung mengeluarkan semua sesi lama akun itu.
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):

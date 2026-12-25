@@ -20,6 +20,8 @@ import { assignmentKey, assignmentToast } from './assignment-view'
 import { FitCheckScreen } from './fit-check-screen'
 import { openLiveStream } from './live-stream'
 import { clearDrafts, readLocal, writeLocal } from './local'
+import { flushQueue, loadQueue, pendingOf, useQueue } from './offline-queue'
+import { QueueGate } from './offline-queue-view'
 import { afterTrip, type TripEvent } from './ritase'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { ShiftEndDone, type ShiftEndResult } from './shift-end'
@@ -46,6 +48,17 @@ const ZONE_TYPE: Record<string, () => string> = {
   speed_zone: () => tr('Zona batas speed'),
 }
 
+/** Kiriman tertunda dicoba lagi tiap sekian selama halaman terbuka. */
+const FLUSH_MS = 15_000
+
+/**
+ * Tutup sesi dari layar ini. Kiriman tertunda dikirim dulu; kalau masih ada sisa, sesi dibiarkan terbuka (login
+ * berikutnya menutupnya) supaya cookie-nya masih bisa mengirim sisa itu dari layar sebelum login.
+ */
+async function closeSession(): Promise<void> {
+  if ((await flushQueue()) === 'empty') await api('/api/tablet/logout', { method: 'POST' })
+}
+
 /** Aplikasi tablet operator: pairing unit, login, P2H, lalu layar navigasi. */
 export function TabletApp() {
   const [unitId, setUnitId] = useState<string | null>(null)
@@ -53,16 +66,22 @@ export function TabletApp() {
   /** pilihan tema manual, disimpan "tanggal|shift|tema": cuma berlaku di shift tempat dipilih */
   const [themeOverride, setThemeOverride] = useState<string | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
+  const queued = useQueue((s) => s.items.length > 0)
   // file peta butuh sesi tablet
   const meta = useSiteMeta(stage === 'p2h' || stage === 'fit' || stage === 'main')
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
 
   useEffect(() => {
+    loadQueue()
     const u = readLocal(UNIT_KEY)
     setUnitId(u)
     setThemeOverride(readLocal(THEME_KEY))
     setStage(u ? 'loading' : 'pair')
+    const t = setInterval(() => {
+      if (pendingOf(useQueue.getState().items).length > 0) void flushQueue()
+    }, FLUSH_MS)
+    return () => clearInterval(t)
   }, [])
 
   const state = useQuery({
@@ -94,7 +113,9 @@ export function TabletApp() {
     if (state.isSuccess) {
       if (state.data.unit?.id !== unitId) {
         // sesi milik unit lain: minta login ulang
-        void api('/api/tablet/logout', { method: 'POST' }).finally(() => setStage('login'))
+        void closeSession()
+          .catch(() => {})
+          .finally(() => setStage('login'))
         return
       }
       // sesi masih jalan tapi P2H / bugar selamat belum diisi (mis. halaman dimuat ulang di layar itu).
@@ -116,7 +137,10 @@ export function TabletApp() {
     // sesi baru (login lagi, unit lain): penugasan pertama sesi itu bukan "penugasan baru"
     if (stage === 'login' || stage === 'pair') lastAssignment.current = undefined
     // sesi berakhir: isian yang belum dikirim tidak boleh sampai ke operator berikutnya
-    if (stage === 'login' || stage === 'pair' || stage === 'done') clearDrafts()
+    if (stage === 'login' || stage === 'pair' || stage === 'done') {
+      clearDrafts()
+      useTablet.setState({ session: null })
+    }
   }, [stage])
 
   // isi store dari state
@@ -145,6 +169,7 @@ export function TabletApp() {
     }
     for (const o of state.data.orders) if (!orderCache.current.has(o.id)) orderCache.current.set(o.id, o)
     useTablet.setState({
+      session: state.data.unit && { sessionId: state.data.session.id, unitId: state.data.unit.id },
       messages: state.data.messages,
       broadcasts: state.data.broadcasts,
       breakdown: state.data.breakdown,
@@ -247,12 +272,14 @@ export function TabletApp() {
             // perbaikan selesai: langsung logout (hapus cookie sesi) ke layar login, operator login + P2H dari awal
             useTablet.setState({ overlay: null, me: null, breakdown: null })
             play('message')
-            void api('/api/tablet/logout', { method: 'POST' }).finally(() => {
-              setStage('login')
-              toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId), {
-                position: 'top-center',
+            void closeSession()
+              .catch(() => {})
+              .finally(() => {
+                setStage('login')
+                toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId), {
+                  position: 'top-center',
+                })
               })
-            })
             return
           }
           const idx = BD_STEPS.findIndex((s) => s.key === d.status)
@@ -414,6 +441,7 @@ export function TabletApp() {
       },
       onUp: (again) => {
         useTablet.setState({ connected: true, downSince: null })
+        void flushQueue()
         if (!again) return
         // sambung ulang: server tidak memutar ulang pesan/perintah/breakdown selama putus
         void refetch().then((r) => {
@@ -517,6 +545,7 @@ export function TabletApp() {
     )
   }
   if (stage === 'login') {
+    if (queued) return <QueueGate />
     return (
       <LoginScreen
         unitId={unitId}

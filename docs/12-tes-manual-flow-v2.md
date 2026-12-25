@@ -306,6 +306,11 @@ Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
 - [ ] Matikan WiFi tablet selagi truk jalan: dalam 12 detik pita "Koneksi putus sejak ..." tampil, speed jadi "-", ikon unit abu-abu. Nyalakan lagi: pita hilang sendiri dan speed kembali.
 - [ ] Matikan WiFi selagi bip overspeed berbunyi: bip dan bingkai merah berhenti.
 - [ ] Isi sebagian P2H, muat ulang halaman (WiFi nyala): jawaban, alasan, catatan, dan HM ketikan masih ada. Keluar dari unit, login operator lain: formulirnya kosong.
+- [ ] WiFi mati, pilih Standby lalu Lapor breakdown: pita bilang "Control room BELUM tahu, pakai radio", daftar isinya 2, papan Breakdown control room belum berubah. Nyalakan WiFi: toast "Terkirim ke control room", breakdown muncul sekali dengan jam saat ditekan.
+- [ ] WiFi mati, buka Chat: cuma pesan cepat yang bisa ditekan, pesannya bertanda "Belum terkirim" sampai WiFi nyala.
+- [ ] WiFi mati, pilih Standby. Di control room ubah status unit itu, baru nyalakan WiFi: status control room tetap, tablet menampilkan "Tidak diterima" beserta alasannya.
+- [ ] WiFi mati, pilih Standby, lalu Shift selesai: ditahan dengan pesan masih ada laporan yang belum terkirim.
+- [ ] WiFi mati, pilih Standby. Loginkan operator itu di tablet lain, nyalakan WiFi di tablet pertama: layar "Laporan operator sebelumnya" tampil sebelum login, dengan alasan sesi sudah ditutup.
 - [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.
 
 ## Keputusan yang masih menunggu

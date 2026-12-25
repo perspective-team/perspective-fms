@@ -40,12 +40,19 @@ export async function board() {
   return { items, categories: cats, now: now.toISOString() }
 }
 
-/** Dispatcher melapor breakdown atas nama unit (mis. ditelepon operator). */
+/** Laporan yang sama dikirim lagi (balasan pertama hilang): unit, operator, dan kategori sama, jamnya berdekatan. */
+const SAME_REPORT_MS = 120_000
+
+/**
+ * Dispatcher melapor breakdown atas nama unit (mis. ditelepon operator). `queuedAt` = kiriman tertunda tablet: jam
+ * operator melapor. shortcut: posisi dan HM tetap dari saat laporan masuk, ganti ke jejak telemetri kalau perlu persis.
+ */
 export async function create(
   input: CreateBreakdownInput,
   actor: string,
   source: 'dispatcher' | 'tablet' = 'dispatcher',
   operatorId: string | null = null,
+  queuedAt?: Date,
 ) {
   if (!(await categoryExists(input.categoryCode)))
     throw Errors.badRequest(tr('Kategori breakdown tidak dikenal.'))
@@ -53,9 +60,20 @@ export async function create(
     Errors.conflict(
       tr('{0} masih punya breakdown yang belum selesai. Perbarui laporan yang ada.', input.unitId),
     )
-  if (await openBreakdownForUnit(input.unitId)) throw stillOpen()
+  const openId = await openBreakdownForUnit(input.unitId)
+  if (openId) {
+    const open = queuedAt ? await getBreakdown(openId) : null
+    const same =
+      open?.operatorId === operatorId &&
+      open.categoryCode === input.categoryCode &&
+      Math.abs(Date.parse(open.reportedAt) - (queuedAt?.getTime() ?? 0)) < SAME_REPORT_MS
+    if (!open || !same) throw stillOpen()
+    // baris sudah ada, tapi event-nya bisa gagal terkirim waktu itu: tegaskan lagi (worker membuang yang kembar)
+    await announce(open.id, new Date(open.reportedAt), input, actor, open)
+    return open
+  }
   const pos = await livePosition(input.unitId)
-  const at = await siteNow()
+  const at = queuedAt ?? (await siteNow())
   const id = await insertBreakdown(db(), {
     unitId: input.unitId,
     operatorId,
@@ -70,7 +88,18 @@ export async function create(
   })
   // laporan lain untuk unit ini masuk di antara cek dan simpan
   if (id === null) throw stillOpen()
-  // worker membuat alert & mengubah status unit; simulator membuat unit berhenti
+  await announce(id, at, input, actor, pos)
+  return (await getBreakdown(id)) as BreakdownDto
+}
+
+/** Worker membuat alert dan mengubah status unit; simulator membuat unit berhenti. */
+async function announce(
+  id: number,
+  at: Date,
+  input: CreateBreakdownInput,
+  actor: string,
+  pos: { lon: number | null; lat: number | null } | null,
+): Promise<void> {
   await publishOps({
     type: 'breakdown_reported',
     ts: at.toISOString(),
@@ -83,7 +112,6 @@ export async function create(
     lat: pos?.lat ?? null,
   })
   await sendSim({ cmd: 'breakdown', unitId: input.unitId, categoryCode: input.categoryCode })
-  return (await getBreakdown(id)) as BreakdownDto
 }
 
 /**

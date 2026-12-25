@@ -45,3 +45,67 @@ test(`${UNIT}: putus koneksi, speed jadi "-" dan pita putus tampil, lalu pulih s
   await expect(strip).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByTestId('tablet-speed')).toHaveText(/^\d+$/)
 })
+
+test(`${UNIT}: laporan saat putus menunggu di antrean, lalu terkirim sekali sesudah tersambung`, async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(240_000)
+  await startTabletShift(page, UNIT)
+  await waitTabletMain(page, 'Shift selesai')
+  await waitLive(page, 'standby', 'S06')
+  await page.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
+  await waitLive(page, 'operating')
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible({ timeout: 30_000 })
+
+  await context.setOffline(true)
+  await expect(page.getByRole('alert').filter({ hasText: 'Koneksi putus sejak' })).toBeVisible({
+    timeout: 30_000,
+  })
+  const bar = page.getByTestId('tablet-queue')
+
+  // pesan cepat boleh menunggu, pesan ketikan tidak
+  await page.getByRole('button', { name: /^Chat/ }).click()
+  await expect(page.getByLabel('Tulis pesan')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Antri lama di loading' }).click()
+  await expect(page.getByRole('dialog').getByText('Belum terkirim', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Tutup' }).click()
+  await expect(bar).toContainText('Belum terkirim (1)')
+
+  await page.getByRole('button', { name: 'Laporan Event' }).click()
+  await page.getByRole('button', { name: 'Isi BBM' }).first().click()
+  await expect(bar).toContainText('Belum terkirim (2)')
+
+  await context.setOffline(false)
+  await expect(bar).toHaveCount(0, { timeout: 60_000 })
+  await waitLive(page, 'delay')
+  await page.getByRole('button', { name: /^Chat/ }).click()
+  await expect(page.getByRole('dialog').getByText('Antri lama di loading').first()).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Belum terkirim', { exact: true })).toHaveCount(0)
+})
+
+test(`${UNIT}: breakdown saat putus bilang control room belum tahu`, async ({ page, context }) => {
+  test.setTimeout(240_000)
+  await startTabletShift(page, UNIT)
+  await waitTabletMain(page, 'Shift selesai')
+  await waitLive(page, 'standby', 'S06')
+  await page.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
+  await waitLive(page, 'operating')
+
+  // breakdown sungguhan tidak dikirim: antreannya dibuang sebelum sinyal kembali, supaya unit tidak rusak di tes lain
+  await context.setOffline(true)
+  await expect(page.getByRole('alert').filter({ hasText: 'Koneksi putus sejak' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await page.getByRole('button', { name: 'Laporan Event' }).click()
+  await page.getByRole('button', { name: 'Lapor breakdown' }).click()
+  await page.locator('#bd-note').fill('ban kanan bocor')
+  await page.getByRole('button', { name: 'Kirim laporan breakdown' }).click()
+  await expect(page.getByTestId('tablet-queue')).toContainText('Control room BELUM tahu, pakai radio')
+  await page.getByTestId('tablet-queue').click()
+  await expect(page.getByRole('dialog').getByText('Breakdown: ban kanan bocor')).toBeVisible()
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith('fms.tablet.queue')) localStorage.removeItem(k)
+  })
+})

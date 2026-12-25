@@ -87,7 +87,8 @@ export async function insertMessage(
             ${m.at}, ${sql.json({ operatorId: m.operatorId } as never)}, ${clientId})
     ON CONFLICT (conversation_id, client_id) WHERE client_id IS NOT NULL DO NOTHING
     RETURNING id`
-  if (row) await sql`UPDATE conversation SET last_message_at = ${m.at} WHERE id = ${m.conversationId}`
+  if (row)
+    await sql`UPDATE conversation SET last_message_at = greatest(last_message_at, ${m.at}) WHERE id = ${m.conversationId}`
   // kirim ulang dengan client id yang sama: pesan yang sudah tersimpan
   const [full] = await sql<MsgRow[]>`
     SELECT ${sql.unsafe(MSG_COLS)} FROM message m
@@ -96,6 +97,13 @@ export async function insertMessage(
     WHERE ${row ? sql`m.id = ${row.id}` : sql`m.conversation_id = ${m.conversationId} AND m.client_id = ${clientId}`}`
   if (!full) throw new Error('Pesan gagal disimpan')
   return { message: toDto(full), created: !!row }
+}
+
+/** Pesan dengan client id ini sudah tersimpan. */
+export async function messageSent(conversationId: string, clientId: string): Promise<boolean> {
+  const [r] = await db()`
+    SELECT 1 FROM message WHERE conversation_id = ${conversationId} AND client_id = ${clientId}`
+  return !!r
 }
 
 /** Tandai pesan dari sisi lawan sudah dibaca. */

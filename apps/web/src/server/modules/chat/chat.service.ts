@@ -57,8 +57,13 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
   return m
 }
 
-/** Operator kirim pesan dari tablet. */
-export async function sendFromOperator(unitId: string, operatorId: string, input: SendMessageInput) {
+/** Operator kirim pesan dari tablet. `at` = jam operator menekan tombol, untuk kiriman tertunda. */
+export async function sendFromOperator(
+  unitId: string,
+  operatorId: string,
+  input: SendMessageInput,
+  at?: Date,
+) {
   const conversationId = `unit:${unitId}`
   if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan unit'))
   const { message: m, created } = await insertMessage(db(), {
@@ -69,7 +74,7 @@ export async function sendFromOperator(unitId: string, operatorId: string, input
     operatorId,
     body: input.body,
     quickCode: input.quickCode ?? null,
-    at: await siteNow(),
+    at: at ?? (await siteNow()),
     clientId: input.clientId ?? null,
   })
   if (created) await publishMessage(m, [unitId])

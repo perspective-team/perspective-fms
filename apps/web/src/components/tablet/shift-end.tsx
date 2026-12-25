@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
 import { LAYER } from './layers'
 import { readDraft, saveDraft } from './local'
+import { flushBeforeClose } from './offline-queue'
 
 /** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
 export type ShiftInfo = {
@@ -391,6 +392,8 @@ export function ShiftEndSheet({
     setBusy(true)
     setError(null)
     try {
+      // sesudah sesi ditutup, laporan yang tertinggal cuma jadi catatan: kirim dulu selagi masih bisa berlaku
+      await flushBeforeClose()
       const r = await api<{ summary: SessionSummary }>('/api/tablet/shift-end', {
         method: 'POST',
         json: { hm, confirmLargeGap: armed },

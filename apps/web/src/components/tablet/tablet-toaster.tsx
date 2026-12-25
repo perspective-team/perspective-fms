@@ -317,9 +317,11 @@ function ChatModal({
   const time = t.detail?.time
 
   async function reply(q: QuickReply) {
-    if (!(await send(q.text, q.code))) return
+    const r = await send(q.text, q.code)
+    if (!r) return
     markDispatcherRead()
-    toast.success(tr('Balasan terkirim: {0}', q.text))
+    // masuk antrean: kabar "belum terkirim" sudah tampil dari antreannya
+    if (r === 'sent') toast.success(tr('Balasan terkirim: {0}', q.text))
     onClose()
   }
 

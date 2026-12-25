@@ -22,6 +22,7 @@ import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
 import { clearDrafts, readDraft, saveDraft } from './local'
+import { flushBeforeClose } from './offline-queue'
 
 type P2hDraft = {
   answers: Record<string, boolean>
@@ -50,10 +51,12 @@ export function LeaveUnitButton({ onLeft, className }: { onLeft: () => void; cla
       confirmLabel: tr('Keluar dari unit'),
       destructive: true,
       onConfirm: () =>
-        api('/api/tablet/logout', { method: 'POST' }).catch((e: unknown) => {
-          toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
-          throw e
-        }),
+        flushBeforeClose()
+          .then(() => api('/api/tablet/logout', { method: 'POST' }))
+          .catch((e: unknown) => {
+            toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
+            throw e
+          }),
     })
     if (ok) onLeft()
   }
