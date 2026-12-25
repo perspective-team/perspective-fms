@@ -3,7 +3,8 @@
 import type { Db } from '@fms/db'
 import { dbReady, withCoreRollback } from '@fms/db/test-db'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bindTx } from '@/server/test-db-mock'
+import { bindTx, core } from '@/server/test-db-mock'
+import { addUser } from '../../../../../packages/db/src/seed/user'
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({
@@ -195,6 +196,35 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
       await sql`UPDATE core.account SET password_hash = 'baru', must_change_password = false WHERE id = 'uji.disp'`
       expect(await activeAccount(cookie)).toBeNull()
       expect(await refusal()).toMatchObject({ status: 401 })
+    }))
+
+  it('mati: activeAccount akun demo null; akun biasa dan developer tetap ada', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.account (id, full_name, password_hash, is_demo) VALUES ('uji.demo', 'Demo', 'x', true)`
+      await sql`UPDATE core.app_setting SET quick_login_enabled = true`
+      expect(await activeAccount(signedIn('uji.demo'))).toMatchObject({ id: 'uji.demo' })
+      await sql`UPDATE core.app_setting SET quick_login_enabled = false`
+      expect(await activeAccount(signedIn('uji.demo'))).toBeNull()
+      for (const id of ['uji.disp', 'uji.dev', 'uji.pusat'])
+        expect(await activeAccount(signedIn(id))).toMatchObject({ id })
+    }))
+
+  it('akun demo yang diberi password sendiri lewat user-add tidak ikut saklar', () =>
+    open(async (sql) => {
+      await sql`UPDATE core.app_setting SET quick_login_enabled = false`
+      await sql`INSERT INTO core.account (id, full_name, password_hash, is_demo) VALUES ('uji.demo', 'Demo', 'x', true)`
+      await addUser(core(), 'uja', {
+        username: 'uji.demo',
+        role: 'manager',
+        name: 'Orang',
+        title: null,
+        password: 'rahasia-panjang-1',
+        same: false,
+      })
+      const [row] = await sql<{ passwordHash: string }[]>`
+        SELECT password_hash FROM core.account WHERE id = 'uji.demo'`
+      const cookie = { userId: 'uji.demo', pw: passwordStamp(row?.passwordHash ?? '') }
+      expect(await activeAccount(cookie)).toMatchObject({ id: 'uji.demo' })
     }))
 
   it('cookie tanpa pw: null', () =>

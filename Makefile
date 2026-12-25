@@ -133,7 +133,7 @@ endef
 
 seed: infra ## Isi master data, peta, histori 30 hari site aktif (laptop, butuh Node). Data site ini hilang!
 	@scripts/site-db.sh active $(SITE_DIMINTA) >/dev/null
-	pnpm seed
+	pnpm seed --quick-login=on
 	$(restart_app)
 
 seed-prod: infra-base ## Server: seed site aktif lewat image worker (tanpa Node). Data site ini hilang!

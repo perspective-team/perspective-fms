@@ -1,6 +1,7 @@
 /**
  * `pnpm seed`: kosongkan tabel lalu isi ulang master, peta, dan (nanti) histori. Aman diulang.
  *   --only=master   hanya master + peta
+ *   --quick-login=on  nyalakan Masuk cepat (dipakai `make seed` di laptop, tidak di server)
  * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
  * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
  * `REDIS_URL` kosong = data live di Redis tidak disentuh, `FMS_REDIS_DB` tidak dibaca.
@@ -13,6 +14,7 @@ import { siteTimeZone } from '@fms/domain'
 import { loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
 import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
+import { setQuickLogin } from '../repo/core'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { checkSiteRedis } from '../repo/site-self'
 import { refreshStateDaily } from '../repo/state-daily'
@@ -89,6 +91,11 @@ async function main() {
     console.info(
       `Akun ${s.username} dilewati: ${s.reason}. Isi lalu make seed lagi, atau pakai make user-add.`,
     )
+  }
+
+  if (command.quickLogin) {
+    await setQuickLogin(coreDb({ max: 1, applicationName: 'fms-seed' }), true, 'cli')
+    console.info('Masuk cepat: menyala')
   }
 
   const counts = await sql.begin(async (tx) => {

@@ -3,7 +3,7 @@
  * (mis. `usr`, atau opsi user tanpa subcommand) tidak jatuh ke seed penuh yang mengosongkan DB.
  */
 export type SeedCommand =
-  | { cmd: 'seed'; only: 'master' | null }
+  | { cmd: 'seed'; only: 'master' | null; quickLogin: boolean }
   | {
       cmd: 'user'
       username: string
@@ -18,6 +18,7 @@ export const SEED_USAGE = [
   'Cara pakai:',
   '  seed                 seed penuh (master, peta, histori)',
   '  seed --only=master   master + peta saja',
+  '  seed --quick-login=on  sekaligus menyalakan Masuk cepat (akun demo); mematikan lewat Pengaturan',
   '  seed user --username=<id> --role=<role> --name="<nama>" [--title="<jabatan>"] [--site=<id>] [--same]',
   '                       buat atau perbarui satu akun, password dari env FMS_NEW_PASSWORD. --site kosong = FMS_SITE',
   '                       --same: username sudah dipakai di site lain dan orangnya memang sama',
@@ -30,7 +31,7 @@ function fail(msg: string): never {
 function parseOptions(args: readonly string[], allowed: readonly string[]): Map<string, string> {
   const out = new Map<string, string>()
   for (const a of args) {
-    const m = /^--([a-z]+)=(.*)$/s.exec(a)
+    const m = /^--([a-z-]+)=(.*)$/s.exec(a)
     if (!m) fail(`Argumen tidak dikenal: ${a}`)
     const [, key, value] = m as unknown as [string, string, string]
     if (!allowed.includes(key)) fail(`Opsi tidak dikenal: --${key}`)
@@ -60,8 +61,11 @@ export function parseSeedCommand(argv: readonly string[]): SeedCommand {
     }
   }
   if (first !== undefined && !first.startsWith('--')) fail(`Perintah tidak dikenal: ${first}`)
-  const o = parseOptions(argv, ['only'])
+  const o = parseOptions(argv, ['only', 'quick-login'])
   const only = o.get('only')
   if (only !== undefined && only !== 'master') fail(`Nilai --only tidak dikenal: ${only}`)
-  return { cmd: 'seed', only: only === 'master' ? 'master' : null }
+  const quickLogin = o.get('quick-login')
+  if (quickLogin !== undefined && quickLogin !== 'on')
+    fail(`Nilai --quick-login tidak dikenal: ${quickLogin}`)
+  return { cmd: 'seed', only: only === 'master' ? 'master' : null, quickLogin: quickLogin === 'on' }
 }

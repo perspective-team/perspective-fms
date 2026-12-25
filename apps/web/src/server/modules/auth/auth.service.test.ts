@@ -140,6 +140,48 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
     }),
   )
 
+  describe('saklar Masuk cepat mati', () => {
+    const demo = (fn: (sql: Db) => Promise<void>) =>
+      open(async (sql) => {
+        await sql`UPDATE core.app_setting SET quick_login_enabled = false`
+        await sql`UPDATE core.account SET is_demo = true WHERE id = 'tes.safety'`
+        await fn(sql)
+      })
+    const attempt = (password: string) =>
+      login({ username: 'tes.safety', password }, '10.0.0.1').catch((e: unknown) => e)
+
+    it('mati: login demo dengan password benar = 401 INVALID_CREDENTIALS, pesan persis sama dengan password salah', () =>
+      demo(async () => {
+        const refused = (await attempt(PASSWORD)) as Error
+        expect(refused).toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' })
+        expect(refused.message).toBe(((await attempt('salah')) as Error).message)
+      }))
+
+    it('mati: audit login_failed reason quick_login_off, bcrypt.compare tetap dipanggil', () =>
+      demo(async (sql) => {
+        const compare = vi.spyOn(bcrypt, 'compare')
+        await attempt(PASSWORD)
+        const compared = compare.mock.calls.length
+        compare.mockRestore()
+        expect(compared).toBe(1)
+        expect(await lastAudit(sql)).toMatchObject({
+          actor: 'tes.safety',
+          action: 'login_failed',
+          data: { reason: 'quick_login_off' },
+        })
+      }))
+
+    it('akun biasa dan developer tetap bisa login; nyala: akun demo juga', () =>
+      demo(async (sql) => {
+        await sql`INSERT INTO core.account (id, full_name, password_hash, global_role)
+          VALUES ('tes.dev', 'Tes Dev', ${HASH}, 'developer')`
+        for (const id of ['tes.sitelain', 'tes.dev'])
+          expect(await login({ username: id, password: PASSWORD }, '10.0.0.1')).toMatchObject({ id })
+        await sql`UPDATE core.app_setting SET quick_login_enabled = true`
+        expect(await attempt(PASSWORD)).toMatchObject({ id: 'tes.safety' })
+      }))
+  })
+
   it('tidak ada baris login baru di audit_log site', () =>
     open(async (sql) => {
       const count = async () =>

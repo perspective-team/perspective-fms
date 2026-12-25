@@ -13,6 +13,12 @@ vi.mock('./tablet.repository', async (orig) => ({ ...(await orig<object>()), ses
 const openSessions = vi.fn(async () => [])
 vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), openSessions }))
 
+// akun control room dan saklar Masuk cepat bukan urusan tablet: core tidak boleh terbaca
+vi.mock('../../core-db', () => ({
+  core: () => {
+    throw new Error('tablet membaca core')
+  },
+}))
 const { logout, requireTablet } = await import('./tablet.service')
 
 const MBMA = { siteId: 'mbma', unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 12 }

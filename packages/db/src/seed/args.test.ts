@@ -4,12 +4,23 @@ import { parseSeedCommand } from './args'
 const USER = ['user', '--username=dev', '--role=developer', '--name=Developer']
 
 describe('parseSeedCommand', () => {
-  it('tanpa argumen: seed penuh', () => {
-    expect(parseSeedCommand([])).toEqual({ cmd: 'seed', only: null })
+  it('tanpa argumen: seed penuh, saklar Masuk cepat tidak disentuh', () => {
+    expect(parseSeedCommand([])).toEqual({ cmd: 'seed', only: null, quickLogin: false })
   })
 
   it('--only=master', () => {
-    expect(parseSeedCommand(['--only=master'])).toEqual({ cmd: 'seed', only: 'master' })
+    expect(parseSeedCommand(['--only=master'])).toEqual({
+      cmd: 'seed',
+      only: 'master',
+      quickLogin: false,
+    })
+  })
+
+  it('--quick-login cuma menerima on, dan cuma untuk seed', () => {
+    expect(parseSeedCommand(['--quick-login=on'])).toEqual({ cmd: 'seed', only: null, quickLogin: true })
+    for (const bad of ['--quick-login=off', '--quick-login=', '--quick-login'])
+      expect(() => parseSeedCommand([bad]), bad).toThrow()
+    expect(() => parseSeedCommand([...USER, '--quick-login=on'])).toThrow(/--quick-login/)
   })
 
   it('--only tidak dikenal ditolak', () => {

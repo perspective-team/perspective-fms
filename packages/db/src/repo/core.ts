@@ -52,6 +52,44 @@ export async function listQuickLogins(
     SELECT id, full_name, title FROM core.account WHERE is_demo AND is_active ORDER BY created_at, id`
 }
 
+export type QuickLogin = { enabled: boolean; updatedBy: string | null; updatedAt: string | null }
+
+/** Saklar Masuk cepat: mati = akun demo tidak bisa masuk dan sesinya tidak sah. Tanpa baris = mati. */
+export async function loadQuickLogin(core: Db): Promise<QuickLogin> {
+  const [row] = await core<{ enabled: boolean; updatedBy: string | null; updatedAt: Date | null }[]>`
+    SELECT quick_login_enabled AS enabled, updated_by, updated_at FROM core.app_setting`
+  return {
+    enabled: row?.enabled ?? false,
+    updatedBy: row?.updatedBy ?? null,
+    updatedAt: row?.updatedAt?.toISOString() ?? null,
+  }
+}
+
+export async function quickLoginEnabled(core: Db): Promise<boolean> {
+  return (await loadQuickLogin(core)).enabled
+}
+
+/** Simpan saklar dan auditnya sekaligus. Nilai yang sama tidak menulis apa pun. */
+export async function setQuickLogin(core: Db, enabled: boolean, actor: string): Promise<void> {
+  await core.begin(async (tx) => {
+    await tx`INSERT INTO core.app_setting DEFAULT VALUES ON CONFLICT DO NOTHING`
+    // dikunci: dua orang menekan bersamaan, yang kedua melihat nilai baru dan tidak menulis lagi
+    const [row] = await tx<{ enabled: boolean }[]>`
+      SELECT quick_login_enabled AS enabled FROM core.app_setting FOR UPDATE`
+    if (row?.enabled === enabled) return
+    await tx`UPDATE core.app_setting
+      SET quick_login_enabled = ${enabled}, updated_by = ${actor}, updated_at = now()`
+    await insertCoreAudit(tx, {
+      siteId: null,
+      actor,
+      action: 'quick_login_update',
+      entity: 'app_setting',
+      entityId: 'quick_login',
+      data: { from: !enabled, to: enabled },
+    })
+  })
+}
+
 export async function insertCoreAudit(
   core: Db | DbTx,
   e: {

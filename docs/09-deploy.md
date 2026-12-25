@@ -32,7 +32,7 @@ Ubah di `.env` sebelum lanjut:
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                                                                                                   |
 | `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                                                                                                      |
-| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                                                                                                  |
+| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka. Masuk cepat diatur terpisah (Pengaturan > Umum)                                                                                                                 |
 | `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                                                                            |
 | `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                                                                                       |
 | `FMS_REDIS_DB`                              | jangan diisi manual: nomor Redis site aktif, ditulis skrip bersama `FMS_SITE`                                                                                                                                 |
@@ -73,6 +73,8 @@ Tunggu workflow `Build images` hijau di tab Actions, lalu:
 git pull
 make up-prod
 ```
+
+Saklar Masuk cepat (25 Des 2026): bawaannya mati, jadi sesudah update ini akun demo (`demo1234`) tidak bisa masuk dan yang sedang masuk keluar. Menyalakannya: masuk sebagai `developer`, Pengaturan > Umum > Masuk cepat. Belum punya akun developer: buat dulu dengan `make user-add-prod` (bagian Akun developer). `make seed-prod` tidak mengubah saklar ini, `make seed` di laptop menyalakannya.
 
 Sesudah update, jalankan `make up-prod` (laptop: `make up`) dulu sebelum seed apa pun. `make seed-prod` dan `make seed` cuma me-restart container yang sedang jalan, dan restart tetap memakai isi `.env` yang lama.
 

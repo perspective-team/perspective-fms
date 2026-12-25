@@ -1,4 +1,4 @@
-import { listQuickLogins } from '@fms/db'
+import { listQuickLogins, quickLoginEnabled } from '@fms/db'
 import { demoPassword } from '@fms/shared/master'
 import type { Route } from 'next'
 import { redirect } from 'next/navigation'
@@ -7,7 +7,6 @@ import { LanguageSwitch } from '@/components/shell/language-switch'
 import { localized, tr } from '@/lib/i18n'
 import { currentLanding } from '@/server/auth/session'
 import { core } from '@/server/core-db'
-import { env } from '@/server/env'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
 import { LoginForm } from './login-form'
 
@@ -21,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
 
   // dinilai server saat login; lebih dari 300 huruf ditolak skema, jadi dibuang supaya login tetap bisa
   const { next } = await searchParams
-  const demo = env().DEMO_PANEL_ENABLED
+  const demo = await quickLoginEnabled(core())
 
   return (
     <main className="relative grid min-h-dvh lg:grid-cols-[1fr_480px]">
@@ -52,8 +51,9 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         />
 
         <p className="text-label text-ink-3">
-          {tr('Tablet operator dibuka di alamat')} <span className="font-medium text-ink-2">/tablet</span>{' '}
-          {tr('pada perangkat di unit.')}
+          {tr('Tablet operator dibuka di alamat')}{' '}
+          <span className="font-medium text-ink-2">{'/<site>/tablet'}</span>{' '}
+          {tr('pada perangkat di unit. Ganti <site> dengan kode site.')}
         </p>
       </div>
     </main>

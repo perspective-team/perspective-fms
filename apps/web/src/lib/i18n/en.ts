@@ -245,6 +245,19 @@ export const EN: Record<string, string> = {
   'Memeriksa...': 'Checking...',
   Masuk: 'Log in',
   'Masuk cepat': 'Quick login',
+  'Masuk cepat menyala': 'Quick login is on',
+  'Masuk cepat mati': 'Quick login is off',
+  'Masuk cepat dimatikan': 'Quick login is turned off',
+  'Masuk cepat menyala. Siapa pun yang tahu alamat ini bisa masuk memakai akun demo.':
+    'Quick login is on. Anyone who knows this address can log in with a demo account.',
+  'Tombol akun demo di halaman masuk, untuk semua site. Mati = akun demo tidak bisa masuk. Cuma terlihat oleh developer.':
+    'Demo account buttons on the login page, for all sites. Off = demo accounts cannot log in. Only developers see this.',
+  'Matikan masuk cepat?': 'Turn off quick login?',
+  'Akun demo yang sedang masuk akan keluar.': 'Demo accounts that are logged in will be logged out.',
+  Matikan: 'Turn off',
+  Dinyalakan: 'Turned on',
+  Dimatikan: 'Turned off',
+  'Setelan masuk cepat gagal dimuat': 'Could not load the quick login setting',
   'Akun demo, password {0}': 'Demo accounts, password {0}',
   'Masuk...': 'Logging in...',
   'Masuk ke control room': 'Log in to the control room',
@@ -262,7 +275,8 @@ export const EN: Record<string, string> = {
   'Password belum tersimpan. Coba lagi.': 'The password was not saved. Try again.',
   'Simpan password': 'Save password',
   'Tablet operator dibuka di alamat': 'The operator tablet opens at',
-  'pada perangkat di unit.': 'on the device in the unit.',
+  'pada perangkat di unit. Ganti <site> dengan kode site.':
+    'on the device in the unit. Replace <site> with the site code.',
   'Halaman tidak ditemukan': 'Page not found',
   'Alamat ini tidak ada atau sudah dipindah. Kembali ke halaman utama.':
     'This address does not exist or has moved. Go back to the home page.',
@@ -3189,6 +3203,7 @@ export const EN: Record<string, string> = {
   'Hapus foto operator': 'Delete operator photo',
   'Ubah profil operator': 'Edit operator profile',
   'Ubah pesan cepat': 'Edit quick message',
+  'Ubah saklar Masuk cepat': 'Change the quick login switch',
   'Hapus pesan cepat': 'Delete quick message',
   'Tambah jalan': 'Add road',
   'Ubah jalan': 'Edit road',

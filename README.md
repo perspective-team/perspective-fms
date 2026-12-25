@@ -40,7 +40,7 @@ Because the simulator never writes derived data, connecting real hardware later 
 ```bash
 pnpm install
 make up      # pitch mode: everything in Docker as a production build (creates .env with a random SESSION_SECRET, runs migrations; the web refuses the example secret)
-make seed    # first time only: master data, site map, 30 days of history plus chat, dispatch orders and alerts (about 30 seconds)
+make seed    # first time only: master data, site map, 30 days of history plus chat, dispatch orders and alerts (about 30 seconds); also turns quick login on
 ```
 
 `make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
@@ -65,7 +65,7 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Guided tour (for video) | <http://localhost:3200/bka/live?tour=1>                                                      |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                           | `status` should be `ok`                             |
 
-The `developer` account has full access, is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=central_admin ...`) opens every site and every menu except the activity log. Only `developer` and `central_admin` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
+The `developer` account has full access, is not in quick login and has no demo password. Quick login is off until `make seed` (laptop) or a developer (Pengaturan > Umum > Masuk cepat) turns it on; while it is off, demo accounts cannot log in at all. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=central_admin ...`) opens every site and every menu except the activity log. Only `developer` and `central_admin` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
 
 ## Commands
 

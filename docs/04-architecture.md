@@ -416,6 +416,8 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
            ditolak 409: `SITE_PROFILE_ACTIVE` kalau profil itu sudah aktif, selain itu `SITE_PROFILE_LOCKED` (pindah lewat
            `make site-prod SITE=<id>` di server, tiap site punya schema sendiri di `fms_app`). Perintah worker
            `site_profile_switch` tidak dikirim lagi. Profil yang dikenal: `bka`, `wbn`, `mbma`)
+          GET/PUT /api/settings/quick-login   (saklar Masuk cepat untuk semua site, cuma `developer`; PUT `{ enabled }`, balasan
+           keduanya `{ enabled, updatedBy, updatedAt }`; nilai yang sama tidak menulis apa pun)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

@@ -43,6 +43,21 @@ describe('label log aktivitas', () => {
     expect(actionLabel('role_delete')).toBe('Hapus role')
   })
 
+  it('saklar Masuk cepat punya label, percobaan yang ditolaknya punya alasan', () => {
+    expect(actionLabel('quick_login_update')).toBe('Ubah saklar Masuk cepat')
+    const base = { kind: 'change' as const, entity: 'app_setting', entityId: 'quick_login' }
+    expect(activityDetail({ ...base, data: { from: true, to: false } })).toBe('Dimatikan')
+    expect(activityDetail({ ...base, data: { from: false, to: true } })).toBe('Dinyalakan')
+    expect(
+      activityDetail({
+        kind: 'login_failed',
+        entity: 'app_user',
+        entityId: 'admin',
+        data: { reason: 'quick_login_off', username: 'admin' },
+      }),
+    ).toBe('Masuk cepat dimatikan, username "admin"')
+  })
+
   it('perubahan role menampilkan nama role, bukan id acaknya', () => {
     const row = { kind: 'change' as const, entity: 'role', entityId: 'c_1a2b3c4d' }
     expect(activityDetail({ ...row, data: { name: 'Pengawas' } })).toBe('Pengawas')

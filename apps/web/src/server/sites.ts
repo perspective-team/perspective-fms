@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { type AccountRow, findAccount, listGrants, type SiteRow } from '@fms/db'
+import { type AccountRow, findAccount, listGrants, quickLoginEnabled, type SiteRow } from '@fms/db'
 import { core } from './core-db'
 import { sites } from './site-context'
 
@@ -17,13 +17,14 @@ export function passwordStamp(hash: string): string {
 }
 
 /**
- * Satu-satunya pengecekan "cookie ini masih akun yang sah". null = akun tidak ada, nonaktif, atau passwordnya sudah
- * bukan yang dipakai saat login. Yang wajib ganti password tetap dibalas: pemanggil melihat `mustChangePassword`.
+ * Satu-satunya pengecekan "cookie ini masih akun yang sah". null = akun tidak ada, nonaktif, passwordnya sudah
+ * bukan yang dipakai saat login, atau akun demo selama Masuk cepat mati. Yang wajib ganti password tetap dibalas: pemanggil melihat `mustChangePassword`.
  */
 export async function activeAccount(c: Partial<SessionCookie>): Promise<AccountRow | null> {
   if (!c.userId || !c.pw) return null
   const found = await findAccount(core(), c.userId)
   if (!found?.isActive || passwordStamp(found.passwordHash) !== c.pw) return null
+  if (found.isDemo && !(await quickLoginEnabled(core()))) return null
   const { passwordHash: _, ...account } = found
   return account
 }

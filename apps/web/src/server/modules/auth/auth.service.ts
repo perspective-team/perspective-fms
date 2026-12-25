@@ -1,5 +1,5 @@
 import 'server-only'
-import { type AccountRow, type Db, type DbTx, findAccount, insertCoreAudit } from '@fms/db'
+import { type AccountRow, type Db, type DbTx, findAccount, insertCoreAudit, quickLoginEnabled } from '@fms/db'
 import { passwordProblem } from '@fms/domain'
 import { KEYS } from '@fms/shared'
 import bcrypt from 'bcryptjs'
@@ -83,7 +83,12 @@ function getDummyHash(): string {
 }
 
 /** Alasan login gagal di log aktivitas. Pesan ke pengguna tetap sama (hindari user enumeration). */
-export type LoginFailReason = 'unknown_user' | 'wrong_password' | 'inactive' | 'rate_limited'
+export type LoginFailReason =
+  | 'unknown_user'
+  | 'wrong_password'
+  | 'inactive'
+  | 'quick_login_off'
+  | 'rate_limited'
 
 /** Akun berlaku untuk semua site, jadi masuk dan keluar dicatat di core tanpa site. */
 function insertAudit(
@@ -123,11 +128,17 @@ export async function login(
 
   const account = await findAccount(core(), username)
   const valid = await bcrypt.compare(input.password, account?.passwordHash ?? getDummyHash())
-  if (!account?.isActive || !valid) {
-    await attempt.fail(
-      account?.id ?? null,
-      !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive',
-    )
+  const refused: LoginFailReason | null = !account
+    ? 'unknown_user'
+    : !valid
+      ? 'wrong_password'
+      : !account.isActive
+        ? 'inactive'
+        : account.isDemo && !(await quickLoginEnabled(core()))
+          ? 'quick_login_off'
+          : null
+  if (!account || refused) {
+    await attempt.fail(account?.id ?? null, refused ?? 'unknown_user')
     throw new AppError(
       401,
       'INVALID_CREDENTIALS',

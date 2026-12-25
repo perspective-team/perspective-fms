@@ -120,6 +120,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   operator_photo_update: 'Ganti foto operator',
   operator_photo_delete: 'Hapus foto operator',
   operator_profile_update: 'Ubah profil operator',
+  quick_login_update: 'Ubah saklar Masuk cepat',
   quick_message_create: 'Tambah pesan cepat',
   quick_message_update: 'Ubah pesan cepat',
   quick_message_delete: 'Hapus pesan cepat',
@@ -160,6 +161,7 @@ const FAIL_REASON: Record<string, string> = localized({
   unknown_user: 'Username tidak terdaftar',
   wrong_password: 'Password salah',
   inactive: 'Akun nonaktif',
+  quick_login_off: 'Masuk cepat dimatikan',
   rate_limited: 'Diblokir sementara (terlalu banyak percobaan)',
 })
 
@@ -182,6 +184,7 @@ export function activityDetail(it: Pick<ActivityItem, 'kind' | 'entity' | 'entit
       return (d.changes as RoleChange[]).map((c) => c.roleName ?? c.roleId).join(', ')
     }
   }
+  if (it.kind === 'change' && it.entity === 'app_setting') return d.to ? tr('Dinyalakan') : tr('Dimatikan')
   if (it.kind === 'change') return it.entityId ?? it.entity ?? ''
   return ''
 }
