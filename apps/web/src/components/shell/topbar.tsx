@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
+import { leavePage } from '@/lib/leave-guard'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { useMounted } from '@/lib/use-mounted'
@@ -246,7 +247,7 @@ export function TopBar({
               <span className="text-label font-normal text-ink-2">{user.roleName}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void logout()}>
+            <DropdownMenuItem onSelect={() => leavePage(() => void logout())}>
               <LogOut className="size-4" aria-hidden />
               {tr('Keluar')}
             </DropdownMenuItem>
