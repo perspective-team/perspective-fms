@@ -137,6 +137,8 @@ Koreksi data control room dan Cutover shift (25 Des 2026): tiga migration, `2026
 
 Ringkasan Internal/External (26 Des 2026): satu migration per site, `20261228000000_haul_type.sql` (mengisi jenis hauling dua area dumping MBMA, site lain tidak berubah), jalan sendiri di `make up-prod`. Tidak perlu seed, tidak ada env baru. Respon `/api/reports/overview` berubah (`slot`, `chart`), jadi halaman Ringkasan yang masih terbuka sejak versi lama perlu dimuat ulang. Rollback migration membuang semua jenis hauling, termasuk yang dipilih admin di Site Editor.
 
+Plan hauling bulanan (26 Des 2026): migration `20261228010000_haul_plan.sql` (per site, tabel baru `haul_plan`, kosong). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Isinya diimport dari Pengaturan > Target produksi per site; seed tidak menghapusnya.
+
 Pintu akun dan password sementara: tanpa migration dan tanpa env baru. Isi cookie `fms_session` berubah, jadi sesudah `make up-prod` semua orang control room harus masuk sekali lagi (tablet tidak terpengaruh). Sejak itu mengganti password lewat `make user-add` langsung mengeluarkan semua sesi lama akun itu.
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
@@ -212,7 +214,7 @@ Sebelum dan sesudah rilis:
 Kalau web di belakang reverse proxy:
 
 - Wajib menerima body 22 MB di `/<site>/api/site/*` (upload peta dasar per potongan 8 MB, desain DXF sampai 20 MB, rambu)
-  dan 3 MB di `/<site>/api/fleets/import/preview`.
+  dan 3 MB di `/<site>/api/fleets/import/preview` dan `/<site>/api/haul-plan/preview`.
 - Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori.
 - SSE (`/<site>/api/stream`, `/<site>/api/tablet/stream`) tidak boleh ditahan (buffering mati, batas waktu baca lebih
   dari 15 detik, jarak ping server).

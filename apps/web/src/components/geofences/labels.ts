@@ -45,9 +45,6 @@ export const GF_TYPE_ICON = {
   facility: Warehouse,
 } as const
 
-/** Jenis hauling area dumping, dipakai Site Editor dan tab Ringkasan. */
-export const HAUL_TYPE_LABEL: Record<HaulType, string> = { internal: 'Internal', external: 'External' }
-
 /** Kelas warna titik penanda per tipe (token, sama dengan warna di peta). */
 export const GF_TYPE_DOT: Record<GfType, string> = {
   loading: 'bg-gf-loading',

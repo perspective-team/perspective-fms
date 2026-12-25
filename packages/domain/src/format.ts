@@ -180,6 +180,7 @@ const DATE_OPTIONS = {
   timeSec: { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   dateShort: { day: 'numeric', month: 'short' },
+  monthYear: { month: 'short', year: 'numeric' },
   weekday: { weekday: 'long' },
   month: { month: 'long', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
@@ -220,6 +221,11 @@ export function fmtDate(d: Date | string | number): string {
 /** Tanggal pendek tanpa tahun: `5 Nov` */
 export function fmtDateShort(d: Date | string | number): string {
   return df('dateShort').format(toDate(d))
+}
+
+/** Bulan dan tahun: `Nov 2026` */
+export function fmtMonthYear(d: Date | string | number): string {
+  return df('monthYear').format(toDate(d))
 }
 
 /** Nama hari (zona tampilan): `Minggu` / `Sunday` */

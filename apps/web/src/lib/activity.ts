@@ -116,6 +116,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   geofence_update: 'Ubah geofence',
   geofence_delete: 'Hapus geofence',
   geofence_destination_rebuild: 'Hitung ulang tujuan geofence',
+  haul_plan_import: 'Import plan bulanan',
   material_create: 'Tambah material',
   material_update: 'Ubah material',
   material_delete: 'Hapus material',

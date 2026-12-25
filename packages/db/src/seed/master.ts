@@ -34,7 +34,10 @@ async function hashOnce(plain: string): Promise<string> {
   return h
 }
 
-/** Semua tabel (anak dulu) untuk dikosongkan sebelum seed ulang. */
+/**
+ * Semua tabel (anak dulu) untuk dikosongkan sebelum seed ulang. `haul_plan` sengaja tidak ada di sini: isinya plan
+ * dari Excel klien yang tidak bisa dibuat ulang oleh seed, jadi `make seed` tidak boleh menghapusnya.
+ */
 export const ALL_TABLES = [
   'shift_close',
   'p2h_item',

@@ -1,7 +1,8 @@
 import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
+import { HAUL_TYPE_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { GF_TYPE_DOT, type GfProps, gfTypeLabel, HAUL_TYPE_LABEL } from './labels'
+import { GF_TYPE_DOT, type GfProps, gfTypeLabel } from './labels'
 
 /** Panel info geofence untuk Site Editor tampilan View (baca saja). */
 export function GeofenceInfo({

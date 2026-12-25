@@ -300,6 +300,16 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Playback: slider kecepatan 1x sampai 100x dengan mouse dan panah keyboard. Site Editor: sakelar View / Editor view; role tanpa hak edit cuma melihat View.
 - [ ] Mode EN dan tema terang: semua teks berbahasa Inggris dan terbaca.
 
+## 26 Des: plan hauling bulanan
+
+Otomatis: `haul-plan.service.test.ts`, `haul-plan-import.test.ts`, `packages/domain/src/haul-plan.test.ts`.
+
+- [ ] Pengaturan > Target produksi > Import plan (login admin): pilih Excel klien, jenis terisi dari nama file. Ganti ke jenis lain: muncul peringatan. Pratinjau menampilkan 12 bulan Baru, baris triwulan dan YTD tidak ikut. Simpan, lalu pratinjau file yang sama: semua Sama dan tombol simpan mati.
+- [ ] Ubah satu angka plan di Excel, pilih file itu lagi: bulan itu Berubah dengan angka lama. Isi satu plan dengan teks: baris Salah dan tidak ada yang bisa disimpan.
+- [ ] Blok Plan bulanan: grafik dan tabel cocok dengan Excel, bulan tanpa aktual "-", label "Aktual dari Excel klien". Export Excel dan CSV berisi angka yang sama.
+- [ ] Login `manager` dan `owner`: blok terbaca, tombol Import plan tidak ada.
+- [ ] Mode EN, tema terang, dan lebar 390 px: dialog dan tabel terbaca.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

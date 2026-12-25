@@ -16,13 +16,13 @@ import { ChevronRight, Info, TriangleAlert } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
-import { HAUL_TYPE_LABEL } from '@/components/geofences/labels'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
+import { HAUL_TYPE_LABEL } from '@/lib/haul-plan'
 import { haulTabs, pickHaulTab } from '@/lib/haul-tab'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
@@ -38,6 +38,7 @@ import {
   ParetoActions,
   useCorrectiveActions,
 } from './corrective-actions'
+import { MonthlyPlan } from './monthly-plan'
 
 type TM = { PA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
@@ -160,14 +161,17 @@ function Hero({
   label,
   actual,
   target,
+  plan,
   ritase,
   unit,
   bar,
 }: {
   label: string
   actual: number
-  /** null = tidak ada target untuk angka ini (tab jenis hauling), yang tampil jumlah ritasenya */
+  /** null = tidak ada pembanding (tab jenis hauling tanpa plan), yang tampil jumlah ritasenya */
   target: number | null
+  /** pembandingnya plan bulanan, bukan target shift */
+  plan: boolean
   ritase: number
   unit: string
   bar: string
@@ -188,7 +192,9 @@ function Hero({
             <div className={cn('h-full', bar)} style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
           </div>
           <p className="tabular text-dense text-ink-2">
-            {tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
+            {plan
+              ? tr('{0} dari plan {1} {2}', fmtPct(pct), fmtNumber(target), unit)
+              : tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
           </p>
         </>
       )}
@@ -308,7 +314,15 @@ export function OverviewView({ haulTypes }: { haulTypes: HaulType[] }) {
 }
 
 /** Keterangan tab: cara menghitung, dan ritase yang belum masuk tab mana pun. */
-function HaulNote({ haulType, unclassified }: { haulType: HaulType | null; unclassified: number }) {
+function HaulNote({
+  haulType,
+  unclassified,
+  plan,
+}: {
+  haulType: HaulType | null
+  unclassified: number
+  plan: boolean
+}) {
   return (
     <div className="flex flex-col gap-1.5 rounded-control border border-line bg-surface-1 px-4 py-3 text-dense text-ink-2">
       <p className="flex items-start gap-2">
@@ -321,6 +335,14 @@ function HaulNote({ haulType, unclassified }: { haulType: HaulType | null; uncla
               'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.',
             )}
       </p>
+      {plan ? (
+        <p className="flex items-start gap-2">
+          <Info className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
+          {tr(
+            'Plan dari Excel klien mencakup seluruh pekerjaan, sedangkan aktual di sini cuma ritase yang tercatat FMS. Capaian bisa terlihat rendah kalau belum semua unit terpantau.',
+          )}
+        </p>
+      ) : null}
       {unclassified > 0 ? (
         <p className="tabular flex items-start gap-2 font-semibold text-sev-serious" role="status">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -369,7 +391,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         yAxis: { type: 'value' },
         series: series.mats.map((m, i) => {
           const perBucket =
-            m.materialCode === wasteCode && m.targetPerHour != null
+            (haulType || m.materialCode === wasteCode) && m.targetPerHour != null
               ? series.daily
                 ? m.targetPerHour * 24
                 : m.targetPerHour
@@ -386,7 +408,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
                     symbol: 'none',
                     lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
                     label: {
-                      formatter: tr('Target {0}', m.name),
+                      formatter: haulType ? tr('Plan {0}', m.name) : tr('Target {0}', m.name),
                       color: c['ink-2'],
                       position: 'insideEndTop',
                     },
@@ -398,7 +420,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         }),
       }
     },
-    [series],
+    [series, haulType],
   )
 
   const buildFleetCt = useCallback(
@@ -647,7 +669,13 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         />
       ) : (
         <>
-          {d.split ? <HaulNote haulType={haulType} unclassified={d.unclassified} /> : null}
+          {d.split ? (
+            <HaulNote
+              haulType={haulType}
+              unclassified={d.unclassified}
+              plan={haulType !== null && d.production.some((p) => p.target > 0)}
+            />
+          ) : null}
           {d.production.length === 0 ? (
             <EmptyState
               title={tr('Belum ada produksi di periode ini')}
@@ -662,7 +690,8 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
                   key={p.materialCode}
                   label={hauledTotal ? tr('Total diangkut {0}', p.name) : tr('Produksi {0}', p.name)}
                   actual={p.actual}
-                  target={haulType ? null : p.target}
+                  target={haulType && !p.target ? null : p.target}
+                  plan={haulType !== null}
                   ritase={p.ritase}
                   unit={unitLabel(p.unit)}
                   bar={MATERIAL_BG[p.color]}
@@ -825,7 +854,9 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
               ) : null}
             </section>
           </div>
-          {haulType ? null : (
+          {haulType ? (
+            <MonthlyPlan haulType={haulType} />
+          ) : (
             <ActionsSection
               filterKey={actionFilter}
               onClearFilter={() => setActionFilter(null)}

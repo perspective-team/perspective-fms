@@ -6,6 +6,8 @@ import {
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
+  haulPlanBetween,
+  haulPlanMonths,
   hourSlotLabels,
   pareto,
   perHourSlots,
@@ -36,6 +38,7 @@ import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishUi } from '../../ops'
 import { p2hByShifts } from '../attendance/attendance.repository'
+import * as haulPlan from '../haul-plan/haul-plan.repository'
 import { effectiveConfig } from '../settings/settings.service'
 import * as weather from '../weather/weather.repository'
 import { p2hSessionDetail as buildP2hSessionDetail } from './p2h-report'
@@ -161,7 +164,7 @@ export async function overview(p: Period, haul?: HaulType) {
   const [prod, tgt, trips, fleets, status, loss, bd, fuelMat, mats, fuelUnits, rain, unclassified] =
     await Promise.all([
       repo.productionByMaterial(p.from, p.to, areas),
-      // target shift berlaku untuk seluruh site, tidak dipecah per jenis hauling
+      // target shift berlaku untuk seluruh site; tab jenis hauling memakai plan bulanan (di bawah)
       haul ? [] : repo.shiftTargets(targetShifts(p)),
       repo.tripsByHour(p.from, p.to, slots.days, areas),
       repo.cycleByFleet(p.from, p.to, areas),
@@ -203,6 +206,15 @@ export async function overview(p: Period, haul?: HaulType) {
       }
     })
     .filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
+  if (haul) {
+    const plan = haulPlanBetween(await haulPlan.byMonths(haul, haulPlanMonths(p.from, p.to)), p.from, p.to)
+    // shortcut: plan tidak menyebut material, jadi cuma dipakai kalau jenis ini mengangkut satu material ton
+    const [row, other] = production.filter((x) => x.unit === 'TON')
+    if (plan && row && !other) {
+      row.target = plan
+      row.targetPerHour = plan / ((p.to.getTime() - p.from.getTime()) / 3_600_000)
+    }
+  }
   const fr = (m: string) => {
     const rows: { liter: number; volume?: number }[] = fuelMat.filter((f) => f.materialCode === m)
     return fuelRatio(

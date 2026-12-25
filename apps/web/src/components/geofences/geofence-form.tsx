@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
 import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
+import { HAUL_TYPE_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { areaM2, type Draft, selfIntersects } from './draw'
-import { GF_TYPE_LABEL, GF_TYPES, type GfType, HAUL_TYPE_LABEL } from './labels'
+import { GF_TYPE_LABEL, GF_TYPES, type GfType } from './labels'
 
 export type GfForm = {
   name: string

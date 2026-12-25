@@ -420,6 +420,14 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
            `site_profile_switch` tidak dikirim lagi. Profil yang dikenal: `bka`, `wbn`, `mbma`)
           GET/PUT /api/settings/quick-login   (saklar Masuk cepat untuk semua site, cuma `developer`; PUT `{ enabled }`, balasan
            keduanya `{ enabled, updatedBy, updatedAt }`; nilai yang sama tidak menulis apa pun)
+HaulPlan  GET  /api/haul-plan?type=internal|external&year=   (plan hauling bulanan, akses `overview` atau `reports`; tanpa `year` =
+           tahun produksi berjalan) -> `{ haulType, year, years, months: [{ month: 'YYYY-MM', planTon, reportedTon }] x 12, canImport }`
+          GET  /api/haul-plan/export?type=&year=&format=xlsx|csv   (akses sama)
+          POST /api/haul-plan/preview   (akses `settings`; multipart `file` <= 2 MB + `type`, tidak menulis) ->
+           `{ rows: [{ n, label, month, planTon, reportedTon, status: new|changed|same|skip|error, old, errors, warnings }], warnings, summary }`,
+           400 `HAUL_PLAN_FILE`, 413 `HAUL_PLAN_TOO_BIG`
+          POST /api/haul-plan   (akses `settings`; `{ haulType, items: [{ month, planTon, reportedTon|null }] }`, satu transaksi,
+           `reportedTon` null tidak menghapus aktual lama) -> `{ created, updated, same }`
 Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /api/users/:id/sites/:siteId | POST /api/users/:id/password
           (global, tanpa site: `requireAccount()`, lalu `userDenial()` di `packages/domain/src/user-admin.ts`. Dibuka developer, Admin pusat,
            dan akun dengan role `admin` di minimal satu site; selain itu 403. Admin site cuma melihat dan mengubah akun yang punya baris di

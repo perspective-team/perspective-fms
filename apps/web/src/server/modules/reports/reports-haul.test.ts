@@ -118,6 +118,36 @@ describe.skipIf(skip)('Ringkasan per jenis hauling', () => {
     expect(r.int.fleets.map((f) => f.ritase)).toEqual([2])
   })
 
+  it('plan bulanan jadi target tab untuk material ton, tidak untuk Semua atau jenis tanpa plan', async () => {
+    const r = await open(async (sql) => {
+      await scene(sql)
+      const [mat] = await sql<
+        { code: string }[]
+      >`SELECT code FROM material WHERE unit = 'TON' ORDER BY sort LIMIT 1`
+      const [dump] = await sql<
+        { id: string }[]
+      >`SELECT id FROM geofence WHERE props->>'haul_type' = 'internal'`
+      if (!mat || !dump) throw new Error('seed butuh material ton dan area internal')
+      await sql`
+        INSERT INTO cycle (unit_id, dump_geofence_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+        VALUES ('DT-101', ${dump.id}, ${mat.code}, ${DAY}, 'DS', ${h(4)}, ${h(4)}, 50, 'valid')`
+      await sql`INSERT INTO haul_plan (month, haul_type, plan_ton, updated_by) VALUES ('2020-03-01', 'internal', 31000, 'tes')`
+      return {
+        code: mat.code,
+        int: await service.overview(period, 'internal'),
+        ext: await service.overview(period, 'external'),
+        all: await service.overview(period),
+      }
+    })
+    const ton = (o: typeof r.int) => o.production.find((p) => p.materialCode === r.code)
+    expect(ton(r.int)?.actual).toBe(50)
+    expect(ton(r.int)?.target).toBeCloseTo(1000, 6)
+    expect(ton(r.int)?.targetPerHour).toBeCloseTo(1000 / 24, 6)
+    expect(ob(r.int)?.target).toBe(0)
+    expect(r.ext.production.every((p) => p.target === 0)).toBe(true)
+    expect(ton(r.all)?.target).toBe(0)
+  })
+
   it('PA, UA, EWH, pareto, dan fuel per shift truk: ritase terbanyak, tanpa ritase ikut fleet', async () => {
     const r = await open(async (sql) => {
       await scene(sql)
