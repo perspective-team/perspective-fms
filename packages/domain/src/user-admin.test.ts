@@ -68,8 +68,10 @@ describe('userDenial', () => {
     const central = { ...owner, id: 'q', globalRole: 'central_admin' } as const
     expect(userDenial(pusat, target, { kind: 'reset' })).toBe('target_global')
     expect(userDenial(pusat, central, { kind: 'status' })).toBe('target_global')
-    for (const actor of [adminWbn, pusat, dev])
+    for (const actor of [pusat, dev])
       expect(userDenial(actor, central, { kind: 'grant', siteId: 'wbn' })).toBe('target_global')
+    // admin site: daftarnya menyembunyikan akun ini, jadi panggilan langsung pun tidak membocorkannya
+    for (const a of EVERY) expect(userDenial(adminWbn, central, a)).toBe('not_visible')
     expect(userDenial(dev, target, { kind: 'status' })).toBeNull()
     expect(userDenial(dev, central, { kind: 'reset' })).toBeNull()
   })

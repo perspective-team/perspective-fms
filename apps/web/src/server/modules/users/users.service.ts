@@ -156,15 +156,21 @@ function change(
   })
 }
 
-/** Password sementara, cuma pernah ada di balasan. Hash dibuat sebelum transaksi: lambat, dan kuncinya dipakai semua orang. */
-async function temporaryPassword(): Promise<{ password: string; hash: string }> {
+/**
+ * Password sementara, cuma pernah ada di balasan. Hash dibuat sebelum transaksi: lambat, dan kuncinya dipakai semua orang.
+ * Yang jelas tidak boleh ditolak dulu, aturan lengkapnya tetap dicek di dalam kunci.
+ */
+async function temporaryPassword(actorId: string): Promise<{ password: string; hash: string }> {
+  const actor = await readActor(core(), actorId)
+  const code = userDenial(actor, null, { kind: 'create', siteIds: [], globalRole: null })
+  if (code) throw denialError(code)
   const password = randomBytes(9).toString('base64url')
   return { password, hash: await bcrypt.hash(password, 10) }
 }
 
 export async function create(actorId: string, input: CreateUserInput): Promise<WithPassword> {
   const { username: id, fullName, title, globalRole, grants } = input
-  const { password, hash } = await temporaryPassword()
+  const { password, hash } = await temporaryPassword(actorId)
   const user = await asActor(actorId, async (tx, actor) => {
     const code = userDenial(actor, null, { kind: 'create', siteIds: grants.map((g) => g.siteId), globalRole })
     if (code) throw denialError(code)
@@ -214,7 +220,7 @@ export function setGlobalRole(actorId: string, id: string, value: GlobalRole | n
 
 /** Semua sesi akun itu langsung mati: cookie memuat tanda hash password lama. */
 export async function resetPassword(actorId: string, id: string): Promise<WithPassword> {
-  const { password, hash } = await temporaryPassword()
+  const { password, hash } = await temporaryPassword(actorId)
   const user = await change(actorId, id, { kind: 'reset' }, async (tx, actor) => {
     await repo.setTemporaryPassword(tx, id, hash)
     await audit(tx, actor, 'user_password_reset', id, {})

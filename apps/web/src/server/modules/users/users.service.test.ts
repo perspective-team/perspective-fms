@@ -235,6 +235,62 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
       for (const r of all) expect([r.status, r.error]).toEqual([404, all[0]?.error])
     }))
 
+  it('akun global yang punya baris di site admin: 404 di semua tulis, sama dengan akun yang tidak ada', () =>
+    open(async () => {
+      await conn`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('t5-pusat', 't5a', 'dispatcher')`
+      const missing = await status('t5-tidak-ada', false)
+      for (const r of [
+        await grant('t5-pusat', 't5a', { roleId: 'safety', isActive: true }),
+        await status('t5-pusat', false),
+        await globalRole('t5-pusat', null),
+        await reset('t5-pusat'),
+      ])
+        expect([r.status, r.error]).toEqual([404, missing.error])
+    }))
+
+  it('site nonaktif: tulis ditolak 404 untuk admin site dan admin pusat', () =>
+    open(async () => {
+      await conn`UPDATE core.site SET is_active = false WHERE id = 't5a'`
+      // t5b tetap aktif, jadi admin ini masih admin di satu site
+      await conn`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('t5-admin-a', 't5b', 'admin')`
+      for (const id of ['t5-admin-a', 't5-pusat']) {
+        as(id)
+        expect((await grant('t5-disp', 't5a', { roleId: 'safety', isActive: true })).status, id).toBe(404)
+        expect((await create({ grants: [{ siteId: 't5a', roleId: 'safety' }] })).status, id).toBe(404)
+      }
+      expect((await access('t5-disp'))[0]?.roleId).toBe('dispatcher')
+      expect(await audits()).toHaveLength(0)
+    }))
+
+  it('role buatan sendiri: tidak bisa mengelola pengguna, tapi bisa diberikan', () =>
+    open(async () => {
+      await conn`INSERT INTO core.role (id, name, sort, home_key, base_role)
+        VALUES ('c_t5', 'Uji T5', 99, 'live', 'manager')`
+      const r = await grant('t5-disp', 't5a', { roleId: 'c_t5', isActive: true })
+      expect([r.status, r.data?.user.grants]).toEqual([
+        200,
+        [{ siteId: 't5a', roleId: 'c_t5', isActive: true }],
+      ])
+      as('t5-disp')
+      expect((await list()).status).toBe(403)
+      for (const [name, write] of EVERY_WRITE) expect((await write()).status, name).toBe(403)
+    }))
+
+  it('akun demo dan bukan admin ditolak sebelum hash password dihitung', () =>
+    open(async () => {
+      const hash = vi.spyOn(bcrypt, 'hash')
+      try {
+        for (const id of ['t5-demo', 't5-disp']) {
+          as(id)
+          expect((await create({ grants: [{ siteId: 't5a', roleId: 'safety' }] })).status).toBe(403)
+          expect((await reset('t5-disp')).status).toBe(403)
+        }
+        expect(hash).not.toHaveBeenCalled()
+      } finally {
+        hash.mockRestore()
+      }
+    }))
+
   it('penolakan yang bergantung keadaan: 409 dengan alasannya', () =>
     open(async () => {
       expect((await status('t5-dua', false)).error?.message).toBe(

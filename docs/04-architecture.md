@@ -428,7 +428,9 @@ Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /a
            sudah ada 409 `USERNAME_TAKEN`. Reset password -> `{ user, temporaryPassword }`. Password sementara cuma ada di balasan itu
            (`no-store`) dan wajib diganti saat masuk. Body lain: status `{ isActive }`, global-role `{ globalRole }` (null = cabut, semua
            akses site-nya jadi nonaktif), sites `{ roleId, isActive }`. Semua tulis antre di satu kunci dan membaca ulang pelakunya di dalam
-           transaksi, jadi selalu tersisa satu developer aktif)
+           transaksi, jadi selalu tersisa satu developer aktif. Akun yang membuka semua site juga 404 untuk admin site.
+           Mengaktifkan lagi akun tidak mematikan sesi dari sebelum dinonaktifkan (cookie berlaku sampai 13 jam). Kalau akun
+           dimatikan karena sesinya diduga dicuri, reset juga password-nya: itu yang mematikan semua sesi lama)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

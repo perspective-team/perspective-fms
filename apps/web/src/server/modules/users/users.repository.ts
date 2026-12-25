@@ -34,9 +34,12 @@ export async function lockAccounts(tx: Tx): Promise<void> {
   await tx`SELECT pg_advisory_xact_lock(hashtext('fms.core.accounts'))`
 }
 
-/** Kunci baris akun: `make user-add` dan ganti password tidak lewat `lockAccounts`. */
+/**
+ * Kunci baris akun: `make user-add` dan ganti password tidak lewat `lockAccounts`. NO KEY supaya cek foreign key ke
+ * `core.account` (simpan role, audit) tidak ikut menunggu dan saling mengunci.
+ */
 export async function lockAccount(tx: Tx, id: string): Promise<AccountGrants | null> {
-  await tx`SELECT 1 FROM core.account WHERE id = ${id} FOR UPDATE`
+  await tx`SELECT 1 FROM core.account WHERE id = ${id} FOR NO KEY UPDATE`
   return (await listAccounts(tx, { id }))[0] ?? null
 }
 

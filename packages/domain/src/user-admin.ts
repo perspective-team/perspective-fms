@@ -36,7 +36,8 @@ export function userDenial(
   if (!target && action.kind !== 'create') return 'not_visible'
   if (!actor.globalRole) {
     const manages = (siteId: string) => actor.adminSites.includes(siteId)
-    if (target && !target.siteIds.some(manages)) return 'not_visible'
+    // akun yang membuka semua site tidak ada di daftarnya, jadi panggilan langsung pun tidak membocorkannya
+    if (target && (target.globalRole || !target.siteIds.some(manages))) return 'not_visible'
     if (action.kind === 'grant' && !manages(action.siteId)) return 'not_visible'
     if (action.kind === 'create' && !action.siteIds.every(manages)) return 'not_visible'
   }
