@@ -1372,6 +1372,22 @@ export const EN: Record<string, string> = {
   'Jam akhir harus sesudah jam awal': 'End time must be after start time',
   'Rentang tanggal': 'Date range',
   'Pilih hari': 'Pick a day',
+  'Jenis hauling': 'Hauling type',
+  'Total diangkut': 'Total hauled',
+  'Total diangkut per jam': 'Total hauled per hour',
+  'Total diangkut per hari': 'Total hauled per day',
+  'Total diangkut {0}': 'Total hauled {0}',
+  'PA, UA, EWH, pareto, dan fuel dihitung per shift unit: satu shift masuk ke jenis dengan ritase terbanyak. Tanpa ritase, ikut tujuan dumping fleet-nya. Unit tanpa keduanya cuma ada di Semua.':
+    'PA, UA, EWH, pareto, and fuel are counted per unit shift: a shift goes to the type with the most trips. With no trips, it follows the dumping area of its fleet. Units with neither only appear in All.',
+  'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.':
+    'Total hauled adds up internal and external. External loads come from what internal dumped, so the same material can be counted twice. This is not a production figure.',
+  'Belum terklasifikasi: {0} ritase. Area dumping-nya tidak tercatat atau belum diberi jenis hauling di Site Editor.':
+    'Unclassified: {0} trips. Their dumping area is not recorded or has no hauling type in the Site Editor.',
+  'Tindakan perbaikan dihitung untuk seluruh site. Buka tab Semua untuk mencatatnya.':
+    'Corrective actions are measured for the whole site. Open the All tab to record one.',
+  'Belum terklasifikasi': 'Unclassified',
+  'Semua ritase yang buang di sini, termasuk yang lama, masuk tab ini di Ringkasan.':
+    'All trips that dump here, including past ones, go to this tab on the Overview.',
   'Bulan sebelumnya': 'Previous month',
   'Bulan berikutnya': 'Next month',
   'Versi {0}': 'Version {0}',

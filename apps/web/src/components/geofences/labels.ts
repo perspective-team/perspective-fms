@@ -1,4 +1,4 @@
-import type { SignType } from '@fms/shared'
+import type { HaulType, SignType } from '@fms/shared'
 import { Ban, Flag, Gauge, Pickaxe, SquareDashed, Truck, Warehouse } from 'lucide-react'
 import { localized } from '@/lib/i18n'
 
@@ -45,6 +45,9 @@ export const GF_TYPE_ICON = {
   facility: Warehouse,
 } as const
 
+/** Jenis hauling area dumping, dipakai Site Editor dan tab Ringkasan. */
+export const HAUL_TYPE_LABEL: Record<HaulType, string> = { internal: 'Internal', external: 'External' }
+
 /** Kelas warna titik penanda per tipe (token, sama dengan warna di peta). */
 export const GF_TYPE_DOT: Record<GfType, string> = {
   loading: 'bg-gf-loading',
@@ -81,6 +84,8 @@ export type GfProps = {
   loaderUnitId: string | null
   /** front loading: waktu muat per truk (menit), null = bawaan */
   loadMin?: number | null
+  /** area dumping: jenis hauling, null = belum terklasifikasi */
+  haulType?: HaulType | null
   /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
   nodeId: string | null
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */

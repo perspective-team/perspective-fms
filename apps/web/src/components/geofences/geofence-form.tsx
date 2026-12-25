@@ -1,6 +1,7 @@
 'use client'
 
 import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
+import { HAUL_TYPES, type HaulType } from '@fms/shared'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { areaM2, type Draft, selfIntersects } from './draw'
-import { GF_TYPE_LABEL, GF_TYPES, type GfType } from './labels'
+import { GF_TYPE_LABEL, GF_TYPES, type GfType, HAUL_TYPE_LABEL } from './labels'
 
 export type GfForm = {
   name: string
@@ -20,6 +21,8 @@ export type GfForm = {
   materialCode: string
   /** front loading: waktu muat per truk (menit), '' = bawaan */
   loadMin: string
+  /** area dumping: jenis hauling, '' = belum terklasifikasi */
+  haulType: HaulType | ''
   isActive: boolean
   /** request material: processor darurat di tempat */
   urgent: boolean
@@ -255,6 +258,23 @@ export function GeofenceForm(p: Props) {
               {tr('Dipakai Setting fleet untuk cycle time dan match factor front ini.')}
             </span>
           </label>
+        ) : null}
+        {f.type === 'dumping' ? (
+          <div className={fieldCls}>
+            {tr('Jenis hauling')}
+            <SearchSelect<GfForm['haulType']>
+              aria-label={tr('Jenis hauling')}
+              value={f.haulType}
+              onChange={(v) => set('haulType', v)}
+              options={[
+                { value: '', label: tr('Belum terklasifikasi') },
+                ...HAUL_TYPES.map((h) => ({ value: h, label: HAUL_TYPE_LABEL[h] })),
+              ]}
+            />
+            <span className="text-ink-3">
+              {tr('Semua ritase yang buang di sini, termasuk yang lama, masuk tab ini di Ringkasan.')}
+            </span>
+          </div>
         ) : null}
         {p.destination ? (
           <div className="flex flex-col gap-2 rounded-control border border-line-subtle p-3">

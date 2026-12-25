@@ -124,3 +124,28 @@ export async function stateSeconds(
   if (ce < to) parts.push(raw(ce, to))
   return { query: parts.reduce((a, b) => sql`${a} UNION ALL ${b}`) }
 }
+
+/** Satu unit di satu jendela waktu. */
+export type UnitSpan = { unitId: string; from: Date; to: Date }
+
+/**
+ * Seperti `stateSeconds`, tapi cuma unit dan jendela di `spans` (Ringkasan per jenis hauling). Interval satu unit tidak
+ * tumpang tindih, jadi cukup yang mulai di dalam jendela + satu interval terakhir sebelumnya (index unit_id, started_at).
+ */
+export function spanSeconds(sql: Db, spans: readonly UnitSpan[]) {
+  return {
+    query: sql`
+      SELECT w.unit_id, l.status, l.reason_code, l.operator_id,
+             EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, w.hi), w.hi) - GREATEST(l.started_at, w.lo)))::float8 AS seconds
+      FROM unnest(${spans.map((s) => s.unitId)}::text[], ${spans.map((s) => s.from.toISOString())}::timestamptz[],
+                  ${spans.map((s) => s.to.toISOString())}::timestamptz[]) AS w(unit_id, lo, hi)
+      CROSS JOIN LATERAL (
+        (SELECT status, reason_code, operator_id, started_at, ended_at FROM unit_state_log
+         WHERE unit_id = w.unit_id AND started_at >= w.lo AND started_at < w.hi)
+        UNION ALL
+        (SELECT status, reason_code, operator_id, started_at, ended_at FROM unit_state_log
+         WHERE unit_id = w.unit_id AND started_at < w.lo ORDER BY started_at DESC LIMIT 1)
+      ) l
+      WHERE l.ended_at IS NULL OR l.ended_at > w.lo`,
+  }
+}

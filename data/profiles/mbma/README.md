@@ -14,6 +14,7 @@ Butuh `numpy scipy shapely contourpy networkx pillow openpyxl`. Hasil build terc
 - Cuma jalan hauling saprolite, dua bagian:
   - **Internal** (garis hitam di peta Abel): EXC 209 di Pit BR1 dan EXC 213 di Pit DS, buang ke TSP 15K.
   - **Eksternal** (garis merah): EXC 212 dan EXC 215 muat di TSP 15K, buang ke IMIP.
+  - Jenis ini tersimpan di area dumping (`haul_type` di `site/geofences.geojson`), dasar tab Ringkasan.
 - 4 fleet (F1 sampai F4), dikunci front excavator. Excavator bukan unit (sama dengan WBN).
 - Unit: semua DTS/DTSA yang pernah dimuat 4 excavator itu (191 unit). Fleet awal = excavator terakhir yang
   memuatnya. Payload nominal dari median ton per trip data klien (DTS 46 t, DTSA 46,2 t).

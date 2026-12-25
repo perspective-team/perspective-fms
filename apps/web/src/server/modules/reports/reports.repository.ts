@@ -1,7 +1,7 @@
 import 'server-only'
-import { loadMaterials, stateSeconds } from '@fms/db'
+import { loadMaterials, spanSeconds, stateSeconds, type UnitSpan } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
-import type { ShiftCode } from '@fms/shared'
+import { HAUL_TYPES, type HaulType, type ShiftCode } from '@fms/shared'
 import { db, type Tx } from '../../db'
 import type { RawP2hSession } from './p2h-report'
 
@@ -10,12 +10,80 @@ import type { RawP2hSession } from './p2h-report'
  * Detik per status selalu lewat `stateSeconds` (ringkasan harian + interval mentah hari berjalan).
  */
 
-export async function productionByMaterial(from: Date, to: Date) {
-  return db()<{ materialCode: string; ritase: number; volume: number }[]>`
-    SELECT material_code, count(*)::int AS ritase, coalesce(sum(payload), 0) AS volume
-    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
-    GROUP BY material_code ORDER BY material_code`
+/**
+ * Area dumping yang punya jenis hauling (Site Editor), termasuk yang sudah nonaktif: ritase lamanya tetap terhitung.
+ * Kosong = site tanpa tab Internal / External.
+ */
+export async function haulAreas() {
+  return db()<{ id: string; haulType: HaulType }[]>`
+    SELECT id, props->>'haul_type' AS haul_type FROM geofence
+    WHERE type = 'dumping' AND props->>'haul_type' = ANY(${[...HAUL_TYPES]}::text[]) ORDER BY id`
 }
+
+/** Cuma ritase (`cycle c`) yang buang di `areas`; tanpa `areas` = semua. */
+const dumpedAt = (areas?: readonly string[]) =>
+  areas ? db()`AND c.dump_geofence_id = ANY(${[...areas]}::text[])` : db()``
+
+export async function productionByMaterial(from: Date, to: Date, areas?: readonly string[]) {
+  return db()<{ materialCode: string; ritase: number; volume: number }[]>`
+    SELECT c.material_code, count(*)::int AS ritase, coalesce(sum(c.payload), 0) AS volume
+    FROM cycle c WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' ${dumpedAt(areas)}
+    GROUP BY c.material_code ORDER BY c.material_code`
+}
+
+/** Ritase yang area dumping-nya tidak tercatat atau di luar `areas` (belum punya jenis hauling). */
+export async function tripsOutside(from: Date, to: Date, areas: readonly string[]): Promise<number> {
+  const [r] = await db()<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM cycle
+    WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+      AND (dump_geofence_id IS NULL OR dump_geofence_id <> ALL(${[...areas]}::text[]))`
+  return r?.n ?? 0
+}
+
+/**
+ * Jenis hauling + material tiap unit di tiap shift (`shift` = urutan di `shifts`): jenis dengan ritase terbanyak (seri =
+ * yang terakhir). Tanpa ritase terklasifikasi: tujuan dumping fleet-nya di shift itu, supaya truk yang rusak sepanjang
+ * shift tetap terhitung. Alat muat ikut ritase yang dimuatnya. Unit tanpa keduanya tidak keluar.
+ */
+export async function haulUnitShifts(shifts: { start: Date; end: Date }[]) {
+  if (shifts.length === 0) return []
+  return db()<{ shift: number; unitId: string; haulType: HaulType; materialCode: string }[]>`
+    WITH s AS (
+      SELECT n::int - 1 AS shift, start, stop
+      FROM unnest(${shifts.map((s) => s.start.toISOString())}::timestamptz[], ${shifts.map((s) => s.end.toISOString())}::timestamptz[])
+        WITH ORDINALITY AS s(start, stop, n)
+    ), area AS (
+      SELECT id, props->>'haul_type' AS haul_type FROM geofence
+      WHERE type = 'dumping' AND props->>'haul_type' = ANY(${[...HAUL_TYPES]}::text[])
+    ), trip AS (
+      SELECT s.shift, x.unit_id, area.haul_type, c.material_code, count(*) AS n, max(c.dump_end_at) AS last_at
+      FROM s JOIN cycle c ON c.dump_end_at >= s.start AND c.dump_end_at < s.stop AND c.status <> 'suspect'
+      JOIN area ON area.id = c.dump_geofence_id
+      CROSS JOIN LATERAL (VALUES (c.unit_id), (c.loader_unit_id)) AS x(unit_id)
+      WHERE x.unit_id IS NOT NULL GROUP BY 1, 2, 3, 4
+    ), candidate AS (
+      SELECT shift, unit_id, haul_type, material_code, n, sum(n) OVER t AS type_n, max(last_at) OVER t AS at
+      FROM trip WINDOW t AS (PARTITION BY shift, unit_id, haul_type)
+      UNION ALL
+      SELECT s.shift, a.unit_id, area.haul_type, f.material_code, 0, 0, a.started_at
+      FROM s JOIN (
+        SELECT unit_id, fleet_id, started_at, coalesce(ended_at, 'infinity') AS ended_at FROM fleet_assignment
+        UNION ALL SELECT loader_unit_id, id, '-infinity', 'infinity' FROM fleet WHERE is_active AND loader_unit_id IS NOT NULL
+      ) a ON a.started_at < s.stop AND a.ended_at > s.start
+      LEFT JOIN fleet f ON f.id = a.fleet_id LEFT JOIN area ON area.id = f.dump_geofence_id
+    ), chosen AS (
+      SELECT DISTINCT ON (shift, unit_id) shift, unit_id, haul_type, material_code FROM candidate
+      ORDER BY shift, unit_id, type_n DESC, at DESC, haul_type, n DESC, material_code
+    )
+    SELECT shift, unit_id, haul_type, material_code FROM chosen WHERE haul_type IS NOT NULL`
+}
+
+/** Unit per jendela shift, plus material shift itu (untuk fuel ratio). */
+export type HaulSpan = UnitSpan & { materialCode: string }
+
+/** Detik per status: seluruh site, atau cuma unit dan jendela di `spans`. */
+const secondsOf = async (from: Date, to: Date, spans?: readonly UnitSpan[]) =>
+  spans ? spanSeconds(db(), spans) : stateSeconds(db(), from, to)
 
 /**
  * Baris target per shift per material untuk daftar shift (dari `targetShifts`, jam mulai shift mengikuti
@@ -46,7 +114,12 @@ export type TripHourRow = {
  * Ritase per jam ke-n sejak awal hari produksi (`day` = urutan di `days`), per material dan fleet. Bukan jam dinding:
  * shift boleh mulai di menit :15, :30, atau :45.
  */
-export async function tripsByHour(from: Date, to: Date, days: { start: Date; end: Date }[]) {
+export async function tripsByHour(
+  from: Date,
+  to: Date,
+  days: { start: Date; end: Date }[],
+  areas?: readonly string[],
+) {
   if (days.length === 0) return []
   return db()<TripHourRow[]>`
     SELECT d.n::int - 1 AS day, floor(EXTRACT(EPOCH FROM (c.dump_end_at - d.start)) / 3600)::int AS hour,
@@ -54,7 +127,7 @@ export async function tripsByHour(from: Date, to: Date, days: { start: Date; end
     FROM unnest(${days.map((d) => d.start.toISOString())}::timestamptz[], ${days.map((d) => d.end.toISOString())}::timestamptz[])
       WITH ORDINALITY AS d(start, stop, n)
     JOIN cycle c ON c.dump_end_at >= d.start AND c.dump_end_at < d.stop
-    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' ${dumpedAt(areas)}
     GROUP BY 1, 2, 3, 4`
 }
 
@@ -84,7 +157,7 @@ export type FleetCycleRow = {
   queueHours: number
 }
 
-export async function cycleByFleet(from: Date, to: Date) {
+export async function cycleByFleet(from: Date, to: Date, areas?: readonly string[]) {
   return db()<FleetCycleRow[]>`
     SELECT c.fleet_id, max(f.name) AS fleet_name, max(c.material_code) AS material_code,
            count(*)::int AS ritase, sum(c.payload) AS volume,
@@ -95,12 +168,13 @@ export async function cycleByFleet(from: Date, to: Date) {
            (sum(coalesce(c.queue_load_s, 0)) / 3600.0)::float8 AS queue_hours
     FROM cycle c JOIN fleet f ON f.id = c.fleet_id
     WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' AND c.fleet_id IS NOT NULL
+      ${dumpedAt(areas)}
     GROUP BY c.fleet_id ORDER BY c.fleet_id`
 }
 
 /** Detik per status per unit, dipotong di batas periode. */
-export async function statusSecondsByUnit(from: Date, to: Date) {
-  const src = (await stateSeconds(db(), from, to)).query
+export async function statusSecondsByUnit(from: Date, to: Date, spans?: readonly UnitSpan[]) {
+  const src = (await secondsOf(from, to, spans)).query
   return db()<{ unitId: string; cls: string; status: keyof StatusSeconds; seconds: number }[]>`
     SELECT s.unit_id, u.class AS cls, s.status, sum(s.seconds)::float8 AS seconds
     FROM (${src}) s JOIN unit u ON u.id = s.unit_id
@@ -110,9 +184,9 @@ export async function statusSecondsByUnit(from: Date, to: Date) {
 /** Istirahat, sholat, ISHOMA, ganti shift & P2H: bukan kendala, tidak masuk pareto. */
 const NOT_A_PROBLEM = ['S03', 'S04', 'S12', 'S13']
 
-/** Jam unit Standby/Delay per alasan (problem productivity), seluruh site. */
-export async function lossByReason(from: Date, to: Date) {
-  const src = (await stateSeconds(db(), from, to)).query
+/** Jam unit Standby/Delay per alasan (problem productivity), seluruh site atau `spans`. */
+export async function lossByReason(from: Date, to: Date, spans?: readonly UnitSpan[]) {
+  const src = (await secondsOf(from, to, spans)).query
   return db()<{ reasonCode: string; name: string; hours: number }[]>`
     SELECT s.reason_code, d.name, (sum(s.seconds) / 3600)::float8 AS hours
     FROM (${src}) s JOIN delay_code d ON d.code = s.reason_code
@@ -156,14 +230,38 @@ export async function lossByFleet(from: Date, to: Date) {
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
 
-/** Jam breakdown per kategori, dipotong di batas periode. */
-export async function breakdownHoursByCategory(from: Date, to: Date) {
+const spanRows = (spans: readonly HaulSpan[]) => db()`
+  unnest(${spans.map((s) => s.unitId)}::text[], ${spans.map((s) => s.from.toISOString())}::timestamptz[],
+         ${spans.map((s) => s.to.toISOString())}::timestamptz[], ${spans.map((s) => s.materialCode)}::text[])
+    AS w(unit_id, lo, hi, material_code)`
+
+/** Jam breakdown per kategori, dipotong di batas periode (atau jendela `spans`). */
+export async function breakdownHoursByCategory(from: Date, to: Date, spans?: readonly HaulSpan[]) {
+  const windows = spans
+    ? spanRows(spans)
+    : db()`(SELECT id AS unit_id, ${from}::timestamptz AS lo, ${to}::timestamptz AS hi FROM unit) AS w`
   return db()<{ code: string; category: string; hours: number }[]>`
     SELECT c.code, c.name AS category,
-           (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
-    FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
-    WHERE b.reported_at < ${to} AND coalesce(b.resolved_at, ${to}::timestamptz) > ${from}
+           (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, w.hi), w.hi) - GREATEST(b.reported_at, w.lo)))) / 3600)::float8 AS hours
+    FROM ${windows} JOIN breakdown b ON b.unit_id = w.unit_id AND b.reported_at < w.hi AND coalesce(b.resolved_at, w.hi) > w.lo
+    JOIN breakdown_category c ON c.code = b.category_code
     GROUP BY 1, 2 ORDER BY hours DESC`
+}
+
+/** BBM per unit di jendela `spans`. `fuel_hourly` per jam penuh: batas shift bisa bergeser maksimal 1 jam. */
+export async function fuelByUnitOf(spans: readonly HaulSpan[]) {
+  return db()<{ unitId: string; cls: string; usedL: number }[]>`
+    SELECT w.unit_id, u.class AS cls, sum(f.fuel_used_l)::float8 AS used_l
+    FROM ${spanRows(spans)} JOIN fuel_hourly f ON f.unit_id = w.unit_id AND f.hour_start >= w.lo AND f.hour_start < w.hi
+    JOIN unit u ON u.id = w.unit_id GROUP BY 1, 2 ORDER BY used_l DESC`
+}
+
+/** BBM per material di jendela `spans` (material = yang terbanyak diangkut unit itu di shift itu). */
+export async function fuelByMaterialOf(spans: readonly HaulSpan[]) {
+  return db()<{ materialCode: string; liter: number }[]>`
+    SELECT w.material_code, sum(f.fuel_used_l)::float8 AS liter
+    FROM ${spanRows(spans)} JOIN fuel_hourly f ON f.unit_id = w.unit_id AND f.hour_start >= w.lo AND f.hour_start < w.hi
+    GROUP BY 1`
 }
 
 /**

@@ -128,6 +128,15 @@ Rumus di `packages/domain/src/report.ts`:
 - **Peningkatan** tindakan perbaikan (`improvement` di `report.ts`): baseline = jam kendala di periode Ringkasan saat tindakan dibuat (`baseline_hours` dalam `baseline_window_h` jam). Sesudah = jam kendala yang sama dari tindakan dibuat sampai sekarang (atau sampai ditandai selesai). Dibandingkan per 24 jam karena panjang jendelanya beda: `sebelum = baseline / jendela x 24`, `sesudah = jam sesudah / jendela sesudah x 24`, delta = (sesudah - sebelum) / sebelum. Turun = membaik. Jendela sesudah di bawah 1 jam = belum ada angka.
 - **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut fleet yang paling banyak dia muat di periode, kalau tidak memuat apa pun fleet aktifnya; aturan yang sama dipakai BBM per fleet, jadi excavator pengganti tidak terhitung dobel; bagian excavator tidak terpakai sejak 9 Des karena excavator bukan unit).
 
+### Jenis hauling (tab Internal dan External di Ringkasan)
+
+Material yang sama bisa diangkut dua kali: internal dari front ke stockpile, external dari stockpile itu ke luar tambang. Jenisnya ditentukan area dumping (`haul_type`), bukan fleet atau front.
+
+- **Ritase dan produksi** ikut area dumping ritase itu (`cycle.dump_geofence_id`).
+- **Jam dan BBM** (PA, UA, EWH, fuel ratio, pareto, distribusi waktu) tidak bisa dipecah per ritase, jadi satu truk dalam satu shift masuk utuh ke satu jenis: jenis yang ritasenya paling banyak di shift itu, seri = ritase terakhir. Truk tanpa ritase terklasifikasi di shift itu ikut area dumping tujuan fleet-nya saat itu. Alat muat ikut ritase yang dia muat. Unit tanpa ritase dan tanpa fleet cuma ada di tab Semua. Akibatnya truk yang pindah jenis di tengah shift bisa sedikit menggeser fuel ratio kedua tab.
+- **Semua** = total diangkut (internal + external + belum terklasifikasi). Bukan produksi tambang, karena tonase yang diangkut external umumnya sudah terhitung di internal.
+- **Belum terklasifikasi** = ritase ke area dumping tanpa `haul_type`. Jumlahnya selalu ditulis, tidak pernah dibuang diam-diam.
+
 ### Urutan status operator tablet
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):

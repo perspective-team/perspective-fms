@@ -29,6 +29,7 @@ export async function listController() {
         ...(g.type === 'loading'
           ? { loadMin: typeof g.props.load_min === 'number' ? g.props.load_min : null }
           : {}),
+        ...(g.type === 'dumping' ? { haulType: g.props.haul_type ?? null } : {}),
         nodeId: g.nodeId,
         nodeManual: g.props.nodeManual === true,
         urgent: g.props.urgent === true,

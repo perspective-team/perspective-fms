@@ -297,9 +297,9 @@ def build_site(nodes, edges, main_line, fleets_cal):
         gfs.append(feature(circle(*xy(lp), 70), id=gid, type="loading", name=f"Area Front {loader}", node=lp, material="SAP",
                            speed_limit_kmh=10, radius_m=70, load_min=fleets_cal[loader]["load_min"]))
     gfs.append(feature(circle(*xy("DP_TSP"), 110), id="GF-DZ-TSP15", type="dumping", name="Dumping TSP 15K", node="DP_TSP",
-                       material="SAP", speed_limit_kmh=10, radius_m=110))
+                       material="SAP", speed_limit_kmh=10, radius_m=110, haul_type="internal"))
     gfs.append(feature(circle(*xy("DP_IMIP"), 140), id="GF-DZ-IMIP", type="dumping", name="Dumping IMIP", node="DP_IMIP",
-                       material="SAP", speed_limit_kmh=10, radius_m=140))
+                       material="SAP", speed_limit_kmh=10, radius_m=140, haul_type="external"))
     for nid, gid, nm, fac, r in [("WS", "GF-FC-WS", "Workshop", "workshop", 70), ("FS", "GF-FC-FS", "Fuel Station", "fuel_station", 45),
                                  ("PARK", "GF-FC-PARK", "Parkir Unit", "parking", 70), ("OFF", "GF-FC-OFF", "Mess STM & Control Room", "office", 60)]:
         props = dict(id=gid, type="facility", name=nm, facility=fac, node=nid)

@@ -9,6 +9,8 @@ import {
   hourSlotLabels,
   pareto,
   perHourSlots,
+  rainSeconds,
+  rainWindows,
   type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
@@ -18,7 +20,9 @@ import {
   sumStatusSeconds,
 } from '@fms/domain'
 import {
+  HAUL_TYPES,
   HAULER_CLASSES,
+  type HaulType,
   isHauler,
   isLoader,
   LOADER_CLASSES,
@@ -114,22 +118,68 @@ function sumTrips<K extends object>(
   return [...out.values()]
 }
 
-export async function overview(p: Period) {
+/** Jenis hauling yang dipakai site ini (tab Ringkasan). Kosong = belum ada area dumping yang diklasifikasi. */
+export async function haulTypes(): Promise<HaulType[]> {
+  const areas = await repo.haulAreas()
+  return HAUL_TYPES.filter((t) => areas.some((a) => a.haulType === t))
+}
+
+/** Shift tiap unit yang masuk satu jenis hauling, dipotong di batas periode (aturan di `haulUnitShifts`). */
+async function haulSpans(p: Period, haul: HaulType): Promise<repo.HaulSpan[]> {
+  const shifts = shiftsBetween(currentShiftSchedule(), p.from, p.to)
+  const rows = await repo.haulUnitShifts(shifts)
+  const windows = shifts.map((s) => ({
+    from: new Date(Math.max(s.start.getTime(), p.from.getTime())),
+    to: new Date(Math.min(s.end.getTime(), p.to.getTime())),
+  }))
+  return rows
+    .filter((r) => r.haulType === haul)
+    .map((r) => ({
+      ...(windows[r.shift] as (typeof windows)[number]),
+      unitId: r.unitId,
+      materialCode: r.materialCode,
+    }))
+}
+
+/** Jam hujan periode + standby di jam hujan, cuma untuk unit dan shift di `spans`. */
+async function rainOfSpans(p: Period, spans: readonly repo.HaulSpan[]) {
+  const wet = await weather.spans(p.from, p.to)
+  const windows = spans.flatMap((s) =>
+    rainWindows(wet, s.from, s.to).map((w) => ({ ...w, unitId: s.unitId })),
+  )
+  const rows = windows.length > 0 ? await repo.statusSecondsByUnit(p.from, p.to, windows) : []
+  return { rainS: rainSeconds(wet, p.from, p.to), standby: rows.filter((r) => r.status === 'standby') }
+}
+
+/** `haul` = cuma satu jenis hauling: ritase ikut area dumping, jam dan BBM ikut shift truk (`haulSpans`). */
+export async function overview(p: Period, haul?: HaulType) {
   const cfg = loadSiteConfig()
+  const classified = await repo.haulAreas()
+  const areas = haul && classified.filter((a) => a.haulType === haul).map((a) => a.id)
+  const spans = haul && (await haulSpans(p, haul))
   const slots = chartSlots(currentShiftSchedule(), p.from, p.end ?? p.to)
-  const [prod, tgt, trips, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, rain] = await Promise.all([
-    repo.productionByMaterial(p.from, p.to),
-    repo.shiftTargets(targetShifts(p)),
-    repo.tripsByHour(p.from, p.to, slots.days),
-    repo.cycleByFleet(p.from, p.to),
-    repo.statusSecondsByUnit(p.from, p.to),
-    repo.lossByReason(p.from, p.to),
-    repo.breakdownHoursByCategory(p.from, p.to),
-    repo.fuelByFleet(p.from, p.to),
-    repo.materials(),
-    repo.fuelByUnit(p.from, p.to),
-    weather.rain(p.from, p.to),
-  ])
+  const [prod, tgt, trips, fleets, status, loss, bd, fuelMat, mats, fuelUnits, rain, unclassified] =
+    await Promise.all([
+      repo.productionByMaterial(p.from, p.to, areas),
+      // target shift berlaku untuk seluruh site, tidak dipecah per jenis hauling
+      haul ? [] : repo.shiftTargets(targetShifts(p)),
+      repo.tripsByHour(p.from, p.to, slots.days, areas),
+      repo.cycleByFleet(p.from, p.to, areas),
+      repo.statusSecondsByUnit(p.from, p.to, spans),
+      repo.lossByReason(p.from, p.to, spans),
+      repo.breakdownHoursByCategory(p.from, p.to, spans),
+      spans ? repo.fuelByMaterialOf(spans) : repo.fuelByFleet(p.from, p.to),
+      repo.materials(),
+      spans ? repo.fuelByUnitOf(spans) : repo.fuelByUnit(p.from, p.to),
+      spans ? rainOfSpans(p, spans) : weather.rain(p.from, p.to),
+      classified.length > 0
+        ? repo.tripsOutside(
+            p.from,
+            p.to,
+            classified.map((a) => a.id),
+          )
+        : 0,
+    ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
   const production = mats
     .map((m) => {
@@ -154,10 +204,13 @@ export async function overview(p: Period) {
     })
     .filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
   const fr = (m: string) => {
-    const rows = fuelFleet.filter((f) => f.materialCode === m)
+    const rows: { liter: number; volume?: number }[] = fuelMat.filter((f) => f.materialCode === m)
     return fuelRatio(
       rows.reduce((a, b) => a + b.liter, 0),
-      rows.reduce((a, b) => a + b.volume, 0),
+      // per fleet: cuma ritase yang punya fleet; per jenis hauling: semua ritase jenis itu
+      spans
+        ? (prod.find((x) => x.materialCode === m)?.volume ?? 0)
+        : rows.reduce((a, b) => a + (b.volume ?? 0), 0),
     )
   }
   const tm = timeModelBy(status, rain.standby)
@@ -177,6 +230,10 @@ export async function overview(p: Period) {
   )
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    /** ritase di periode yang area dumping-nya belum punya jenis hauling (0 kalau site tidak memakai klasifikasi) */
+    unclassified,
+    /** site memakai jenis hauling: angka seluruh site = total diangkut (external mengangkut lagi hasil internal) */
+    split: classified.length > 0,
     production,
     stripRatio: stripRatio(production.map((x) => ({ kind: x.kind, volume: x.actual }))),
     stripRatioPlan: cfg.targets.strip_ratio_plan,
