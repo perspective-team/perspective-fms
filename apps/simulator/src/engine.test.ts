@@ -997,6 +997,23 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       expect(u.pendingLoadOrder).toBe(510)
     }, 60_000)
 
+    it('reset() membuang perintah yang belum diterima operator tiruan', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'to_loader' && !u.loaded)
+      engine.command({
+        cmd: 'order',
+        unitId: 'DT-101',
+        kind: 'assign_fleet',
+        orderId: 520,
+        fleetId: 'F2',
+        execute: false,
+      })
+      engine.reset()
+      // operator tiruan menerima 4 sampai 10 detik sesudah perintah datang
+      engine.advance(30)
+      expect(u.fleetId).toBe('F1')
+    }, 60_000)
+
     it('reset() melupakan titik buang khusus', () => {
       const { engine, u, until } = truck()
       until(() => u.phase === 'haul')
