@@ -8,8 +8,8 @@ unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES FMS_STACK FMS_IMAGE_PRE
 TMP=$(mktemp -d)
 DEV=
 trap '[ -z "$DEV" ] || kill "$DEV" 2>/dev/null || true; rm -r "$TMP"' EXIT
-export DOCKER_ASLI CATATAN="$TMP/docker.log" WEB_REV= SIM_REV=bbb ISI_PROJECT= WORKER_JALAN= TANPA_VOLUME= UP_GAGAL= DB_MATI= KOSONG=
-export ISI_STACK= WORKER_LAMA= LAMA_SITE= KLIEN= WEB_NYALA= TANPA_SITE= APP_MATI=
+export DOCKER_ASLI CATATAN="$TMP/docker.log" WEB_REV= SIM_REV=bbb SIM_REV_NANTI= ISI_PROJECT= WORKER_JALAN= TANPA_VOLUME= UP_GAGAL= DB_MATI= KOSONG=
+export ISI_STACK= WORKER_LAMA= LAMA_SITE= KLIEN= WEB_NYALA=1 TANPA_SITE= APP_MATI=
 export NOMOR_DOCKER= REDIS_BARU= REDIS_RUSAK= KLIEN_NANTI=
 export STATUS_SITE= SERVICE_JALAN= TANPA_SERVICE= INFRA_MATI= ADD_GAGAL= IMAGE_HILANG=
 DOCKER_ASLI=$(command -v docker)
@@ -45,18 +45,19 @@ case "$*" in
   "image inspect "*) [ -z "$IMAGE_HILANG" ] || [[ $* != *"-$IMAGE_HILANG:"* ]] ;;
   "volume inspect "*) [ -z "$TANPA_VOLUME" ] ;;
   "ps "*--format*compose.service*) [ -z "$SERVICE_JALAN" ] || echo "$SERVICE_JALAN" ;;
-  "ps "*service=web*) printf 'web1\nweb2\n' ;;
+  "ps "*service=web*) [ -z "$WEB_NYALA" ] || printf 'web1\nweb2\n' ;;
   "ps -a "*compose.project=*) [ -z "$ISI_PROJECT" ] || echo "$ISI_PROJECT" ;;
   "ps -aq "*compose.project=*) [ -z "$ISI_STACK" ] || echo asing1 ;;
   "ps "*compose.project=*service=worker*) [ -z "$WORKER_LAMA" ] || echo lama1 ;;
   "inspect "*Config.Env*) printf 'POSTGRES_PASSWORD=rahasia-super\nFMS_SITE=%s\n' "$LAMA_SITE" ;;
   "compose "*" ps --services "*) [ -n "$APP_MATI" ] || printf 'worker\nsimulator\n' ;;
-  "compose "*" ps -q --status running web") [ -z "$WEB_NYALA" ] || echo web1 ;;
   "ps "*service=worker*) [ -z "$WORKER_JALAN" ] || echo worker1 ;;
   "ps "*) [ -n "$TANPA_SERVICE" ] || printf 'c1\nc2\n' ;;
   "inspect "*" web1") echo "$WEB_REV" ;;
   "inspect "*-web:*) echo "${WEB_IMAGE_REV-bbb}" ;;
-  "inspect "*-simulator:*) echo "$SIM_REV" ;;
+  # SIM_REV_NANTI: image diganti orang lain selagi site-add mengisi data
+  "inspect "*-simulator:*)
+    if [ -n "$SIM_REV_NANTI" ] && grep -q '^site-db.sh add' "$CATATAN"; then echo "$SIM_REV_NANTI"; else echo "$SIM_REV"; fi ;;
   "inspect "*) echo bbb ;;
 esac
 STUB
@@ -207,7 +208,7 @@ ok "up, password tidak ada di argumen dan keluaran"
 # daftar dari database (stub menghabiskan stdin), site pertama gagal
 WEB_REV=bbb UP_GAGAL=fms-mbma FMS_SITE_LIST= tolak up-all; has 'mbma'
 dipanggil '-p fms-mbma .*up -d'; dipanggil '-p fms-wbn .*up -d'; has 'Site lain tetap jalan'
-KLIEN="$(printf 'id=1 name=fms-worker x db=%s sub=0\n' 1 2)" tolak up-all; hasnt 'Site lain'; has 'Tidak ada'
+KLIEN="$(printf 'id=1 name=fms-worker x db=%s sub=0\n' 1 2)" tolak up-all; hasnt 'Site lain'; has 'Tidak ada site yang menyala lengkap'
 ok "up-all: satu site gagal, yang lain tetap nyala"
 KOSONG=1 FMS_SITE_LIST= jalan up-all; has 'make site-add'; tidak_dipanggil '^compose .* up |^run '
 ok "up-all tanpa site aktif"
@@ -287,7 +288,7 @@ INFRA_MATI=1 KLIEN=$KEDUA FMS_ENV_FILE="$TMP/tidak-ada" FMS_SITE_LIST= DB_MATI=1
 for t in 'Less than a second' '1 second' '9 seconds' '19 seconds'; do
   REDIS_BARU=$t KLIEN_NANTI=$(klien fms-worker 1) tolak cek-laptop; dipanggil '^sleep 11$'
 done
-REDIS_BARU='5 seconds' jalan cek-laptop; dipanggil '^sleep 11$'
+REDIS_BARU='5 seconds' jalan cek-laptop; dipanggil '^sleep 11$'; has 'menunggu 11 detik'
 REDIS_BARU='21 seconds' jalan cek-laptop; tidak_dipanggil '^sleep'
 KLIEN=$(klien fms-worker 2) jalan cek-laptop wbn
 KLIEN=$(klien fms-worker 2) tolak cek-laptop mbma; has 'site mbma masih tersambung'
@@ -315,7 +316,7 @@ STUB
 chmod +x "$REPO/scripts/site-db.sh" "$TMP/bin/pnpm"
 # FMS_SITE lama yang masih tertinggal di .env tidak boleh dipakai siapa pun
 { cat "$FMS_ENV_FILE"; printf 'LEGACY_TABLET_SITE=mbma\nFMS_SITE=bka\nFMS_REDIS_DB=9\nFMS_DB_PASSWORD=rahasia-lama\n'; } >"$REPO/.env"
-export FMS_ENV_FILE="$REPO/.env" WEB_REV=bbb
+export FMS_ENV_FILE="$REPO/.env" WEB_REV=bbb WEB_NYALA=
 mk() { : >"$CATATAN"; out=$(make --no-print-directory -C "$REPO" "$@" 2>&1 </dev/null) || gagal "make $*"; hasnt rahasia; hasnt pw-mbma; }
 mk_tolak() { : >"$CATATAN"; if out=$(make --no-print-directory -C "$REPO" "$@" 2>&1 </dev/null); then gagal "seharusnya ditolak: make $*"; fi; }
 # urut <pola...>: semuanya dipanggil, dalam urutan ini
@@ -354,7 +355,8 @@ KLIEN=$KEDUA mk_tolak up; has 'make dev'; tidak_dipanggil "$UTUH"
 NOMOR_DOCKER='1 2' KLIEN=$KEDUA SERVICE_JALAN=worker mk up; dipanggil '-p fms-wbn .*up -d'
 # Redis mati selagi make dev jalan: baru terlihat sesudah db dan redis nyala
 INFRA_MATI=1 mk up; urut 'up -d --wait db redis' ' build worker simulator$'
-INFRA_MATI=1 KLIEN=$KEDUA mk_tolak up; has 'make dev'; dipanggil 'up -d --wait db redis'
+INFRA_MATI=1 KLIEN=$KEDUA mk_tolak up; has 'make dev'; dipanggil 'up -d --wait db redis'; dipanggil 'site-db.sh migrate'
+has 'Belum ada image yang dibangun'; has 'mungkin sudah dinyalakan dan dimigrasi'; hasnt 'atau diganti'
 tidak_dipanggil ' build |--profile app up|-p fms-'
 ok "make up"
 mk up-prod
@@ -372,7 +374,7 @@ for v in 'SIM_REV=aaa' 'WEB_IMAGE_REV=aaa' 'WEB_IMAGE_REV='; do
 done
 SIM_REV=aaa mk_tolak up-prod; has 'simulator aaa'
 # up-prod memang mengganti web yang jalan dengan versi lain
-out=$(WEB_REV=aaa "$REPO/scripts/site-service.sh" images cek 2>&1) || gagal "images cek membandingkan web yang jalan"
+out=$(WEB_NYALA=1 WEB_REV=aaa "$REPO/scripts/site-service.sh" images cek 2>&1) || gagal "images cek membandingkan web yang jalan"
 for i in web worker simulator; do
   IMAGE_HILANG=$i mk_tolak up-prod; has "perspective-fms-$i:latest tidak ada"; tidak_dipanggil 'site-db.sh migrate|(^| )up -d'
 done
@@ -403,6 +405,11 @@ WEB_NYALA=1 IMAGE_HILANG=worker mk_tolak site-add SITE=mbma; has 'worker:latest 
 IMAGE_HILANG=worker mk site-add SITE=mbma; tidak_dipanggil '^image inspect'
 # image lokal sudah lebih baru dari web yang jalan: up-prod yang terputus
 WEB_NYALA=1 WEB_REV=aaa mk_tolak site-add SITE=mbma; has 'Web yang jalan'; has 'make up-prod'; tidak_dipanggil "$UTUH"
+# beda versi baru ketahuan di akhir: site sudah ada, jadi pesannya cuma soal container
+WEB_NYALA=1 SIM_REV_NANTI=aaa mk_tolak site-add SITE=mbma; dipanggil 'FLUSHDB'; tidak_dipanggil 'up -d --no-build'
+has 'belum ada container web, worker, atau simulator yang diganti'; hasnt 'belum ada yang diganti'
+# site-add pertama di laptop baru: .env belum ada
+cp .env.example "$REPO/"; mv "$REPO/.env" "$TMP/env-simpan"; mk cek-image; [ -f "$REPO/.env" ] || gagal "cek-image tidak membuat .env"; mv "$TMP/env-simpan" "$REPO/.env"
 WORKER_JALAN=1 WEB_NYALA=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'FLUSHDB|up -d --no-build'
 has 'scripts/site-service.sh flush mbma'
 ADD_GAGAL=1 mk_tolak site-add SITE=mbma; tidak_dipanggil FLUSHDB; has 'scripts/site-service.sh flush mbma'
@@ -457,6 +464,11 @@ WORKER_JALAN=1 mk_tolak dev; has 'make down'; tidak_dipanggil 'mapconv|pnpm'
 for s in '' SITE=mbma; do KLIEN=$(klien fms-worker 2) mk_tolak dev $s; has 'make dev'; tidak_dipanggil "$UTUH|mapconv|pnpm"; done
 KLIEN=$(klien fms-worker 2) mk dev SITE=wbn; dipanggil '^pnpm dev '; tidak_dipanggil '-p fms-mbma .*up -d'
 mk dev SITE=wbn; urut 'up -d --build mapconv$' '^pnpm dev '; tidak_dipanggil '-p fms-mbma .*up -d'
+# Redis mati selagi make dev lain jalan: baru terlihat sesudah Redis nyala, dan mapconv-nya tetap utuh
+for s in '' SITE=mbma; do
+  INFRA_MATI=1 KLIEN=$(klien fms-worker 2) mk_tolak dev $s; has 'make dev'; dipanggil 'up -d --wait db redis'; tidak_dipanggil 'mapconv|pnpm'
+done
+INFRA_MATI=1 mk dev SITE=wbn; urut 'up -d --wait db redis' 'CLIENT LIST' 'up -d --build mapconv$' '^pnpm dev '
 grep -q '"dev": "bash scripts/dev.sh"' package.json || gagal "pnpm dev tidak memanggil scripts/dev.sh"
 : >"$CATATAN"
 if out=$(KLIEN=$(klien fms-worker 1) bash "$REPO/scripts/dev.sh" 2>&1); then gagal "make dev kedua seharusnya ditolak"; fi

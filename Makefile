@@ -20,7 +20,7 @@ dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
 # isi $$ids: site yang diminta lewat SITE, atau semua site aktif
 AMBIL_IDS = ids=$$($(SVC) list "$(SITE)") && ids=$$(cut -d' ' -f1 <<<"$$ids")
 
-.PHONY: help cek-stack cek-laptop cek-dev cek-image infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate \
+.PHONY: help cek-stack cek-laptop cek-dev cek-dev-redis cek-image infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate \
         migrate-status migrate-new db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data \
         wbn-data site-up site-down site-add site-import site-db-test brand
 
@@ -70,7 +70,11 @@ cek-dev:
 	@$(SVC) cek-worker
 	@$(SVC) cek-laptop "$(SITE)"
 
-dev: cek-dev infra mapconv ## Develop: web + worker + simulator tiap site di laptop (hot reload), mapconv di Docker: make dev [SITE=mbma]
+# sekali lagi sesudah Redis nyala, alasannya sama dengan di `up`
+cek-dev-redis: infra
+	@$(SVC) cek-laptop "$(SITE)"
+
+dev: cek-dev cek-dev-redis mapconv ## Develop: web + worker + simulator tiap site di laptop (hot reload), mapconv di Docker: make dev [SITE=mbma]
 	pnpm dev
 
 # Mac tidak punya GDAL: konversi peta dasar jalan di container mapconv (image worker). Selalu --build: tag image
@@ -150,8 +154,8 @@ db-reset: .env cek-stack ## HAPUS database (volume) lalu bikin ulang + migrate. 
 # Tiap site punya schema sendiri di database fms_app. Database lama (fms, fms_wbn, ...) dipindah sekali lewat
 # `make site-import`. Lihat docs/09-deploy.md.
 # Sebelum migrasi: ditolak berarti database juga belum berubah. Diulang di akhir site-add, karena seed bisa beberapa menit
-cek-image:
-	@web=$$($(COMPOSE) --profile app ps -q --status running web) && { [ -z "$$web" ] || $(SVC) images cek jalan; }
+cek-image: .env
+	@$(SVC) images cek jalan
 
 # flush cuma kalau site didaftarkan di sini: nomor Redis yang baru dibagikan bisa berisi sisa site lain, sedangkan
 # nomor site yang sudah ada berisi datanya sendiri. Web dibuat ulang karena .env (password site baru) cuma dibaca waktu itu
@@ -163,7 +167,7 @@ site-add: cek-image infra-base ## Buat site baru, isi datanya, nyalakan kalau ap
 	    echo "Site $(SITE) sudah terdaftar tapi Redis-nya belum dikosongkan. Bereskan sebab di atas, lalu: scripts/site-service.sh flush $(SITE), baru ulangi make site-add." >&2; \
 	  exit 1; \
 	fi
-	@web=$$($(COMPOSE) --profile app ps -q --status running web) && \
+	@web=$$($(SVC) web-jalan) && \
 	  if [ -z "$$web" ]; then echo "Site $(SITE) siap. Jalankan make up, make dev, atau di server make up-prod."; exit; fi && \
 	  $(SVC) images cek jalan && $(COMPOSE) --profile app up -d --no-build --no-deps web && $(SVC) up "$(SITE)"
 
