@@ -3,12 +3,13 @@
 import type { UnitLite } from '@fms/shared'
 import { create } from 'zustand'
 import type { OrderLite } from '@/lib/orders'
+import type { Ritase } from './ritase'
 import type { TabletBreakdown, TabletMessage } from './types'
 
 type TabletLive = {
   connected: boolean
   me: UnitLite | null
-  rit: number | null
+  rit: Ritase | null
   messages: TabletMessage[]
   broadcasts: TabletMessage[]
   breakdown: TabletBreakdown | null

@@ -30,6 +30,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Tablet 1280 x 800: tombol Chat di kiri bawah, Laporan Event di kanannya. Chat terbuka cuma menutup peta: speed tetap jalan, Shift selesai dan Laporan Event bisa ditekan tanpa menutup chat dulu. HP: chat satu layar penuh.
 - [ ] Shift selesai: modal konfirmasi dulu ("Ya, lanjut"), layar ringkasan (nama material, bukan kode) dengan kolom HM akhir terisi HM sistem dan bisa diganti (di bawah HM awal ditolak, selisih besar minta konfirmasi), Selesai shift.
 - [ ] Pesan dispatcher (truk diam atau jalan): popup besar di tengah, latar dan Esc tidak menutup. Tekan satu tombol Balas cepat: balasan muncul di Komunikasi control room, toast "Balasan terkirim", popup tertutup. Pesan berikutnya: OK menutup, Buka Chat membuka layar Chat. Cek juga di 393 px (HP).
+- [ ] Ritase tablet sehari: satu login melewati jam 18.00: angka besar lanjut, "Shift ini" kembali ke 0 dalam beberapa detik; lewat jam 06.00 semuanya kembali ke 0. Angka besar tidak pernah tampil bersama target ("/ 22" cuma di "Shift ini").
 - [ ] Ritase tablet per operator: operator A bawa truk sampai ada ritase, Shift selesai, operator B login di truk yang sama: counter ritase tablet mulai dari 0, dashboard control room tetap menghitung ritase unit.
 
 ## Cuaca dari bar atas (D-3)

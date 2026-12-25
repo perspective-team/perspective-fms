@@ -3,7 +3,7 @@
  * Dipakai web dan worker. Semua angka menit/jam ada di sini, jangan hardcode di tempat lain.
  */
 import type { SessionEndReason, ShiftCode } from '@fms/shared'
-import { type ShiftInfo, shiftAt } from './shift'
+import { type ShiftInfo, shiftAt, shiftByDate } from './shift'
 
 /** Login boleh mulai sekian menit sebelum shift berikutnya dan dihitung ke shift itu. */
 export const EARLY_LOGIN_MIN = 60
@@ -60,6 +60,20 @@ export function sessionShiftFor(p: {
   if (crewOf(current.code) === p.operatorCrew || !inEarlyLoginWindow(p.at)) return current
   const next = shiftAt(current.end)
   return crewOf(next.code) === p.operatorCrew ? next : current
+}
+
+/**
+ * Shift yang ritasenya ditampilkan tablet: yang paling baru dari shift sekarang dan shift milik sesi. Login lebih awal
+ * menghitung shift yang dikerjakan nanti; satu login yang lanjut ke shift berikutnya ikut pindah.
+ */
+export function tabletShift(
+  session: { shiftDate: string; shiftCode: ShiftCode } | null,
+  now: Date,
+): ShiftInfo {
+  const current = shiftAt(now)
+  if (!session) return current
+  const own = shiftByDate(session.shiftDate, session.shiftCode)
+  return own.start.getTime() > current.start.getTime() ? own : current
 }
 
 export type HmEndCheck =

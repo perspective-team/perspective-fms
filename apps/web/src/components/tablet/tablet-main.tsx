@@ -564,14 +564,22 @@ export function TabletMain({
             <div className="flex flex-col px-5 py-3 max-md:px-4 max-md:py-2">
               <span className="flex items-center gap-1.5 text-dense text-ink-2">
                 <Repeat className="size-4 shrink-0" aria-hidden />
-                {tr('Ritase')}
+                {tr('Ritase hari ini')}
               </span>
-              <span className="tabular text-kpi font-semibold whitespace-nowrap text-ink">
-                {rit ?? 0}
-                {target ? (
-                  <span className="text-section font-medium text-ink-2"> / {Math.round(target)}</span>
-                ) : null}
+              {/* besar = operator ini sehari produksi (klien 24 Des); target per shift cuma dibanding angka shift */}
+              <span className="tabular text-kpi leading-tight font-semibold whitespace-nowrap text-ink">
+                {rit?.operatorDay ?? 0}
               </span>
+              <span className="tabular text-dense whitespace-nowrap text-ink-2">
+                {target
+                  ? tr('Shift ini {0} / {1}', rit?.operatorShift ?? 0, Math.round(target))
+                  : tr('Shift ini {0}', rit?.operatorShift ?? 0)}
+              </span>
+              {isHauler ? (
+                <span className="tabular text-dense whitespace-nowrap text-ink-2">
+                  {tr('Unit hari ini {0}', rit?.unitDay ?? 0)}
+                </span>
+              ) : null}
             </div>
             <div className="flex min-w-0 flex-col gap-0.5 px-5 py-3 max-md:gap-0 max-md:px-4 max-md:py-2">
               <span className="flex items-center gap-1.5 text-dense text-ink-2">

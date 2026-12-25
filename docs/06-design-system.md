@@ -276,7 +276,8 @@ Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=set
 |     garis rute tebal, tujuan, unit lain| Dumping Barat 1          |
 |                                        +--------+-----------------+
 |                                        | Ritase | Status          |
-|                                        | 14/22  | Operasi         |
+|                                        | 23     | Operasi         |
+|                                        | Shift ini 5 / 22         |
 |                                        +--------+-----------------+
 |                                        | Penugasan aktif (ikon +  |
 |                                        | label per field)         |

@@ -10,6 +10,7 @@ import {
   shiftOverdueMin,
   shiftReminderDue,
   systemHm,
+  tabletShift,
   workWindowEnd,
 } from './session'
 
@@ -31,6 +32,29 @@ describe('jam selesai shift di tablet', () => {
     expect(shiftOverdueMin(end, at('2026-11-07T10:00:01Z'))).toBe(1)
     expect(shiftOverdueMin(end, at('2026-11-07T10:01:59Z'))).toBe(1)
     expect(shiftOverdueMin(end, at('2026-11-07T10:12:59Z'))).toBe(12)
+  })
+})
+
+describe('tabletShift', () => {
+  const key = (session: Parameters<typeof tabletShift>[0], iso: string) => {
+    const s = tabletShift(session, new Date(iso))
+    return `${s.shiftDate}|${s.code}`
+  }
+  const ds = { shiftDate: '2026-11-07', shiftCode: 'DS' as const }
+
+  it('login 05.30 WITA untuk shift siang: sudah hari produksi baru', () => {
+    expect(key(ds, '2026-11-06T21:30:00Z')).toBe('2026-11-07|DS')
+  })
+
+  it('satu login lanjut ke shift malam lalu ke hari produksi berikutnya', () => {
+    expect(key(ds, '2026-11-07T09:59:00Z')).toBe('2026-11-07|DS')
+    expect(key(ds, '2026-11-07T10:01:00Z')).toBe('2026-11-07|NS')
+    expect(key(ds, '2026-11-07T21:59:00Z')).toBe('2026-11-07|NS')
+    expect(key(ds, '2026-11-07T22:01:00Z')).toBe('2026-11-08|DS')
+  })
+
+  it('tanpa sesi: shift sekarang', () => {
+    expect(key(null, '2026-11-07T16:30:00Z')).toBe('2026-11-07|NS')
   })
 })
 

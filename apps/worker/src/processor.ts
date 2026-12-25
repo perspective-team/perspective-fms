@@ -14,10 +14,10 @@ import {
   lockShift,
   openSessions,
   openSimSession,
-  operatorShiftRitase,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
+  tabletRitase,
   tripNear,
 } from '@fms/db'
 import {
@@ -791,15 +791,10 @@ export class Processor {
           this.publish({ type: 'site_changed', data: { kind: 'geofence', id: closed.id } })
         }
       }
-      // ritase operator shift ini dihitung dari DB sesudah baris masuk: tahan restart worker dan replay (tablet)
-      const operatorRit =
-        opId && c.status === 'valid'
-          ? await operatorShiftRitase(sql, {
-              operatorId: opId,
-              shiftDate: shift.shiftDate,
-              shiftCode: shift.code,
-            })
-          : null
+      // ritase untuk tablet dihitung dari DB sesudah baris masuk: tahan restart worker dan replay
+      const shiftKey = { shiftDate: shift.shiftDate, shiftCode: shift.code }
+      const n =
+        c.status === 'valid' ? await tabletRitase(sql, { operatorId: opId, unitId: u.id, ...shiftKey }) : null
       this.publish(
         {
           type: 'cycle',
@@ -813,7 +808,10 @@ export class Processor {
             ts: new Date(ts).toISOString(),
             rit: u.rit,
             operatorId: opId,
-            operatorRit,
+            ...shiftKey,
+            operatorRit: opId && n ? n.operatorShift : null,
+            operatorDayRit: opId && n ? n.operatorDay : null,
+            unitDayRit: n?.unitDay ?? null,
           },
         },
         u.id,

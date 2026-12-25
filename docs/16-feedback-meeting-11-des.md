@@ -14,6 +14,7 @@ Tanda: `[x]` selesai dan dites. `[ ]` belum. Nomor sama dengan catatan meeting.
 - [x] 4c. Perintah dari control room (kartu Terima) juga popup besar di tengah yang menghalangi sampai Terima (tambahan Abel 15 Des, `OrderCard`), bar atas dan bawah tetap aktif seperti 4b.
 - [x] 4d. Broadcast control room juga popup penghalang di tengah (Abel 20 Des, `BroadcastModal`): garis waktu di atas popup terisi 10 detik (`BROADCAST_MS`), penuh = popup tertutup sendiri dan dianggap dibaca; Mengerti menutup lebih cepat.
 - [x] 6. Ritase di tablet per operator, di dashboard tetap per unit, reset tiap shift. `operatorShiftRitase()` (ritase valid operator itu di shift sesinya), `GET /api/tablet/state` mengirim `ritase`, event `cycle` dari worker membawa `operatorId` + `operatorRit`. Asumsi: dihitung per shift milik sesi (bukan per login), jadi login ulang di shift yang sama tetap melihat angka shift itu, dan login lebih awal menghitung shift yang akan dikerjakan.
+  - **Diubah 26 Des 2026** (permintaan klien 24 Des): reset sekali per hari produksi (06.00 sampai 06.00), bukan tiap shift. Angka besar = operator sehari, "Shift ini" dan "Unit hari ini" di bawahnya. `operatorShiftRitase()` diganti `tabletRitase()`; field lama (`ritase`, `operatorRit`) tetap per shift untuk tablet Android. Rincian: `docs/02-features.md` B2.
 
 ## Dashboard
 

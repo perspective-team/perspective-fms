@@ -79,8 +79,17 @@ export type TabletState = {
     calibration: { ritase_per_truck_per_shift?: number }
   } | null
   live: UnitLive | null
-  /** ritase operator yang login di shift berjalan (bukan ritase unit) */
+  /** ritase operator yang login di shift yang tampil (dipakai tablet Android; web memakai `ritaseToday`) */
   ritase: number
+  /** ritase sehari produksi: operator (sehari dan shift ini) dan unit. `resetAt` = kapan diambil ulang */
+  ritaseToday: {
+    operatorDay: number
+    operatorShift: number
+    unitDay: number
+    shiftDate: string
+    shiftCode: 'DS' | 'NS'
+    resetAt: string
+  }
   /** `pinned` selalu paling atas, `uses` = jumlah dipakai unit ini 7 hari terakhir */
   delayCodes: { code: string; category: string; name: string; pinned: boolean; uses: number }[]
   quickMessages: { code: string; text: string }[]

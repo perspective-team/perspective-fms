@@ -469,6 +469,61 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
   })
 
+  it('event cycle membawa ritase operator dan unit sehari produksi, reset jam 06.00 WITA', async () => {
+    await withRollback(async (tx) => {
+      const sql = asRootDb(tx)
+      const { proc, published, runJobs } = makeProcessor(sql)
+      await proc.init(null)
+      proc.live = true
+      // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+      Object.assign((proc as any).ctx, { payloads: [], fleets: new Map(), geofenceRows: [] })
+      const [m] = await sql<{ code: string }[]>`SELECT code FROM material ORDER BY code LIMIT 1`
+      const trip = async (iso: string, operatorId: string | null) => {
+        const end = new Date(iso).getTime()
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).operatorFor = () => operatorId
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).handleCycle(
+          proc.units.get(DT),
+          {
+            status: 'valid',
+            suspectReason: null,
+            loaderUnitId: null,
+            loadGeofenceId: null,
+            dumpGeofenceId: null,
+            materialCode: m?.code,
+            measuredPayload: 40,
+            queueLoadAt: null,
+            loadStartAt: null,
+            loadEndAt: end - 1_200_000,
+            dumpArriveAt: null,
+            dumpStartAt: null,
+            dumpEndAt: end,
+            queueLoadS: null,
+            loadS: null,
+            haulS: null,
+            queueDumpS: null,
+            dumpS: null,
+            distanceLoadedM: null,
+          },
+          end,
+        )
+        await runJobs()
+        const d = JSON.parse(
+          published.filter((p) => p.msg.includes('"type":"cycle"')).at(-1)?.msg ?? '{}',
+        ).data
+        return [d.shiftDate, d.shiftCode, d.operatorDayRit, d.operatorRit, d.unitDayRit]
+      }
+      expect(await trip('2020-03-02T09:30:00Z', OPR)).toEqual(['2020-03-02', 'DS', 1, 1, 1])
+      // lewat 18.00 WITA tanpa login ulang: shift mulai dari 1, sehari lanjut
+      expect(await trip('2020-03-02T10:30:00Z', OPR)).toEqual(['2020-03-02', 'NS', 2, 1, 2])
+      // tanpa operator: cuma total unit yang naik
+      expect(await trip('2020-03-02T21:30:00Z', null)).toEqual(['2020-03-02', 'NS', null, null, 3])
+      // dimuat 05.50, selesai buang 06.10 WITA: hari produksi baru
+      expect(await trip('2020-03-02T22:10:00Z', OPR)).toEqual(['2020-03-03', 'DS', 1, 1, 1])
+    })
+  })
+
   it('koreksi HM: HM unit yang diam langsung bergeser saat unit dimuat ulang', async () => {
     await withRollback(async (sql) => {
       const { proc } = makeProcessor(sql)

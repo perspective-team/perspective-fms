@@ -1,6 +1,7 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed, jalankan `make infra && make seed` dulu.
 // Semua data uji dimasukkan di dalam withRollback, jadi DB tidak berubah. Di CI (postgres polos tanpa skema)
 // tes dilewati kalau `CI` di-set; di lokal, DB yang belum siap bikin tes gagal supaya tidak diam-diam terlewat.
+import { shiftAt, tabletShift } from '@fms/domain'
 import type { SessionSummary } from '@fms/shared'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
@@ -13,9 +14,9 @@ import {
   fillMissingHmEnd,
   openSessions,
   openSimSession,
-  operatorShiftRitase,
   sessionSummary,
   simP2h,
+  tabletRitase,
   unitKind,
   unitKindOf,
   unitMaxHm,
@@ -641,24 +642,103 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
     })
   })
 
-  describe('operatorShiftRitase', () => {
-    it('cuma ritase valid operator itu di shift itu (operator lain, shift lain, tidak valid tidak dihitung)', async () => {
-      await withRollback(async (sql) => {
-        const add = (op: string | null, hhmm: string, shiftCode: 'DS' | 'NS' = 'DS', status = 'valid') => sql`
+  // kasus di tabel rancangan 24 Des: hari produksi 06.00 sampai 06.00 WITA (22.00Z sampai 22.00Z)
+  describe('tabletRitase', () => {
+    const B = 'OPR-1002'
+    /** `n` ritase berjarak semenit mulai `end` (UTC). Shift dari waktu buang, sama dengan worker. */
+    const trips = async (
+      sql: Db,
+      end: string,
+      n: number,
+      o: { op?: string | null; unit?: string; status?: string } = {},
+    ) => {
+      for (let i = 0; i < n; i++) {
+        const d = new Date(new Date(end).getTime() + i * 60_000)
+        const s = shiftAt(d)
+        await sql`
           INSERT INTO cycle (unit_id, operator_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-          VALUES (${DT}, ${op}, 'OB', ${DAY}, ${shiftCode}, ${at(hhmm)}, ${at(hhmm)}, 30, ${status})`
-        await add(OPR, '01:00')
-        await add(OPR, '02:00')
-        await add(OPR, '03:00', 'DS', 'suspect')
-        await add(OPR, '04:00', 'NS')
-        await add('OPR-1002', '05:00')
-        await add(null, '06:00')
-        const n = (operatorId: string, shiftCode = 'DS') =>
-          operatorShiftRitase(sql, { operatorId, shiftDate: DAY, shiftCode })
-        expect(await n(OPR)).toBe(2)
-        expect(await n(OPR, 'NS')).toBe(1)
-        expect(await n('OPR-1002')).toBe(1)
-        expect(await n('OPR-9999')).toBe(0)
+          VALUES (${o.unit ?? DT}, ${o.op === undefined ? OPR : o.op}, 'OB', ${s.shiftDate}, ${s.code},
+                  ${new Date(d.getTime() - 1_200_000)}, ${d}, 30, ${o.status ?? 'valid'})`
+      }
+    }
+    /** angka yang tampil di tablet pada jam `now` untuk sesi shift `code` hari DAY */
+    const shown = (sql: Db, now: string, code: 'DS' | 'NS' = 'DS', operatorId = OPR, unitId = DT) => {
+      const s = tabletShift({ shiftDate: DAY, shiftCode: code }, new Date(now))
+      return tabletRitase(sql, { operatorId, unitId, shiftDate: s.shiftDate, shiftCode: s.code })
+    }
+
+    it('shift siang: 18 ritase, yang tidak valid dan milik operator lain tidak dihitung', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-02T01:00:00Z', 18)
+        await trips(sql, '2020-03-02T02:00:00Z', 1, { status: 'suspect' })
+        await trips(sql, '2020-03-02T03:00:00Z', 1, { op: B, unit: 'DT-102' })
+        expect(await shown(sql, '2020-03-02T08:00:00Z')).toEqual({
+          operatorDay: 18,
+          operatorShift: 18,
+          unitDay: 18,
+        })
+      })
+    })
+
+    it('shift malam: 9 sebelum dan 8 sesudah tengah malam = 17, tidak reset jam 00.00', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-02T12:00:00Z', 9)
+        await trips(sql, '2020-03-02T17:00:00Z', 8)
+        expect(await shown(sql, '2020-03-02T20:00:00Z', 'NS')).toMatchObject({
+          operatorDay: 17,
+          operatorShift: 17,
+        })
+      })
+    })
+
+    it('operator sama lanjut ke shift 2: 18 siang + 5 malam = 23 sehari, shift ini 5, di unit mana pun', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-02T01:00:00Z', 18, { unit: 'DT-102' })
+        await trips(sql, '2020-03-02T12:00:00Z', 5)
+        // satu login dari shift siang: yang tampil ikut shift sekarang
+        expect(await shown(sql, '2020-03-02T13:00:00Z')).toEqual({
+          operatorDay: 23,
+          operatorShift: 5,
+          unitDay: 5,
+        })
+      })
+    })
+
+    it('operator B mengambil unit sesudah 18 ritase A: B mulai 0, total unit lanjut', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-02T01:00:00Z', 18)
+        const b = () => shown(sql, '2020-03-02T13:00:00Z', 'NS', B)
+        expect(await b()).toEqual({ operatorDay: 0, operatorShift: 0, unitDay: 18 })
+        await trips(sql, '2020-03-02T12:00:00Z', 2, { op: B })
+        // ritase tanpa operator tetap ritase unit
+        await trips(sql, '2020-03-02T12:30:00Z', 1, { op: null })
+        expect(await b()).toEqual({ operatorDay: 2, operatorShift: 2, unitDay: 21 })
+        expect(
+          await tabletRitase(sql, { operatorId: null, unitId: DT, shiftDate: DAY, shiftCode: 'NS' }),
+        ).toEqual({ operatorDay: 0, operatorShift: 0, unitDay: 21 })
+      })
+    })
+
+    it('muat 05.50 selesai buang 06.10: masuk hari baru, 18 kemarin tidak ikut', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-01T12:00:00Z', 18)
+        await trips(sql, '2020-03-01T22:10:00Z', 1)
+        expect(await shown(sql, '2020-03-01T22:11:00Z')).toEqual({
+          operatorDay: 1,
+          operatorShift: 1,
+          unitDay: 1,
+        })
+      })
+    })
+
+    it('login awal 05.30 untuk shift siang, buang 05.50: milik kemarin, tetap 0', async () => {
+      await withRollback(async (sql) => {
+        await trips(sql, '2020-03-01T21:50:00Z', 1)
+        expect(await shown(sql, '2020-03-01T21:51:00Z')).toEqual({
+          operatorDay: 0,
+          operatorShift: 0,
+          unitDay: 0,
+        })
       })
     })
   })

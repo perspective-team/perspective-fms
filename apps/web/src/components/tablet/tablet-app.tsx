@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { ApiError, api } from '@/lib/api'
 import { localizeData, tr } from '@/lib/i18n'
-import { useLive, useUnits } from '@/lib/live/store'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
@@ -18,6 +18,7 @@ import { play } from '@/lib/sound'
 import { storedTheme } from '@/lib/theme'
 import { assignmentKey, assignmentToast } from './assignment-view'
 import { FitCheckScreen } from './fit-check-screen'
+import { afterTrip, type TripEvent } from './ritase'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { ShiftEndDone, type ShiftEndResult } from './shift-end'
 import { useTablet } from './store'
@@ -161,10 +162,7 @@ export function TabletApp() {
       broadcasts: state.data.broadcasts,
       breakdown: state.data.breakdown,
       orders: state.data.orders,
-      // ritase operator ini di shift berjalan (meeting 11 Des), bukan ritase unit.
-      // shortcut: angka shift lama bertahan sampai state dimuat ulang atau ritase pertama shift baru, cukup
-      // karena ganti shift = Shift selesai + login ulang; tambah timer di jam ganti shift kalau lembur jadi biasa
-      rit: state.data.ritase,
+      rit: state.data.ritaseToday,
     })
   }, [state.data])
   useEffect(() => {
@@ -368,26 +366,23 @@ export function TabletApp() {
           return
         }
         case 'cycle': {
-          const d = ev.data as {
-            unitId: string
-            status: string
-            operatorId?: string | null
-            operatorRit?: number | null
-          }
-          // hitungan per operator: ritase yang tercatat atas nama operator lain di unit ini tidak dihitung
-          const rit = d.operatorRit
-          const mine = d.operatorId != null && d.operatorId === stateRef.current?.operator?.id
-          if (d.unitId === unitId && d.status === 'valid' && mine && rit != null) {
-            useTablet.setState({ rit })
-            const target = stateRef.current?.fleet?.calibration.ritase_per_truck_per_shift
-            useTabletToasts.getState().push({
-              id: `cycle-${rit}`,
-              kind: 'cycle',
-              title: tr('Ritase ke-{0} tercatat', rit),
-              at: Date.now(),
-              detail: { rit, ...(target ? { target: Math.round(target) } : {}) },
-            })
-          }
+          const r = afterTrip(useTablet.getState().rit, ev.data as TripEvent, {
+            unitId,
+            operatorId: stateRef.current?.operator?.id,
+          })
+          if (!r) return
+          useTablet.setState({ rit: r.rit })
+          if (!r.mine) return
+          const target = stateRef.current?.fleet?.calibration.ritase_per_truck_per_shift
+          useTabletToasts.getState().push({
+            id: `cycle-${r.rit.shiftDate}-${r.rit.operatorDay}`,
+            kind: 'cycle',
+            title: tr('Ritase ke-{0} tercatat', r.rit.operatorDay),
+            // target dihitung per shift, jadi tidak pernah disandingkan dengan angka sehari
+            body: target ? tr('Shift ini {0} / {1}', r.rit.operatorShift, Math.round(target)) : undefined,
+            at: Date.now(),
+            detail: { rit: r.rit.operatorDay },
+          })
           return
         }
         case 'zone':
@@ -474,6 +469,18 @@ export function TabletApp() {
       useTabletToasts.getState().clear()
     }
   }, [stage, unitId, refetch, refetchRoads, qc])
+
+  // ganti shift tanpa login ulang: ambil ulang state supaya ritase, tema, dan nama shift ikut pindah
+  useEffect(() => {
+    if (stage !== 'main') return
+    const t = setInterval(() => {
+      const { connected, rit } = useTablet.getState()
+      // tunggu jam site dari server: sebelum itu `siteNow()` masih jam perangkat
+      if (!connected || !rit || !useLive.getState().clock) return
+      if (siteNow().getTime() >= Date.parse(rit.resetAt)) void refetch()
+    }, 5000)
+    return () => clearInterval(t)
+  }, [stage, refetch])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {

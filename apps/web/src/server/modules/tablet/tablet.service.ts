@@ -7,9 +7,9 @@ import {
   insertAlert,
   type OpenSessionRow,
   openSessions,
-  operatorShiftRitase,
   p2hTemplateForUnit,
   sessionSummary,
+  tabletRitase,
   unitKind,
 } from '@fms/db'
 import {
@@ -31,6 +31,7 @@ import {
   shiftByDate,
   siteTimeZone,
   systemHm,
+  tabletShift,
   tzLabel,
   workWindowEnd,
 } from '@fms/domain'
@@ -116,6 +117,9 @@ function loginRequired(): AppError {
   )
 }
 
+/** Cookie tablet disimpan ulang paling sering sekali per jam, bukan di setiap request. */
+const RENEW_AFTER_MS = 3_600_000
+
 /** Sesi tablet yang valid (cookie milik site ini + baris operator_session masih terbuka). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
@@ -126,6 +130,12 @@ export async function requireTablet(): Promise<TabletSession> {
     throw loginRequired()
   }
   await touchTablet(s.sessionId)
+  // cookie cuma tahan 13 jam sejak disimpan: diperpanjang selama sesinya masih terbuka di DB, supaya satu login yang
+  // lanjut ke shift 2 tidak terputus di tengah kerja
+  if (Date.now() - (s.renewedAt ?? 0) > RENEW_AFTER_MS) {
+    s.renewedAt = Date.now()
+    await s.save()
+  }
   return { siteId, unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
 }
 
@@ -282,6 +292,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   s.unitId = unitId
   s.operatorId = operatorId
   s.sessionId = sessionId
+  s.renewedAt = Date.now()
   await s.save()
   await publishOps({
     type: 'operator_session',
@@ -805,12 +816,9 @@ export async function state(t: TabletSession) {
     unitKind(db(), t.unitId),
     assignmentFor(db(), t.unitId),
   ])
-  // shift milik sesi (login lebih awal sebelum jam shift tetap menghitung shift yang dia kerjakan)
-  const ritase = await operatorShiftRitase(db(), {
-    operatorId: t.operatorId,
-    shiftDate: sess?.shiftDate ?? shift.shiftDate,
-    shiftCode: sess?.shiftCode ?? shift.code,
-  })
+  const shown = tabletShift(sess, now)
+  const shownKey = { shiftDate: shown.shiftDate, shiftCode: shown.code }
+  const ritase = await tabletRitase(db(), { operatorId: t.operatorId, unitId: t.unitId, ...shownKey })
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   let fleet = null
   if (ctx.fleet) {
@@ -873,8 +881,10 @@ export async function state(t: TabletSession) {
     },
     fleet,
     live: u,
-    /** ritase operator ini di shift berjalan (meeting 11 Des); `live.rit` tetap ritase unit untuk dashboard */
-    ritase,
+    /** ritase operator ini di shift yang tampil; `live.rit` tetap ritase unit untuk dashboard */
+    ritase: ritase.operatorShift,
+    /** ritase sehari produksi (klien 24 Des). `resetAt` = jam shift ini selesai, tablet ambil ulang state saat itu */
+    ritaseToday: { ...ritase, ...shownKey, resetAt: shown.end.toISOString() },
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
     breakdownCategories: cats,

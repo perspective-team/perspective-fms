@@ -66,19 +66,25 @@ export type SessionSummaryParams = {
   hmEnd: number | null
 }
 
+export type TabletRitase = { operatorDay: number; operatorShift: number; unitDay: number }
+
 /**
- * Ritase valid satu operator di satu shift (meeting 11 Des: tablet menghitung per operator dan reset tiap shift,
- * dashboard tetap per unit). Shift = shift waktu buang (`cycle.shift_date/shift_code`), sama dengan ritase unit.
+ * Ritase valid untuk tablet (permintaan klien 24 Des): operator ini sehari produksi dan di shift itu, di unit mana pun,
+ * plus total unit sehari. Hari dan shift = waktu buang (`cycle.shift_date/shift_code`), jadi reset jam 06.00, bukan
+ * tengah malam. Dipakai state tablet dan event `cycle` worker supaya angkanya tidak pernah beda.
  */
-export async function operatorShiftRitase(
+export async function tabletRitase(
   sql: Db,
-  p: { operatorId: string; shiftDate: string; shiftCode: string },
-): Promise<number> {
-  const [r] = await sql<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM cycle
-    WHERE shift_date = ${p.shiftDate} AND shift_code = ${p.shiftCode}
-      AND operator_id = ${p.operatorId} AND status <> 'suspect'`
-  return r?.n ?? 0
+  p: { operatorId: string | null; unitId: string; shiftDate: string; shiftCode: string },
+): Promise<TabletRitase> {
+  const [r] = await sql<TabletRitase[]>`
+    SELECT count(*) FILTER (WHERE operator_id = ${p.operatorId})::int AS operator_day,
+           count(*) FILTER (WHERE operator_id = ${p.operatorId} AND shift_code = ${p.shiftCode})::int AS operator_shift,
+           count(*) FILTER (WHERE unit_id = ${p.unitId})::int AS unit_day
+    FROM cycle
+    WHERE shift_date = ${p.shiftDate} AND status <> 'suspect'
+      AND (operator_id = ${p.operatorId} OR unit_id = ${p.unitId})`
+  return r ?? { operatorDay: 0, operatorShift: 0, unitDay: 0 }
 }
 
 /**
