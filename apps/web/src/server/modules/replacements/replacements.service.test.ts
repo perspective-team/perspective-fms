@@ -141,7 +141,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
     })
   })
 
-  it('perintah pindah fleet truk rusak ikut ditutup, perintah lainnya tetap', async () => {
+  it('perintah pindah fleet dan titik buang truk rusak ikut ditutup, perintah lainnya tetap', async () => {
     await withFleetRollback(async (sql) => {
       await setup(sql)
       const order = async (unitId: string, kind: string, status: string) => {
@@ -153,28 +153,31 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
       const accepted = await order('DT-204', 'assign_fleet', 'in_progress')
       const next = await order('DT-204', 'next_load', 'in_progress')
       const waiting = await order('DT-204', 'load_now', 'sent')
+      const dumpNow = await order('DT-204', 'dump_now', 'in_progress')
+      const nextDump = await order('DT-204', 'next_dump', 'in_progress')
+      const cancelled = [next, waiting, dumpNow, nextDump]
       const workshop = await order('DT-204', 'go_to_workshop', 'in_progress')
       const other = await order('DT-201', 'assign_fleet', 'in_progress')
       await replace({ brokenUnitId: 'DT-204', replacementUnitId: 'DT-107' }, 'dispatcher')
       const rows = await sql<{ id: number; status: string; done: boolean }[]>`
         SELECT id, status, completed_at IS NOT NULL AS done FROM dispatch_order
-        WHERE id IN ${sql([accepted, next, waiting, workshop, other])} ORDER BY id`
+        WHERE id IN ${sql([accepted, ...cancelled, workshop, other])} ORDER BY id`
       expect(rows).toEqual([
         // pindahnya sudah terjadi saat diterima: tetap tercatat sebagai pengganti di kartu breakdown lain
         { id: accepted, status: 'completed', done: true },
-        { id: next, status: 'cancelled', done: false },
-        { id: waiting, status: 'cancelled', done: false },
+        ...cancelled.map((id) => ({ id, status: 'cancelled', done: false })),
         { id: workshop, status: 'in_progress', done: false },
         { id: other, status: 'in_progress', done: false },
       ])
       expect((await openMoves(sql)).filter((m) => m.unitId === 'DT-204')).toEqual([])
       // tablet membuang kartunya, simulator tidak menjalankannya lagi
       const told = uiEvents.filter((e) => e.data.status === 'cancelled').map((e) => e.data.id)
-      expect(told.sort()).toEqual([next, waiting])
-      expect(simSent.flatMap((c) => (c.cmd === 'cancel_order' ? [c.orderId] : [])).sort()).toEqual([
-        next,
-        waiting,
-      ])
+      expect(told.sort((a, b) => Number(a) - Number(b))).toEqual(cancelled)
+      const simIds = simSent.flatMap((c) => (c.cmd === 'cancel_order' ? [c.orderId] : []))
+      expect(simIds.sort((a, b) => a - b)).toEqual(cancelled)
+      // worker melupakan pantauannya
+      const opsIds = published.flatMap((e) => (e.type === 'order_cancelled' ? [Number(e.orderId)] : []))
+      expect(opsIds.sort((a, b) => a - b)).toEqual(cancelled)
     })
   })
 

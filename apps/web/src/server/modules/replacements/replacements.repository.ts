@@ -106,15 +106,15 @@ export async function closeAssignment(tx: Tx, unitId: string, fleetId: string, a
 }
 
 /**
- * Tutup perintah pindah fleet truk rusak. Yang sudah berlaku selesai (truknya memang pindah saat diterima), yang belum
- * dibatalkan. Kembali id yang dibatalkan. Dipanggil sebelum assignment ditulis dan mengunci dari yang terbaru, urutan
- * yang sama dengan worker saat perintah diterima.
+ * Tutup perintah pindah fleet dan titik buang truk rusak. Pindah fleet yang sudah berlaku selesai (truknya memang
+ * pindah saat diterima), yang lain dibatalkan. Kembali id yang dibatalkan. Dipanggil sebelum assignment ditulis dan
+ * mengunci dari yang terbaru, urutan yang sama dengan worker saat perintah diterima.
  */
 export async function closeOpenMoves(tx: Tx, unitId: string, at: Date): Promise<number[]> {
   const rows = await tx<{ id: number; status: string }[]>`
     WITH o AS (
-      SELECT id, (status = 'sent' OR kind = 'next_load') AS waiting FROM dispatch_order
-      WHERE unit_id = ${unitId} AND kind IN ('assign_fleet', 'load_now', 'next_load')
+      SELECT id, (status = 'sent' OR kind NOT IN ('assign_fleet', 'load_now')) AS waiting FROM dispatch_order
+      WHERE unit_id = ${unitId} AND kind IN ('assign_fleet', 'load_now', 'next_load', 'dump_now', 'next_dump')
         AND status IN ('sent', 'acknowledged', 'in_progress')
       ORDER BY id DESC FOR UPDATE)
     UPDATE dispatch_order d

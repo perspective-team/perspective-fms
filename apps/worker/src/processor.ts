@@ -684,7 +684,8 @@ export class Processor {
     if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
     // truk benar-benar buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sesudah onCycle supaya
     // Dumping langsung dicek dulu terhadap area buangnya
-    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump') this.dispatch?.onDumped(u.id)
+    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump')
+      this.dispatch?.onDumped(u.id, c.dumpEndAt, c.dumpGeofenceId)
     if (c.status === 'valid') {
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key

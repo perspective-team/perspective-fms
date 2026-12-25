@@ -241,14 +241,23 @@ export class Dispatch {
 
   /**
    * Truk selesai buang (ritase tercatat, valid atau tidak): titik buang khusus (Next to dump / Dumping langsung)
-   * cuma untuk satu muatan, jadi kembali ke titik buang fleet.
+   * cuma untuk satu muatan, jadi kembali ke titik buang fleet. Dumping langsung ikut ditutup, juga kalau truk buang
+   * di area lain atau ritasenya tidak valid (`onCycle` cuma untuk ritase valid di area tujuan).
    */
-  onDumped(unitId: string) {
+  onDumped(unitId: string, ts: number, dumpedAt: string | null) {
     const info = this.ctx.units.get(unitId)
     const gf = info?.dumpGeofenceId
     if (!info || !gf) return
     info.dumpGeofenceId = null
     this.writer.enqueue('dump-override-clear', async (sql) => {
+      const done = dumpedAt === gf
+      const closed = await sql<{ id: number }[]>`
+        UPDATE dispatch_order
+        SET status = ${done ? 'completed' : 'cancelled'}, completed_at = ${done ? new Date(ts) : null}
+        WHERE unit_id = ${unitId} AND kind = 'dump_now' AND status IN ('acknowledged', 'in_progress')
+          AND target->>'dumpGeofenceId' = ${gf}
+        RETURNING id`
+      if (closed.some((o) => o.id === this.dumpNow.get(unitId)?.orderId)) this.dumpNow.delete(unitId)
       // cuma kalau masih titik yang sama (Next to dump lain yang berlaku sesudahnya tidak ikut terhapus)
       await sql`UPDATE fleet_assignment SET dump_geofence_id = NULL
                 WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id = ${gf}`

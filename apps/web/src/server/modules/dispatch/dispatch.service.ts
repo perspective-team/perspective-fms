@@ -35,6 +35,7 @@ import {
   fleets,
   fleetTruckIds,
   getOrder,
+  hasDumpOverride,
   hasWaitingOrder,
   type InsertedOrder,
   insertOrder,
@@ -317,7 +318,10 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
   })
 }
 
-/** null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, atau baru saja pindah fleet. */
+/**
+ * null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, sedang menuju titik buang khusus,
+ * atau baru saja pindah fleet.
+ */
 export async function createOrder(
   input: CreateOrderInput,
   actor: string,
@@ -339,6 +343,8 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
     if (opts.refresh && input.fleetId) {
       // perintah dulu, baru isi fleet (lihat `checkFleetLimit`)
       if (await hasWaitingOrder(input.unitId, tx)) return null
+      // penugasan baru melepas titik buang khusus; dibaca dari penugasan, bukan dari dump_now yang bisa saja basi
+      if (await hasDumpOverride(input.unitId, tx)) return null
       if (!(await fleetTruckIds(input.fleetId, tx)).includes(input.unitId)) return null
     }
     const r = await insertOrder(p.row, tx)

@@ -134,6 +134,14 @@ export async function hasWaitingOrder(unitId: string, tx: Tx): Promise<boolean> 
   return (await tx`SELECT 1 FROM dispatch_order WHERE ${waiting(tx, unitId)} LIMIT 1`).length > 0
 }
 
+/** Titik buang khusus sedang berlaku (Dumping langsung / Next to dump sampai muatannya dibuang)? */
+export async function hasDumpOverride(unitId: string, tx: Tx): Promise<boolean> {
+  const rows = await tx`
+    SELECT 1 FROM fleet_assignment
+    WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id IS NOT NULL`
+  return rows.length > 0
+}
+
 export async function insertOrder(
   o: {
     unitId: string
