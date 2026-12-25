@@ -6,6 +6,7 @@ import type { Db } from '@fms/db'
 import { insertAlert } from '@fms/db'
 import {
   arrivedAt,
+  type CycleRecord,
   type FleetSnapshot,
   fmtNumber,
   isOutOfService,
@@ -88,8 +89,8 @@ export class Dispatch {
   private lastAcked = new Map<string, number>()
   /** next_dump/next_load yang menunggu momennya (satu per unit, perintah terbaru menang) */
   private deferred = new Map<string, Deferred>()
-  /** dump_now yang menunggu ritase pertama di area buang tujuan */
-  private dumpNow = new Map<string, { orderId: number; geofenceId: string }>()
+  /** dump_now yang menunggu muatannya dibuang */
+  private dumpNow = new Map<string, { orderId: number; geofenceId: string; ackTs: number }>()
   /** muatan terakhir per unit dari telemetri (undefined = belum tahu, mis. sesudah restart) */
   private lastLoaded = new Map<string, boolean>()
   private lastEval = 0
@@ -218,49 +219,67 @@ export class Dispatch {
     return true
   }
 
-  /** Ritase valid tercatat: perintah pindah fleet selesai kalau ritasenya di fleet baru. */
-  onCycle(unitId: string, fleetId: string | null, ts: number, dumpGeofenceId: string | null = null) {
+  /** Ritase valid tercatat (sesudah `onDumped`): perintah pindah fleet selesai kalau ritasenya di fleet baru. */
+  onCycle(unitId: string, fleetId: string | null, ts: number) {
     const p = this.pendingAssign.get(unitId)
     if (p && p.fleetId === fleetId) {
       this.pendingAssign.delete(unitId)
       this.complete(p.orderId, unitId, ts)
     }
-    // Dumping langsung selesai begitu truk membuang di area tujuan
-    const now = this.dumpNow.get(unitId)
-    if (now && dumpGeofenceId === now.geofenceId) {
-      this.dumpNow.delete(unitId)
-      this.complete(now.orderId, unitId, ts)
-    }
-    // Next to load: buang selesai sesudah diterima, truk pindah ke excavator baru
+    // Next to load: buang selesai sesudah diterima, truk pindah ke excavator baru. Muatan Dumping langsung yang
+    // belum dibuang harus dibuang dulu
     const d = this.deferred.get(unitId)
-    if (d?.kind === 'next_load' && ts > d.ackTs) {
+    if (d?.kind === 'next_load' && ts > d.ackTs && !this.activeDumpNow(unitId)) {
       this.deferred.delete(unitId)
       this.applyNextLoad(unitId, d, ts)
     }
   }
 
+  /** Dumping langsung yang titik buangnya sedang berlaku untuk muatan sekarang. */
+  private activeDumpNow(unitId: string) {
+    const n = this.dumpNow.get(unitId)
+    return n && n.geofenceId === this.ctx.units.get(unitId)?.dumpGeofenceId ? n : undefined
+  }
+
   /**
-   * Truk selesai buang (ritase tercatat, valid atau tidak): titik buang khusus (Next to dump / Dumping langsung)
-   * cuma untuk satu muatan, jadi kembali ke titik buang fleet. Dumping langsung ikut ditutup, juga kalau truk buang
-   * di area lain atau ritasenya tidak valid (`onCycle` cuma untuk ritase valid di area tujuan).
+   * Ritase tercatat, valid atau tidak: titik buang khusus (Next to dump / Dumping langsung) cuma untuk satu muatan,
+   * jadi kembali ke titik buang fleet dan Dumping langsung ditutup (buang di tujuan = selesai, di tempat lain = batal).
+   *
+   * Keluar area buang belum tentu berarti muatan itu dibuang. Tidak dihitung kalau sensor muatan masih isi
+   * (`sensorLoaded`, null = tidak ada sensor), keluarnya sebelum Dumping langsung diterima (telemetri telat), atau truk
+   * sudah menunggu di area lain saat menerima. Yang terakhir tetap dihitung kalau sensornya kosong.
    */
-  onDumped(unitId: string, ts: number, dumpedAt: string | null) {
+  onDumped(
+    unitId: string,
+    c: Pick<CycleRecord, 'dumpGeofenceId' | 'dumpArriveAt' | 'dumpEndAt'>,
+    sensorLoaded: boolean | null,
+  ) {
     const info = this.ctx.units.get(unitId)
     const gf = info?.dumpGeofenceId
-    if (!info || !gf) return
+    if (!info || !gf || sensorLoaded) return
+    const done = c.dumpGeofenceId === gf
+    const order = this.activeDumpNow(unitId)
+    if (order) {
+      const since = done || sensorLoaded === false ? c.dumpEndAt : (c.dumpArriveAt ?? c.dumpEndAt)
+      if (since <= order.ackTs) return
+      this.dumpNow.delete(unitId)
+    }
     info.dumpGeofenceId = null
     this.writer.enqueue('dump-override-clear', async (sql) => {
-      const done = dumpedAt === gf
-      const closed = await sql<{ id: number }[]>`
-        UPDATE dispatch_order
-        SET status = ${done ? 'completed' : 'cancelled'}, completed_at = ${done ? new Date(ts) : null}
-        WHERE unit_id = ${unitId} AND kind = 'dump_now' AND status IN ('acknowledged', 'in_progress')
-          AND target->>'dumpGeofenceId' = ${gf}
-        RETURNING id`
-      if (closed.some((o) => o.id === this.dumpNow.get(unitId)?.orderId)) this.dumpNow.delete(unitId)
-      // cuma kalau masih titik yang sama (Next to dump lain yang berlaku sesudahnya tidak ikut terhapus)
-      await sql`UPDATE fleet_assignment SET dump_geofence_id = NULL
-                WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id = ${gf}`
+      const closed = await sql.begin(async (t) => {
+        const tx = t as unknown as Db
+        const rows = await tx<OrderRow[]>`
+          UPDATE dispatch_order
+          SET status = ${done ? 'completed' : 'cancelled'}, completed_at = ${done ? new Date(c.dumpEndAt) : null}
+          WHERE unit_id = ${unitId} AND kind = 'dump_now' AND status IN ('acknowledged', 'in_progress')
+            AND target->>'dumpGeofenceId' = ${gf}
+          RETURNING ${tx.unsafe(ORDER_COLS)}`
+        // cuma kalau masih titik yang sama (Next to dump lain yang berlaku sesudahnya tidak ikut terhapus)
+        await tx`UPDATE fleet_assignment SET dump_geofence_id = NULL
+                 WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id = ${gf}`
+        return rows
+      })
+      if (done) for (const o of closed) this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
       this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
     })
   }
@@ -314,7 +333,7 @@ export class Dispatch {
         createdBy: o.createdBy,
       })
     } else if (o.kind === 'dump_now' && o.target?.dumpGeofenceId) {
-      this.dumpNow.set(o.unitId, { orderId: o.id, geofenceId: o.target.dumpGeofenceId })
+      this.dumpNow.set(o.unitId, { orderId: o.id, geofenceId: o.target.dumpGeofenceId, ackTs })
     }
   }
 

@@ -450,7 +450,8 @@ export class Processor {
     u.limit = r.limitKmh
     u.ovs = r.overspeedActive
     // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
-    u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
+    const sensorLoaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : null
+    u.loaded = sensorLoaded ?? r.loaded
     // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan)
     if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts)
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
@@ -498,7 +499,7 @@ export class Processor {
     if (r.fuel) this.writer.addFuel(t.unitId, r.fuel.hourStart, r.fuel)
 
     this.handleZones(u, r)
-    if (r.cycle) this.handleCycle(u, r.cycle, ts)
+    if (r.cycle) this.handleCycle(u, r.cycle, ts, sensorLoaded)
     if (r.cycleClose) {
       const close = r.cycleClose
       this.writer.enqueue('cycle-close', async (sql) => {
@@ -662,7 +663,7 @@ export class Processor {
     }
   }
 
-  private handleCycle(u: LiveUnit, c: CycleRecord, ts: number) {
+  private handleCycle(u: LiveUnit, c: CycleRecord, ts: number, sensorLoaded: boolean | null) {
     const info = this.ctx.units.get(u.id)
     if (!info) return
     // truk dipindah fleet di tengah siklus: siklus yang selesai tetap milik fleet loader tempat ia dimuat
@@ -681,11 +682,11 @@ export class Processor {
     const shift = shiftAt(new Date(c.dumpEndAt))
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
-    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
-    // truk benar-benar buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sesudah onCycle supaya
-    // Dumping langsung dicek dulu terhadap area buangnya
+    // truk keluar area buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sebelum onCycle supaya Dumping
+    // langsung sudah ditutup waktu Next to load memindah truk
     if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump')
-      this.dispatch?.onDumped(u.id, c.dumpEndAt, c.dumpGeofenceId)
+      this.dispatch?.onDumped(u.id, c, sensorLoaded)
+    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
     if (c.status === 'valid') {
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
