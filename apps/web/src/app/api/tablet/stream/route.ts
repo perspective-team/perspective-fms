@@ -6,7 +6,7 @@ import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { createTabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
-import { currentSite } from '@/server/site-context'
+import { currentSite, findSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -20,6 +20,7 @@ const TABLET_SEEN_EVERY_MS = 60_000
  */
 export const GET = handle(async (req: Request) => {
   const t = await requireTablet()
+  const siteId = currentSite().id
   return sseResponse(req, async (send, _comment, close) => {
     const [snap, clock] = await Promise.all([redis().get(KEYS.liveSnapshot), redis().hgetall(KEYS.simClock)])
     const snapUnits: UnitLite[] = snap ? JSON.parse(snap) : []
@@ -33,10 +34,11 @@ export const GET = handle(async (req: Request) => {
       )
     }
     // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung).
-    // Sesi sudah ditutup (Shift selesai, login lain, timeout): stream ditutup, tablet menyambung ulang lalu dapat 401.
+    // Sesi sudah ditutup (Shift selesai, login lain, timeout) atau site dinonaktifkan: stream ditutup, tablet
+    // menyambung ulang lalu dapat 401 atau 404.
     const seen = setInterval(() => {
-      sessionActive(t.sessionId)
-        .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
+      Promise.all([sessionActive(t.sessionId), findSite(siteId)])
+        .then(([active, site]) => (active && site ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
     // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
@@ -45,7 +47,7 @@ export const GET = handle(async (req: Request) => {
       t.unitId,
       snapUnits.find((u) => u.id === t.unitId),
     )
-    const unsubscribe = hubFor(currentSite().id).subscribe((ev: UiEvent, raw, unitId) => {
+    const unsubscribe = hubFor(siteId).subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && ev.type === 'units') {
         const data = pickUnits(ev.data)

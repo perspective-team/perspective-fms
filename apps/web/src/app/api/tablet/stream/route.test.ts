@@ -26,9 +26,11 @@ vi.mock('@/server/redis', () => ({ redis: () => ({ get: async () => null, hgetal
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
 vi.mock('@/server/shift-schedule', () => ({ syncShiftSchedule: async () => {} }))
+const findSite = vi.fn(async (_id: string): Promise<unknown> => TEST_SITE)
 vi.mock('@/server/site-context', async (orig) => ({
   ...(await orig<object>()),
   requestSite: async () => TEST_SITE,
+  findSite: (id: string) => findSite(id),
 }))
 
 const { GET } = await import('./route')
@@ -69,6 +71,21 @@ describe('SSE tablet', () => {
     expect(touch).not.toHaveBeenCalled()
     expect(unsubscribe).toHaveBeenCalled()
   })
+})
+
+it('site dinonaktifkan: stream ditutup walau sesinya masih terbuka', async () => {
+  vi.useFakeTimers()
+  touch.mockClear()
+  unsubscribe.mockClear()
+  active.mockResolvedValue(true)
+  findSite.mockResolvedValueOnce(null)
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  vi.useRealTimers()
+  expect(findSite).toHaveBeenCalledWith(TEST_SITE.id)
+  expect(unsubscribe).toHaveBeenCalled()
+  expect(await drain(res)).toBe(true)
+  expect(touch).not.toHaveBeenCalled()
 })
 
 describe('SSE tablet: broadcast site_changed', () => {
