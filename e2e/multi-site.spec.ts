@@ -76,6 +76,29 @@ async function unitIds(ctx: BrowserContext, site: string): Promise<string[]> {
   return ((await res.json()).data as { id: string }[]).map((u) => u.id)
 }
 
+/** Id unit yang digambar di Peta Live, isinya dari stream. */
+const mapUnits = (page: Page) =>
+  page.evaluate(() => {
+    type Source = { serialize(): { data?: { features?: { properties?: { id?: string } }[] } } }
+    const map = (window as unknown as { __fmsMap?: { getSource(id: string): Source | undefined } }).__fmsMap
+    return (map?.getSource('units')?.serialize().data?.features ?? []).map((f) => f.properties?.id ?? '')
+  })
+
+async function showsOnly(page: Page, own: string[]) {
+  await expect.poll(async () => (await mapUnits(page)).length, { timeout: 60_000 }).toBeGreaterThan(0)
+  expect((await mapUnits(page)).filter((id) => !own.includes(id))).toEqual([])
+}
+
+/** Unit kedua site, dipastikan tidak ada yang sama: kalau sama, tes di bawah tidak membuktikan apa pun. */
+async function bothUnits(ctx: BrowserContext) {
+  const mbma = await unitIds(ctx, 'mbma')
+  const wbn = await unitIds(ctx, 'wbn')
+  expect(mbma.length).toBeGreaterThan(0)
+  expect(wbn.length).toBeGreaterThan(0)
+  expect(mbma.filter((id) => wbn.includes(id))).toEqual([])
+  return { mbma, wbn }
+}
+
 test('user MBMA di alamat WBN: semua route API ditolak', async ({ browser }) => {
   const ctx = await signedIn(browser, MBMA_USER)
   expect((await ctx.request.get(s('/api/units', 'mbma'))).status()).toBe(200)
@@ -107,26 +130,15 @@ test('halaman /wbn/live dan /xyz/live untuk user MBMA sama-sama 404', async ({ b
 test('owner pindah site lewat pemilih: alamat, nama site, dan unit berganti', async ({ browser }) => {
   const ctx = await signedIn(browser, OWNER)
   const page = await ctx.newPage()
-  const mbma = await unitIds(ctx, 'mbma')
-  const wbn = await unitIds(ctx, 'wbn')
-  const mapUnits = () =>
-    page.evaluate(() => {
-      type Source = { serialize(): { data?: { features?: { properties?: { id?: string } }[] } } }
-      const map = (window as unknown as { __fmsMap?: { getSource(id: string): Source | undefined } }).__fmsMap
-      return (map?.getSource('units')?.serialize().data?.features ?? []).map((f) => f.properties?.id ?? '')
-    })
-  const shows = async (own: string[]) => {
-    await expect.poll(async () => (await mapUnits()).length, { timeout: 60_000 }).toBeGreaterThan(0)
-    expect((await mapUnits()).filter((id) => !own.includes(id))).toEqual([])
-  }
+  const { mbma, wbn } = await bothUnits(ctx)
 
   await page.goto('/mbma/live')
   await expect(switcher(page)).toContainText('MBMA')
-  await shows(mbma)
+  await showsOnly(page, mbma)
   await pickOption(switcher(page), /WBN/)
   await expect(page).toHaveURL(/\/wbn\/live$/)
   await expect(switcher(page)).toContainText('WBN')
-  await shows(wbn)
+  await showsOnly(page, wbn)
   await ctx.close()
 })
 
@@ -159,6 +171,7 @@ test('router ke site lain tanpa muat ulang: halaman dimuat ulang penuh', async (
 
 test('aturan alert belum disimpan: pindah site dan pindah menu ditanyakan dulu', async ({ browser }) => {
   const ctx = await signedIn(browser, OWNER)
+  const mbmaUnit = (await unitIds(ctx, 'mbma'))[0] ?? ''
   const page = await ctx.newPage()
   await page.goto('/mbma/settings')
   const field = page.getByLabel('Durasi minimum')
@@ -183,12 +196,46 @@ test('aturan alert belum disimpan: pindah site dan pindah menu ditanyakan dulu',
   await page.getByRole('navigation', { name: 'Menu utama' }).locator('a[href="/mbma/alerts"]').click()
   await ask.getByRole('button', { name: 'Buang perubahan' }).click()
   await expect(page).toHaveURL(/\/mbma\/alerts$/)
+
+  // jalan keluar lain: Cari cepat, ganti bahasa, Keluar
+  await page.goto('/mbma/settings')
+  const dirty = async () => {
+    await expect(field).toHaveValue(before)
+    await field.fill(String(Number(before) + 1))
+  }
+  await dirty()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox', { name: 'Cari cepat' }).fill(mbmaUnit)
+  await expect(page.getByRole('option').first()).toContainText(mbmaUnit, { timeout: 15_000 })
+  await page.getByRole('combobox', { name: 'Cari cepat' }).press('Enter')
+  await ask.getByRole('button', { name: 'Tetap di sini' }).click()
+  await expect(page).toHaveURL(/\/mbma\/settings$/)
+
+  const lang = async () => (await ctx.cookies()).find((c) => c.name === 'fms_lang')?.value ?? 'id'
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(ask).toContainText('1 perubahan belum disimpan akan hilang.')
+  expect(await lang()).toBe('id')
+  await ask.getByRole('button', { name: 'Tetap di sini' }).click()
+
+  const logout = async () => {
+    await page.getByRole('button', { name: new RegExp(OWNER) }).click()
+    await page.getByRole('menuitem', { name: 'Keluar' }).click()
+  }
+  await logout()
+  await ask.getByRole('button', { name: 'Tetap di sini' }).click()
+  // sesi masih ada, jadi isian masih bisa disimpan
+  expect((await ctx.request.get('/mbma/api/units')).status()).toBe(200)
+  await logout()
+  await ask.getByRole('button', { name: 'Buang perubahan' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  expect((await ctx.request.get('/mbma/api/units')).status()).toBe(401)
   await ctx.close()
 })
 
 test('dua tab beda site: tiap tab cuma meminta data site-nya', async ({ browser }) => {
   const ctx = await signedIn(browser, OWNER)
-  const open = async (site: string) => {
+  const units = await bothUnits(ctx)
+  const open = async (site: 'mbma' | 'wbn') => {
     const page = await ctx.newPage()
     const seen: string[] = []
     page.on('request', (r) => {
@@ -197,11 +244,12 @@ test('dua tab beda site: tiap tab cuma meminta data site-nya', async ({ browser 
     })
     await page.goto(`/${site}/live`)
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 60_000 })
-    return { site, seen }
+    return { page, site, seen }
   }
   const tabs = [await open('mbma'), await open('wbn')]
   await new Promise((r) => setTimeout(r, 10_000))
-  for (const { site, seen } of tabs) {
+  for (const { page, site, seen } of tabs) {
+    await showsOnly(page, units[site])
     expect(seen).toContain(`/${site}/api/stream`)
     expect(seen.filter((p) => !p.startsWith(`/${site}/`))).toEqual([])
   }
@@ -219,11 +267,12 @@ test('akses dicabut saat tab terbuka: request berikutnya 404', async ({ browser 
   await grant(false)
   try {
     expect(await units()).toBe(404)
-    expect((await page.goto('/mbma/alerts'))?.status()).toBe(404)
+    // tab baru: tab lama sudah pindah sendiri begitu aksesnya dicabut, goto di situ bisa terpotong
+    expect((await (await ctx.newPage()).goto('/mbma/alerts'))?.status()).toBe(404)
   } finally {
     await grant(true)
   }
-  expect((await page.goto('/mbma/alerts'))?.status()).toBe(200)
+  expect((await (await ctx.newPage()).goto('/mbma/alerts'))?.status()).toBe(200)
   await ctx.close()
 })
 

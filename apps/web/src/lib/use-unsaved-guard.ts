@@ -2,11 +2,13 @@
 
 import type { Route } from 'next'
 import { useCallback, useEffect, useState } from 'react'
+import { setLeaveGuard } from '@/lib/leave-guard'
 import { useSiteRouter } from '@/lib/site-router'
 
 /**
  * Jaga perubahan yang belum disimpan. Saat `active`: tutup tab/muat ulang memunculkan konfirmasi browser,
- * dan klik link internal ke path lain ditahan (`pendingHref`) sampai pengguna memilih tetap atau pergi.
+ * dan klik link internal, `useSiteRouter().push`, atau `leavePage()` ditahan (`pendingHref`, '' untuk aksi tanpa
+ * alamat) sampai pengguna memilih tetap atau pergi.
  * Tombol Back browser tidak dicegat.
  */
 export function useUnsavedGuard(
@@ -14,7 +16,7 @@ export function useUnsavedGuard(
   onLeave: () => void,
 ): { pendingHref: string | null; stay(): void; leave(): void } {
   const router = useSiteRouter()
-  const [pendingHref, setPendingHref] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ href: string; go: () => void } | null>(null)
 
   useEffect(() => {
     if (!active) return
@@ -32,23 +34,26 @@ export function useUnsavedGuard(
       if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
       e.preventDefault()
       e.stopPropagation()
-      setPendingHref(`${url.pathname}${url.search}${url.hash}`)
+      const href = `${url.pathname}${url.search}${url.hash}`
+      setPending({ href, go: () => router.push(href as Route) })
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     document.addEventListener('click', onClick, true)
+    const release = setLeaveGuard((go) => setPending({ href: '', go }))
     return () => {
+      release()
       window.removeEventListener('beforeunload', onBeforeUnload)
       document.removeEventListener('click', onClick, true)
     }
-  }, [active])
+  }, [active, router])
 
-  const stay = useCallback(() => setPendingHref(null), [])
+  const stay = useCallback(() => setPending(null), [])
   const leave = useCallback(() => {
-    const href = pendingHref
-    setPendingHref(null)
+    setPending(null)
     onLeave()
-    if (href) router.push(href as Route)
-  }, [pendingHref, onLeave, router])
+    // sesudah render tanpa perubahan: kalau tidak, penjaga ini dan browser bertanya sekali lagi
+    if (pending) setTimeout(pending.go)
+  }, [pending, onLeave])
 
-  return { pendingHref, stay, leave }
+  return { pendingHref: pending?.href ?? null, stay, leave }
 }

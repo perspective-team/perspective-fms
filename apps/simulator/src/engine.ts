@@ -2355,6 +2355,8 @@ export class SimEngine {
 
   /** Kembali ke kondisi awal: assignment awal, F5 nonaktif, breakdown & standby skenario diakhiri. */
   reset() {
+    // DB membatalkan semua perintah terbuka saat Reset demo: jangan "Terima" yang masih menunggu
+    this.pendingOrders = []
     this.applyWeather('cerah')
     this.slipperyUntil = 0
     for (const f of this.fleets.values()) f.active = f.def.active

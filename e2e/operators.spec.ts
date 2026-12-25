@@ -36,7 +36,10 @@ test.describe('operator', () => {
     await page.goto('/operators')
     await expect(page.getByRole('heading', { name: 'Operator', level: 1 })).toBeVisible()
     // layar cuma memuat 50 kartu pertama
-    await page.getByRole('button', { name: /^Tampilkan semua/ }).click()
+    if (rows.length > 50) {
+      await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('listitem')).toHaveCount(50)
+      await page.getByRole('button', { name: /^Tampilkan semua/ }).click()
+    }
     await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('listitem')).toHaveCount(
       rows.length,
     )

@@ -820,6 +820,10 @@ export class Processor {
   }
 
   private async applyOps(e: OpsEvent) {
+    // unit dipegang tablet asli: status operator tiruan yang telat (Reset demo tepat sebelum login) diabaikan.
+    // Sebelum alreadySeen: kalau kuncinya tercatat, ketukan operator dengan status sama di detik itu ikut dibuang
+    if (e.type === 'status_set' && e.actor === 'sim_operator' && this.units.get(e.unitId)?.sessionOperatorId)
+      return
     // muat ulang selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
     if (!RELOAD_OPS.has(e.type) && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)

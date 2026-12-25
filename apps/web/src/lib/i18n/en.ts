@@ -3795,7 +3795,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     'No data for more than $1 seconds. Data held on the device arrives automatically when the signal returns.',
   ],
   [
-    /^Pindahkan (.+) dari (\S+) ke (\S+)\. Antri \S+ ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
+    /^Pindahkan (.+) dari (.+) ke (.+)\. Antri .+ ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
     (_, u, a, b, q1, q2, g, unit) =>
       `Move ${u} from ${a} to ${b}. Queue at ${a} ${num(q1 as string)} to ${num(q2 as string)} min/trip, production up about ${num(g as string)} ${unit}/h.`,
   ],

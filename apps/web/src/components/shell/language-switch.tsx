@@ -2,6 +2,7 @@
 
 import { Languages } from 'lucide-react'
 import { currentLocale, LOCALE_COOKIE, type Locale, tr } from '@/lib/i18n'
+import { leavePage } from '@/lib/leave-guard'
 import { cn } from '@/lib/utils'
 
 const LABEL: Record<Locale, string> = { id: 'ID', en: 'EN' }
@@ -27,7 +28,7 @@ export function LanguageSwitch({ className, itemClassName }: { className?: strin
           key={l}
           type="button"
           aria-pressed={l === active}
-          onClick={() => l !== active && choose(l)}
+          onClick={() => l !== active && leavePage(() => choose(l))}
           className={cn(
             'min-h-7 min-w-8 rounded-control px-1.5 text-label font-semibold',
             l === active ? 'bg-surface-3 text-ink' : 'text-ink-2 hover:text-ink',
