@@ -278,6 +278,7 @@ Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=set
 |                                        | Ritase | Status          |
 |                                        | 23     | Operasi         |
 |                                        | Shift ini 5 / 22         |
+|                                        | Unit hari ini 39 (truk)  |
 |                                        +--------+-----------------+
 |                                        | Penugasan aktif (ikon +  |
 |                                        | label per field)         |
@@ -318,7 +319,7 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 Semua notifikasi yang masuk ke tablet tampil sebagai modal di tengah layar, satu per satu (`components/tablet/tablet-toaster.tsx`, antrean di `toasts.ts`). Sejak 8 Des 2026 tidak ada lagi tumpukan toast atas tengah, dan pesan dispatcher tidak mengambil satu layar penuh (permintaan Bang Kholil; sejak 11 Des popup pesan lebih besar, lihat di bawah). Ini komponen terpisah dari toast control room (`alert-toaster`).
 
 - Kartu lebar maksimal 560 px, latar `bg/70`, judul `text-title`, label jenis `text-dense`, badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
-- Pesan dispatcher (meeting 11 Des) memakai popup besar sendiri, `ChatModal` (`role="alertdialog"`): kartu maks 960 px, tepi `border-2 border-accent-line`, latar `bg/85`, kotak ikon `size-16`, jam pesan di kanan judul, isi pesan `text-kpi` di kotak `bg-surface-2` (HP `text-title`), lalu bagian **Balas cepat**: tombol `touch` per pesan cepat Master Data (grid 3 kolom, 2 di layar sedang, 1 di HP). Satu ketukan = kirim, tandai terbaca, tutup, toast "Balasan terkirim: {teks}". Di bawahnya OK (tandai terbaca) dan Buka Chat. Selama mengirim semua tombol mati.
+- Pesan dispatcher (meeting 11 Des) memakai popup besar sendiri, `ChatModal` (`role="alertdialog"`): kartu maks 960 px, tepi `border-2 border-accent-line`, latar `bg/85`, kotak ikon `size-16`, jam pesan di kanan judul, isi pesan `text-kpi` di kotak `bg-surface-2` (HP `text-title`), lalu bagian **Balas cepat**: tombol `touch` per pesan cepat Master Data (grid 3 kolom, 2 di layar sedang, 1 di HP). Satu ketukan = kirim, tandai terbaca, tutup, toast "Balasan terkirim: {teks}" (tanpa sinyal: masuk antrean, peringatan "Belum terkirim"). Di bawahnya OK (tandai terbaca) dan Buka Chat. Selama mengirim semua tombol mati.
 - Pesan dispatcher tidak pernah tertutup sendiri: cuma balas cepat, OK, atau Buka Chat yang menutupnya (latar dan Esc tidak berlaku, MoM 5 Des poin 12), dan tidak pernah dibuang dari antrean. Jenis lain tertutup sendiri 5 detik sesudah tampil (`TOAST_MS`), bisa ditutup lebih cepat lewat Tutup, latar, atau Esc.
 - Antrean: yang baru langsung tampil di depan, yang tertunda menunggu di belakangnya dan baru mulai hitung mundur saat tampil; "n notifikasi lain menunggu" di atas tombol. Maksimal 3 (`TOAST_MAX`), lewat batas yang dibuang notifikasi lain paling lama, bukan pesan dispatcher. Bunyi tetap dari `play()` yang sudah ada.
 - Setiap jenis punya ikon + label + warna token (garis atas dan kotak ikon), tidak pernah warna saja:
