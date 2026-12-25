@@ -305,7 +305,7 @@ rm "$REPO/scripts/site-db.sh"
 cat >"$REPO/scripts/site-db.sh" <<'STUB'
 #!/usr/bin/env bash
 echo "site-db.sh $*" >>"$CATATAN"
-[ "$1" != add ] || [ -z "$ADD_GAGAL" ] || exit 1
+case "$1" in add | import) [ -z "$ADD_GAGAL" ] || exit 1 ;; esac
 [ "$1" != has-site ] || [ -z "$TANPA_SITE" ]
 STUB
 cat >"$TMP/bin/pnpm" <<'STUB'
@@ -420,7 +420,11 @@ urut 'no-deps web$' '-p fms-mbma .*up -d'; tidak_dipanggil FLUSHDB
 STATUS_SITE=t ADD_GAGAL=1 mk_tolak site-add SITE=mbma; hasnt 'site-service.sh flush'
 STATUS_SITE=f WEB_NYALA=1 mk_tolak site-add SITE=bka; has 'nonaktif di core.site'; tidak_dipanggil 'FLUSHDB|up -d --no-build'
 FMS_SITE_LIST= DB_MATI=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'site-db.sh add|FLUSHDB'
-ok "make site-up, site-down, site-add"
+# volume Redis bertahan dari percobaan sebelumnya, jadi nomor yang dibagikan impor juga bisa berisi sisa
+mk site-import SITE=mbma FROM=fms_mbma; urut 'site-db.sh import mbma fms_mbma' 'redis-cli -e -n 2 FLUSHDB'
+ADD_GAGAL=1 mk_tolak site-import SITE=mbma FROM=fms_mbma; tidak_dipanggil FLUSHDB
+WORKER_JALAN=1 mk_tolak site-import SITE=mbma FROM=fms_mbma; tidak_dipanggil FLUSHDB; has 'scripts/site-service.sh flush mbma'
+ok "make site-up, site-down, site-add, site-import"
 
 mk_tolak seed; has 'SITE=<id>'; tidak_dipanggil pnpm
 mk seed SITE=mbma

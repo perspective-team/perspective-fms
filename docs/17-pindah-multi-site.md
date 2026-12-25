@@ -172,7 +172,7 @@ Salin `*.dump`, `*.lama.txt`, dan `count-rows.sql` ke `~/uji-restore` di laptop.
 # laptop
 cd ~/uji-restore
 docker run -d --name fms-uji-restore -e POSTGRES_USER=fms -e POSTGRES_PASSWORD=uji imresamu/postgis:16-3.4
-sleep 30
+until docker exec fms-uji-restore pg_isready -q -h 127.0.0.1; do sleep 1; done   # tunggu Postgres selesai menyiapkan diri
 for d in fms_wbn fms_mbma; do
   docker exec fms-uji-restore createdb -U fms $d
   docker exec -i fms-uji-restore pg_restore -U fms -d $d --exit-on-error < $d.dump
@@ -194,6 +194,7 @@ Dijalankan Abel, pakai dump dari A7, di worktree terpisah dengan kode versi baru
    ```bash
    # laptop
    docker compose up -d --wait db redis
+   until docker compose exec -T db pg_isready -q -h 127.0.0.1; do sleep 1; done   # volume baru: `--wait` lolos terlalu cepat
    for d in fms_wbn fms_mbma; do
      docker compose exec -T db createdb -U fms $d
      docker compose exec -T db pg_restore -U fms -d $d --exit-on-error < ~/uji-restore/$d.dump
@@ -202,7 +203,11 @@ Dijalankan Abel, pakai dump dari A7, di worktree terpisah dengan kode versi baru
    time make site-import SITE=wbn FROM=fms_wbn
    ```
 
-3. Cocokkan jumlah baris seperti B6, lalu `make up` dan login.
+   Diam lebih dari 5 menit sebelum impor: Ctrl+C, lihat `docker compose logs db`.
+3. Cocokkan jumlah baris seperti B6.
+4. Jalankan B6a, baris pertamanya diganti `s=mbma` (site yang aktif di server). Redis gladi tidak punya jam lama, jadi jamnya kosong dan diisi lewat
+   cara cadangan di sana.
+5. `make up`, login, lalu cek jumlah ritase seperti baris terakhir B9.
 
 Harus: selesai tanpa error, jumlah baris sama. Catat lamanya dan semua `SAME` atau `ROLES` yang diminta, karena perintah
 yang sama dipakai di B5. Server bisa lebih lambat dari laptop. Sesudahnya hapus container uji, volume `fms-gladi`, dan
@@ -333,6 +338,8 @@ ulangi `make site-add SITE=wbn`:
 scripts/site-service.sh flush wbn
 ```
 
+`site-import` mencetak pesan yang sama: jalankan `flush` untuk site itu, impornya sendiri tidak perlu diulang.
+
 Pesannya menyebut seed tidak selesai: `make site-add` tidak mengulang seed. Site ini belum dipakai siapa pun, jadi boleh diisi ulang dengan
 `make seed-prod SITE=wbn`, tapi baru sesudah `make up-prod` di B7.
 
@@ -363,6 +370,43 @@ Harus: `mbma SAMA` dan `wbn SAMA` (WBN yang dibuat baru memang beda, lewati). Ak
 Beda satu baris pun: balik ke versi lama (bagian C). Belum ada yang hilang.
 
 Akun orang ternyata `is_demo` = `t`: buat ulang dengan `make user-add-prod` (B8), itu menjadikannya akun biasa.
+
+### B6a. Teruskan jam simulasi site yang tadi aktif. Dites di laptop dengan data tiruan
+
+Cuma untuk site yang aktif di versi lama, dan cuma kalau datanya diimpor. Site itu dibuat baru (B5 pilihan 2): lewati.
+Site lain tidak perlu, asal tidak ada yang menjalankan `make site-prod` di shift yang sama.
+
+Simulator mengingat sampai jam berapa data sudah dikirim. Catatan itu ada di Redis nomor 0, sedangkan sekarang tiap site punya nomor
+sendiri. Tanpa disalin, simulator mengirim ulang data dari awal shift, lalu BBM dan ritase shift itu terhitung dua kali.
+
+```bash
+# server
+s=$(sed -n 's/^FMS_SITE=//p' ~/backup-pindah/env-lama)
+n=$(scripts/site-service.sh one "$s" | cut -d' ' -f2); echo "site $s, nomor Redis $n"
+docker compose exec -T redis redis-cli -n 0 COPY sim:clock sim:clock DB "$n"
+t=$(docker compose exec -T redis redis-cli -n "$n" HGET sim:clock simTime); echo "jam: $t"
+```
+
+Harus: site yang benar, nomor 1 sampai 15, dan jam waktu aplikasi dimatikan di B2, dalam UTC (WITA dikurangi 8 jam).
+
+Jamnya kosong berarti catatan lama tidak ada (Redis pernah dikosongkan). Pakai jam telemetri terakhir di database:
+
+```bash
+# server, cuma kalau jamnya kosong
+t=$(docker compose exec -T db psql -U "fms_site_$s" -d fms_app -tAc "SELECT to_char(max(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM telemetry"); echo "jam: $t"
+[ -z "$t" ] || docker compose exec -T redis redis-cli -n "$n" HSET sim:clock simTime "$t" speed 1 paused 0 weather cerah
+```
+
+Masih kosong: database tidak punya telemetri, jadi tidak ada yang bisa terhitung dua kali. Langsung ke B7.
+
+Catat jumlah ritase sampai jam itu, untuk dicocokkan di B9:
+
+```bash
+# server
+docker compose exec -T db psql -U "fms_site_$s" -d fms_app -tAc "SELECT count(*) FROM cycle WHERE dump_end_at < '$t'"
+```
+
+`scripts/site-service.sh flush` sesudah ini menghapus jam tadi. Terpaksa dijalankan: ulangi B6a sebelum B7.
 
 ### B7. Nyalakan versi baru. Belum pernah dites
 
@@ -412,6 +456,7 @@ Catat jam mulai. Sesudah nyala, worker mengejar data shift berjalan beberapa men
 | Tablet di `/mbma/tablet`, dan satu aplikasi Android lama                                              | bisa pilih unit dan masuk                                      |
 | Peta dasar upload, di site yang punya                                                                 | tampil                                                         |
 | Upload satu peta kecil di Site Editor                                                                 | sampai status Siap (menguji `mapconv` dan batas reverse proxy) |
+| Perintah hitung ritase di akhir B6a, sesudah site itu `live`                                          | angkanya sama dengan yang dicatat                              |
 
 Admin pusat dapat 403 padahal role-nya benar: web masih memegang daftar role lama. Ini terjadi kalau migration `core` jalan sesudah web
 nyala. Nyalakan ulang web:
@@ -444,11 +489,24 @@ docker ps -a --filter label=perspective-fms.site     # harus kosong
 git checkout "$(cat ~/backup-pindah/commit-lama.txt)"
 cp ~/backup-pindah/env-lama .env
 grep '^FMS_IMAGE_TAG=' .env                          # harus versi lama, dari A1
-make up-prod
 ```
 
-WBN dibuat baru di B5: kembalikan juga nama databasenya, `dbq postgres -c "ALTER DATABASE lama_wbn RENAME TO fms_wbn"`. Peta upload WBN
-diambil lagi dari `site-maps.tgz` (cara: `docs/09-deploy.md` bagian Peta dasar upload), sebelum versi lama dipindah ke site WBN.
+WBN dibuat baru (B5 pilihan 2): kembalikan nama databasenya **sebelum** `make up-prod`. Kalau kebalik, versi lama bisa membuat `fms_wbn`
+kosong, dan nama itu tidak bisa dipakai lagi.
+
+```bash
+# server, cuma untuk B5 pilihan 2
+docker compose up -d --wait db
+dbq postgres -c "ALTER DATABASE lama_wbn RENAME TO fms_wbn"
+```
+
+Peta upload WBN juga diambil lagi dari `site-maps.tgz` (cara: `docs/09-deploy.md` bagian Peta dasar upload), sebelum site WBN
+dinyalakan di versi lama. Lalu nyalakan:
+
+```bash
+# server
+make up-prod
+```
 
 Harus: `docker compose --profile app ps` menampilkan `web`, `worker`, `simulator`, dan `mapconv`, "Versi" di menu profil versi
 lama, dan `/live` jalan. Semua orang masuk ulang, alamat tablet kembali `/tablet`.
@@ -473,9 +531,10 @@ yang sudah berisi. Hapus cuma sesudah Abel setuju.
 
 - [ ] **Sesudah semua tablet memakai aplikasi baru:** kosongkan `LEGACY_TABLET_SITE` di `.env`, lalu `make up-prod`.
 - [ ] **Sesudah 2 minggu dan Abel menulis setuju:** simpan dump terakhir di luar server, lalu hapus database lama. Tidak bisa dibatalkan.
-  Belum pernah dites.
+  Belum pernah dites. Database lama WBN bernama `fms_wbn` (B5 pilihan 1) atau `lama_wbn` (pilihan 2). Perintah ini menghapus yang ada:
 
       ```bash
       # server
-      dbq postgres -c "DROP DATABASE fms_wbn" -c "DROP DATABASE fms_mbma"
+      dbq postgres -c "DROP DATABASE IF EXISTS fms_wbn" -c "DROP DATABASE IF EXISTS lama_wbn" -c "DROP DATABASE IF EXISTS fms_mbma"
+      dbq postgres -c "SELECT datname FROM pg_database ORDER BY 1"     # ketiganya sudah tidak ada
       ```

@@ -10,7 +10,7 @@
 > Kalau sudah telanjur gagal menyala: isi `FMS_IMAGE_TAG=sha-<versi lama>` di `.env`, lalu `make up-prod` lagi. Datanya tetap utuh.
 
 Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make up-prod`.
-Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
+Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image. `make site-db-test` tidak jalan di CI: jalankan sendiri di laptop sebelum merge yang menyentuh `infra/db` atau `scripts/site-db.sh`.
 Server diurus Bang Aldyn. Repo ini cuma menyiapkan image di GHCR dan panduan ini.
 Sejak 5 Nov 2026 `make deploy` berganti nama jadi `make up-prod`, dan `make seed-docker` jadi `make seed-prod`. Isinya sama dong.
 
@@ -311,7 +311,9 @@ sekali per site. Di server ikuti `docs/17-pindah-multi-site.md`. Langkah di bawa
    make site-import SITE=wbn FROM=fms_wbn
    ```
 
-4. Nyalakan app lagi (`make dev` atau `make up`), lalu coba login dengan akun lama.
+4. Site yang tadi aktif: teruskan jam simulasinya dulu (`docs/17-pindah-multi-site.md` bagian B6a, isi `s=<id site>` sendiri).
+   Tanpa ini data shift berjalan terhitung dua kali.
+5. Nyalakan app lagi (`make dev` atau `make up`), lalu coba login dengan akun lama.
 
 Kalau impor ditolak karena database lama ketinggalan migrasi, jalankan perintah yang dicetak (pindah sebentar ke kode
 versi lama, `make migrate APP_DB=<db lama>`, lalu balik), kemudian ulangi impornya.
@@ -320,7 +322,8 @@ Site yang data lamanya belum diimpor tidak bisa dibuat kosong, juga dengan `SEED
 tidak ditawarkan lagi dan file peta upload-nya bisa terhapus.
 
 `SITE` harus sama dengan profil di dalam database lama. Jumlah baris tiap tabel dicocokkan; ada yang beda, semuanya
-dibatalkan. Database lama tidak diubah dan tidak dihapus. Kalau perintah terputus, ikuti pesan terakhirnya.
+dibatalkan. Database lama tidak diubah dan tidak dihapus. Sesudah berhasil, nomor Redis site itu dikosongkan. Kalau perintah terputus, ikuti pesan
+terakhirnya.
 
 Impor bisa berhenti dan meminta keputusan:
 
@@ -357,7 +360,7 @@ Akun database tidak ikut di dalam dump, jadi dibuat dulu; `make infra-base` lalu
 ```bash
 # server
 docker compose up -d --wait db redis
-sleep 30   # volume baru: tunggu Postgres selesai menyiapkan diri
+until docker compose exec -T db pg_isready -q -h 127.0.0.1; do sleep 1; done   # volume baru: tunggu Postgres selesai menyiapkan diri
 for r in fms_core fms_site_mbma fms_site_wbn; do docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "CREATE ROLE $0 LOGIN"' $r; done
 docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" fms_app'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d fms_app --exit-on-error' < fms_app.dump

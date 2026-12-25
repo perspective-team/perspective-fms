@@ -14,6 +14,9 @@ printf 'REDIS_URL=redis://localhost:56380\nFMS_DB_PASSWORD_CORE=\nSESSION_SECRET
 
 dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "$@"; }
 bersih() {
+  local rc=$? log="${TMPDIR:-/tmp}/fms-dbtest-gagal.log"
+  # sebelum container-nya dihapus: sebab database berhenti cuma ada di sini
+  if [ "$rc" != 0 ] && dc logs -t --no-color db redis >"$log" 2>&1; then echo "Log Postgres dan Redis: $log"; fi
   dc down -v >/dev/null 2>&1 || true
   docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
   rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/target" "$TMP/target.app" "$TMP/rahasia" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt" "$TMP/site-maps/uploads/peta.txt" "$TMP/site-maps/mbma/uploads/peta.txt"
@@ -48,6 +51,13 @@ dc up -d --wait db redis >/dev/null 2>&1
 # ------------------------------------------------------- migrate dan add ---
 sdb migrate
 eq "belum ada site" 0 "$(q 'SELECT count(*) FROM core.site')"
+# healthcheck yang lewat batas waktu meninggalkan pg_isready, yang lalu keluar dengan kode 2 sebagai anak PID 1. Kalau PID 1
+# itu Postgres, dia mengira prosesnya sendiri crash dan memutus semua koneksi
+penjaga() { q "SELECT pid FROM pg_stat_activity WHERE backend_type = 'checkpointer'"; }
+PID=$(penjaga)
+dc exec -T db sh -c '(sh -c "sleep 1; exit 2" >/dev/null 2>&1 &)' </dev/null
+sleep 3
+eq "proses yatim di container tidak me-restart Postgres" "$PID" "$(penjaga || true)"
 SEED=0 sdb add bka
 SEED=0 sdb add wbn
 
@@ -227,6 +237,7 @@ case "\$*" in *" seed node dist/seed.js"*)
 *"--profile tools run --rm -e FMS_SITE="*" seed") echo "\$*" >"\$TARGET"; exit 0 ;;
 *"--profile app ps "*|"volume inspect "*) exit 0 ;;
 # unduhan image di bawah cuma dicatat, jadi image di mesin ini juga tidak ikut diperiksa
+*" pg_isready -q -h 127.0.0.1 "*) [ -z "\$DB_LAMBAT" ] || exit 1 ;;
 "image inspect "*|"inspect -f {{index .Config.Labels "*) exit 0 ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE dan FMS_REDIS_DB yang diterima compose dari shell
 *" config "*) ;;
@@ -246,6 +257,8 @@ SH
 chmod +x "$TMP/bin/pnpm" "$TMP/bin/docker"
 PATH_ASLI=$PATH
 export PATH="$TMP/bin:$PATH"
+
+DB_LAMBAT=1 fails "belum menerima koneksi" scripts/site-db.sh migrate
 
 # seed sungguhan. Alamat di shell sengaja salah semua, dan .env repo menunjuk project lain: yang dipakai cuma FMS_ENV_FILE
 seed_nyasar() {
@@ -313,6 +326,39 @@ eq "seed dua kali: akun, role, menu, akses tetap" "$INTI" "$(inti wbn) $(inti mb
 eq "seed dua kali: isi site lain tetap" "$ISI2" "$(isi_tabel fms_app mbma fms_site_mbma)"
 eq "seed site aktif membersihkan data live" "0" "$(redis -n 1 EXISTS live:uji sim:state)"
 eq "seed site aktif: data live site lain tetap" "1 2 7" "$(live 2)"
+
+# jam simulasi diteruskan dari Redis nomor 0, perintahnya sama dengan docs/17-pindah-multi-site.md bagian B6a. Jam 10 menit
+# di depan: awal shift pasti lebih tua, kapan pun tes ini jalan
+data_tertua() { # nyalakan simulator site mbma, cetak jam data tertua yang dikirimnya
+  local sim
+  (
+    export FMS_SITE=mbma FMS_REDIS_DB=2 FMS_DB_HOST=localhost FMS_DB_PORT=55433 FMS_DB_NAME=fms_app REDIS_URL=redis://localhost:56380
+    export FMS_DB_PASSWORD_MBMA="$(env_nilai FMS_DB_PASSWORD_MBMA)" SIM_ENABLED=true SIM_START_TIME= SIM_SPEED=1
+    exec node_modules/.bin/tsx apps/simulator/src/main.ts
+  ) >"$LOG.last" 2>&1 </dev/null &
+  sim=$!
+  for _ in $(seq 300); do
+    [ "$(redis -n 2 XLEN tlm:raw)" = 0 ] || break
+    kill -0 "$sim" 2>/dev/null || break
+    sleep 1
+  done
+  kill "$sim" 2>/dev/null || true
+  wait "$sim" || true
+  { redis -n 2 XRANGE tlm:raw - +; redis -n 2 XRANGE evt:ops - +; } | grep -o '"ts":"[^"]*"' | cut -d'"' -f4 | sort | sed -n 1p || true
+}
+sebagai fms_site_mbma "INSERT INTO telemetry (unit_id, ts, geom, speed_kmh)
+  SELECT min(id), now() + interval '10 min', ST_SetSRID(ST_MakePoint(121, -2), 4326), 0 FROM unit"
+JAM=$(sebagai fms_site_mbma "SELECT to_char(max(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') FROM telemetry")
+redis -n 2 FLUSHDB >/dev/null
+TERTUA=$(data_tertua)
+[ -n "$TERTUA" ] && [[ $TERTUA < $JAM ]] || { cat "$LOG.last"; gagal "tanpa jam lama: harap data dari awal shift, hasil '$TERTUA'"; }
+ok "tanpa jam lama, simulator mengirim ulang shift berjalan"
+redis -n 2 FLUSHDB >/dev/null
+redis -n 0 HSET sim:clock simTime "$JAM" speed 1 paused 0 weather cerah >/dev/null
+eq "jam simulasi disalin ke nomor Redis site" "1 $JAM" "$(redis -n 0 COPY sim:clock sim:clock DB 2) $(redis -n 2 HGET sim:clock simTime)"
+TERTUA=$(data_tertua)
+[ -n "$TERTUA" ] && ! [[ $TERTUA < $JAM ]] || { cat "$LOG.last"; gagal "data lebih tua dari $JAM terkirim: '$TERTUA'"; }
+ok "dengan jam lama, tidak ada data yang lebih tua terkirim"
 
 # seed yang gagal sesudah master ter-commit: `add` tidak boleh menganggapnya berhasil, dan tidak boleh mengulangnya
 # sendiri karena isian tablet (di sini operator_session) tidak meninggalkan audit_log
@@ -441,7 +487,7 @@ eq "database lama tidak berubah" "$JEJAK" "$(jejak fms_wbn)"
 eq "peta di folder pindah" peta "$(cat "$FMS_MAPS_DIR/wbn/uploads/peta.txt")"
 eq "peta di volume pindah" "ubin 1000" "$(di_volume 'echo $(cat /d/wbn/tiles/a) $(stat -c %u /d/wbn/tiles/a)')"
 
-fails "scripts/site-db.sh maps wbn" scripts/site-db.sh import wbn fms_wbn
+fails "scripts/site-service.sh flush wbn, lalu scripts/site-db.sh maps wbn" scripts/site-db.sh import wbn fms_wbn
 eq "impor ulang tidak menyentuh data" 3 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
 
 # pemeriksaan yang sama di dalam transaksi, untuk data yang masuk sesudah pemeriksaan pertama
@@ -507,9 +553,9 @@ sql fms_mbma "DELETE FROM app_user WHERE id = 'tamu'; DELETE FROM role WHERE id 
 # data lama belum diimpor: SEED=0 pun ditolak. Site kosong untuk tes berikut dibuat selagi database lamanya disembunyikan
 SEED=0 fails "make site-import SITE=mbma FROM=fms_mbma" scripts/site-db.sh add mbma
 eq "SEED=0 tidak mendaftarkan site" wbn "$(terdaftar)"
-sql postgres "ALTER DATABASE fms_mbma RENAME TO sembunyi"
+sql postgres "ALTER DATABASE fms_mbma RENAME TO lama_mbma" # nama yang dipakai docs/17-pindah-multi-site.md
 SEED=0 sdb add mbma
-sql postgres "ALTER DATABASE sembunyi RENAME TO fms_mbma"
+sql postgres "ALTER DATABASE lama_mbma RENAME TO fms_mbma"
 # view buatan akun site yang melepas SET ROLE lalu menaikkan akunnya: pemeriksaan di transaksi tidak boleh menjalankannya
 # dengan hak superuser
 sebagai fms_site_mbma "ALTER TABLE unit RENAME TO unit_asli;
@@ -548,6 +594,7 @@ sebagai fms_site_mbma "DELETE FROM audit_log"
 mkdir "$FMS_MAPS_DIR/uploads"
 export PUTUS=1
 SAME='budi dev' fails "belum pasti" scripts/site-db.sh import mbma fms_mbma
+grep -qF "scripts/site-service.sh flush mbma, lalu scripts/site-db.sh maps mbma" "$LOG.last" || gagal "lanjutan impor tidak menyebut flush"
 export PUTUS=
 SAME='budi dev' fails "scripts/site-db.sh maps mbma" scripts/site-db.sh import mbma fms_mbma
 sdb migrate
@@ -751,8 +798,10 @@ env_isi FMS_DB_NAME fms_wbn
 fails "menunjuk ke database lama (fms_wbn)" make migrate
 fails "make site-import SITE=wbn FROM=fms_wbn" make db-reset
 env_isi FMS_DB_NAME fms_app
+for n in 0 1 2; do isi_live "$n"; done
 mk site-import SITE=wbn FROM=fms_wbn
 eq "site-import mendaftarkan site" wbn "$(terdaftar)"
+eq "site-import: cuma nomor Redis site itu yang dikosongkan" "0 1 2 7 1 2 7" "$(redis -n 1 DBSIZE) $(live 2) $(live 0)"
 mk infra
 mkdir -p "$FMS_MAPS_DIR/uploads"
 echo peta >"$FMS_MAPS_DIR/uploads/peta.txt"
@@ -768,6 +817,8 @@ fails "Reset menghapus SEMUA site" make db-reset SITE=wbn
 buat_lama fms_bekas wbn 'Budi Santoso'
 fails "SITE=wbn FROM=fms_bekas" make db-reset
 eq "yang sudah diimpor tidak disebut" "FROM=fms_bekas" "$(grep -o 'FROM=.*' "$LOG.last" | xargs)"
+sql postgres "ALTER DATABASE fms_bekas RENAME TO lama_wbn"
+fails "SITE=wbn FROM=lama_wbn" make db-reset
 mk db-reset FORCE=1
 eq "reset: tinggal bka kosong" bka "$(terdaftar)"
 mk db-reset
