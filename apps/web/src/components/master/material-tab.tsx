@@ -23,6 +23,7 @@ import { tr } from '@/lib/i18n'
 import { usageText } from '@/lib/material-text'
 import { MATERIAL_BG, MATERIAL_COLOR_NAME, useMaterials } from '@/lib/materials'
 import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import { MaterialDialog } from './material-dialog'
 
@@ -52,6 +53,7 @@ function usedIn(m: MaterialDto): string {
 
 /** Tab Material di Master Data: daftar, tambah/ubah lewat dialog, aktif/nonaktif, hapus kalau belum dipakai. */
 export function MaterialTab({ search = '' }: { search?: string }) {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const q = useMaterials({ fresh: true })
   const [editing, setEditing] = useState<MaterialDto | null>(null)
@@ -97,10 +99,12 @@ export function MaterialTab({ search = '' }: { search?: string }) {
             )}
           </p>
         </div>
-        <Button onClick={openNew} disabled={!d}>
-          <Plus aria-hidden />
-          {tr('Tambah material')}
-        </Button>
+        {readOnly ? null : (
+          <Button onClick={openNew} disabled={!d}>
+            <Plus aria-hidden />
+            {tr('Tambah material')}
+          </Button>
+        )}
       </div>
 
       {q.isPending ? (
@@ -118,10 +122,12 @@ export function MaterialTab({ search = '' }: { search?: string }) {
             'Tambahkan material pertama supaya ritase, target, dan laporan punya satuan yang benar.',
           )}
           action={
-            <Button size="sm" onClick={openNew}>
-              <Plus aria-hidden />
-              {tr('Tambah material')}
-            </Button>
+            readOnly ? undefined : (
+              <Button size="sm" onClick={openNew}>
+                <Plus aria-hidden />
+                {tr('Tambah material')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -185,7 +191,7 @@ export function MaterialTab({ search = '' }: { search?: string }) {
                         <div className="flex items-center gap-2 whitespace-nowrap">
                           <Switch
                             checked={m.isActive}
-                            disabled={busy || fleetLocked}
+                            disabled={readOnly || busy || fleetLocked}
                             aria-label={tr('Aktifkan {0}', m.name)}
                             aria-describedby={fleetLocked ? `lock-fleet-${m.code}` : undefined}
                             onCheckedChange={(v) => toggle.mutate({ code: m.code, isActive: v })}
@@ -203,30 +209,32 @@ export function MaterialTab({ search = '' }: { search?: string }) {
                       </td>
                       <td className={cn('tabular px-4 py-2', !muted && 'text-ink-2')}>{usedIn(m)}</td>
                       <td className="px-4 py-2">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="edit"
-                            size="sm"
-                            onClick={() => {
-                              setEditing(m)
-                              setDialogOpen(true)
-                            }}
-                          >
-                            <Pencil aria-hidden />
-                            {tr('Ubah')}
-                          </Button>
-                          {locks.deletable ? (
-                            <Button variant="danger" size="sm" onClick={() => setDeleting(m)}>
-                              <Trash2 aria-hidden />
-                              {tr('Hapus')}
+                        {readOnly ? null : (
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="edit"
+                              size="sm"
+                              onClick={() => {
+                                setEditing(m)
+                                setDialogOpen(true)
+                              }}
+                            >
+                              <Pencil aria-hidden />
+                              {tr('Ubah')}
                             </Button>
-                          ) : (
-                            <span className="flex max-w-[220px] items-start gap-1 text-ink-3">
-                              <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                              {tr('Dipakai di {0}. Nonaktifkan saja.', usageText(m.usage))}
-                            </span>
-                          )}
-                        </div>
+                            {locks.deletable ? (
+                              <Button variant="danger" size="sm" onClick={() => setDeleting(m)}>
+                                <Trash2 aria-hidden />
+                                {tr('Hapus')}
+                              </Button>
+                            ) : (
+                              <span className="flex max-w-[220px] items-start gap-1 text-ink-3">
+                                <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                                {tr('Dipakai di {0}. Nonaktifkan saja.', usageText(m.usage))}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )

@@ -377,6 +377,19 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   })
 
+  it('penyegaran tidak mengakhiri Dumping langsung yang sedang berjalan, tapi yang basi tidak menahan', async () => {
+    await withFleetRollback(async (sql) => {
+      const actor = await open(sql)
+      for (const unit of ['DT-201', 'DT-202']) await incoming(sql, unit, null, 'dump_now', 'in_progress')
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-T1' WHERE unit_id = 'DT-201' AND ended_at IS NULL`
+      const res = await svc.updateFleet('F2', { dumpGeofenceId: 'GF-DZ-T2', confirmRouteChange: true }, actor)
+      expect(res.orders).toHaveLength(8)
+      expect(res.orders.map((o) => o.unitId)).not.toContain('DT-201')
+      expect(res.skipped).toEqual([])
+      expect(tabletReload).toEqual(['DT-201'])
+    })
+  })
+
   it('truk pindah fleet selama rute disimpan: tidak dilaporkan "fleet penuh"', async () => {
     await withFleetRollback(async (sql) => {
       const actor = await open(sql)

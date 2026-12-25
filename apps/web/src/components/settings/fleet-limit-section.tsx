@@ -2,7 +2,6 @@
 
 import { DEFAULT_FLEET_TRUCKS, FLEET_TRUCKS_CEILING, type FleetLimit } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -13,15 +12,26 @@ import { tr } from '@/lib/i18n'
 import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 
-/** Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site. */
-export function FleetLimitSection() {
-  const qc = useQueryClient()
-  // null = belum disentuh, isian mengikuti nilai tersimpan
-  const [text, setText] = useState<string | null>(null)
-  const q = useQuery({
+export const useFleetLimit = (enabled = true) =>
+  useQuery({
     queryKey: ['fleet-limit'],
     queryFn: () => api<FleetLimit>('/api/settings/fleet-limit'),
+    enabled,
   })
+
+/**
+ * Pengaturan > Umum > Batas hauler per fleet (cuma developer, API juga menolak role lain). Per site.
+ * `text` null = belum disentuh, isian mengikuti nilai tersimpan; disimpan di halaman supaya ikut penjaga perubahan belum disimpan.
+ */
+export function FleetLimitSection({
+  text,
+  setText,
+}: {
+  text: string | null
+  setText: (v: string | null) => void
+}) {
+  const qc = useQueryClient()
+  const q = useFleetLimit()
   const save = useMutation({
     mutationFn: (maxTrucks: number) =>
       api<FleetLimit>('/api/settings/fleet-limit', { method: 'PUT', json: { maxTrucks } }),

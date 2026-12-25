@@ -1,7 +1,7 @@
 import { DEFAULT_FLEET_TRUCKS, FLEET_TRUCKS_CEILING, fleetLimitSchema } from '@fms/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { truckIdsSchema } from '@/server/modules/dispatch/dispatch.schema'
-import { fleetLimitMessage, initialTrucks } from './fleet-limit'
+import { fleetLimitMessage, initialTrucks, limitUnsaved } from './fleet-limit'
 import { EN } from './i18n/en'
 
 vi.mock('server-only', () => ({}))
@@ -13,6 +13,9 @@ describe('initialTrucks', () => {
   it.each([60, 25])('68 truk semodel (seed MBMA): berhenti di batas %i', (max) => {
     expect(initialTrucks(trucks(68, 'DT'), 'DT', max)).toHaveLength(max)
   })
+  it.each([0, -2])('fleet sudah penuh (sisa %i): tidak ada yang dicentang', (room) => {
+    expect(initialTrucks(trucks(3, 'DT'), 'DT', room)).toEqual([])
+  })
   it('model lain tidak dicentang', () => {
     expect(initialTrucks([...trucks(2, 'DT'), ...trucks(3, 'AD')], 'AD', 60)).toEqual([
       'AD-101',
@@ -20,6 +23,16 @@ describe('initialTrucks', () => {
       'AD-103',
     ])
   })
+})
+
+it.each([
+  [null, 60, false],
+  ['60', 60, false],
+  ['060', 60, false],
+  ['70', 60, true],
+  ['', 60, true],
+])('batas hauler diketik %j, tersimpan %i: belum disimpan = %s', (text, stored, want) => {
+  expect(limitUnsaved(text, stored)).toBe(want)
 })
 
 it('pesan batas menyebut angkanya dan punya terjemahan Inggris', () => {

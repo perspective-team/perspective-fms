@@ -173,6 +173,8 @@ export async function reset(actor: string) {
   let reopened: string[] = []
   await sql.begin(async (tx) => {
     const q = tx as unknown as typeof sql
+    // perintah dulu, baru penugasan: urutan kunci yang sama dengan worker dan Cari pengganti
+    await q`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
     const current = await q<
       { unitId: string; fleetId: string | null }[]
     >`SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`
@@ -203,7 +205,6 @@ export async function reset(actor: string) {
       at,
     })
     await q`UPDATE geofence SET is_active = false, updated_at = now() WHERE id = 'GF-RZ-BLAST'`
-    await q`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
     await q`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${at} WHERE status = 'open'`
     await q`UPDATE alert SET status = 'resolved', resolved_at = ${at}, resolved_by = ${actor}
             WHERE status IN ('open', 'acknowledged', 'in_progress')`

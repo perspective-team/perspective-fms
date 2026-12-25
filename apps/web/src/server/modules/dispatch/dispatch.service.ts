@@ -35,6 +35,7 @@ import {
   fleets,
   fleetTruckIds,
   getOrder,
+  hasDumpOverride,
   hasWaitingOrder,
   type InsertedOrder,
   insertOrder,
@@ -69,10 +70,11 @@ function pits(): PitArea[] {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open, sessions, maxTrucks] = await Promise.all([
+  const [f, t, orders, moves, open, sessions, maxTrucks] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
+    openMoves(),
     suggestions(['open']),
     openTruckSessions(db()),
     loadFleetLimit(db()),
@@ -102,6 +104,7 @@ export async function board() {
     fleets: withPit,
     trucks: withSession,
     orders,
+    moves,
     suggestions: open,
     maxTrucks,
   }
@@ -315,7 +318,10 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
   })
 }
 
-/** null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, atau baru saja pindah fleet. */
+/**
+ * null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, sedang menuju titik buang khusus,
+ * atau baru saja pindah fleet.
+ */
 export async function createOrder(
   input: CreateOrderInput,
   actor: string,
@@ -337,6 +343,8 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
     if (opts.refresh && input.fleetId) {
       // perintah dulu, baru isi fleet (lihat `checkFleetLimit`)
       if (await hasWaitingOrder(input.unitId, tx)) return null
+      // penugasan baru melepas titik buang khusus; dibaca dari penugasan, bukan dari dump_now yang bisa saja basi
+      if (await hasDumpOverride(input.unitId, tx)) return null
       if (!(await fleetTruckIds(input.fleetId, tx)).includes(input.unitId)) return null
     }
     const r = await insertOrder(p.row, tx)
@@ -354,6 +362,14 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
   return inserted.order
 }
 
+/** Perintah dibatalkan tanpa pengganti: worker, papan + tablet, dan simulator melupakannya. */
+export async function announceCancelled(o: { id: number; unitId: string }, actor: string, at: Date) {
+  const { id, unitId } = o
+  await publishOps({ type: 'order_cancelled', ts: at.toISOString(), actor, unitId, orderId: id })
+  await publishUi({ type: 'order_updated', data: { id, unitId, status: 'cancelled' } }, unitId)
+  await sendSim({ cmd: 'cancel_order', unitId, orderId: id })
+}
+
 /** Batalkan Next to dump/load yang belum berlaku (baris "Menunggu ..." di detail unit). */
 export async function cancelAssign(id: number, actor: string) {
   const o = await db().begin(async (tx) => {
@@ -368,10 +384,7 @@ export async function cancelAssign(id: number, actor: string) {
     return r
   })
   if (!o) throw Errors.conflict(tr('Penugasan ini sudah berlaku atau sudah dibatalkan.'))
-  const at = await siteNow()
-  await publishOps({ type: 'order_cancelled', ts: at.toISOString(), actor, unitId: o.unitId, orderId: id })
-  await publishUi({ type: 'order_updated', data: { id, unitId: o.unitId, status: 'cancelled' } }, o.unitId)
-  await sendSim({ cmd: 'cancel_order', unitId: o.unitId, orderId: id })
+  await announceCancelled(o, actor, await siteNow())
   return o
 }
 

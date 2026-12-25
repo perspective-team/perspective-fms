@@ -4,6 +4,7 @@ import type { Route } from 'next'
 import { useSearchParams } from 'next/navigation'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { tr } from '@/lib/i18n'
+import { useReadOnly } from '@/lib/read-only'
 import { useSitePathname, useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { DispatchBoard } from './dispatch-board'
@@ -14,6 +15,7 @@ type Tab = 'board' | 'setting'
 /** Halaman Dispatch: tab Papan (pindah truk, perintah) dan Setting fleet (buat/ubah fleet). */
 export function DispatchView() {
   const params = useSearchParams()
+  const readOnly = useReadOnly()
   const router = useSiteRouter()
   const pathname = useSitePathname()
   const tab: Tab = params.get('tab') === 'setting' ? 'setting' : 'board'
@@ -34,11 +36,13 @@ export function DispatchView() {
       <PageHeader
         title="Dispatch"
         description={
-          tab === 'board'
-            ? tr(
-                'Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator.',
-              )
-            : tr('Buat dan ubah fleet. Rute dan angka perencanaan dihitung otomatis dari jaringan jalan.')
+          readOnly
+            ? undefined
+            : tab === 'board'
+              ? tr(
+                  'Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator.',
+                )
+              : tr('Buat dan ubah fleet. Rute dan angka perencanaan dihitung otomatis dari jaringan jalan.')
         }
       />
       <div role="tablist" aria-label={tr('Tampilan dispatch')} className="flex gap-1">

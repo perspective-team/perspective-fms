@@ -155,6 +155,17 @@ it('role berubah: menu yang disaring ikut role baru', async () => {
   s.abort.abort()
 })
 
+it('role berubah: browser itu dikabari sekali supaya menu dan tombolnya dimuat ulang', async () => {
+  const s = await open()
+  const events = () => s.text.match(/"type":"site_changed","data":\{"kind":"access"\}/g)?.length ?? 0
+  await vi.advanceTimersByTimeAsync(2 * SSE_RECHECK_MS)
+  expect(events()).toBe(0)
+  listGrants.mockResolvedValue([{ ...grant('mbma'), roleId: 'maintenance' }])
+  await vi.advanceTimersByTimeAsync(3 * SSE_RECHECK_MS)
+  expect(events()).toBe(1)
+  s.abort.abort()
+})
+
 it('core gagal dibaca: dicatat, stream tetap, dicoba lagi di putaran berikutnya', async () => {
   const s = await open()
   findAccount.mockRejectedValueOnce(new Error('db mati'))
