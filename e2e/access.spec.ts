@@ -1,5 +1,9 @@
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { BASE_URL, DEVELOPER_PASSWORD, INDONESIAN, login, s } from './helpers'
+import { type Browser, type BrowserContext, expect as baseExpect, type Page, test } from '@playwright/test'
+import { coreDb, openPanel, removeAccounts, secretHash, signedIn } from './accounts'
+import { BASE_URL, DEVELOPER_PASSWORD, E2E_SITE, INDONESIAN, login, pickOption, s } from './helpers'
+
+// server dev mengompilasi halaman saat pertama dibuka: bisa lewat 5 detik bawaan
+const expect = baseExpect.configure({ timeout: 60_000 })
 
 // Role developer + menu Hak akses (docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md; admin ikut sejak 14 Nov).
 const SHOTS = 'output/screenshots'
@@ -45,6 +49,96 @@ test.describe('tanpa akun developer', () => {
     const res = await page.request.put(s('/api/access'), { data: { version: 0, roles: [] } })
     expect(res.status()).toBe(403)
     expect((await page.request.get(s('/api/shifts'))).status()).toBe(200)
+  })
+})
+
+test.describe('role buatan sendiri', () => {
+  const DEV = 'e2e-a-dev'
+  const USER = 'e2e-a-user'
+  const ROLE = 'Uji E2E'
+  const core = coreDb()
+
+  async function cleanup() {
+    // urutan dari foreign key: akses akun menahan role, role menahan pembuatnya
+    await core`DELETE FROM core.account_site WHERE account_id = ${USER}`
+    await core`DELETE FROM core.role WHERE name = ${ROLE} AND NOT is_builtin`
+    await removeAccounts(core, [DEV, USER])
+  }
+
+  test.beforeAll(async () => {
+    await cleanup()
+    const hash = await secretHash()
+    await core`INSERT INTO core.account (id, full_name, password_hash, global_role) VALUES (${DEV}, ${DEV}, ${hash}, 'developer')`
+    await core`INSERT INTO core.account (id, full_name, password_hash) VALUES (${USER}, ${USER}, ${hash})`
+    await core`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES (${USER}, ${E2E_SITE}, 'dispatcher')`
+  })
+
+  test.afterAll(async () => {
+    try {
+      await cleanup()
+    } finally {
+      await core.end({ timeout: 5 })
+    }
+  })
+
+  test('dibuat, dipakai akun, menunya berubah di sesi yang terbuka, baru bisa dihapus sesudah dilepas', async ({
+    browser,
+  }) => {
+    const { ctx, page } = await signedIn(browser, DEV)
+    await page.goto(s('/access'))
+    await page.getByRole('button', { name: 'Tambah role' }).click()
+    const form = page.getByRole('dialog', { name: 'Tambah role' })
+    await form.getByLabel('Nama role').fill(ROLE)
+    await pickOption(form.getByRole('combobox', { name: 'Role dasar' }), 'Safety')
+    for (const menu of ['Peta Live', 'Alert Center'])
+      await form.getByRole('checkbox', { name: menu, exact: true }).click()
+    await form.getByRole('button', { name: 'Buat role' }).click()
+    const column = page.getByRole('columnheader', { name: ROLE }).first()
+    await expect(column).toContainText('Dasar: Safety')
+
+    const users = await ctx.newPage()
+    await users.goto('/users')
+    const panel = await openPanel(users, USER)
+    const [site] = await core<{ name: string }[]>`SELECT name FROM core.site WHERE id = ${E2E_SITE}`
+    const grant = panel.getByRole('combobox', { name: `Role di ${site?.name}` })
+    await pickOption(grant, ROLE)
+    await expect(grant).toContainText(ROLE)
+    await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0)
+
+    const { ctx: userCtx, page: open } = await signedIn(browser, USER)
+    await open.goto(s('/live'))
+    const menus = () =>
+      open
+        .getByRole('navigation', { name: 'Menu utama' })
+        .locator('a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href')).sort())
+    await expect.poll(menus).toEqual([s('/alerts'), s('/live')])
+    expect((await open.request.get(s('/api/fuel'))).status()).toBe(403)
+
+    const remove = async () => {
+      await page.getByRole('button', { name: `Hapus role ${ROLE}` }).click()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus role' }).click()
+    }
+    await remove()
+    await expect(page.getByText(`Role ${ROLE} masih dipakai 1 akun`)).toBeVisible()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Batal' }).click()
+    await expect(column).toBeVisible()
+
+    await page.getByRole('checkbox', { name: `Fuel untuk ${ROLE}` }).click()
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click()
+    await page.getByRole('button', { name: 'Simpan perubahan' }).click()
+    // tanpa muat ulang: menunya datang lewat stream
+    await expect.poll(menus).toEqual([s('/alerts'), s('/fuel'), s('/live')])
+    expect((await open.request.get(s('/api/fuel'))).status()).toBe(200)
+
+    await pickOption(grant, 'Dispatcher')
+    await expect(grant).toContainText('Dispatcher')
+    await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0)
+    await remove()
+    await expect(page.getByText(`Role ${ROLE} dihapus`)).toBeVisible()
+    await expect(column).toHaveCount(0)
+    await userCtx.close()
+    await ctx.close()
   })
 })
 
