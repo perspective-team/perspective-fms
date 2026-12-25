@@ -27,7 +27,7 @@ export const SSE_RECHECK_MS = 30_000
 export const SSE_MAX_MISSED = 10
 
 /** 12 jam + jeda, cukup untuk satu shift. */
-const TTL_S = 13 * 60 * 60
+export const TTL_S = 13 * 60 * 60
 
 export function controlSessionOptions(): SessionOptions {
   const e = env()

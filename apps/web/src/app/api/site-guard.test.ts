@@ -172,14 +172,25 @@ it('sesi tesnya sah: di MBMA file peta terbuka', async () => {
 
 describe('sesi MBMA di site WBN', () => {
   // persis: sesi control room yang rusak menjawab 401, jadi tidak boleh ikut dianggap lulus
-  const expected = (path: string) => (/^\/api\/(?:tablet|map)\//.test(path) ? 401 : 404)
+  const expected = (path: string) => (path.startsWith('/api/tablet/') ? 401 : 404)
   it.each(guarded)('%s %s lewat proxy', async (method, path) => {
-    expect((await viaProxy(method, path, 'wbn')).status).toBe(expected(path))
+    const res = await viaProxy(method, path, 'wbn')
+    expect(res.status).toBe(expected(path))
+    // isinya juga sama dengan site yang tidak ada, supaya nama site lain tidak bisa ditebak
+    if (res.status === 404) expect(await res.text()).toBe(await (await viaProxy(method, path, 'xyz')).text())
   })
   it.each(guarded)('%s %s langsung ke handler', async (method, path) => {
     expect((await direct(method, path, 'wbn')).status).toBe(expected(path))
     expect(touched).not.toHaveBeenCalled()
   })
+})
+
+it('peta tanpa akses menjawab persis seperti site yang tidak ada, juga dalam Bahasa Inggris', async () => {
+  for (const as of [`${cookie}; fms_lang=en`, 'fms_lang=en', `${mustChange}; fms_lang=en`]) {
+    const res = await viaProxy('GET', '/api/map/tiles/[id]/[z]/[x]/[y]', 'wbn', as)
+    const none = await viaProxy('GET', '/api/map/tiles/[id]/[z]/[x]/[y]', 'xyz', as)
+    expect([res.status, await res.json()]).toEqual([none.status, await none.json()])
+  }
 })
 
 describe('route global selain yang terbuka', () => {
@@ -200,8 +211,8 @@ describe('route global selain yang terbuka', () => {
 describe('wajib ganti password: tidak ada data site yang terbuka', () => {
   const site = guarded.filter(([, p]) => !p.startsWith('/api/tablet/'))
   it.each(site)('%s %s', async (method, path) => {
-    // file peta punya cek sendiri (dua jenis cookie) dan menjawab 401
-    const expected = path.startsWith('/api/map/') ? 401 : 403
+    // file peta punya cek sendiri (dua jenis cookie): tanpa akses = site yang tidak ada
+    const expected = path.startsWith('/api/map/') ? 404 : 403
     expect((await viaProxy(method, path, 'mbma', mustChange)).status).toBe(expected)
     expect((await direct(method, path, 'mbma', mustChange)).status).toBe(expected)
     expect(touched).not.toHaveBeenCalled()

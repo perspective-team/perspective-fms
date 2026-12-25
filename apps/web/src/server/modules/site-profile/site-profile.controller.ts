@@ -2,14 +2,8 @@ import 'server-only'
 import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
-import { currentSite } from '../../site-context'
-import { hasSession } from '../site-map/basemap.controller'
+import { requireMapSession } from '../site-map/basemap.controller'
 import * as service from './site-profile.service'
-
-/** File peta dibuka control room dan tablet, jadi cukup salah satu sesinya untuk site ini. */
-async function requireMapSession(req: Request) {
-  if (!(await hasSession(req.headers.get('cookie'), currentSite().id))) throw Errors.unauthorized()
-}
 
 /**
  * `GET /api/map/layout`: GeoJSON mentah (bukan `{ data }`) karena dipakai langsung sebagai URL source MapLibre.
