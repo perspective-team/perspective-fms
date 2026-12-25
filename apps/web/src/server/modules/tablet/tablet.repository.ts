@@ -86,10 +86,12 @@ export async function openSession(
 export async function sessionInfo(id: number, sql: Db = db()) {
   const [r] = await sql<
     { shiftDate: string; shiftCode: ShiftCode; loginAt: Date; hmLogin: number | null; workStarted: boolean }[]
-    // `>` bukan `>=`: waktu bulat per detik, jadi Operasi di detik login masih sisa sebelum operator ini (Reset demo)
+    // Operasi di detik login = sisa sebelum operator ini (Reset demo), kecuali P2H sesi ini sudah terkirim: jam demo
+    // yang dijeda membuat login dan Mulai kerja jatuh di detik yang sama
   >`SELECT s.shift_date, s.shift_code, s.login_at, s.hm_login,
       EXISTS (SELECT 1 FROM unit_state_log l
-              WHERE l.unit_id = s.unit_id AND l.status = 'operating' AND l.started_at > s.login_at) AS work_started
+              WHERE l.unit_id = s.unit_id AND l.status = 'operating'
+                AND (l.started_at > s.login_at OR (l.started_at = s.login_at AND s.p2h IS NOT NULL))) AS work_started
     FROM operator_session s WHERE s.id = ${id}`
   return r ?? null
 }
