@@ -11,6 +11,12 @@ describe('kunci dedupe event ops (#49)', () => {
       key({ type: 'weather_changed', condition: 'cerah' }),
     )
   })
+  it('status sama diset dua kali dari control room di jam yang dijeda tidak dianggap kembar, kiriman ulang iya', () => {
+    const set = (eventId: string) =>
+      key({ type: 'status_set', unitId: 'DT-101', status: 'standby', reasonCode: 'S01', eventId })
+    expect(set('a')).not.toBe(set('b'))
+    expect(set('a')).toBe(set('a'))
+  })
   it('fleet dan sesi HM beda tidak dianggap kembar', () => {
     expect(key({ type: 'fleet_assigned', unitId: 'DT-101', fleetId: 'F1' })).not.toBe(
       key({ type: 'fleet_assigned', unitId: 'DT-101', fleetId: null }),

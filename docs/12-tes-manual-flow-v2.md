@@ -289,6 +289,11 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Ubah HM: angka baru tampil di panel dalam beberapa detik dan terus naik dari angka itu. Batas speed, Payload, Status sejak, dan Data terakhir ikut bergerak tanpa memuat ulang halaman.
 - [ ] Cutover shift: tambah, ubah, batalkan ritase; betulkan fuel dan status satu unit serta HM satu sesi. Semua minta alasan dan masuk Riwayat koreksi dengan nilai sebelum dan sesudah. Total di atas dan laporan Produksi ikut berubah.
 - [ ] Tutup shift: semua tombol ubah hilang, juga di layar orang lain. Dispatcher tidak punya Buka lagi, `admin` punya dan wajib isi alasan. Shift yang masih berjalan tidak bisa ditutup.
+- [ ] Tutup shift selagi ada operator shift itu yang masih login di tablet: ditolak dan unitnya disebut; sesudah Shift selesai bisa ditutup.
+- [ ] Tambah ritase di Cutover shift, lalu ritase alat unit itu datang telat dalam 2 menit: masuk "Perlu dicek" dengan alasan "Sudah ditambah control room", total tidak dobel.
+- [ ] Turunkan HM unit yang operatornya sedang login: Shift selesai menerima HM meter yang baru.
+- [ ] Unit simulasi: pilih operator yang sedang login di unit lain: ditolak dan unitnya disebut.
+- [ ] Pensil Front loading membuka dialog dengan Next to load, pensil Dumping dengan Next to dump.
 - [ ] Playback: slider kecepatan 1x sampai 100x dengan mouse dan panah keyboard. Site Editor: sakelar View / Editor view; role tanpa hak edit cuma melihat View.
 - [ ] Mode EN dan tema terang: semua teks berbahasa Inggris dan terbaca.
 

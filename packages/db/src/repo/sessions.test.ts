@@ -513,6 +513,31 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
       })
     })
 
+    it('HM dibetulkan control room jadi awal baru: HM sesi sebelum itu diabaikan, sesudahnya dihitung', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        await insertSession(sql, {
+          unit: DT,
+          loginAt: at('01:00'),
+          logoutAt: at('02:00'),
+          hmLogin: 5290,
+          hmLogout: 5300,
+        })
+        await sql`UPDATE unit SET hm_set = 5100, hm_set_at = ${at('02:30')} WHERE id = ${DT}`
+        const current = await insertSession(sql, { unit: DT, loginAt: at('05:00') })
+        const max = () => unitMaxHm(sql, { unitId: DT, excludeSessionId: current })
+        expect(await max()).toBe(5100)
+        await insertSession(sql, {
+          unit: DT,
+          loginAt: at('02:00'),
+          logoutAt: at('04:00'),
+          hmLogin: 5300,
+          hmLogout: 5104,
+        })
+        expect(await max()).toBe(5104)
+      })
+    })
+
     it('tidak ada HM sama sekali: null', async () => {
       await withRollback(async (sql) => {
         await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
@@ -664,6 +689,23 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
           { hmLogout: number | null }[]
         >`SELECT hm_logout FROM operator_session WHERE id = ${current}`
         expect(cur?.hmLogout).toBeNull()
+      })
+    })
+
+    it('shift sesi itu sudah ditutup control room: tidak diisi', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        await insertSession(sql, {
+          unit: DT,
+          loginAt: at('01:00'),
+          logoutAt: at('02:00'),
+          reason: 'timeout',
+        })
+        const current = await insertSession(sql, { unit: DT, loginAt: at('11:00'), shiftCode: 'NS' })
+        await sql`
+          INSERT INTO shift_close (shift_date, shift_code, closed_by, closed_at)
+          VALUES (${DAY}, 'DS', 'dispatcher', ${at('10:30')})`
+        expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBeNull()
       })
     })
 

@@ -70,6 +70,7 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
     status: input.status,
     reasonCode,
     source: 'dispatcher',
+    eventId: crypto.randomUUID(),
   })
   await sendSim({ cmd: 'set_status', unitId, status: input.status, reasonCode })
   await tellTablet(
@@ -102,8 +103,12 @@ export async function setOperator(unitId: string, input: SetOperatorInput, actor
     if (!sim && !hasTablet) {
       throw Errors.conflict(tr('Unit ini tidak punya tablet. Atur operatornya di Master Data.'))
     }
-    if (sim && (await openSessions(sql, { operatorId: op.id, source: 'tablet' })).length > 0) {
-      throw Errors.conflict(tr('{0} sedang login di tablet unit lain.', op.name))
+    // unit yang ditinggalkan operator tiruan tetap jalan tanpa sesi, jadi operator yang sedang bekerja tidak dipindah
+    const [elsewhere] = sim ? await openSessions(sql, { operatorId: op.id }) : []
+    if (elsewhere) {
+      throw Errors.conflict(
+        tr('{0} sedang login di unit {1}. Pilih operator lain.', op.name, elsewhere.unitId),
+      )
     }
     if (tablet) {
       await closeWithSummary({ session: tablet, at, reason: 'replaced', hm: null, hmSource: null }, sql)
@@ -152,15 +157,22 @@ export async function setHm(unitId: string, input: SetHmInput, actor: string) {
   // bertumpuk; simpan HM mentah kalau terjadi
   const delta = Math.round((input.hm - current) * 10) / 10
   if (delta === 0) throw Errors.conflict(tr('HM sudah sama. Tidak ada yang diubah.'))
+  const at = await siteNow()
   await db().begin(async (tx) => {
-    await tx`UPDATE unit SET hm_offset = hm_offset + ${delta} WHERE id = ${unitId}`
+    await tx`
+      UPDATE unit SET hm_offset = hm_offset + ${delta}, hm_set = ${input.hm}, hm_set_at = ${at} WHERE id = ${unitId}`
+    // HM awal operator yang sedang login ikut turun kalau diambil dari angka yang salah, kalau tidak Shift selesai
+    // menolak HM meter yang benar
+    await tx`
+      UPDATE operator_session SET hm_login = greatest(0, least(hm_login + ${delta}, ${input.hm}))
+      WHERE unit_id = ${unitId} AND logout_at IS NULL AND hm_login > ${input.hm}`
     await audit(tx, actor, 'unit_hm_set', 'unit', unitId, {
       from: current,
       to: input.hm,
       reason: input.reason,
     })
   })
-  await publishOps({ type: 'units_changed', ts: (await siteNow()).toISOString(), actor, unitId })
+  await publishOps({ type: 'units_changed', ts: at.toISOString(), actor, unitId })
   await publishUi({ type: 'site_changed', data: { kind: 'cutover' } })
   return { hm: input.hm }
 }

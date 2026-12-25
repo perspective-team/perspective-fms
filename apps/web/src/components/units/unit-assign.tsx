@@ -79,14 +79,17 @@ export function AssignDialog({
   unitId,
   open,
   onOpenChange,
+  initialKind = 'next_dump',
 }: {
   unitId: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** pilihan awal, mengikuti baris yang diklik (Front loading atau Dumping) */
+  initialKind?: UnitAssignKind
 }) {
   const q = useUnitAssign(open ? unitId : null)
   const loaded = useUnits((s) => s.units[unitId]?.ld ?? false)
-  const [kind, setKind] = useState<UnitAssignKind>('next_dump')
+  const [kind, setKind] = useState<UnitAssignKind>(initialKind)
   const [pick, setPick] = useState('')
   const [note, setNote] = useState('')
   const a = q.data?.assignment

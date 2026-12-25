@@ -127,6 +127,39 @@ describe.skipIf(skip)('Cutover shift (DB sungguhan)', () => {
     })
   })
 
+  it('ritase dibatalkan: ringkasan operator alat muatnya ikut dihitung ulang', async () => {
+    await run(async (sql) => {
+      const { operatorId } = await options(sql)
+      const loader = 'DT-104' // seed bka tanpa alat muat: satu unit dijadikan alat muat selama tes
+      await sql`UPDATE unit SET role = 'loader' WHERE id = ${loader}`
+      const id = await trip(sql)
+      await sql`UPDATE cycle SET loader_unit_id = ${loader} WHERE id = ${id}`
+      const [s] = await sql<{ id: number }[]>`
+        INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, summary)
+        VALUES (${loader},${operatorId}, ${SHIFT.shiftDate}, 'DS', ${at('01:00')}, ${at('09:00')},
+                ${sql.json({ workSeconds: 8 * 3600, cycles: 1 })}) RETURNING id`
+      const cycles = async () =>
+        (await sql`SELECT (summary->>'cycles')::int AS n FROM operator_session WHERE id = ${s?.id ?? 0}`)[0]
+          ?.n
+      await correct({ ...base, type: 'cycle_void', id }, 'dispatcher')
+      expect(await cycles()).toBe(0)
+      await correct({ ...base, type: 'cycle_accept', id }, 'dispatcher')
+      expect(await cycles()).toBe(1)
+    })
+  })
+
+  it('tutup shift ditolak selama operator tablet shift itu belum keluar', async () => {
+    await run(async (sql) => {
+      const { operatorId } = await options(sql)
+      const [s] = await sql<{ id: number }[]>`
+        INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
+        VALUES (${DT}, ${operatorId}, ${SHIFT.shiftDate}, 'DS', ${at('01:00')}) RETURNING id`
+      await expect(close(SHIFT, 'dispatcher')).rejects.toThrow(/DT-103/)
+      await sql`UPDATE operator_session SET logout_at = ${at('11:00')} WHERE id = ${s?.id ?? 0}`
+      await expect(close(SHIFT, 'dispatcher')).resolves.toEqual({ closed: true })
+    })
+  })
+
   it('fuel: total shift jadi angka baru, shift tanpa catatan fuel juga bisa diisi', async () => {
     await run(async (sql) => {
       const liters = async () => (await overview(SHIFT)).units.find((u) => u.unitId === DT)?.fuelL

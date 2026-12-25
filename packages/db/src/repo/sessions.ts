@@ -136,14 +136,19 @@ export async function sessionSummary(sql: Db, params: SessionSummaryParams): Pro
 /**
  * HM terbesar unit dari semua sesi lain (selain `excludeSessionId`): terbesar dari HM awal dan HM akhir, nilai
  * kosong diabaikan. Sesi yang tidak sempat P2H (HM kosong) tidak menyembunyikan HM sesi yang lebih lama.
+ * HM dibetulkan control room (`unit.hm_set`): angka itu jadi awal baru, HM sesi yang dicatat sebelumnya diabaikan.
  */
 export async function unitMaxHm(
   sql: Db,
   p: { unitId: string; excludeSessionId: number },
 ): Promise<number | null> {
   const [row] = await sql<{ hm: number | null }[]>`
-    SELECT max(greatest(hm_login, hm_logout)) AS hm FROM operator_session
-    WHERE unit_id = ${p.unitId} AND id <> ${p.excludeSessionId} AND source = 'tablet'`
+    SELECT greatest(u.hm_set, max(greatest(
+             CASE WHEN u.hm_set_at IS NULL OR s.login_at >= u.hm_set_at THEN s.hm_login END,
+             CASE WHEN u.hm_set_at IS NULL OR s.logout_at >= u.hm_set_at THEN s.hm_logout END))) AS hm
+    FROM unit u LEFT JOIN operator_session s
+      ON s.unit_id = u.id AND s.id <> ${p.excludeSessionId} AND s.source = 'tablet'
+    WHERE u.id = ${p.unitId} GROUP BY u.id`
   return row?.hm ?? null
 }
 
@@ -320,6 +325,7 @@ export async function closeSessionWithSummary(
 /**
  * Operator berikutnya mengisi HM awal: kalau sesi terakhir unit itu (selain `currentSessionId`) ditutup oleh
  * `replaced`, `timeout`, atau `shift_end` tanpa angka HM (unit belum punya HM sama sekali) dan HM akhirnya masih kosong, HM tersebut dipakai sebagai HM akhirnya.
+ * Sesi di shift yang sudah ditutup control room tidak disentuh.
  * Mengembalikan id sesi yang diisi, atau null kalau tidak ada yang perlu diisi.
  */
 export async function fillMissingHmEnd(
@@ -339,6 +345,7 @@ export async function fillMissingHmEnd(
         summary = jsonb_set(coalesce(s.summary, '{}'::jsonb), '{hmEnd}', to_jsonb(${p.hm}::numeric))
     FROM last
     WHERE s.id = last.id AND s.hm_logout IS NULL AND s.end_reason IN ('replaced', 'timeout', 'shift_end')
+      AND NOT EXISTS (SELECT 1 FROM shift_close c WHERE c.shift_date = s.shift_date AND c.shift_code = s.shift_code)
     RETURNING s.id`
   return row?.id ?? null
 }

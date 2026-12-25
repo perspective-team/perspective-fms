@@ -67,17 +67,25 @@ function FuelLevelRow({ unitId }: { unitId: string }) {
 }
 
 /** Front loading + titik buang yang berlaku (Assign) + baris "Menunggu ..." dump truck. */
-function AssignRows({ unitId, onEdit }: { unitId: string; onEdit: (() => void) | null }) {
+function AssignRows({
+  unitId,
+  onEditFront,
+  onEditDump,
+}: {
+  unitId: string
+  onEditFront: (() => void) | null
+  onEditDump: (() => void) | null
+}) {
   const readOnly = useReadOnly()
   const q = useUnitAssign(unitId)
   const a = q.data?.assignment
   if (q.isError) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
   return (
     <>
-      <Row label={tr('Front loading')} onEdit={onEdit}>
+      <Row label={tr('Front loading')} onEdit={onEditFront}>
         {q.isPending ? tr('Memuat') : (a?.load?.name ?? '-')}
       </Row>
-      <Row label={tr('Dumping')} onEdit={onEdit}>
+      <Row label={tr('Dumping')} onEdit={onEditDump}>
         {q.isPending ? tr('Memuat') : (a?.dump?.name ?? '-')}
         {a?.dumpOverridden ? <span className="text-ink-3"> {tr('(diubah)')}</span> : null}
       </Row>
@@ -126,7 +134,9 @@ export function UnitDetail({
   const payloadUnit = usePayloadUnit()
   const hauler = isHauler(master?.cls)
   const recent = stats.data?.live ?? u
-  const waitingFor = stats.data?.expectedOperatorId
+  // login sudah terlihat di data live sebelum statistik (tiap 15 detik) ikut segar
+  const expected = stats.data?.expectedOperatorId
+  const waitingFor = u?.loggedIn && u.operatorId === expected ? null : expected
   const editTrips = edit(canCutover && hauler && !!stats.data, 'trips')
 
   return (
@@ -254,7 +264,13 @@ export function UnitDetail({
                   {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>
               ) : null}
-              {hauler ? <AssignRows unitId={unitId} onEdit={edit(canDispatch, 'assign')} /> : null}
+              {hauler ? (
+                <AssignRows
+                  unitId={unitId}
+                  onEditFront={edit(canDispatch, 'next_load')}
+                  onEditDump={edit(canDispatch, 'next_dump')}
+                />
+              ) : null}
               <FuelLevelRow unitId={unitId} />
               <Row label="Fuel rate">
                 {recent?.fuelLph != null ? fmtQty(recent.fuelLph, tr('L/jam'), 1) : '-'}

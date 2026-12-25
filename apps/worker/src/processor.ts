@@ -9,13 +9,16 @@ import {
   insertAlert,
   insertAlertOnce,
   insertBreakdown,
+  isShiftClosed,
   latestOpenBreakdownId,
+  lockShift,
   openSessions,
   openSimSession,
   operatorShiftRitase,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
+  tripNear,
 } from '@fms/db'
 import {
   type CycleRecord,
@@ -160,7 +163,7 @@ const ALERT_COOLDOWN_MS = 10 * 60_000
 export function opsDedupeExtra(e: OpsEvent): string {
   switch (e.type) {
     case 'status_set':
-      return `${e.status}:${e.reasonCode}`
+      return `${e.status}:${e.reasonCode}:${e.eventId ?? ''}`
     case 'breakdown_updated':
       return e.status
     case 'sim_operator_session':
@@ -745,11 +748,24 @@ export class Processor {
     }
     const d = (x: number | null) => (x === null ? null : new Date(x))
     this.writer.enqueue('cycle', async (sql) => {
-      // shift sudah ditutup control room: ritase telat tidak mengubah angkanya, masuk daftar perlu dicek
-      const [closed] = await sql`
-        SELECT 1 FROM shift_close WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code}`
-      if (closed && c.status === 'valid') c = { ...c, status: 'suspect', suspectReason: 'shift_closed' }
-      const [row] = await sql<{ id: number }[]>`
+      const row = await sql.begin(async (tx) => {
+        if (c.status === 'valid') {
+          const q = tx as unknown as Db
+          const shiftKey = { shiftDate: shift.shiftDate, shiftCode: shift.code }
+          await lockShift(q, shiftKey)
+          // ritase telat yang shift-nya sudah ditutup, atau yang sudah ditambah tangan di control room: tidak
+          // dihitung, masuk daftar perlu dicek
+          const suspectReason = (await isShiftClosed(q, shiftKey))
+            ? 'shift_closed'
+            : (await tripNear(q, { unitId: u.id, at: new Date(c.dumpEndAt), addedOnly: true }))
+              ? 'duplicate'
+              : null
+          if (suspectReason) {
+            c = { ...c, status: 'suspect', suspectReason }
+            if (u.ritShiftKey === key) u.rit--
+          }
+        }
+        const [r] = await tx<{ id: number }[]>`
         INSERT INTO cycle (unit_id, operator_id, loader_unit_id, fleet_id, material_code, load_geofence_id, dump_geofence_id,
                            shift_date, shift_code, queue_load_at, load_start_at, load_end_at, dump_arrive_at, dump_start_at,
                            dump_end_at, queue_load_s, load_s, haul_s, queue_dump_s, dump_s, payload, payload_source,
@@ -761,6 +777,8 @@ export class Processor {
                 ${c.status}, ${c.suspectReason}, 'geofence')
         ON CONFLICT (unit_id, dump_end_at) DO NOTHING
         RETURNING id`
+        return r
+      })
       if (!row) return // replay batch: ritase ini sudah tercatat (#5)
       if (c.status === 'valid' && row) u.lastCycleId = row.id
       else if (c.status !== 'valid') u.lastCycleId = null

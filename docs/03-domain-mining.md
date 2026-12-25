@@ -198,8 +198,8 @@ Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanp
 **Koreksi control room** (Cutover shift, 25 Des 2026):
 - Yang dihitung di semua angka = `status <> 'suspect'`, jadi `valid` dan `manual` (ditambah atau dikoreksi orang).
 - Ritase yang dibatalkan = `suspect` dengan alasan `voided`: tidak dihitung, tidak dihapus.
-- Ritase yang datang telat ke shift yang sudah ditutup = `suspect` dengan alasan `shift_closed`.
-- Koreksi HM dari panel unit menyimpan selisihnya di `unit.hm_offset`, ditambahkan ke setiap HM dari alat sesudahnya.
+- Ritase yang datang telat ke shift yang sudah ditutup = `suspect` dengan alasan `shift_closed`. Yang jatuh dalam 2 menit dari ritase tambahan control room = `suspect` dengan alasan `duplicate`.
+- Koreksi HM dari panel unit menyimpan selisihnya di `unit.hm_offset`, ditambahkan ke setiap HM dari alat sesudahnya. HM sesi yang dicatat sebelum koreksi terakhir (`unit.hm_set_at`) tidak lagi jadi batas bawah HM unit, gantinya angka koreksi itu (`unit.hm_set`).
 - Operator unit simulasi yang dipilih control room menggantikan operator roster, cuma di shift itu.
 
 **Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.

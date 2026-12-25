@@ -1,5 +1,5 @@
 import 'server-only'
-import { type Db, rebuildStateDay, sessionSummary } from '@fms/db'
+import { type Db, isShiftClosed, lockShift, rebuildStateDay, sessionSummary, tripNear } from '@fms/db'
 import { currentShiftSchedule, type ShiftInfo, shiftByDate, shiftsBetween } from '@fms/domain'
 import { isHauler, type RoleId } from '@fms/shared'
 import { tr } from '@/lib/i18n'
@@ -78,7 +78,18 @@ export async function unitStates(key: ShiftKey, unitId: string) {
   return repo.states(key, unitId)
 }
 
-type Applied = { action: string; unitId: string; from: unknown; to: unknown; trips?: true; states?: true }
+type Applied = {
+  action: string
+  unitId: string
+  from: unknown
+  to: unknown
+  trips?: true
+  states?: true
+  /** alat muat sebelum dan sesudah koreksi ritase */
+  loaders?: (string | null)[]
+}
+
+const asDb = (tx: Tx) => tx as unknown as Db
 
 const tripGone = () => Errors.notFound(tr('Ritase'))
 
@@ -103,8 +114,10 @@ async function cycleEdit(tx: Tx, c: CorrectionOf<'cycle_edit'>): Promise<Applied
     dumpGeofenceId: t.dumpGeofenceId,
   }
   if (JSON.stringify(from) === JSON.stringify(to)) throw Errors.badRequest(tr('Tidak ada yang diubah.'))
+  const before = await repo.tripLoader(tx, c.id)
   await repo.updateTrip(tx, c)
-  return { action: 'cutover_cycle_edit', unitId: t.unitId, from, to, trips: true }
+  const loaders = [before, await repo.tripLoader(tx, c.id)]
+  return { action: 'cutover_cycle_edit', unitId: t.unitId, from, to, trips: true, loaders }
 }
 
 async function cycleAdd(tx: Tx, c: CorrectionOf<'cycle_add'>, s: ShiftInfo, now: Date): Promise<Applied> {
@@ -113,7 +126,7 @@ async function cycleAdd(tx: Tx, c: CorrectionOf<'cycle_add'>, s: ShiftInfo, now:
   if (at < s.start || at >= s.end || at > now) {
     throw Errors.badRequest(tr('Jam buang harus di dalam shift ini dan sudah lewat.'))
   }
-  if (await repo.tripNear(tx, c.unitId, at)) {
+  if (await tripNear(asDb(tx), { unitId: c.unitId, at })) {
     throw Errors.conflict(tr('Unit ini sudah punya ritase di sekitar jam itu. Periksa daftarnya dulu.'))
   }
   const id = await repo.insertTrip(tx, c)
@@ -124,6 +137,7 @@ async function cycleAdd(tx: Tx, c: CorrectionOf<'cycle_add'>, s: ShiftInfo, now:
     from: null,
     to: { id, dumpEndAt, operatorId, materialCode, payload, loadGeofenceId, dumpGeofenceId },
     trips: true,
+    loaders: [await repo.tripLoader(tx, id)],
   }
 }
 
@@ -142,6 +156,7 @@ async function cycleStatus(tx: Tx, c: CorrectionOf<'cycle_void' | 'cycle_accept'
     from: { ...row, status: t.status, suspectReason: t.suspectReason },
     to: { ...row, status: accept ? 'manual' : 'suspect' },
     trips: true,
+    loaders: [await repo.tripLoader(tx, c.id)],
   }
 }
 
@@ -230,7 +245,7 @@ function apply(tx: Tx, c: Correction, s: ShiftInfo, now: Date): Promise<Applied>
 /** Ringkasan Shift selesai menyimpan ritase dan detik status, jadi ikut dihitung ulang. */
 async function refreshSummaries(tx: Tx, key: ShiftKey, unitId: string) {
   for (const s of await repo.summarizedSessions(tx, key, unitId)) {
-    const summary = await sessionSummary(tx as unknown as Db, {
+    const summary = await sessionSummary(asDb(tx), {
       unitId,
       from: s.loginAt,
       to: new Date(s.loginAt.getTime() + s.workSeconds * 1000),
@@ -247,12 +262,14 @@ export async function correct(c: Correction, actor: string) {
   const s = shiftOf(c, now)
   const done = await db()
     .begin(async (tx) => {
-      await repo.lockShift(tx, c)
-      if (await repo.isClosed(tx, c)) {
+      await lockShift(asDb(tx), c)
+      if (await isShiftClosed(asDb(tx), c)) {
         throw Errors.conflict(tr('Shift ini sudah ditutup. Minta admin membukanya lagi.'))
       }
       const r = await apply(tx, c, s, now)
-      if (r.trips || r.states) await refreshSummaries(tx, c, r.unitId)
+      if (r.trips || r.states) {
+        for (const id of new Set([r.unitId, ...(r.loaders ?? [])])) if (id) await refreshSummaries(tx, c, id)
+      }
       await audit(tx, actor, r.action, 'shift', entityId(c), {
         unitId: r.unitId,
         from: r.from,
@@ -287,8 +304,17 @@ export async function close(key: ShiftKey, actor: string) {
     throw Errors.conflict(tr('Shift ini masih berjalan. Tutup sesudah jam shift selesai.'))
   }
   await db().begin(async (tx) => {
-    await repo.lockShift(tx, key)
-    if (await repo.isClosed(tx, key)) throw Errors.conflict(tr('Shift ini sudah ditutup.'))
+    await lockShift(asDb(tx), key)
+    if (await isShiftClosed(asDb(tx), key)) throw Errors.conflict(tr('Shift ini sudah ditutup.'))
+    const units = await repo.openTabletUnits(tx, key)
+    if (units.length > 0) {
+      throw Errors.conflict(
+        tr(
+          'Masih ada operator yang login dari shift ini: {0}. Minta Shift selesai di tabletnya, atau ganti operatornya di Site Monitor, lalu tutup lagi.',
+          units.join(', '),
+        ),
+      )
+    }
     await repo.insertClose(tx, key, actor, now)
     await audit(tx, actor, 'cutover_close', 'shift', entityId(key), {})
   })
@@ -299,7 +325,7 @@ export async function close(key: ShiftKey, actor: string) {
 export async function reopen(key: ShiftKey & { reason: string }, user: { userId: string; role: RoleId }) {
   if (!canReopen(user.role)) throw Errors.forbidden()
   await db().begin(async (tx) => {
-    await repo.lockShift(tx, key)
+    await lockShift(asDb(tx), key)
     if (!(await repo.deleteClose(tx, key))) throw Errors.conflict(tr('Shift ini belum ditutup.'))
     await audit(tx, user.userId, 'cutover_reopen', 'shift', entityId(key), { reason: key.reason })
   })

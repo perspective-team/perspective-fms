@@ -7,15 +7,13 @@ import type { CorrectionOf, ShiftKey } from './cutover.schema'
 
 // ------------------------------------------------------------------ tutup shift
 
-/** Semua penulis data satu shift antre di sini, jadi koreksi tidak bisa menyelinap di sela penutupan. */
-export async function lockShift(tx: Tx, s: ShiftKey): Promise<void> {
-  await tx`SELECT pg_advisory_xact_lock(hashtext(${`shift_close:${s.shiftDate}:${s.shiftCode}`}))`
-}
-
-export async function isClosed(tx: Tx, s: ShiftKey): Promise<boolean> {
-  const [r] = await tx`
-    SELECT 1 FROM shift_close WHERE shift_date = ${s.shiftDate} AND shift_code = ${s.shiftCode}`
-  return !!r
+/** Unit yang operator tabletnya masih login dari shift itu: HM akhir dan ringkasannya baru ditulis saat keluar. */
+export async function openTabletUnits(tx: Tx, s: ShiftKey): Promise<string[]> {
+  const rows = await tx<{ unitId: string }[]>`
+    SELECT DISTINCT unit_id FROM operator_session
+    WHERE shift_date = ${s.shiftDate} AND shift_code = ${s.shiftCode} AND logout_at IS NULL AND source = 'tablet'
+    ORDER BY unit_id`
+  return rows.map((r) => r.unitId)
 }
 
 export async function insertClose(tx: Tx, s: ShiftKey, actor: string, at: Date): Promise<void> {
@@ -162,16 +160,26 @@ export async function tripForUpdate(tx: Tx, s: ShiftKey, id: number) {
   return r ?? null
 }
 
-/** Fleet mengikuti front muatnya. Front tanpa fleet: fleet lama dipertahankan. */
+/** Kolom fleet yang memuat di front itu (yang aktif didahulukan). */
+const fleetOf = (tx: Tx, col: 'id' | 'loader_unit_id', loadGeofenceId: string | null) =>
+  tx`(SELECT ${tx(col)} FROM fleet WHERE load_geofence_id = ${loadGeofenceId} ORDER BY is_active DESC, id LIMIT 1)`
+
+/** Alat muat ritase itu, supaya ringkasan operatornya ikut dihitung ulang. */
+export async function tripLoader(tx: Tx, id: number): Promise<string | null> {
+  const [r] = await tx<
+    { loader: string | null }[]
+  >`SELECT loader_unit_id AS loader FROM cycle WHERE id = ${id}`
+  return r?.loader ?? null
+}
+
+/** Fleet dan alat muat mengikuti front muatnya. Front tanpa fleet: fleet lama dipertahankan. */
 export async function updateTrip(tx: Tx, c: CorrectionOf<'cycle_edit'>): Promise<void> {
   await tx`
     UPDATE cycle SET operator_id = ${c.operatorId}, material_code = ${c.materialCode}, payload = ${c.payload},
            fleet_id = CASE WHEN load_geofence_id IS DISTINCT FROM ${c.loadGeofenceId}
-             THEN coalesce((SELECT id FROM fleet WHERE load_geofence_id = ${c.loadGeofenceId}
-                            ORDER BY is_active DESC, id LIMIT 1), fleet_id)
-             ELSE fleet_id END,
-           loader_unit_id = CASE WHEN load_geofence_id IS DISTINCT FROM ${c.loadGeofenceId} THEN NULL
-             ELSE loader_unit_id END,
+             THEN coalesce(${fleetOf(tx, 'id', c.loadGeofenceId)}, fleet_id) ELSE fleet_id END,
+           loader_unit_id = CASE WHEN load_geofence_id IS DISTINCT FROM ${c.loadGeofenceId}
+             THEN ${fleetOf(tx, 'loader_unit_id', c.loadGeofenceId)} ELSE loader_unit_id END,
            load_geofence_id = ${c.loadGeofenceId}, dump_geofence_id = ${c.dumpGeofenceId}, status = 'manual'
     WHERE id = ${c.id}`
 }
@@ -180,22 +188,13 @@ export async function setTripStatus(tx: Tx, id: number, status: 'suspect' | 'man
   await tx`UPDATE cycle SET status = ${status}, suspect_reason = ${reason} WHERE id = ${id}`
 }
 
-/** Ritase lain yang dihitung di unit itu dalam 2 menit dari `at`: hampir pasti ritase yang sama. */
-export async function tripNear(tx: Tx, unitId: string, at: Date): Promise<boolean> {
-  const [r] = await tx`
-    SELECT 1 FROM cycle WHERE unit_id = ${unitId}
-      AND dump_end_at BETWEEN ${new Date(at.getTime() - 120_000)} AND ${new Date(at.getTime() + 120_000)} LIMIT 1`
-  return !!r
-}
-
 export async function insertTrip(tx: Tx, c: CorrectionOf<'cycle_add'>): Promise<number> {
   const at = new Date(c.dumpEndAt)
   const [r] = await tx<{ id: number }[]>`
-    INSERT INTO cycle (unit_id, operator_id, fleet_id, material_code, load_geofence_id, dump_geofence_id, shift_date,
-                       shift_code, load_end_at, dump_end_at, payload, status, source)
-    VALUES (${c.unitId}, ${c.operatorId},
-            (SELECT id FROM fleet WHERE load_geofence_id = ${c.loadGeofenceId} ORDER BY is_active DESC, id LIMIT 1),
-            ${c.materialCode}, ${c.loadGeofenceId}, ${c.dumpGeofenceId}, ${c.shiftDate}, ${c.shiftCode}, ${at}, ${at},
+    INSERT INTO cycle (unit_id, operator_id, fleet_id, loader_unit_id, material_code, load_geofence_id,
+                       dump_geofence_id, shift_date, shift_code, load_end_at, dump_end_at, payload, status, source)
+    VALUES (${c.unitId}, ${c.operatorId}, ${fleetOf(tx, 'id', c.loadGeofenceId)},
+            ${fleetOf(tx, 'loader_unit_id', c.loadGeofenceId)}, ${c.materialCode}, ${c.loadGeofenceId}, ${c.dumpGeofenceId}, ${c.shiftDate}, ${c.shiftCode}, ${at}, ${at},
             ${c.payload}, 'manual', 'manual')
     RETURNING id`
   return r?.id ?? 0

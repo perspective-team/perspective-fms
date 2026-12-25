@@ -26,7 +26,7 @@ import { type UnitStats, useOperators } from '@/lib/queries'
 import { STATUS_LABEL } from '@/lib/status'
 
 /** Yang bisa diubah dari panel unit Site Monitor. */
-export type EditKind = 'status' | 'operator' | 'assign' | 'trips' | 'fuel' | 'hm'
+export type EditKind = 'status' | 'operator' | 'next_load' | 'next_dump' | 'trips' | 'fuel' | 'hm'
 /** Hak ubah pengguna ini: `dispatch` = status, operator, penugasan. `cutover` = angka shift. `maintenance` = papan Breakdown. */
 export type EditAccess = { dispatch: boolean; cutover: boolean; maintenance: boolean }
 
@@ -221,7 +221,8 @@ export function UnitEditDialog({
 }) {
   if (kind === 'status') return <StatusDialog {...{ unitId, onClose }} current={status} />
   if (kind === 'operator') return <OperatorDialog {...{ unitId, onClose }} currentId={operatorId} />
-  if (kind === 'assign') return <AssignDialog unitId={unitId} open onOpenChange={(o) => !o && onClose()} />
+  if (kind === 'next_load' || kind === 'next_dump')
+    return <AssignDialog unitId={unitId} open onOpenChange={(o) => !o && onClose()} initialKind={kind} />
   if (kind === 'hm') return hm == null ? null : <HmDialog {...{ unitId, onClose, hm }} />
   if (!stats) return null
   const shift = shiftOfStats(stats)

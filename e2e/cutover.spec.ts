@@ -157,6 +157,17 @@ test('Site Monitor: ubah status dan HM dari panel unit', async ({ page }) => {
     await toOperating()
   })
 
+  await test.step('pensil Front loading dan Dumping membuka jenis penugasan yang sesuai', async () => {
+    for (const [row, kind] of [
+      ['Front loading', 'Next to load'],
+      ['Dumping', 'Next to dump'],
+    ] as const) {
+      await panel.getByRole('button', { name: `Ubah ${row}`, exact: true }).click()
+      await expect(page.getByRole('radio', { name: kind })).toBeChecked()
+      await page.keyboard.press('Escape')
+    }
+  })
+
   await test.step('HM: angka baru muncul di data live berikutnya', async () => {
     const dialog = page.getByRole('dialog', { name: `Ubah HM ${UNIT}` })
     const input = dialog.getByRole('textbox', { name: 'HM sekarang' })

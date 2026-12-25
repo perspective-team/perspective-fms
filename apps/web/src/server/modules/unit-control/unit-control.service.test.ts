@@ -1,6 +1,6 @@
 // Ganti status, operator, dan HM dari Site Monitor: aturan penolakan dan kejadian yang dikirim ke worker/tablet.
 // DB lokal lewat withRollback.
-import type { Db } from '@fms/db'
+import { type Db, unitMaxHm } from '@fms/db'
 import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
 import type { UnitLive } from '@fms/shared'
 import { KEYS } from '@fms/shared'
@@ -133,9 +133,12 @@ describe.skipIf(skip)('ubah unit dari control room (DB sungguhan)', () => {
       const swap = () => setOperator(DT, { operatorId: b, reason: 'tukar shift' }, 'dispatcher')
       await expect(swap()).rejects.toMatchObject({ status: 409 })
       await session(sql, a, 'sim')
-      const elsewhere = await session(sql, b, 'tablet')
+      // sedang bekerja di unit lain (tablet maupun operator tiruan): tidak dipindah
+      const elsewhere = await session(sql, b, 'sim')
       await sql`UPDATE operator_session SET unit_id = 'DT-104' WHERE id = ${elsewhere}`
-      await expect(swap()).rejects.toThrow(/tablet unit lain/)
+      await expect(swap()).rejects.toThrow(/DT-104/)
+      await sql`UPDATE operator_session SET source = 'tablet' WHERE id = ${elsewhere}`
+      await expect(swap()).rejects.toThrow(/DT-104/)
       await sql`UPDATE operator_session SET logout_at = login_at WHERE id = ${elsewhere}`
       expect(await swap()).toEqual({ waitingLogin: false })
       expect(ops).toHaveBeenCalledWith(
@@ -153,6 +156,22 @@ describe.skipIf(skip)('ubah unit dari control room (DB sungguhan)', () => {
       const [u] = await sql`SELECT hm_offset::float8 AS o FROM unit WHERE id = ${DT}`
       expect(u).toEqual({ o: 19.6 })
       expect(ops).toHaveBeenCalledWith(expect.objectContaining({ type: 'units_changed', unitId: DT }))
+    })
+  })
+
+  it('HM turun: HM awal operator yang sedang login ikut turun, HM sesi lama tidak lagi jadi batas', async () => {
+    await run(true, async (sql, [a = '', b = '']) => {
+      // sesi lokal bertanggal 2026, sesudah jam tes ini: dimundurkan supaya terhitung sesi lama
+      await sql`UPDATE operator_session SET login_at = '2019-01-01', logout_at = '2019-01-02' WHERE unit_id = ${DT}`
+      const old = await session(sql, a, 'tablet')
+      await sql`UPDATE operator_session SET logout_at = login_at - interval '1 hour', hm_logout = 5298 WHERE id = ${old}`
+      const id = await session(sql, b, 'tablet')
+      await sql`UPDATE operator_session SET hm_login = 5298 WHERE id = ${id}`
+      live({ hm: 5300 })
+      await setHm(DT, { hm: 5100, reason: 'cek panel' }, 'dispatcher')
+      const [s] = await sql`SELECT hm_login::float8 AS hm FROM operator_session WHERE id = ${id}`
+      expect(s).toEqual({ hm: 5098 })
+      expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: id })).toBe(5100)
     })
   })
 })

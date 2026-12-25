@@ -3752,7 +3752,8 @@ export const EN: Record<string, string> = {
   'Status unit ini sudah begitu. Tidak ada yang diubah.':
     'The unit already has this status. Nothing was changed.',
   'Operator ini tidak aktif. Pilih operator lain.': 'This operator is inactive. Choose another operator.',
-  '{0} sedang login di tablet unit lain.': "{0} is logged in on another unit's tablet.",
+  '{0} sedang login di unit {1}. Pilih operator lain.':
+    '{0} is logged in on unit {1}. Choose another operator.',
   '{0} sudah login di unit ini.': '{0} is already logged in to this unit.',
   'Unit ini tidak punya tablet. Atur operatornya di Master Data.':
     'This unit has no tablet. Set its operator in Master Data.',
@@ -3762,6 +3763,9 @@ export const EN: Record<string, string> = {
   'Bergerak saat Standby': 'Moving while on Standby',
   'Dibatalkan control room': 'Voided by the control room',
   'Datang setelah shift ditutup': 'Arrived after the shift was closed',
+  'Sudah ditambah control room': 'Already added by the control room',
+  'Masih ada operator yang login dari shift ini: {0}. Minta Shift selesai di tabletnya, atau ganti operatornya di Site Monitor, lalu tutup lagi.':
+    'Operators from this shift are still logged in: {0}. Ask them to end the shift on the tablet, or change the operator in Site Monitor, then close again.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

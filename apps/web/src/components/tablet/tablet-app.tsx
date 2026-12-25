@@ -267,7 +267,9 @@ export function TabletApp() {
             play('message')
             void api('/api/tablet/logout', { method: 'POST' }).finally(() => {
               setStage('login')
-              toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId))
+              toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId), {
+                position: 'top-center',
+              })
             })
             return
           }
@@ -481,7 +483,8 @@ export function TabletApp() {
       setStage('done')
     } else {
       // ketuk dua kali / sesi sudah ditutup di tempat lain: bukan error, cukup kabari lalu ke login
-      toast.info(tr('Sesi sudah ditutup.'))
+      // di atas: pojok kanan bawah menutupi papan PIN layar login
+      toast.info(tr('Sesi sudah ditutup.'), { position: 'top-center' })
       setStage('login')
     }
   }, [])
@@ -489,12 +492,14 @@ export function TabletApp() {
   // sesi ditutup dari luar saat bekerja (operator diganti control room, login di tablet lain): langsung ke login,
   // tidak menunggu stream diputus server (dicek tiap menit)
   const expired = state.error instanceof ApiError && state.error.status === 401
+  // P2H dan bugar selamat menangani sesi tertutup sendiri, kecuali state-nya belum pernah termuat (sinyal jelek)
+  const noForm = (stage === 'p2h' || stage === 'fit') && !state.data
   useEffect(() => {
-    if (stage !== 'main' || !expired) return
+    if (!expired || (stage !== 'main' && !noForm)) return
     // jeda: Shift selesai dan perbaikan selesai juga menutup sesi, layar mereka sendiri didahulukan
     const t = setTimeout(sessionEnded, 1500)
     return () => clearTimeout(t)
-  }, [stage, expired, sessionEnded])
+  }, [stage, noForm, expired, sessionEnded])
   // data sesi operator sebelumnya masih di cache (P2H-nya sudah selesai, formulirnya kosong): ambil punya sesi baru
   // dulu, layar P2H memegang formulir dari render pertama. Gagal = cache dikosongkan, layar P2H menawarkan coba lagi
   const login = useCallback(async () => {

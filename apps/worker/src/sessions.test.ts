@@ -1,7 +1,7 @@
 // Tes integrasi (DB lokal yang sudah dimigrasi dan di-seed, jalankan `make infra && make seed` dulu). Semua data
 // uji masuk di dalam withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
 import { closeEndedSimSessions, type Db, insertAlert } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
 import { channelsFor, KEYS, type OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -410,6 +410,62 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         await runJobs()
         expect(proc.units.get(DT)?.noOperator).toBe(false)
       })
+    })
+  })
+
+  it('ritase alat yang datang telat: kembar dengan yang ditambah control room atau shift tertutup tidak dihitung', async () => {
+    await withRollback(async (tx) => {
+      const sql = asRootDb(tx)
+      const { proc, runJobs } = makeProcessor(sql)
+      await proc.init(null)
+      // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+      Object.assign((proc as any).ctx, { payloads: [], fleets: new Map(), geofenceRows: [] })
+      const [m] = await sql<{ code: string }[]>`SELECT code FROM material ORDER BY code LIMIT 1`
+      const add = async (dumpEnd: Date, source: string) => sql`
+        INSERT INTO cycle (unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status, source)
+        VALUES (${DT}, ${m?.code ?? ''}, ${DAY}, 'DS', ${dumpEnd}, ${dumpEnd}, 40, 'manual', ${source})`
+      const arrive = async (hhmm: string) => {
+        const end = at(hhmm).getTime() + 23_000
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).handleCycle(
+          proc.units.get(DT),
+          {
+            status: 'valid',
+            suspectReason: null,
+            loaderUnitId: null,
+            loadGeofenceId: null,
+            dumpGeofenceId: null,
+            materialCode: m?.code,
+            measuredPayload: 40,
+            queueLoadAt: null,
+            loadStartAt: null,
+            loadEndAt: end - 600_000,
+            dumpArriveAt: null,
+            dumpStartAt: null,
+            dumpEndAt: end,
+            queueLoadS: null,
+            loadS: null,
+            haulS: null,
+            queueDumpS: null,
+            dumpS: null,
+            distanceLoadedM: null,
+          },
+          end,
+        )
+        await runJobs()
+        const [r] = await sql`
+          SELECT status, suspect_reason AS why FROM cycle WHERE unit_id = ${DT} AND dump_end_at = ${new Date(end)}`
+        return { ...r, rit: proc.units.get(DT)?.rit }
+      }
+      await add(at('02:15'), 'manual')
+      expect(await arrive('02:15')).toEqual({ status: 'suspect', why: 'duplicate', rit: 0 })
+      // ritase alat yang cuma dikoreksi bukan ritase tambahan
+      await add(at('03:00'), 'geofence')
+      expect(await arrive('03:00')).toEqual({ status: 'valid', why: null, rit: 1 })
+      await sql`
+        INSERT INTO shift_close (shift_date, shift_code, closed_by, closed_at)
+        VALUES (${DAY}, 'DS', 'dispatcher', ${at('10:30')})`
+      expect(await arrive('04:00')).toEqual({ status: 'suspect', why: 'shift_closed', rit: 1 })
     })
   })
 
