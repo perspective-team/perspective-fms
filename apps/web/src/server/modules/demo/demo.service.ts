@@ -4,7 +4,7 @@ import { fmtTime, repairEdgeRefs } from '@fms/domain'
 import { isHauler, KEYS, type WeatherCondition } from '@fms/shared'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -156,6 +156,13 @@ export async function weather(condition: WeatherCondition, actor: string) {
   return { condition }
 }
 
+/** Batalkan semua perintah terbuka. Dikunci dari yang terbaru, urutan yang sama dengan worker saat perintah diterima. */
+const cancelOpenOrders = (q: Db | Tx) => q`
+  WITH o AS (
+    SELECT id FROM dispatch_order WHERE status IN ('sent', 'acknowledged', 'in_progress')
+    ORDER BY id DESC FOR UPDATE)
+  UPDATE dispatch_order d SET status = 'cancelled' FROM o WHERE d.id = o.id`
+
 /**
  * Reset ke kondisi awal: assignment fleet awal, F5 nonaktif, breakdown selesai, zona peledakan mati,
  * alert & saran & perintah yang masih terbuka ditutup. Posisi unit lanjut dari posisi sekarang.
@@ -174,7 +181,7 @@ export async function reset(actor: string) {
   await sql.begin(async (tx) => {
     const q = tx as unknown as typeof sql
     // perintah dulu, baru penugasan: urutan kunci yang sama dengan worker dan Cari pengganti
-    await q`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
+    await cancelOpenOrders(tx)
     const current = await q<
       { unitId: string; fleetId: string | null }[]
     >`SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`
@@ -226,6 +233,9 @@ export async function reset(actor: string) {
   }
   await setWeather('cerah', actor)
   await sendSim({ cmd: 'reset' })
+  // perintah yang dibuat selama reset berjalan dibuang simulator, jadi `sent` selamanya. Sesudah `reset` terkirim (bukan
+  // di akhir transaksi) supaya semua yang sempat dibuang pasti sudah tersimpan dan ikut dibatalkan
+  await cancelOpenOrders(sql)
   await publishOps({ type: 'demo_reset', ts: at.toISOString(), actor })
   await publishUi({ type: 'order_updated', data: { kind: 'reset' } })
   await publishUi({ type: 'site_changed', data: { kind: 'fleets' } })
