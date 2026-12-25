@@ -1,6 +1,14 @@
 import type { AccessMap, UiEvent } from '@fms/shared'
+import { cookies } from 'next/headers'
 import { getRoleAccess } from '@/server/auth/access'
-import { controlSession, requireUser, SSE_RECHECK_MS, userForSite } from '@/server/auth/session'
+import {
+  CONTROL_COOKIE,
+  openControlCookie,
+  requireUser,
+  SSE_MAX_MISSED,
+  SSE_RECHECK_MS,
+  userForSite,
+} from '@/server/auth/session'
 import { handle } from '@/server/http'
 import { logger } from '@/server/logger'
 import { filterForRole, initialSnapshot } from '@/server/modules/units/live.service'
@@ -15,7 +23,8 @@ export const runtime = 'nodejs'
 export const GET = handle(async (req: Request) => {
   // dibaca ulang berkala: akses dicabut = stream ditutup, role berubah = event berikutnya ikut role baru
   let user = await requireUser()
-  const { userId, pw } = await controlSession()
+  // masih tersegel, supaya masa berlakunya ikut dicek tiap kali dibuka
+  const sealed = (await cookies()).get(CONTROL_COOKIE)?.value ?? ''
   const siteId = currentSite().id
   // hak akses dibaca sekali saat terhubung, dibaca ulang tiap hak akses diubah
   let access: AccessMap = await getRoleAccess()
@@ -39,13 +48,29 @@ export const GET = handle(async (req: Request) => {
           .catch((err) => logger.warn({ err }, 'hak akses SSE gagal dimuat ulang'))
       if (filterForRole(ev, user, access)) send(raw)
     })
+    let pending = false
+    let missed = 0
     const recheck = setInterval(() => {
-      userForSite({ userId, pw }, siteId)
+      if (missed >= SSE_MAX_MISSED) {
+        logger.warn({ siteId, missed }, 'akses SSE terlalu lama tidak bisa dicek, stream ditutup')
+        close()
+        return
+      }
+      missed++
+      // jawaban lama yang lambat tidak boleh menimpa yang lebih baru
+      if (pending) return
+      pending = true
+      openControlCookie(sealed)
+        .then((cookie) => userForSite(cookie, siteId))
         .then((fresh) => {
+          missed = 0
           if (fresh) user = fresh
           else close()
         })
         .catch((err) => logger.warn({ err }, 'akses SSE gagal dicek ulang'))
+        .finally(() => {
+          pending = false
+        })
     }, SSE_RECHECK_MS)
     return () => {
       clearInterval(recheck)

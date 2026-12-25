@@ -68,6 +68,12 @@ async function change(currentPassword: string, newPassword: string) {
   return { status: res.status, body: await res.json() }
 }
 
+/** Status dan isi cookie sesudah keluar ('' = dihapus). */
+async function signOut() {
+  const res = await logout(new Request('http://x/api/auth/logout', { method: 'POST' }))
+  return [res.status, jar.get('fms_session')]
+}
+
 const row = async (sql: Db) => {
   const [r] = await sql<{ passwordHash: string; mustChangePassword: boolean }[]>`
     SELECT password_hash, must_change_password FROM core.account WHERE id = 'uji.ganti'`
@@ -103,8 +109,9 @@ describe.skipIf(skip)('ganti password wajib (DB sungguhan)', () => {
         userId: 'uji.ganti',
         pw: passwordStamp(r.passwordHash),
       })
-      expect(await audits(sql)).toMatchObject([
-        { siteId: null, action: 'user_password_change', entityId: 'uji.ganti' },
+      // tanpa IP dan perangkat: baris ini disimpan terus, tidak seperti baris login
+      expect(await audits(sql)).toEqual([
+        { siteId: null, action: 'user_password_change', entityId: 'uji.ganti', data: {} },
       ])
       expect(await currentAccount()).toMatchObject({ id: 'uji.ganti', mustChangePassword: false })
     }))
@@ -179,7 +186,19 @@ describe.skipIf(skip)('ganti password wajib (DB sungguhan)', () => {
     }))
 
   it('wajib ganti password: logout tetap bisa', () =>
-    open(async () => {
-      expect((await logout(new Request('http://x/api/auth/logout', { method: 'POST' }))).status).toBe(200)
+    open(async (sql) => {
+      expect(await signOut()).toEqual([200, ''])
+      expect((await audits(sql)).map((a) => a.action)).toEqual(['logout'])
     }))
+
+  it('logout dengan cookie yang sudah mati: cookie dihapus, tanpa baris log atas nama akun itu', () =>
+    open(async (sql) => {
+      await seal('hash-lama')
+      expect(await signOut()).toEqual([200, ''])
+      expect(await audits(sql)).toHaveLength(0)
+    }))
+})
+
+it('logout saat core tidak bisa dibaca: cookie tetap dihapus', async () => {
+  expect(await signOut()).toEqual([200, ''])
 })

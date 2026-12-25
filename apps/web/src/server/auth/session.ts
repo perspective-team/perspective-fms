@@ -2,7 +2,7 @@ import 'server-only'
 import type { AccountRow } from '@fms/db'
 import { isReadOnlyRole } from '@fms/domain'
 import type { BuiltinRole, RoleId } from '@fms/shared'
-import { getIronSession, type SessionOptions } from 'iron-session'
+import { getIronSession, type SessionOptions, unsealData } from 'iron-session'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { tr } from '@/lib/i18n'
@@ -20,6 +20,8 @@ export const LAST_SITE_COOKIE = 'fms_last_site'
 
 /** Stream yang terbuka mengecek ulang akses akunnya tiap sekian. */
 export const SSE_RECHECK_MS = 30_000
+/** Sekian putaran berturut-turut tanpa pengecekan yang berhasil: stream ditutup. */
+export const SSE_MAX_MISSED = 10
 
 /** 12 jam + jeda, cukup untuk satu shift. */
 const TTL_S = 13 * 60 * 60
@@ -46,6 +48,12 @@ export function tabletSessionOptions(): SessionOptions {
 
 export async function controlSession() {
   return getIronSession<Partial<SessionCookie>>(await cookies(), controlSessionOptions())
+}
+
+/** Buka cookie control room yang masih tersegel. Rusak atau lewat masa berlakunya = kosong. */
+export async function openControlCookie(sealed: string): Promise<Partial<SessionCookie>> {
+  const { password, ttl } = controlSessionOptions()
+  return unsealData<Partial<SessionCookie>>(sealed, { password, ttl }).catch(() => ({}))
 }
 
 export async function tabletSession() {

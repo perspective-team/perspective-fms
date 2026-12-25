@@ -103,6 +103,20 @@ describe('tile', () => {
       expect((await call(`fms_session=${await seal({ userId, pw: 'x' })}`)).status, userId).toBe(401)
   })
 
+  it('cookie control room lewat masa berlakunya: 401', async () => {
+    const ttl = 13 * 60 * 60
+    const sealed = await sealData({ userId: 'admin', pw: 'x' }, { password: SECRET, ttl })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      expect((await call(`fms_session=${sealed}`)).status).toBe(200)
+      // iron memberi kelonggaran jam 60 detik
+      vi.setSystemTime(Date.now() + (ttl + 61) * 1000)
+      expect((await call(`fms_session=${sealed}`)).status).toBe(401)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('cookie dari sebelum ada tanda password: 401', async () => {
     expect((await call(`fms_session=${await seal({ userId: 'admin' })}`)).status).toBe(401)
   })

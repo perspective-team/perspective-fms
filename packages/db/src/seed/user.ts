@@ -107,7 +107,7 @@ export async function addUser(
         )
       }
       await tx`UPDATE core.account SET full_name = ${name}, title = ${p.title}, password_hash = ${hash},
-        global_role = ${globalRole}, is_active = true, is_demo = false WHERE id = ${id}`
+        global_role = ${globalRole}, is_active = true, is_demo = false, must_change_password = false WHERE id = ${id}`
     }
     if (!globalRole) {
       // turun dari role global: baris nonaktif di semua site supaya namanya tetap tampil di riwayat site itu.

@@ -9,10 +9,15 @@ import { passwordStamp } from '@/server/sites'
 vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-fms-site': 'mbma' }),
-  cookies: async () => ({ get: () => undefined }),
+  cookies: async () => ({ get: () => ({ value: 'segel' }) }),
 }))
 const cookie = { userId: 'u1', pw: '' }
-vi.mock('iron-session', () => ({ getIronSession: async () => cookie }))
+let expiresAt = Number.POSITIVE_INFINITY
+vi.mock('iron-session', () => ({
+  getIronSession: async () => cookie,
+  // sama dengan yang asli: segel kedaluwarsa dibuka jadi objek kosong (dites dengan segel asli di tiles.test.ts)
+  unsealData: async () => (Date.now() < expiresAt ? cookie : {}),
+}))
 vi.mock('@/server/env', () => ({ env: () => ({ SESSION_SECRET: 'x'.repeat(32), COOKIE_SECURE: false }) }))
 const warn = vi.hoisted(() => vi.fn())
 vi.mock('@/server/logger', () => ({ logger: { warn, error: vi.fn(), info: vi.fn() } }))
@@ -83,6 +88,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   listeners.clear()
   warn.mockClear()
+  expiresAt = Number.POSITIVE_INFINITY
   cookie.pw = passwordStamp('hash')
   findAccount.mockReset().mockResolvedValue(account)
   listGrants.mockReset().mockResolvedValue([grant('mbma'), grant('wbn')])
@@ -157,6 +163,62 @@ it('core gagal dibaca: dicatat, stream tetap, dicoba lagi di putaran berikutnya'
   findAccount.mockResolvedValue(null)
   await vi.advanceTimersByTimeAsync(SSE_RECHECK_MS)
   expect(s.closed).toBe(true)
+})
+
+it('jawaban lama yang lambat tidak menimpa role yang lebih baru', async () => {
+  const s = await open()
+  let answer = (_: unknown) => {}
+  listGrants.mockClear()
+  listGrants.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve
+    }),
+  )
+  await vi.advanceTimersByTimeAsync(SSE_RECHECK_MS)
+  listGrants.mockResolvedValue([grant('mbma', 'safety')])
+  await vi.advanceTimersByTimeAsync(2 * SSE_RECHECK_MS)
+  // pengecekan pertama belum dijawab: tidak ada yang baru dimulai
+  expect(listGrants).toHaveBeenCalledTimes(1)
+  answer([grant('mbma', 'dispatcher')])
+  await vi.advanceTimersByTimeAsync(SSE_RECHECK_MS)
+  alert(1, 'dispatcher')
+  alert(2, 'safety')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(s.text.match(/alert-\d/g)).toEqual(['alert-2'])
+  s.abort.abort()
+})
+
+it.each([
+  ['gagal', () => Promise.reject(new Error('db mati'))],
+  ['tidak dijawab', () => new Promise(() => {})],
+])('10 putaran berturut-turut %s: stream ditutup, dicatat sekali', async (_name, answer) => {
+  const s = await open()
+  findAccount.mockImplementation(answer)
+  await vi.advanceTimersByTimeAsync(10 * SSE_RECHECK_MS)
+  expect(s.closed).toBe(false)
+  await vi.advanceTimersByTimeAsync(SSE_RECHECK_MS)
+  expect([s.closed, listeners.size, vi.getTimerCount()]).toEqual([true, 0, 0])
+  await vi.advanceTimersByTimeAsync(5 * SSE_RECHECK_MS)
+  expect(warn.mock.calls.filter(([, msg]) => /ditutup/.test(msg))).toHaveLength(1)
+})
+
+it('satu pengecekan berhasil memulai hitungan dari awal', async () => {
+  const s = await open()
+  findAccount.mockRejectedValue(new Error('db mati'))
+  await vi.advanceTimersByTimeAsync(9 * SSE_RECHECK_MS)
+  findAccount.mockResolvedValueOnce(account)
+  await vi.advanceTimersByTimeAsync(9 * SSE_RECHECK_MS)
+  expect(s.closed).toBe(false)
+  s.abort.abort()
+})
+
+it('sesi kedaluwarsa: stream ditutup', async () => {
+  const s = await open()
+  expiresAt = Date.now() + 3_600_000
+  await vi.advanceTimersByTimeAsync(3_600_000 - SSE_RECHECK_MS)
+  expect(s.closed).toBe(false)
+  await vi.advanceTimersByTimeAsync(2 * SSE_RECHECK_MS)
+  expect([s.closed, listeners.size]).toEqual([true, 0])
 })
 
 it('klien pergi: pengecekan berhenti', async () => {

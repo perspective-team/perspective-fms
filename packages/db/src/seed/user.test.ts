@@ -246,6 +246,14 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       }),
   )
 
+  it('password dari operator bukan password sementara: must_change_password jadi false', () =>
+    withCoreRollback(async (sql) => {
+      await setup(sql)
+      await sql`UPDATE core.account SET must_change_password = true WHERE id = 'uji.lama'`
+      await addUser(asRootDb(sql), 'z1', { ...person('uji.lama', 'manager'), same: true })
+      expect((await findAccount(sql, 'uji.lama'))?.mustChangePassword).toBe(false)
+    }))
+
   it('site belum terdaftar ditolak', async () => {
     await expect(
       withCoreRollback((sql) => addUser(asRootDb(sql), 'zz', person('uji.site', 'manager'))),

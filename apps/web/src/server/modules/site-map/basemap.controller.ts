@@ -3,7 +3,7 @@ import { unsealData } from 'iron-session'
 import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { CONTROL_COOKIE, TABLET_COOKIE, type TabletSession } from '../../auth/session'
+import { CONTROL_COOKIE, openControlCookie, TABLET_COOKIE, type TabletSession } from '../../auth/session'
 import { env } from '../../env'
 import { AppError, ok, parseJson } from '../../http'
 import { currentSite } from '../../site-context'
@@ -100,9 +100,7 @@ export async function hasSession(header: string | null, siteId: string): Promise
   const ttl = 13 * 60 * 60
   const control = cookieValue(header, CONTROL_COOKIE)
   if (control) {
-    const s = await unsealData<Partial<SessionCookie>>(control, { password, ttl }).catch(
-      (): Partial<SessionCookie> => ({}),
-    )
+    const s = await openControlCookie(control)
     if (s.userId && s.pw && (await mayOpenMap({ userId: s.userId, pw: s.pw }, siteId))) return true
   }
   const tablet = cookieValue(header, TABLET_COOKIE)

@@ -169,7 +169,8 @@ export async function changePassword(id: string, input: PasswordInput, ip: strin
       throw Errors.conflict(
         tr('Password akun ini baru saja direset. Keluar, lalu masuk dengan password sementara yang baru.'),
       )
-    await insertAudit(id, 'user_password_change', meta, tx)
+    // tanpa IP dan perangkat: baris ini tidak ikut dihapus sesudah 90 hari seperti baris login
+    await insertAudit(id, 'user_password_change', {}, tx)
   })
   await attempt.clear()
   return passwordStamp(newHash)

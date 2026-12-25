@@ -61,8 +61,9 @@ export async function passwordController(req: Request) {
 
 export async function logoutController(req: Request) {
   const session = await controlSession()
-  if (session.userId)
-    await service.recordLogout(session.userId, clientIp(req), req.headers.get('user-agent') ?? '')
+  // cookie mati (akun nonaktif, password berubah) tidak dicatat atas nama akunnya. Core gagal dibaca: tetap keluar
+  const account = await currentAccount().catch(() => null)
+  if (account) await service.recordLogout(account.id, clientIp(req), req.headers.get('user-agent') ?? '')
   session.destroy()
   return ok({ loggedOut: true })
 }
