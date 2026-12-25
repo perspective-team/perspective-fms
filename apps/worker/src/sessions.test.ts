@@ -413,6 +413,36 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
   })
 
+  it('status operator simulasi yang telat tidak menimpa status dari tablet', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const ts = at('13:01').toISOString()
+      const set = (actor: string, status: 'operating' | 'standby', reasonCode: string | null): OpsEvent => ({
+        type: 'status_set',
+        ts,
+        actor,
+        unitId: DT,
+        status,
+        reasonCode,
+        source: 'tablet',
+      })
+      await proc.handleOps({
+        type: 'operator_session',
+        ts,
+        actor: OPR,
+        unitId: DT,
+        operatorId: OPR,
+        sessionId: 5,
+      })
+      await proc.handleOps(set(OPR, 'standby', 'S06'))
+      await proc.handleOps(set('sim_operator', 'operating', null))
+      expect(proc.units.get(DT)).toMatchObject({ opStatus: 'standby', opReason: 'S06' })
+      await proc.handleOps(set(OPR, 'operating', null))
+      expect(proc.units.get(DT)?.opStatus).toBe('operating')
+    })
+  })
+
   describe('sesi operator simulasi', () => {
     // DS 2020-03-02: login sim 06:10 WITA = 22:10Z hari sebelumnya, logout 18:00 WITA = 10:00Z
     const LOGIN_TS = '2020-03-01T22:10:00.000Z'

@@ -826,6 +826,8 @@ export class Processor {
     if (ts > this.now) this.now = ts
     switch (e.type) {
       case 'status_set':
+        // unit dipegang tablet asli: status operator tiruan yang telat (Reset demo tepat sebelum login) diabaikan
+        if (e.actor === 'sim_operator' && this.units.get(e.unitId)?.sessionOperatorId) return
         return this.setOpStatus(e, ts)
       case 'breakdown_reported':
         return this.onBreakdown(e, ts)
