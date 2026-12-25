@@ -16,7 +16,7 @@ type Stats = {
   categories: { code: string; name: string; count: number; hours: number }[]
   summary: { count: number; mttrMin: number | null; responseMin: number | null }
   mtbfH: number | null
-  perUnit: { unitId: string; cls: string; pa: number | null; ma: number | null; breakdownH: number }[]
+  perUnit: { unitId: string; cls: string; pa: number | null; ua: number | null; breakdownH: number }[]
 }
 
 function Tile({ label, value, unit }: { label: string; value: string; unit: string }) {
@@ -122,7 +122,7 @@ function StatsBody({ d, build }: { d: Stats; build: ComponentProps<typeof Chart>
               <tr className="border-b border-line">
                 <th className="px-4 py-2 text-left font-medium">Unit</th>
                 <th className="px-4 py-2 text-right font-medium">PA</th>
-                <th className="px-4 py-2 text-right font-medium">MA</th>
+                <th className="px-4 py-2 text-right font-medium">UA</th>
                 <th className="px-4 py-2 text-right font-medium">Breakdown</th>
               </tr>
             </thead>
@@ -131,7 +131,7 @@ function StatsBody({ d, build }: { d: Stats; build: ComponentProps<typeof Chart>
                 <tr key={u.unitId}>
                   <td className="px-4 py-1.5 font-semibold text-ink">{u.unitId}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink">{fmtPct(u.pa, 1)}</td>
-                  <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtPct(u.ma, 1)}</td>
+                  <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtPct(u.ua, 1)}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink-2">
                     {tr('{0} jam', fmtNumber(u.breakdownH, 1))}
                   </td>

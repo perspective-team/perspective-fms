@@ -656,7 +656,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 ## 12. Strategi test
 
-- `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
+- `packages/domain`: unit test wajib untuk semua rumus (PA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - Tes database (`packages/db/src/test-db.ts`) selalu memakai site `bka`, site aktif apa pun, di dalam transaksi yang dibatalkan. Site `bka` belum ada atau belum di-seed: tesnya gagal di laptop (jalankan `make site-add SITE=bka`), dilewati di CI. Tes yang mengunci fleet, jalan, atau geofence pakai `withFleetRollback`, bukan `withRollback`, supaya file tes yang jalan bersamaan antre dan tidak saling mengunci.
 - `make site-db-test`: tes skema, izin akun database, dan impor (`scripts/site-db.test.sh`) di project Docker terpisah `fms-dbtest`.

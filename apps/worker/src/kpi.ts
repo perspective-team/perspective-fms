@@ -198,7 +198,6 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     ritase: prod.reduce((a, b) => a + b.n, 0),
     units,
     pa: model.PA,
-    ma: model.MA,
     ua: model.UA,
     eu: model.EU,
     fuelRatio: fuelRatioOut,

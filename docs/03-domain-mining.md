@@ -26,7 +26,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                                                                                                                         |
 | Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                                                                                                                                   |
 | Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                                                                                                                                |
-| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
+| PA, UA, EU               | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
 | Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
 | Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara; wbn: semua L/ton). FR utama KPI strip = material waste aktif pertama.                                                                                                         |
 | Stripping ratio (SR)     | Total material waste (BCM, atau ton di wbn) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara (wbn: waste dibagi ore nikel).                                                          |
@@ -83,7 +83,7 @@ Aturan murni di `packages/domain/src/attendance.ts` (dipakai layar, Excel, simul
 - **Keterangan** (bukan status): Masih bekerja, Pulang {jam} (Shift selesai), Keluar {jam} (logout teknis), Ditutup otomatis (timeout), Diganti {nama} {jam} (replaced oleh operator lain), Pindah ke {unit} {jam} (ditutup login operator itu sendiri di unit lain).
 - **Jeda login simulasi** (`simLoginDelayMs`): 85% login 2 sampai 15 menit sesudah shift mulai, 15% (`SIM_LATE_SHARE`) 15.01 sampai 28 menit. Tidak ada operator simulasi yang absen, jadi angka produksi demo tidak berubah.
 
-## 3. Model waktu unit (dasar PA, MA, UA, EU)
+## 3. Model waktu unit (dasar PA, UA, EU)
 
 Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 
@@ -99,19 +99,18 @@ Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R):
 
 - **PA** (Physical Availability) = (W + S) / T
-- **MA** (Mechanical Availability) = W / (W + R)
 - **UA** (Use of Availability) = W / (W + S). Standby yang jatuh di jam hujan tidak dihitung (UA = W / (W + S - S_hujan), lihat Hujan di bawah).
 - **EU** (Effective Utilization) = W / T
-- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/MA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
 
-Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
+Target demo: PA 90%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
 ### Hujan, EWH, dan produktivitas
 
 Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Hujan/Cerah, dengan konfirmasi), `POST /api/weather`. Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per periode = irisan catatan `hujan_*` dengan jendela periode (`rainWindows`, `rainSeconds`); catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`, query di `packages/db/src/repo/weather.ts` (`rainTime`):
 
 - **Standby hujan** (`S_hujan`, field `SRain` di `computeTimeModel(s, rainStandbyS)`) = detik standby unit yang jatuh di dalam jam hujan (status `standby` apa pun alasannya), maksimal S.
-- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU, dan EWH model waktu tidak berubah.
+- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, EU, dan EWH model waktu tidak berubah.
 - **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
 - **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 

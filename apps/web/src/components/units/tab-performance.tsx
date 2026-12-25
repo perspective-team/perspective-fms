@@ -42,7 +42,7 @@ function phaseRows(d: UnitPerformance): [string, number | null][] {
 const dailyOf = (d: UnitPerformance, r: { ritase: number; volume: number }) =>
   d.asLoader ? Math.round(r.volume) : r.ritase
 
-/** Tab Kinerja: ritase, produksi, ketersediaan (PA/MA/UA/EU), jam per status, waktu per fase siklus. */
+/** Tab Kinerja: ritase, produksi, ketersediaan (PA/UA/EU), jam per status, waktu per fase siklus. */
 export function TabPerformance({ unitId, period }: { unitId: string; period: PeriodValue }) {
   const q = useUnitTab<UnitPerformance>(unitId, 'performance', period)
   const d = q.data
@@ -118,9 +118,8 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Per
         <Stat label={tr('Waktu siklus rata-rata')} value={fmtDuration(d.avgCycleS)} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat label="PA" value={fmtPct(d.model.PA, 1)} sub={tr('Ketersediaan fisik')} />
-        <Stat label="MA" value={fmtPct(d.model.MA, 1)} sub={tr('Ketersediaan mekanis')} />
         <Stat label="UA" value={fmtPct(d.model.UA, 1)} sub={tr('Utilisasi')} />
         <Stat label="EU" value={fmtPct(d.model.EU, 1)} sub={tr('Utilisasi efektif')} />
         <Stat label="EWH" value={hours(d.model.EWH)} sub={tr('Jam kerja efektif (operasi)')} />

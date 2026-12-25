@@ -113,7 +113,6 @@ export type KpiShift = {
   ritase: number
   units: Record<'operating' | 'delay' | 'standby' | 'breakdown' | 'maintenance' | 'offline', number>
   pa: number | null
-  ma: number | null
   ua: number | null
   eu: number | null
   fuelRatio: Record<string, number | null>

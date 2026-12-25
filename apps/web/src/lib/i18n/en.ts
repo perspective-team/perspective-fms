@@ -1940,6 +1940,7 @@ export const EN: Record<string, string> = {
   'Skor safety': 'Safety score',
   'PA per unit': 'PA by unit',
   'Breakdown (jam)': 'Breakdown (h)',
+  'EWH (jam)': 'EWH (h)',
   'Model waktu per kelas': 'Time model by class',
   'Operasi (jam)': 'Operating (h)',
   'Delay (jam)': 'Delay (h)',
@@ -2653,7 +2654,6 @@ export const EN: Record<string, string> = {
   'Produksi yang dimuat alat ini': 'Loaded production',
   'Waktu siklus rata-rata': 'Average cycle time',
   'Ketersediaan fisik': 'Physical availability',
-  'Ketersediaan mekanis': 'Mechanical availability',
   Utilisasi: 'Utilization',
   'Utilisasi efektif': 'Effective utilization',
   'Jam per status': 'Hours per status',
@@ -3063,8 +3063,6 @@ export const EN: Record<string, string> = {
   'Rata-rata {0} jam per unit': 'Average {0} h per unit',
   'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.':
     'PA (Physical Availability): ready hours (working + standby) divided by total hours.',
-  'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.':
-    'MA (Mechanical Availability): working hours divided by working + repair hours.',
   'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.':
     'UA (Use of Availability): working hours divided by ready hours. Standby during rain is not counted.',
   'EU (Effective Utilization): jam kerja dibagi total jam.':

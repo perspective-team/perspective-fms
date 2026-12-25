@@ -67,7 +67,7 @@ SITE_CFG = {
         "per_day": {"OB": 25000, "COAL": 4000},
         "per_month": {"OB": 750000, "COAL": 120000},
         "strip_ratio_plan": 6.25,
-        "availability_pct": {"PA": 90, "MA": 88, "UA": 80, "EU": 72},
+        "availability_pct": {"PA": 90, "UA": 80, "EU": 72},
         "fuel_ratio": {"OB": 0.80, "COAL": 0.60},
         "max_queue_min_per_cycle": 3.0,
         "match_factor_band": [0.85, 1.15],

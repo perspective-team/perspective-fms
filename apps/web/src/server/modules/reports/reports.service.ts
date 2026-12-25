@@ -38,7 +38,7 @@ import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
 const CLASS_ORDER: readonly string[] = UNIT_CLASSES
-/** unit produksi (PA/MA/UA/EU): hauler + alat muat */
+/** unit produksi (PA/UA/EU): hauler + alat muat */
 const PRODUCTION_CLASSES: readonly string[] = [...HAULER_CLASSES, ...LOADER_CLASSES]
 const isProduction = (cls: string) => isHauler(cls) || isLoader(cls)
 
@@ -185,14 +185,13 @@ export async function overview(p: Period) {
       ritase: h.ritase,
     })),
     constraints,
-    // detail kartu PA/MA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
+    // detail kartu PA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
     unitModels: tm.perUnit
       .filter((u) => isProduction(u.cls))
       .map((u) => ({
         unitId: u.unitId,
         cls: u.cls,
         PA: u.model.PA,
-        MA: u.model.MA,
         UA: u.model.UA,
         EU: u.model.EU,
         EWH: u.model.EWH,
@@ -355,11 +354,12 @@ export async function safety(p: Period) {
 }
 
 export async function breakdownStats(p: Period) {
-  const [stats, status] = await Promise.all([
+  const [stats, status, rain] = await Promise.all([
     repo.breakdownStats(p.from, p.to),
     repo.statusSecondsByUnit(p.from, p.to),
+    weather.rain(p.from, p.to),
   ])
-  const tm = timeModelBy(status)
+  const tm = timeModelBy(status, rain.standby)
   const prodUnits = tm.perUnit.filter((u) => isProduction(u.cls))
   const opH = prodUnits.reduce((a, u) => a + u.model.W / 3600, 0)
   return {
@@ -371,7 +371,8 @@ export async function breakdownStats(p: Period) {
         unitId: u.unitId,
         cls: u.cls,
         pa: u.model.PA,
-        ma: u.model.MA,
+        ua: u.model.UA,
+        ewhH: u.model.EWH / 3600,
         breakdownH: ((u.seconds.breakdown ?? 0) + (u.seconds.maintenance ?? 0)) / 3600,
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),

@@ -159,7 +159,7 @@ WHERE started_at < $2 AND coalesce(ended_at, $2) > $1
 GROUP BY unit_id, status;
 ```
 
-Lalu PA/MA/UA/EU dihitung di `packages/domain/src/time-model.ts` (bukan di SQL), supaya rumusnya satu.
+Lalu PA/UA/EU dihitung di `packages/domain/src/time-model.ts` (bukan di SQL), supaya rumusnya satu.
 
 Untuk periode panjang (Rentang tanggal `custom`, juga `7d`/`30d`/`mtd` lama) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
 menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (mulai DS sampai mulai DS

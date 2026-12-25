@@ -148,7 +148,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 
 Jalankan `make migrate` dulu (tabel `corrective_action`).
 
-- [ ] Ringkasan: kartu EWH ada di baris KPI (jam + "Rata-rata x jam per unit"). Arahkan kursor ke PA/MA/UA/EWH (EU tidak tampil di Ringkasan): muncul definisinya. Klik EWH: dialog jam per unit dari yang paling rendah. Detail unit > Kinerja: kotak EWH sama dengan jam Operasi di "Jam per status".
+- [ ] Ringkasan: kartu EWH ada di baris KPI (jam + "Rata-rata x jam per unit"). Arahkan kursor ke PA/UA/EWH (EU tidak tampil di Ringkasan): muncul definisinya. Klik EWH: dialog jam per unit dari yang paling rendah. Detail unit > Kinerja: kotak EWH sama dengan jam Operasi di "Jam per status".
 - [ ] Ringkasan: grafik Distribusi waktu unit per kelas alat ada di kolom kiri di bawah Produksi per jam, Pareto di kanan; tabelnya tidak punya kolom EU.
 - [ ] Ringkasan > Pareto kendala: di bawah grafik ada daftar kendala (tanpa "Kendala lain") dengan jam, "0 tindakan" (mati), dan tombol tambah. Tambah untuk kendala teratas: dialog menyebut kendala + baseline jam + periode, jatuh tempo terisi +7 hari, Simpan mati sampai Judul (min 3) dan PIC (min 2) terisi. Simpan: toast, baris "1 tindakan" aktif, bagian Tindakan perbaikan berisi baris baru (Terbuka, Peningkatan "belum cukup data").
 - [ ] Klik "1 tindakan": halaman menggulir ke Tindakan perbaikan, tersaring ke kendala itu, chip "Kendala: ..." melepas saringan.

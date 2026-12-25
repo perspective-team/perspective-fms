@@ -441,7 +441,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - Kode enum (kelas unit, status overspeed, alasan ritase, jenis jalan) tidak pernah tampil mentah di layar maupun export: pakai peta label di `lib/status.ts` (`CLASS_LABEL`, `OVERSPEED_STATUS`, `SUSPECT_REASON`, `STATUS_LABEL`, dst.) lewat `labelOf(map, code)` (kode yang belum terpetakan tampil apa adanya); jenis jalan `KIND_LABEL` di `components/geofences/road-panel.tsx`.
 - Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` biasa.
 - Teks dari data (alert worker, label lokasi, kategori, kode delay, pesan cepat, skenario demo) diterjemahkan di pintu masuk klien lewat `localizeData` memakai `EN_DATA` dan `EN_PATTERNS`. Teks bebas operator tidak diterjemahkan.
-- Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Front EX-01).
+- Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Front EX-01).
 - Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, zona sama dengan mode Indonesia (zona site profil).
 
 ## 10. Aksesibilitas

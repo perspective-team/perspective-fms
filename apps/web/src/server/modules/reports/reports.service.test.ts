@@ -161,13 +161,20 @@ describe.skipIf(skip)('reports service per material', () => {
       await sql`
         INSERT INTO weather_log (started_at, ended_at, condition) VALUES
           (${h(3)}, ${h(5)}, 'hujan_lebat'), (${h(5)}, ${h(6)}, 'cerah')`
-      return service.overview(periodOf(DAY))
+      return {
+        ...(await service.overview(periodOf(DAY))),
+        stats: await service.breakdownStats(periodOf(DAY)),
+      }
     })
     expect(r.rainS).toBe(2 * 3600)
     // W 2 jam, S 2 jam, 1 jam standby jatuh di jam hujan: UA = 2 / (2 + 2 - 1)
     expect(r.timeModel.UA).toBeCloseTo(2 / 3)
     expect(r.timeModel.PA).toBe(1)
     expect(r.unitModels.find((u) => u.unitId === 'DT-101')?.UA).toBeCloseTo(2 / 3)
+    // tabel statistik breakdown + export "PA per unit" memakai angka yang sama dengan Ringkasan
+    const row = r.stats.perUnit.find((u) => u.unitId === 'DT-101')
+    expect(row?.ua).toBeCloseTo(2 / 3)
+    expect(row?.ewhH).toBeCloseTo(2)
   })
 
   it('P2H & kesiapan kerja: sesi terakhir per operator per shift, terjadwal tanpa sesi ikut', async () => {

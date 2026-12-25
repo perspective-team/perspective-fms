@@ -34,7 +34,7 @@ import {
   useCorrectiveActions,
 } from './corrective-actions'
 
-type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null; EWH: number }
+type TM = { PA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
   period: { label: string; from: string; to: string; preset: string }
   production: {
@@ -52,7 +52,7 @@ type Overview = {
   stripRatioPlan: number
   fuelRatio: Record<string, number | null>
   fuelRatioTarget: Record<string, number>
-  availabilityTarget: { PA: number; MA: number; UA: number; EU: number }
+  availabilityTarget: { PA: number; UA: number; EU: number }
   timeModel: TM
   timeByClass: { cls: string; seconds: Record<string, number>; model: TM }[]
   /** jam hujan di periode (detik), standby di jam ini tidak menurunkan UA */
@@ -133,7 +133,6 @@ function DetailDialog({ detail, onClose }: { detail: Detail | null; onClose: () 
 /** Definisi singkat kartu model waktu (03-domain bagian 3). */
 const MODEL_HINT = localized({
   PA: 'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.',
-  MA: 'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.',
   UA: 'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.',
   EU: 'EU (Effective Utilization): jam kerja dibagi total jam.',
   EWH: 'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.',
@@ -481,7 +480,7 @@ export function OverviewView() {
         })),
     })
   }
-  const openModel = (k: 'PA' | 'MA' | 'UA') => {
+  const openModel = (k: 'PA' | 'UA') => {
     if (!d) return
     const target = d.availabilityTarget[k] / 100
     setDetail({
@@ -626,7 +625,7 @@ export function OverviewView() {
               good={null}
               onOpen={openFuel}
             />
-            {(['PA', 'MA', 'UA'] as const).map((k) => (
+            {(['PA', 'UA'] as const).map((k) => (
               <Kpi
                 key={k}
                 label={k}
@@ -676,11 +675,10 @@ export function OverviewView() {
                   build={buildTime}
                   height={300}
                   table={{
-                    columns: [tr('Kelas'), 'PA', 'MA', 'UA'],
+                    columns: [tr('Kelas'), 'PA', 'UA'],
                     rows: d.timeByClass.map((r) => [
                       CLASS_LABEL[r.cls] ?? r.cls,
                       fmtPct(r.model.PA, 1),
-                      fmtPct(r.model.MA, 1),
                       fmtPct(r.model.UA, 1),
                     ]),
                   }}

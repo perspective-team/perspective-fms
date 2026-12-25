@@ -58,7 +58,7 @@ export const siteConfigSchema = z.object({
     per_day: z.record(z.string(), z.number()),
     per_month: z.record(z.string(), z.number()),
     strip_ratio_plan: z.number(),
-    availability_pct: z.object({ PA: z.number(), MA: z.number(), UA: z.number(), EU: z.number() }),
+    availability_pct: z.object({ PA: z.number(), UA: z.number(), EU: z.number() }),
     fuel_ratio: z.record(z.string(), z.number()),
     max_queue_min_per_cycle: z.number(),
     match_factor_band: z.tuple([z.number(), z.number()]),
