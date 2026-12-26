@@ -267,4 +267,102 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(r.d.p2h.items.every((i) => i.code !== null && i.section !== null)).toBe(true)
     expect(r.missing).toBe(404)
   })
+
+  it('hauling internal/eksternal: produksi ikut fleet, waktu dan BBM truk dibagi jarak, plan per jam', async () => {
+    const day = productionDayIn(INITIAL_SCHEDULE, DAY)
+    const p = { preset: 'custom' as const, from: day.start, to: day.end, label: DAY }
+    const r = await open(async (sql) => {
+      await sql`UPDATE fleet SET haul_group = 'internal' WHERE id = 'F1'`
+      await sql`UPDATE fleet SET haul_group = 'external' WHERE id = 'F3'`
+      await sql`UPDATE unit SET haul_group = 'external' WHERE id = 'DT-103'`
+      // truk tanpa ritase dan tanpa fleet ikut kelompok unitnya
+      await sql`UPDATE fleet_assignment SET fleet_id = NULL WHERE unit_id = 'DT-103' AND ended_at IS NULL`
+      const cyc = (fleet: string, payload: number, dist: number, minute: number) => {
+        const at = new Date(day.start.getTime() + minute * 60_000)
+        return sql`
+          INSERT INTO cycle (unit_id, fleet_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload,
+                             distance_loaded_m, status)
+          VALUES ('DT-101', ${fleet}, 'COAL', ${DAY}, 'DS', ${at}, ${at}, ${payload}, ${dist}, 'valid')`
+      }
+      await cyc('F1', 40, 30_000, 10)
+      await cyc('F3', 50, 10_000, 70)
+      for (const [unit, status, h] of [
+        ['DT-101', 'operating', 12],
+        ['DT-103', 'standby', 24],
+      ] as const)
+        await sql`
+          INSERT INTO unit_state_log (unit_id, status, started_at, ended_at, shift_date, shift_code)
+          VALUES (${unit}, ${status}, ${day.start}, ${new Date(day.start.getTime() + h * 3_600_000)}, ${DAY}, 'DS')`
+      await sql`
+        INSERT INTO fuel_hourly (unit_id, hour_start, fuel_in_l, fuel_out_l, fuel_used_l, engine_s, idle_s, idle_fuel_l, working_s, distance_m)
+        VALUES ('DT-101', ${day.start}, 200, 100, 100, 3600, 0, 0, 3600, 0)`
+      await sql`
+        INSERT INTO haul_plan (haul_group, month, production_ton, fuel_l, fuel_ratio, ewh_h)
+        VALUES ('internal', '2020-03-01', 682000, 31000, 0.07, 310)`
+      return {
+        internal: await service.overview(p, 'internal'),
+        external: await service.overview(p, 'external'),
+        all: await service.overview(p, 'all'),
+        prod: await service.production(p, 'internal'),
+        fuel: await service.fuel(p, 'internal'),
+        fuelAll: await service.fuel(p, 'all'),
+        fleets: await service.fleetHourlyReport(p, INITIAL_SCHEDULE, 'internal'),
+        cycles: await service.unitCycles('DT-101', p, 'external'),
+        stats: await service.breakdownStats(p, 'internal'),
+      }
+    })
+    const int = r.internal.haul?.groups[0]
+    const ext = r.external.haul?.groups[0]
+    expect(int).toMatchObject({ group: 'internal', ritase: 1, production: { actual: 40 }, tonKm: 1200 })
+    expect(ext).toMatchObject({ group: 'external', ritase: 1, production: { actual: 50 }, tonKm: 500 })
+    // 30 km internal, 10 km eksternal = 75% / 25%
+    expect(int?.fuel.actual).toBeCloseTo(75, 4)
+    expect(ext?.fuel.actual).toBeCloseTo(25, 4)
+    expect(int?.fuelRatio.actual).toBeCloseTo(75 / 1200, 6)
+    expect(int?.ewh.actual).toBeCloseTo(9, 4)
+    expect(int?.units.running).toBeCloseTo((12 * 0.75) / 24, 6)
+    expect(int?.units.standby).toBe(0)
+    expect(ext?.units.standby).toBeCloseTo(1, 6)
+    expect(int?.production.plan.full).toBeCloseTo(22_000, 3)
+    expect(int?.fuelRatio.plan).toBeCloseTo(0.07, 6)
+    expect(ext?.production.plan.full).toBeNull()
+    const pts = r.internal.haul?.points ?? []
+    expect(pts).toHaveLength(24)
+    expect(pts[0]?.actual).toBe(40)
+    expect(pts[0]?.plan).toBeCloseTo(1000, 3)
+    expect(pts[6]?.plan).toBe(0)
+    // tab lain tidak kecampur
+    expect(r.internal.fleets.map((f) => f.fleetId)).toEqual(['F1'])
+    expect(r.external.production.find((x) => x.materialCode === 'COAL')?.actual).toBe(50)
+    expect(r.all.haul?.groups.map((g) => g.group)).toEqual(['internal', 'external'])
+    expect(r.all.haul?.points[0]?.plan).toBeNull()
+    // halaman lain memakai angka yang sama dengan Performance
+    expect(r.prod.units).toMatchObject([{ unitId: 'DT-101', ritase: 1, volume: 40, workH: 9 }])
+    expect(r.prod.daily).toMatchObject([{ day: DAY, volume: 40 }])
+    expect(r.prod.daily[0]?.target).toBeCloseTo(22_000, 3)
+    expect(r.fuel.units.map((u) => [u.unitId, u.usedL, u.rateLph])).toEqual([['DT-101', 75, 100]])
+    expect(r.fuel.fleets).toMatchObject([{ fleetId: 'F1', liter: 75, tonKm: 1200, ratio: 75 / 1200 }])
+    expect(r.fuel.fleets[0]?.target).toBeCloseTo(0.07, 6)
+    expect(r.fuel.haul?.groups[0]?.fuelRatio.actual).toBeCloseTo(75 / 1200, 6)
+    expect(r.fuelAll.fleets.map((f) => [f.fleetId, f.liter])).toEqual([
+      ['F1', 75],
+      ['F3', 25],
+    ])
+    // satu fleet aktif di kelompok ini: plan per jamnya = plan kelompok per jam kerja
+    const fleets = r.fleets.materials.flatMap((m) => m.fleets)
+    expect(fleets.map((f) => f.fleetId)).toEqual(['F1'])
+    expect(fleets[0]?.planPerHour).toBeCloseTo(1000, 3)
+    expect(r.cycles.map((c) => [c.fleetId, c.payload])).toEqual([['F3', 50]])
+    expect(r.stats.perUnit.map((u) => u.unitId)).toEqual(['DT-101'])
+  })
+
+  it('site tanpa kelompok hauling: semua laporan tetap seperti biasa', async () => {
+    const p = periodOf(DAY)
+    const r = await open(async () => [
+      (await service.overview(p, 'internal')).haul,
+      (await service.production(p, 'internal')).haul,
+      (await service.fuel(p, 'internal')).haul,
+    ])
+    expect(r).toEqual([null, null, null])
+  })
 })

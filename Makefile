@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
-        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data \
+        db-reset seed seed-prod haul-fill haul-fill-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data \
         site site-prod brand
 
 help: ## Daftar perintah
@@ -108,6 +108,14 @@ seed: infra ## Isi master data, peta, histori 30 hari site aktif (laptop, butuh 
 seed-prod: infra ## Server: seed site aktif lewat image worker (tanpa Node). Data site ini hilang!
 	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
 	$(COMPOSE) --profile app restart worker simulator web
+
+# Database yang sudah di-seed sebelum ada laporan internal/eksternal: isi kelompok unit + fleet dan plan bulanan yang
+# masih kosong dari profil site aktif. Tidak menghapus atau menimpa apa pun, aman diulang.
+haul-fill: infra ## Laptop: isi kelompok internal/eksternal + plan bulanan tanpa seed ulang
+	pnpm --filter @fms/db haul
+
+haul-fill-prod: infra ## Server: sama dengan haul-fill, lewat image worker
+	$(COMPOSE) --profile app run --rm worker node dist/seed.js haul
 
 # Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:
 #   read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD

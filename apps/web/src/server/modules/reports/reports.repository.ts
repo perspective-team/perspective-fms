@@ -1,7 +1,8 @@
 import 'server-only'
 import { loadMaterials, stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
-import type { ShiftCode } from '@fms/shared'
+import type { HaulGroup, ShiftCode } from '@fms/shared'
+import { loadSiteConfig } from '@fms/shared/config'
 import { db, type Tx } from '../../db'
 import type { RawP2hSession } from './p2h-report'
 
@@ -10,10 +11,67 @@ import type { RawP2hSession } from './p2h-report'
  * Detik per status selalu lewat `stateSeconds` (ringkasan harian + interval mentah hari berjalan).
  */
 
-export async function productionByMaterial(from: Date, to: Date) {
+/** Siklus lebih lama dari batas ritase site (truk parkir di tengah siklus) tidak ikut rata-rata cycle time. */
+const maxCycleS = () => loadSiteConfig().rules.ritase.max_cycle_min * 60
+
+/** Ritase kelompok hauling ini saja: kelompok fleet-nya, tanpa fleet = kelompok unitnya. null = semua. */
+const inGroup = (g: HaulGroup | null, table = 'cycle') =>
+  g
+    ? db()`AND coalesce((SELECT haul_group FROM fleet WHERE id = ${db()(`${table}.fleet_id`)}),
+                        (SELECT haul_group FROM unit WHERE id = ${db()(`${table}.unit_id`)})) = ${g}`
+    : db()``
+
+/** Bagian waktu tiap unit yang dihitung (`haulWeights`), jadi tabel `w(unit_id, share)`. */
+const weightRows = (w: ReadonlyMap<string, number>) =>
+  db()`unnest(${[...w.keys()]}::text[], ${[...w.values()]}::float8[]) AS w(unit_id, share)`
+
+/** Unit + kelompok hauling sekarang: fleet yang sedang ditugaskan, kalau tidak ada kelompok di master unit. */
+export async function haulUnits() {
+  return db()<{ unitId: string; cls: string; group: HaulGroup | null }[]>`
+    SELECT u.id AS unit_id, u.class AS cls, coalesce(f.haul_group, u.haul_group) AS "group"
+    FROM unit u
+    LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
+    LEFT JOIN fleet f ON f.id = fa.fleet_id`
+}
+
+/** Ritase, ton, jarak angkut, dan ton km per truk per kelompok. */
+export async function haulTrips(from: Date, to: Date) {
+  return db()<
+    {
+      unitId: string
+      group: HaulGroup | null
+      ritase: number
+      ton: number
+      distanceM: number
+      tonKm: number
+    }[]
+  >`
+    SELECT c.unit_id, coalesce(f.haul_group, u.haul_group) AS "group", count(*)::int AS ritase,
+           sum(c.payload)::float8 AS ton, coalesce(sum(c.distance_loaded_m), 0)::float8 AS distance_m,
+           coalesce(sum(c.payload * c.distance_loaded_m) / 1000, 0)::float8 AS ton_km
+    FROM cycle c JOIN unit u ON u.id = c.unit_id LEFT JOIN fleet f ON f.id = c.fleet_id
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'
+    GROUP BY 1, 2`
+}
+
+/** Ton km dan jarak angkut per truk per fleet: dasar pembagian BBM truk ke fleet tempat dia mengangkut. */
+export async function fleetTrips(from: Date, to: Date) {
+  return db()<{ unitId: string; fleetId: string | null; distanceM: number; tonKm: number }[]>`
+    SELECT unit_id, fleet_id, coalesce(sum(distance_loaded_m), 0)::float8 AS distance_m,
+           coalesce(sum(payload * distance_loaded_m) / 1000, 0)::float8 AS ton_km
+    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+    GROUP BY 1, 2`
+}
+
+export async function fleetGroups() {
+  return db()<{ fleetId: string; group: HaulGroup | null }[]>`
+    SELECT id AS fleet_id, haul_group AS "group" FROM fleet`
+}
+
+export async function productionByMaterial(from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<{ materialCode: string; ritase: number; volume: number }[]>`
     SELECT material_code, count(*)::int AS ritase, coalesce(sum(payload), 0) AS volume
-    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' ${inGroup(group)}
     GROUP BY material_code ORDER BY material_code`
 }
 
@@ -33,18 +91,19 @@ export async function shiftTargets(shifts: { shiftDate: string; shiftCode: Shift
 
 export const materials = () => loadMaterials(db())
 
-export async function productionHourly(from: Date, to: Date) {
+export async function productionHourly(from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<{ hour: Date; materialCode: string; volume: number; ritase: number }[]>`
     SELECT date_trunc('hour', dump_end_at) AS hour, material_code, sum(payload) AS volume, count(*)::int AS ritase
-    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' ${inGroup(group)}
     GROUP BY 1, 2 ORDER BY 1`
 }
 
-export async function productionDaily(from: Date, to: Date) {
+export async function productionDaily(from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<{ day: string; materialCode: string; volume: number; ritase: number; target: number | null }[]>`
     WITH p AS (
       SELECT shift_date AS day, material_code, sum(payload) AS volume, count(*)::int AS ritase
-      FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' GROUP BY 1, 2
+      FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+        ${inGroup(group)} GROUP BY 1, 2
     ), t AS (SELECT shift_date AS day, material_code, sum(target) AS target FROM shift_target GROUP BY 1, 2)
     SELECT p.day::text AS day, p.material_code, p.volume, p.ritase, t.target
     FROM p LEFT JOIN t USING (day, material_code) ORDER BY p.day, p.material_code`
@@ -72,8 +131,8 @@ export async function cycleByFleet(from: Date, to: Date) {
            count(*)::int AS ritase, sum(c.payload) AS volume,
            avg(c.queue_load_s)::float8 AS queue_load_s, avg(c.load_s)::float8 AS load_s, avg(c.haul_s)::float8 AS haul_s,
            avg(coalesce(c.queue_dump_s, 0))::float8 AS queue_dump_s, avg(c.dump_s)::float8 AS dump_s,
-           avg(c.return_s) FILTER (WHERE c.return_s IS NOT NULL AND c.return_s < 7200)::float8 AS return_s,
-           avg(c.total_s) FILTER (WHERE c.total_s IS NOT NULL AND c.total_s < 7200)::float8 AS total_s,
+           avg(c.return_s) FILTER (WHERE c.return_s IS NOT NULL AND c.return_s < ${maxCycleS()})::float8 AS return_s,
+           avg(c.total_s) FILTER (WHERE c.total_s IS NOT NULL AND c.total_s < ${maxCycleS()})::float8 AS total_s,
            (sum(coalesce(c.queue_load_s, 0)) / 3600.0)::float8 AS queue_hours
     FROM cycle c JOIN fleet f ON f.id = c.fleet_id
     WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' AND c.fleet_id IS NOT NULL
@@ -92,12 +151,13 @@ export async function statusSecondsByUnit(from: Date, to: Date) {
 /** Istirahat, sholat, ISHOMA, ganti shift & P2H: bukan kendala, tidak masuk pareto. */
 const NOT_A_PROBLEM = ['S03', 'S04', 'S12', 'S13']
 
-/** Jam unit Standby/Delay per alasan (problem productivity), seluruh site. */
-export async function lossByReason(from: Date, to: Date) {
+/** Jam unit Standby/Delay per alasan (problem productivity). `weights` = cuma bagian kelompok hauling itu. */
+export async function lossByReason(from: Date, to: Date, weights: ReadonlyMap<string, number> | null = null) {
   const src = (await stateSeconds(db(), from, to)).query
   return db()<{ reasonCode: string; name: string; hours: number }[]>`
-    SELECT s.reason_code, d.name, (sum(s.seconds) / 3600)::float8 AS hours
+    SELECT s.reason_code, d.name, (sum(s.seconds * ${weights ? db()`w.share` : db()`1`}) / 3600)::float8 AS hours
     FROM (${src}) s JOIN delay_code d ON d.code = s.reason_code
+    ${weights ? db()`JOIN ${weightRows(weights)} ON w.unit_id = s.unit_id` : db()``}
     WHERE s.status IN ('standby', 'delay') AND s.reason_code <> ALL(${NOT_A_PROBLEM}::text[])
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
@@ -138,12 +198,17 @@ export async function lossByFleet(from: Date, to: Date) {
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
 
-/** Jam breakdown per kategori, dipotong di batas periode. */
-export async function breakdownHoursByCategory(from: Date, to: Date) {
+/** Jam breakdown per kategori, dipotong di batas periode. `weights` = cuma bagian kelompok hauling itu. */
+export async function breakdownHoursByCategory(
+  from: Date,
+  to: Date,
+  weights: ReadonlyMap<string, number> | null = null,
+) {
   return db()<{ code: string; category: string; hours: number }[]>`
     SELECT c.code, c.name AS category,
-           (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
+           (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz))) * ${weights ? db()`w.share` : db()`1`}) / 3600)::float8 AS hours
     FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
+    ${weights ? db()`JOIN ${weightRows(weights)} ON w.unit_id = b.unit_id` : db()``}
     WHERE b.reported_at < ${to} AND coalesce(b.resolved_at, ${to}::timestamptz) > ${from}
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
@@ -208,10 +273,11 @@ export async function fleetPlans() {
       frontName: string
       materialCode: string
       planPerHour: number | null
+      isActive: boolean
     }[]
   >`
     SELECT f.id AS fleet_id, f.name AS fleet_name, g.name AS front_name, f.material_code,
-           (f.calibration->>'productivity_per_hour')::float8 AS plan_per_hour
+           (f.calibration->>'productivity_per_hour')::float8 AS plan_per_hour, f.is_active
     FROM fleet f JOIN geofence g ON g.id = f.load_geofence_id ORDER BY length(f.id), f.id`
 }
 
@@ -299,14 +365,15 @@ export type UnitCycleRow = {
   workH: number
 }
 
-export async function cyclesByUnit(from: Date, to: Date) {
+export async function cyclesByUnit(from: Date, to: Date, group: HaulGroup | null = null) {
   const src = (await stateSeconds(db(), from, to)).query
   return db()<UnitCycleRow[]>`
     WITH a AS (
       SELECT unit_id, max(dump_end_at) AS last_at, max(material_code) AS material_code,
              count(*)::int AS ritase, sum(payload) AS volume, avg(payload)::float8 AS avg_payload,
-             avg(total_s) FILTER (WHERE total_s < 7200)::float8 AS avg_cycle_s, avg(queue_load_s)::float8 AS avg_queue_s
-      FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' GROUP BY unit_id
+             avg(total_s) FILTER (WHERE total_s < ${maxCycleS()})::float8 AS avg_cycle_s, avg(queue_load_s)::float8 AS avg_queue_s
+      FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' ${inGroup(group)}
+      GROUP BY unit_id
     ), c AS (
       -- operator/fleet/front dari ritase terakhir (lewat index unit, bukan array_agg yang mengurutkan semua baris)
       SELECT a.*, l.operator_id, l.fleet_id, l.load_geofence_id FROM a
@@ -323,7 +390,7 @@ export async function cyclesByUnit(from: Date, to: Date) {
     LEFT JOIN geofence g ON g.id = c.load_geofence_id ORDER BY c.unit_id`
 }
 
-export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
+export async function cyclesForUnit(unitId: string, from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<
     {
       id: number
@@ -345,10 +412,10 @@ export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
   >`
     SELECT c.id, c.dump_end_at, c.fleet_id, g.name AS front_name, c.payload, c.payload_source, c.queue_load_s, c.load_s,
            c.haul_s, c.dump_s, c.return_s, c.total_s, c.status, c.suspect_reason, c.source
-    FROM cycle c LEFT JOIN geofence g ON g.id = c.load_geofence_id WHERE c.unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} ORDER BY dump_end_at DESC LIMIT 500`
+    FROM cycle c LEFT JOIN geofence g ON g.id = c.load_geofence_id WHERE c.unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} ${inGroup(group, 'c')} ORDER BY dump_end_at DESC LIMIT 500`
 }
 
-export async function suspects(from: Date, to: Date) {
+export async function suspects(from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<
     {
       id: number
@@ -360,16 +427,17 @@ export async function suspects(from: Date, to: Date) {
     }[]
   >`
     SELECT id, unit_id, dump_end_at, suspect_reason, fleet_id, payload FROM cycle
-    WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'suspect' ORDER BY dump_end_at DESC LIMIT 200`
+    WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'suspect' ${inGroup(group)}
+    ORDER BY dump_end_at DESC LIMIT 200`
 }
 
 /** Produksi per front loading (excavator tidak dipantau sejak fleet dikunci front). */
-export async function frontProduction(from: Date, to: Date) {
+export async function frontProduction(from: Date, to: Date, group: HaulGroup | null = null) {
   return db()<{ frontId: string; frontName: string; volume: number; materialCode: string; ritase: number }[]>`
     SELECT c.load_geofence_id AS front_id, g.name AS front_name, sum(c.payload)::float8 AS volume,
            max(c.material_code) AS material_code, count(*)::int AS ritase
     FROM cycle c JOIN geofence g ON g.id = c.load_geofence_id
-    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' ${inGroup(group, 'c')}
     GROUP BY 1, 2 ORDER BY 1`
 }
 
@@ -463,19 +531,21 @@ export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
     ORDER BY a.created_at DESC LIMIT 200`
 }
 
-export async function breakdownStats(from: Date, to: Date) {
+/** `unitIds` = cuma unit ini (tab kelompok hauling), null = semua. */
+export async function breakdownStats(from: Date, to: Date, unitIds: string[] | null = null) {
   const sql = db()
+  const only = unitIds ? sql`AND unit_id = ANY(${unitIds}::text[])` : sql``
   const [cats, mttr] = await Promise.all([
     sql<{ code: string; name: string; count: number; hours: number }[]>`
       SELECT c.code, c.name, count(*)::int AS count,
              (sum(EXTRACT(EPOCH FROM (coalesce(b.resolved_at, ${to}::timestamptz) - b.reported_at))) / 3600)::float8 AS hours
       FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
-      WHERE b.reported_at >= ${from} AND b.reported_at < ${to} GROUP BY 1, 2 ORDER BY count DESC`,
+      WHERE b.reported_at >= ${from} AND b.reported_at < ${to} ${only} GROUP BY 1, 2 ORDER BY count DESC`,
     sql<{ count: number; mttrMin: number | null; responseMin: number | null }[]>`
       SELECT count(*)::int AS count,
              (avg(EXTRACT(EPOCH FROM (resolved_at - reported_at))) FILTER (WHERE resolved_at IS NOT NULL) / 60)::float8 AS mttr_min,
              (avg(EXTRACT(EPOCH FROM (acknowledged_at - reported_at))) FILTER (WHERE acknowledged_at IS NOT NULL) / 60)::float8 AS response_min
-      FROM breakdown WHERE reported_at >= ${from} AND reported_at < ${to}`,
+      FROM breakdown WHERE reported_at >= ${from} AND reported_at < ${to} ${only}`,
   ])
   return { categories: cats, summary: mttr[0] ?? { count: 0, mttrMin: null, responseMin: null } }
 }

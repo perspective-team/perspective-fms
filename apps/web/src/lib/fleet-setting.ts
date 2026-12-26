@@ -6,13 +6,14 @@ import type {
   LoaderReplacementPlan,
   ReplacementPlan,
 } from '@fms/domain'
-import type { FleetCalibration, UnitStatus } from '@fms/shared'
+import type { FleetCalibration, HaulGroup, UnitStatus } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 
 export type FleetCard = {
   id: string
   name: string
   isActive: boolean
+  haulGroup: HaulGroup | null
   materialCode: string
   materialName: string
   materialUnit: string

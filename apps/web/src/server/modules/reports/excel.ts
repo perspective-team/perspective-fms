@@ -87,4 +87,11 @@ export async function buildWorkbook(
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
 
-export const FMT = { int: '#,##0', dec1: '#,##0.0', dec2: '#,##0.00', pct: '0.0%', dt: 'dd mmm yyyy hh:mm' }
+export const FMT = {
+  int: '#,##0',
+  dec1: '#,##0.0',
+  dec2: '#,##0.00',
+  dec3: '#,##0.000',
+  pct: '0.0%',
+  dt: 'dd mmm yyyy hh:mm',
+}

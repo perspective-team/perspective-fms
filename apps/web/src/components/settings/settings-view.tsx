@@ -15,6 +15,7 @@ import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
+import { HaulPlanSection } from './haul-plan-section'
 import { useSettingsTab } from './settings-tabs'
 import { SiteProfileSection } from './site-profile-section'
 
@@ -383,6 +384,7 @@ export function SettingsView({
               </p>
             ) : null}
           </section>
+          {tab === 'plan' ? <HaulPlanSection /> : null}
           {tab === 'general' ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label={tr('Umum')}>
               <header className="border-b border-line-subtle px-5 py-3">

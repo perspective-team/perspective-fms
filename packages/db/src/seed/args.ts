@@ -4,12 +4,14 @@
  */
 export type SeedCommand =
   | { cmd: 'seed'; only: 'master' | null }
+  | { cmd: 'haul' }
   | { cmd: 'user'; username: string; role: string; name: string; title: string | null }
 
 export const SEED_USAGE = [
   'Cara pakai:',
   '  seed                 seed penuh (master, peta, histori)',
   '  seed --only=master   master + peta saja',
+  '  seed haul            isi kelompok internal/eksternal + plan bulanan yang masih kosong, data lain tetap',
   '  seed user --username=<id> --role=<role> --name="<nama>" [--title="<jabatan>"]',
   '                       buat atau perbarui satu akun, password dari env FMS_NEW_PASSWORD',
 ].join('\n')
@@ -44,6 +46,10 @@ export function parseSeedCommand(argv: readonly string[]): SeedCommand {
       name: o.get('name') as string,
       title: o.get('title')?.trim() || null,
     }
+  }
+  if (first === 'haul') {
+    if (rest.length > 0) fail(`Argumen tidak dikenal: ${rest[0]}`)
+    return { cmd: 'haul' }
   }
   if (first !== undefined && !first.startsWith('--')) fail(`Perintah tidak dikenal: ${first}`)
   const o = parseOptions(argv, ['only'])

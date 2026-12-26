@@ -8,17 +8,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5470.6,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867600864035199",
@@ -40,6 +41,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5262.3,
@@ -72,17 +74,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6754.2,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865630457712517",
@@ -104,6 +107,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7270.0,
@@ -136,6 +140,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5121.8,
@@ -168,17 +173,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7360.5,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868545135207178",
@@ -200,6 +206,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6045.6,
@@ -232,6 +239,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6230.8,
@@ -264,17 +272,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6792.5,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864788553652846",
@@ -296,6 +305,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5266.1,
@@ -328,6 +338,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4788.1,
@@ -360,15 +371,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6476.0,
-      "fleet_id": "F2",
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP215",
         "status": "operating",
         "reason_code": null
       },
@@ -392,6 +404,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5083.4,
@@ -424,17 +437,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6739.2,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868926001277373",
@@ -456,6 +470,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5307.7,
@@ -488,17 +503,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4281.6,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866342831380539",
@@ -520,6 +536,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4082.5,
@@ -552,6 +569,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7450.0,
@@ -584,6 +602,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6863.6,
@@ -616,17 +635,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5496.9,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860026431096532",
@@ -648,17 +668,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6864.0,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862468674350649",
@@ -680,6 +701,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3597.4,
@@ -712,6 +734,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5411.3,
@@ -744,17 +767,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5274.7,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861986380718032",
@@ -776,6 +800,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6151.2,
@@ -808,6 +833,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4526.0,
@@ -840,6 +866,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5234.2,
@@ -872,17 +899,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5521.6,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862412789507642",
@@ -904,15 +932,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 661.7,
-      "fleet_id": "F1",
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP209",
+        "node": "LP215",
         "status": "operating",
         "reason_code": null
       },
@@ -936,6 +965,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4952.4,
@@ -968,6 +998,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5635.1,
@@ -1000,6 +1031,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5438.6,
@@ -1032,6 +1064,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5268.9,
@@ -1064,17 +1097,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5214.9,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867176741524209",
@@ -1096,15 +1130,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6346.9,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -1128,6 +1163,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5684.6,
@@ -1160,6 +1196,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5866.6,
@@ -1192,17 +1229,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5904.2,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861325922494418",
@@ -1224,6 +1262,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1388.2,
@@ -1256,6 +1295,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3609.0,
@@ -1288,6 +1328,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6695.2,
@@ -1320,6 +1361,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5396.4,
@@ -1352,6 +1394,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6236.9,
@@ -1383,18 +1426,19 @@
       "type_unit": "DTS",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5873.1,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869179120915386",
@@ -1416,6 +1460,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5884.6,
@@ -1448,6 +1493,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6373.8,
@@ -1480,6 +1526,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3663.7,
@@ -1512,17 +1559,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5607.0,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868763283938695",
@@ -1544,15 +1592,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 600.8,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -1576,17 +1625,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5439.3,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867374517539920",
@@ -1608,17 +1658,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4560.02,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863700885832431",
@@ -1640,6 +1691,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5254.5,
@@ -1672,6 +1724,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6105.0,
@@ -1704,6 +1757,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4702.4,
@@ -1736,6 +1790,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3371.8,
@@ -1768,17 +1823,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4202.4,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862244638579050",
@@ -1800,6 +1856,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5135.0,
@@ -1832,6 +1889,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5169.3,
@@ -1864,6 +1922,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6470.5,
@@ -1896,17 +1955,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5166.7,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863766036286830",
@@ -1928,17 +1988,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5711.4,
-      "fleet_id": "F1",
+      "fleet_id": null,
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP209",
-        "status": "operating",
-        "reason_code": null
+        "node": "PARK",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868513689614180",
@@ -1960,6 +2021,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5896.6,
@@ -1992,6 +2054,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7098.0,
@@ -2024,6 +2087,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6593.1,
@@ -2056,6 +2120,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7387.6,
@@ -2088,6 +2153,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4889.1,
@@ -2120,6 +2186,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6079.0,
@@ -2152,6 +2219,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4844.6,
@@ -2184,6 +2252,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4370.3,
@@ -2216,6 +2285,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4441.5,
@@ -2248,6 +2318,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6979.4,
@@ -2280,6 +2351,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5481.0,
@@ -2312,6 +2384,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 530.6,
@@ -2344,6 +2417,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 7394.1,
@@ -2376,6 +2450,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3941.7,
@@ -2408,6 +2483,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3817.4,
@@ -2440,15 +2516,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4816.0,
-      "fleet_id": "F1",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP209",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -2472,17 +2549,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5419.2,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865970077774170",
@@ -2504,6 +2582,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3554.6,
@@ -2529,16 +2608,17 @@
       }
     },
     {
-      "id": "DTS 608",
+      "id": "DTS 607",
       "class": "dump_truck",
       "model_id": "DTS",
       "type_unit": "DTS",
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
-      "hm_start": 5540.5,
+      "hm_start": 4591.8,
       "fleet_id": null,
       "role": null,
       "status_hint": null,
@@ -2549,6 +2629,39 @@
         "reason_code": "S06"
       },
       "devices": {
+        "gps_imei": "864933162512521",
+        "fuel_flow_meter": "FFM-DTS607",
+        "dashcam": "DCM-DTS607",
+        "tablet": "TAB-DTS607",
+        "payload_source": "nominal"
+      },
+      "operators": {
+        "A": "OPR-M0159",
+        "B": "OPR-M0160"
+      }
+    },
+    {
+      "id": "DTS 608",
+      "class": "dump_truck",
+      "model_id": "DTS",
+      "type_unit": "DTS",
+      "type_guessed": false,
+      "department": "HAULING",
+      "area": "INTERNAL",
+      "haul_group": "internal",
+      "source": "Daily Report STM",
+      "year": null,
+      "hm_start": 5540.5,
+      "fleet_id": "F2",
+      "role": null,
+      "status_hint": null,
+      "hm_remarks": null,
+      "initial": {
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
+      },
+      "devices": {
         "gps_imei": "867462710201495",
         "fuel_flow_meter": "FFM-DTS608",
         "dashcam": "DCM-DTS608",
@@ -2556,8 +2669,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0159",
-        "B": "OPR-M0160"
+        "A": "OPR-M0161",
+        "B": "OPR-M0162"
       }
     },
     {
@@ -2568,15 +2681,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3807.7,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -2588,8 +2702,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0161",
-        "B": "OPR-M0162"
+        "A": "OPR-M0163",
+        "B": "OPR-M0164"
       }
     },
     {
@@ -2600,15 +2714,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 196.3,
-      "fleet_id": "F1",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP209",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -2620,8 +2735,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0163",
-        "B": "OPR-M0164"
+        "A": "OPR-M0165",
+        "B": "OPR-M0166"
       }
     },
     {
@@ -2632,6 +2747,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3968.1,
@@ -2652,8 +2768,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0165",
-        "B": "OPR-M0166"
+        "A": "OPR-M0167",
+        "B": "OPR-M0168"
       }
     },
     {
@@ -2664,15 +2780,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6239.8,
-      "fleet_id": "F2",
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP215",
         "status": "operating",
         "reason_code": null
       },
@@ -2684,8 +2801,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0167",
-        "B": "OPR-M0168"
+        "A": "OPR-M0169",
+        "B": "OPR-M0170"
       }
     },
     {
@@ -2696,6 +2813,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 605.4,
@@ -2716,21 +2834,22 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0169",
-        "B": "OPR-M0170"
+        "A": "OPR-M0171",
+        "B": "OPR-M0172"
       }
     },
     {
-      "id": "DTS 616",
+      "id": "DTS 615",
       "class": "dump_truck",
       "model_id": "DTS",
       "type_unit": "DTS",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
-      "hm_start": 6160.6,
+      "hm_start": 5241.1,
       "fleet_id": null,
       "role": null,
       "status_hint": null,
@@ -2741,6 +2860,39 @@
         "reason_code": "S06"
       },
       "devices": {
+        "gps_imei": "861151651608144",
+        "fuel_flow_meter": "FFM-DTS615",
+        "dashcam": "DCM-DTS615",
+        "tablet": "TAB-DTS615",
+        "payload_source": "nominal"
+      },
+      "operators": {
+        "A": "OPR-M0173",
+        "B": "OPR-M0174"
+      }
+    },
+    {
+      "id": "DTS 616",
+      "class": "dump_truck",
+      "model_id": "DTS",
+      "type_unit": "DTS",
+      "type_guessed": false,
+      "department": "HAULING",
+      "area": "INTERNAL",
+      "haul_group": "internal",
+      "source": "Daily Report STM",
+      "year": null,
+      "hm_start": 6160.6,
+      "fleet_id": "F4",
+      "role": null,
+      "status_hint": null,
+      "hm_remarks": null,
+      "initial": {
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
+      },
+      "devices": {
         "gps_imei": "867110609596441",
         "fuel_flow_meter": "FFM-DTS616",
         "dashcam": "DCM-DTS616",
@@ -2748,8 +2900,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0171",
-        "B": "OPR-M0172"
+        "A": "OPR-M0175",
+        "B": "OPR-M0176"
       }
     },
     {
@@ -2760,6 +2912,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 6039.8,
@@ -2780,8 +2933,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0173",
-        "B": "OPR-M0174"
+        "A": "OPR-M0177",
+        "B": "OPR-M0178"
       }
     },
     {
@@ -2792,6 +2945,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5993.5,
@@ -2812,8 +2966,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0175",
-        "B": "OPR-M0176"
+        "A": "OPR-M0179",
+        "B": "OPR-M0180"
       }
     },
     {
@@ -2824,17 +2978,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 5188.3,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863229608525192",
@@ -2844,8 +2999,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0177",
-        "B": "OPR-M0178"
+        "A": "OPR-M0181",
+        "B": "OPR-M0182"
       }
     },
     {
@@ -2856,6 +3011,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4157.2,
@@ -2876,8 +3032,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0179",
-        "B": "OPR-M0180"
+        "A": "OPR-M0183",
+        "B": "OPR-M0184"
       }
     },
     {
@@ -2888,6 +3044,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4011.7,
@@ -2908,8 +3065,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0181",
-        "B": "OPR-M0182"
+        "A": "OPR-M0185",
+        "B": "OPR-M0186"
       }
     },
     {
@@ -2920,15 +3077,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4454.4,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -2940,8 +3098,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0183",
-        "B": "OPR-M0184"
+        "A": "OPR-M0187",
+        "B": "OPR-M0188"
       }
     },
     {
@@ -2952,6 +3110,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3851.6,
@@ -2972,8 +3131,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0185",
-        "B": "OPR-M0186"
+        "A": "OPR-M0189",
+        "B": "OPR-M0190"
       }
     },
     {
@@ -2984,6 +3143,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4192.5,
@@ -3004,8 +3164,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0187",
-        "B": "OPR-M0188"
+        "A": "OPR-M0191",
+        "B": "OPR-M0192"
       }
     },
     {
@@ -3016,6 +3176,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4633.3,
@@ -3036,8 +3197,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0189",
-        "B": "OPR-M0190"
+        "A": "OPR-M0193",
+        "B": "OPR-M0194"
       }
     },
     {
@@ -3048,6 +3209,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4017.7,
@@ -3068,8 +3230,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0191",
-        "B": "OPR-M0192"
+        "A": "OPR-M0195",
+        "B": "OPR-M0196"
       }
     },
     {
@@ -3080,6 +3242,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2729.9,
@@ -3100,8 +3263,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0193",
-        "B": "OPR-M0194"
+        "A": "OPR-M0197",
+        "B": "OPR-M0198"
       }
     },
     {
@@ -3112,6 +3275,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3505.6,
@@ -3132,8 +3296,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0195",
-        "B": "OPR-M0196"
+        "A": "OPR-M0199",
+        "B": "OPR-M0200"
       }
     },
     {
@@ -3144,6 +3308,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4671.8,
@@ -3164,8 +3329,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0197",
-        "B": "OPR-M0198"
+        "A": "OPR-M0201",
+        "B": "OPR-M0202"
       }
     },
     {
@@ -3176,17 +3341,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4610.2,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866700031441573",
@@ -3196,8 +3362,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0199",
-        "B": "OPR-M0200"
+        "A": "OPR-M0203",
+        "B": "OPR-M0204"
       }
     },
     {
@@ -3208,6 +3374,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3276.3,
@@ -3228,8 +3395,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0201",
-        "B": "OPR-M0202"
+        "A": "OPR-M0205",
+        "B": "OPR-M0206"
       }
     },
     {
@@ -3240,6 +3407,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3878.3,
@@ -3260,8 +3428,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0203",
-        "B": "OPR-M0204"
+        "A": "OPR-M0207",
+        "B": "OPR-M0208"
       }
     },
     {
@@ -3272,17 +3440,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3614.8,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864362984143837",
@@ -3292,8 +3461,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0205",
-        "B": "OPR-M0206"
+        "A": "OPR-M0209",
+        "B": "OPR-M0210"
       }
     },
     {
@@ -3304,6 +3473,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4276.7,
@@ -3324,8 +3494,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0207",
-        "B": "OPR-M0208"
+        "A": "OPR-M0211",
+        "B": "OPR-M0212"
       }
     },
     {
@@ -3336,6 +3506,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 4245.2,
@@ -3356,8 +3527,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0209",
-        "B": "OPR-M0210"
+        "A": "OPR-M0213",
+        "B": "OPR-M0214"
       }
     },
     {
@@ -3368,15 +3539,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3151.8,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -3388,8 +3560,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0211",
-        "B": "OPR-M0212"
+        "A": "OPR-M0215",
+        "B": "OPR-M0216"
       }
     },
     {
@@ -3400,6 +3572,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2268.4,
@@ -3420,8 +3593,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0213",
-        "B": "OPR-M0214"
+        "A": "OPR-M0217",
+        "B": "OPR-M0218"
       }
     },
     {
@@ -3432,6 +3605,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2195.4,
@@ -3452,8 +3626,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0215",
-        "B": "OPR-M0216"
+        "A": "OPR-M0219",
+        "B": "OPR-M0220"
       }
     },
     {
@@ -3464,6 +3638,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3134.8,
@@ -3484,8 +3659,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0217",
-        "B": "OPR-M0218"
+        "A": "OPR-M0221",
+        "B": "OPR-M0222"
       }
     },
     {
@@ -3496,15 +3671,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2236.7,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -3516,8 +3692,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0219",
-        "B": "OPR-M0220"
+        "A": "OPR-M0223",
+        "B": "OPR-M0224"
       }
     },
     {
@@ -3528,6 +3704,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2744.7,
@@ -3548,8 +3725,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0221",
-        "B": "OPR-M0222"
+        "A": "OPR-M0225",
+        "B": "OPR-M0226"
       }
     },
     {
@@ -3560,15 +3737,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3452.2,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -3580,8 +3758,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0223",
-        "B": "OPR-M0224"
+        "A": "OPR-M0227",
+        "B": "OPR-M0228"
       }
     },
     {
@@ -3592,6 +3770,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3134.6,
@@ -3612,8 +3791,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0225",
-        "B": "OPR-M0226"
+        "A": "OPR-M0229",
+        "B": "OPR-M0230"
       }
     },
     {
@@ -3624,17 +3803,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2699.7,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868560394731945",
@@ -3644,8 +3824,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0227",
-        "B": "OPR-M0228"
+        "A": "OPR-M0231",
+        "B": "OPR-M0232"
       }
     },
     {
@@ -3656,6 +3836,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2987.4,
@@ -3676,8 +3857,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0229",
-        "B": "OPR-M0230"
+        "A": "OPR-M0233",
+        "B": "OPR-M0234"
       }
     },
     {
@@ -3688,6 +3869,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2947.3,
@@ -3708,8 +3890,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0231",
-        "B": "OPR-M0232"
+        "A": "OPR-M0235",
+        "B": "OPR-M0236"
       }
     },
     {
@@ -3720,15 +3902,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2696.6,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -3740,8 +3923,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0233",
-        "B": "OPR-M0234"
+        "A": "OPR-M0237",
+        "B": "OPR-M0238"
       }
     },
     {
@@ -3751,16 +3934,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2277.1,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -3772,8 +3956,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0235",
-        "B": "OPR-M0236"
+        "A": "OPR-M0239",
+        "B": "OPR-M0240"
       }
     },
     {
@@ -3784,6 +3968,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2424.0,
@@ -3804,8 +3989,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0237",
-        "B": "OPR-M0238"
+        "A": "OPR-M0241",
+        "B": "OPR-M0242"
       }
     },
     {
@@ -3816,6 +4001,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2483.5,
@@ -3836,8 +4022,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0239",
-        "B": "OPR-M0240"
+        "A": "OPR-M0243",
+        "B": "OPR-M0244"
       }
     },
     {
@@ -3848,6 +4034,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2843.0,
@@ -3868,8 +4055,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0241",
-        "B": "OPR-M0242"
+        "A": "OPR-M0245",
+        "B": "OPR-M0246"
       }
     },
     {
@@ -3880,6 +4067,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2573.0,
@@ -3900,8 +4088,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0243",
-        "B": "OPR-M0244"
+        "A": "OPR-M0247",
+        "B": "OPR-M0248"
       }
     },
     {
@@ -3912,15 +4100,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2634.2,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -3932,8 +4121,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0245",
-        "B": "OPR-M0246"
+        "A": "OPR-M0249",
+        "B": "OPR-M0250"
       }
     },
     {
@@ -3944,15 +4133,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2229.0,
-      "fleet_id": "F4",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -3964,8 +4154,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0247",
-        "B": "OPR-M0248"
+        "A": "OPR-M0251",
+        "B": "OPR-M0252"
       }
     },
     {
@@ -3976,15 +4166,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2335.9,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -3996,8 +4187,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0249",
-        "B": "OPR-M0250"
+        "A": "OPR-M0253",
+        "B": "OPR-M0254"
       }
     },
     {
@@ -4007,16 +4198,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2552.1,
-      "fleet_id": "F4",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -4028,8 +4220,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0251",
-        "B": "OPR-M0252"
+        "A": "OPR-M0255",
+        "B": "OPR-M0256"
       }
     },
     {
@@ -4040,15 +4232,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2677.2,
-      "fleet_id": "F4",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -4060,8 +4253,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0253",
-        "B": "OPR-M0254"
+        "A": "OPR-M0257",
+        "B": "OPR-M0258"
       }
     },
     {
@@ -4071,18 +4264,19 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1956.0,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864367103320760",
@@ -4092,8 +4286,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0255",
-        "B": "OPR-M0256"
+        "A": "OPR-M0259",
+        "B": "OPR-M0260"
       }
     },
     {
@@ -4104,6 +4298,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2537.1,
@@ -4124,8 +4319,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0257",
-        "B": "OPR-M0258"
+        "A": "OPR-M0261",
+        "B": "OPR-M0262"
       }
     },
     {
@@ -4136,6 +4331,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2402.4,
@@ -4156,8 +4352,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0259",
-        "B": "OPR-M0260"
+        "A": "OPR-M0263",
+        "B": "OPR-M0264"
       }
     },
     {
@@ -4168,6 +4364,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1944.1,
@@ -4188,8 +4385,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0261",
-        "B": "OPR-M0262"
+        "A": "OPR-M0265",
+        "B": "OPR-M0266"
       }
     },
     {
@@ -4200,6 +4397,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2659.9,
@@ -4220,8 +4418,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0263",
-        "B": "OPR-M0264"
+        "A": "OPR-M0267",
+        "B": "OPR-M0268"
       }
     },
     {
@@ -4232,15 +4430,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2580.5,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -4252,8 +4451,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0265",
-        "B": "OPR-M0266"
+        "A": "OPR-M0269",
+        "B": "OPR-M0270"
       }
     },
     {
@@ -4264,6 +4463,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2708.1,
@@ -4284,8 +4484,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0267",
-        "B": "OPR-M0268"
+        "A": "OPR-M0271",
+        "B": "OPR-M0272"
       }
     },
     {
@@ -4295,16 +4495,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2586.5,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -4316,8 +4517,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0269",
-        "B": "OPR-M0270"
+        "A": "OPR-M0273",
+        "B": "OPR-M0274"
       }
     },
     {
@@ -4327,7 +4528,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2562.0,
@@ -4348,8 +4550,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0271",
-        "B": "OPR-M0272"
+        "A": "OPR-M0275",
+        "B": "OPR-M0276"
       }
     },
     {
@@ -4360,6 +4562,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2529.5,
@@ -4380,8 +4583,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0273",
-        "B": "OPR-M0274"
+        "A": "OPR-M0277",
+        "B": "OPR-M0278"
       }
     },
     {
@@ -4392,6 +4595,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2556.4,
@@ -4412,8 +4616,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0275",
-        "B": "OPR-M0276"
+        "A": "OPR-M0279",
+        "B": "OPR-M0280"
       }
     },
     {
@@ -4424,6 +4628,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2206.7,
@@ -4444,8 +4649,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0277",
-        "B": "OPR-M0278"
+        "A": "OPR-M0281",
+        "B": "OPR-M0282"
       }
     },
     {
@@ -4455,7 +4660,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3283.4,
@@ -4476,8 +4682,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0279",
-        "B": "OPR-M0280"
+        "A": "OPR-M0283",
+        "B": "OPR-M0284"
       }
     },
     {
@@ -4487,16 +4693,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2698.8,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -4508,8 +4715,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0281",
-        "B": "OPR-M0282"
+        "A": "OPR-M0285",
+        "B": "OPR-M0286"
       }
     },
     {
@@ -4520,6 +4727,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2147.1,
@@ -4540,8 +4748,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0283",
-        "B": "OPR-M0284"
+        "A": "OPR-M0287",
+        "B": "OPR-M0288"
       }
     },
     {
@@ -4552,6 +4760,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2451.4,
@@ -4572,8 +4781,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0285",
-        "B": "OPR-M0286"
+        "A": "OPR-M0289",
+        "B": "OPR-M0290"
       }
     },
     {
@@ -4584,6 +4793,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2203.5,
@@ -4604,8 +4814,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0287",
-        "B": "OPR-M0288"
+        "A": "OPR-M0291",
+        "B": "OPR-M0292"
       }
     },
     {
@@ -4616,17 +4826,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2418.6,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865845284304388",
@@ -4636,8 +4847,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0289",
-        "B": "OPR-M0290"
+        "A": "OPR-M0293",
+        "B": "OPR-M0294"
       }
     },
     {
@@ -4648,6 +4859,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2013.6,
@@ -4668,8 +4880,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0291",
-        "B": "OPR-M0292"
+        "A": "OPR-M0295",
+        "B": "OPR-M0296"
       }
     },
     {
@@ -4680,6 +4892,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2433.5,
@@ -4700,8 +4913,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0293",
-        "B": "OPR-M0294"
+        "A": "OPR-M0297",
+        "B": "OPR-M0298"
       }
     },
     {
@@ -4711,7 +4924,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2365.4,
@@ -4732,8 +4946,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0295",
-        "B": "OPR-M0296"
+        "A": "OPR-M0299",
+        "B": "OPR-M0300"
       }
     },
     {
@@ -4744,15 +4958,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2365.1,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -4764,8 +4979,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0297",
-        "B": "OPR-M0298"
+        "A": "OPR-M0301",
+        "B": "OPR-M0302"
       }
     },
     {
@@ -4776,6 +4991,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2222.6,
@@ -4796,8 +5012,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0299",
-        "B": "OPR-M0300"
+        "A": "OPR-M0303",
+        "B": "OPR-M0304"
       }
     },
     {
@@ -4807,7 +5023,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2129.7,
@@ -4828,8 +5045,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0301",
-        "B": "OPR-M0302"
+        "A": "OPR-M0305",
+        "B": "OPR-M0306"
       }
     },
     {
@@ -4840,15 +5057,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2424.0,
-      "fleet_id": "F4",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -4860,8 +5078,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0303",
-        "B": "OPR-M0304"
+        "A": "OPR-M0307",
+        "B": "OPR-M0308"
       }
     },
     {
@@ -4871,7 +5089,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2412.0,
@@ -4892,8 +5111,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0305",
-        "B": "OPR-M0306"
+        "A": "OPR-M0309",
+        "B": "OPR-M0310"
       }
     },
     {
@@ -4904,6 +5123,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2450.7,
@@ -4924,8 +5144,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0307",
-        "B": "OPR-M0308"
+        "A": "OPR-M0311",
+        "B": "OPR-M0312"
       }
     },
     {
@@ -4936,6 +5156,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2346.0,
@@ -4956,8 +5177,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0309",
-        "B": "OPR-M0310"
+        "A": "OPR-M0313",
+        "B": "OPR-M0314"
       }
     },
     {
@@ -4968,6 +5189,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2337.0,
@@ -4988,8 +5210,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0311",
-        "B": "OPR-M0312"
+        "A": "OPR-M0315",
+        "B": "OPR-M0316"
       }
     },
     {
@@ -5000,17 +5222,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2359.9,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860091767035730",
@@ -5020,8 +5243,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0313",
-        "B": "OPR-M0314"
+        "A": "OPR-M0317",
+        "B": "OPR-M0318"
       }
     },
     {
@@ -5031,18 +5254,19 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2352.4,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862868056763353",
@@ -5052,8 +5276,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0315",
-        "B": "OPR-M0316"
+        "A": "OPR-M0319",
+        "B": "OPR-M0320"
       }
     },
     {
@@ -5064,6 +5288,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 3434.0,
@@ -5084,8 +5309,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0317",
-        "B": "OPR-M0318"
+        "A": "OPR-M0321",
+        "B": "OPR-M0322"
       }
     },
     {
@@ -5096,6 +5321,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2267.3,
@@ -5116,8 +5342,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0319",
-        "B": "OPR-M0320"
+        "A": "OPR-M0323",
+        "B": "OPR-M0324"
       }
     },
     {
@@ -5127,16 +5353,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1939.7,
-      "fleet_id": "F4",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -5148,8 +5375,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0321",
-        "B": "OPR-M0322"
+        "A": "OPR-M0325",
+        "B": "OPR-M0326"
       }
     },
     {
@@ -5159,7 +5386,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 2267.2,
@@ -5180,8 +5408,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0323",
-        "B": "OPR-M0324"
+        "A": "OPR-M0327",
+        "B": "OPR-M0328"
       }
     },
     {
@@ -5192,6 +5420,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 0.0,
@@ -5212,8 +5441,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0325",
-        "B": "OPR-M0326"
+        "A": "OPR-M0329",
+        "B": "OPR-M0330"
       }
     },
     {
@@ -5224,17 +5453,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1842.1,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866245082490975",
@@ -5244,8 +5474,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0327",
-        "B": "OPR-M0328"
+        "A": "OPR-M0331",
+        "B": "OPR-M0332"
       }
     },
     {
@@ -5255,16 +5485,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1827.3,
-      "fleet_id": "F4",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -5276,8 +5507,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0329",
-        "B": "OPR-M0330"
+        "A": "OPR-M0333",
+        "B": "OPR-M0334"
       }
     },
     {
@@ -5288,17 +5519,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1677.3,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862755965398651",
@@ -5308,8 +5540,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0331",
-        "B": "OPR-M0332"
+        "A": "OPR-M0335",
+        "B": "OPR-M0336"
       }
     },
     {
@@ -5320,6 +5552,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1830.8,
@@ -5340,8 +5573,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0333",
-        "B": "OPR-M0334"
+        "A": "OPR-M0337",
+        "B": "OPR-M0338"
       }
     },
     {
@@ -5351,7 +5584,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1583.7,
@@ -5372,8 +5606,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0335",
-        "B": "OPR-M0336"
+        "A": "OPR-M0339",
+        "B": "OPR-M0340"
       }
     },
     {
@@ -5383,7 +5617,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1718.0,
@@ -5404,8 +5639,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0337",
-        "B": "OPR-M0338"
+        "A": "OPR-M0341",
+        "B": "OPR-M0342"
       }
     },
     {
@@ -5416,6 +5651,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1472.3,
@@ -5436,8 +5672,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0339",
-        "B": "OPR-M0340"
+        "A": "OPR-M0343",
+        "B": "OPR-M0344"
       }
     },
     {
@@ -5448,6 +5684,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1728.6,
@@ -5468,8 +5705,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0341",
-        "B": "OPR-M0342"
+        "A": "OPR-M0345",
+        "B": "OPR-M0346"
       }
     },
     {
@@ -5480,15 +5717,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1773.5,
-      "fleet_id": "F4",
+      "fleet_id": "F3",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP212",
         "status": "operating",
         "reason_code": null
       },
@@ -5500,8 +5738,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0343",
-        "B": "OPR-M0344"
+        "A": "OPR-M0347",
+        "B": "OPR-M0348"
       }
     },
     {
@@ -5512,6 +5750,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1715.0,
@@ -5532,8 +5771,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0345",
-        "B": "OPR-M0346"
+        "A": "OPR-M0349",
+        "B": "OPR-M0350"
       }
     },
     {
@@ -5544,6 +5783,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1645.9,
@@ -5564,8 +5804,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0347",
-        "B": "OPR-M0348"
+        "A": "OPR-M0351",
+        "B": "OPR-M0352"
       }
     },
     {
@@ -5576,6 +5816,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1709.9,
@@ -5596,8 +5837,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0349",
-        "B": "OPR-M0350"
+        "A": "OPR-M0353",
+        "B": "OPR-M0354"
       }
     },
     {
@@ -5608,6 +5849,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1658.5,
@@ -5628,8 +5870,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0351",
-        "B": "OPR-M0352"
+        "A": "OPR-M0355",
+        "B": "OPR-M0356"
       }
     },
     {
@@ -5640,17 +5882,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1439.2,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866162870466070",
@@ -5660,8 +5903,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0353",
-        "B": "OPR-M0354"
+        "A": "OPR-M0357",
+        "B": "OPR-M0358"
       }
     },
     {
@@ -5672,6 +5915,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1732.0,
@@ -5692,8 +5936,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0355",
-        "B": "OPR-M0356"
+        "A": "OPR-M0359",
+        "B": "OPR-M0360"
       }
     },
     {
@@ -5704,6 +5948,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1543.0,
@@ -5724,8 +5969,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0357",
-        "B": "OPR-M0358"
+        "A": "OPR-M0361",
+        "B": "OPR-M0362"
       }
     },
     {
@@ -5735,16 +5980,17 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1539.8,
-      "fleet_id": "F2",
+      "fleet_id": "F1",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP213",
+        "node": "LP209",
         "status": "operating",
         "reason_code": null
       },
@@ -5756,8 +6002,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0359",
-        "B": "OPR-M0360"
+        "A": "OPR-M0363",
+        "B": "OPR-M0364"
       }
     },
     {
@@ -5768,6 +6014,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1706.8,
@@ -5788,8 +6035,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0361",
-        "B": "OPR-M0362"
+        "A": "OPR-M0365",
+        "B": "OPR-M0366"
       }
     },
     {
@@ -5800,17 +6047,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1493.0,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869599534718588",
@@ -5820,8 +6068,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0363",
-        "B": "OPR-M0364"
+        "A": "OPR-M0367",
+        "B": "OPR-M0368"
       }
     },
     {
@@ -5832,15 +6080,16 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1555.7,
-      "fleet_id": "F4",
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "LP215",
+        "node": "LP213",
         "status": "operating",
         "reason_code": null
       },
@@ -5852,8 +6101,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0365",
-        "B": "OPR-M0366"
+        "A": "OPR-M0369",
+        "B": "OPR-M0370"
       }
     },
     {
@@ -5863,18 +6112,19 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1624.7,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869528149976955",
@@ -5884,8 +6134,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0367",
-        "B": "OPR-M0368"
+        "A": "OPR-M0371",
+        "B": "OPR-M0372"
       }
     },
     {
@@ -5895,7 +6145,8 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1673.4,
@@ -5916,8 +6167,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0369",
-        "B": "OPR-M0370"
+        "A": "OPR-M0373",
+        "B": "OPR-M0374"
       }
     },
     {
@@ -5928,17 +6179,18 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "EXTERNAL",
+      "haul_group": "external",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1369.5,
-      "fleet_id": null,
+      "fleet_id": "F4",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP215",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865078509808333",
@@ -5948,8 +6200,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0371",
-        "B": "OPR-M0372"
+        "A": "OPR-M0375",
+        "B": "OPR-M0376"
       }
     },
     {
@@ -5959,18 +6211,19 @@
       "type_unit": "DTSA",
       "type_guessed": false,
       "department": "HAULING",
-      "area": "EXTERNAL",
+      "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1684.0,
-      "fleet_id": null,
+      "fleet_id": "F2",
       "role": null,
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
+        "node": "LP213",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868323912572267",
@@ -5980,8 +6233,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0373",
-        "B": "OPR-M0374"
+        "A": "OPR-M0377",
+        "B": "OPR-M0378"
       }
     },
     {
@@ -5992,6 +6245,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1418.8,
@@ -6012,8 +6266,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0375",
-        "B": "OPR-M0376"
+        "A": "OPR-M0379",
+        "B": "OPR-M0380"
       }
     },
     {
@@ -6024,6 +6278,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1590.6,
@@ -6044,8 +6299,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0377",
-        "B": "OPR-M0378"
+        "A": "OPR-M0381",
+        "B": "OPR-M0382"
       }
     },
     {
@@ -6056,6 +6311,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1580.4,
@@ -6076,8 +6332,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0379",
-        "B": "OPR-M0380"
+        "A": "OPR-M0383",
+        "B": "OPR-M0384"
       }
     },
     {
@@ -6088,6 +6344,7 @@
       "type_guessed": false,
       "department": "HAULING",
       "area": "INTERNAL",
+      "haul_group": "internal",
       "source": "Daily Report STM",
       "year": null,
       "hm_start": 1534.6,
@@ -6108,8 +6365,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-M0381",
-        "B": "OPR-M0382"
+        "A": "OPR-M0385",
+        "B": "OPR-M0386"
       }
     }
   ]

@@ -1,5 +1,5 @@
 import 'server-only'
-import { isLoader } from '@fms/shared'
+import { type HaulGroup, isLoader } from '@fms/shared'
 import type {
   DelayCodeCreateInput,
   DelayCodeUpdateInput,
@@ -42,13 +42,14 @@ export async function unitsDetail() {
       modelId: string
       year: number | null
       hmStart: number
+      haulGroup: HaulGroup | null
       devices: Record<string, string | null>
       fleetId: string | null
       isActive: boolean
       updatedAt: Date
     }[]
   >`
-    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.devices, fa.fleet_id, u.is_active, u.updated_at
+    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.haul_group, u.devices, fa.fleet_id, u.is_active, u.updated_at
     FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL ORDER BY u.id`
 }
 
@@ -124,8 +125,8 @@ function devicesOf(u: UnitUpdateInput) {
 
 export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Promise<void> {
   await tx`
-    INSERT INTO unit (id, model_id, class, year, hm_start, role, devices, is_active)
-    VALUES (${u.id}, ${u.modelId}, ${cls}, ${u.year}, ${u.hmStart}, ${isLoader(cls) ? 'loader' : null},
+    INSERT INTO unit (id, model_id, class, year, hm_start, haul_group, role, devices, is_active)
+    VALUES (${u.id}, ${u.modelId}, ${cls}, ${u.year}, ${u.hmStart}, ${u.haulGroup ?? null}, ${isLoader(cls) ? 'loader' : null},
             ${tx.json(devicesOf(u))}, ${u.isActive})`
   // percakapan chat unit (seed membuatnya untuk unit bertablet)
   if (u.tablet)
@@ -138,6 +139,7 @@ export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Prom
 export async function updateUnit(tx: Sql, id: string, u: UnitUpdateInput, cls: string): Promise<boolean> {
   const rows = await tx`
     UPDATE unit SET model_id = ${u.modelId}, class = ${cls}, year = ${u.year}, hm_start = ${u.hmStart},
+      haul_group = ${u.haulGroup === undefined ? tx`haul_group` : u.haulGroup},
       devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   if (rows.length > 0 && u.tablet)

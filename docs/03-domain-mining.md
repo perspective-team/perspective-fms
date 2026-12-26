@@ -323,3 +323,15 @@ Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.
 - Breakdown truk: rata-rata tiap ~120 jam kerja (MTBF), perbaikan ban 45 sampai 110 menit.
 - Hujan di Kaltim sering sore hari, 1 sampai 2 jam per hari di musim hujan (Okt sampai Mar).
 - Stripping ratio demo sekitar 6 (rencana 6,25).
+
+## 11. Hauling per kelompok (internal/eksternal)
+
+Permintaan klien MBMA (24 Des 2026). Berlaku di site yang fleet atau unitnya punya `haul_group`; site lain (bka, wbn) tidak punya tab kelompok. Tab ada di Ringkasan (KPI shift), Performance, Produksi & Ritase, Fuel, dan Laporan; export Excel ikut tab yang dibuka. Overspeed dan P2H tidak dibagi.
+
+- **Produksi dan ritase** ikut kelompok **fleet** ritase itu, bukan label truknya: di data klien 41% ritase internal dibawa truk berlabel eksternal. Ritase tanpa fleet ikut kelompok unitnya.
+- **Waktu unit dan BBM** satu truk dibagi menurut jarak angkutnya di tiap kelompok selama periode (30 km internal + 10 km eksternal = 75% / 25%). Truk tanpa ritase ikut kelompok fleet yang sedang ditugaskan, lalu kelompok di Master Data. Jumlah kedua kelompok selalu sama dengan total.
+- **Unit running / breakdown / standby** = rata-rata jumlah truk selama periode: jam unit di status itu dibagi panjang periode. Running = operasi + delay.
+- **Fuel ratio** = liter truk hauling / (ton x jarak bermuatan dalam km), satuan **L/ton km**, sama dengan file klien. Halaman Performance, Fuel, dan Laporan Fuel memakai satuan dan plan yang sama; di site tanpa kelompok hauling tetap liter per ton/BCM vs `site.json`.
+- **Plan** diisi per bulan per kelompok (import Excel). Plan hari = plan bulan / jumlah hari. Plan jam = plan hari / jam kerja; satu jam di tengah jendela ISHOMA tiap shift plannya nol (default jam 12 dan 00). Bulan tanpa plan = capaian kosong, tidak ditebak.
+- Hari berjalan: persen capaian dibandingkan dengan plan **sampai saat ini**, plan penuh ditulis terpisah.
+- Kolom `Plan PA` dan `Plan UA` di file klien berisi **jumlah unit**, bukan persen (Plan UA x Plan EWH / Unit = Plan EWH di semua bulan). Disimpan, tapi target PA/UA persen di layar tetap dari `site.json`.

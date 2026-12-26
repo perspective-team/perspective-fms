@@ -23,6 +23,7 @@ import {
   sortRows,
 } from '@/lib/report-table'
 import { cn } from '@/lib/utils'
+import { HaulTabs, type HaulView } from './haul-section'
 import { P2hSessionSheet } from './p2h-session-sheet'
 
 type Sheet = {
@@ -40,7 +41,8 @@ function meetsPlan(r: Record<string, unknown>, c: ReportColumn): boolean | null 
   const plan = c.planKey ? r[c.planKey] : null
   return typeof v === 'number' && typeof plan === 'number' && plan > 0 ? v >= plan : null
 }
-type Report = { title: string; periodLabel: string; sheets: Sheet[] }
+/** `haul` null = laporan ini tidak dipisah (P2H, overspeed, atau site tanpa kelompok hauling) */
+type Report = { title: string; periodLabel: string; haul: HaulView | null; sheets: Sheet[] }
 
 const TYPES = localized(
   localized(
@@ -65,10 +67,13 @@ export function ReportsView({ siteName }: { siteName: string }) {
   const [query, setQuery] = useState('')
   const [p2hSession, setP2hSession] = useState<number | null>(null)
   // export dan pratinjau pakai parameter yang sama supaya file sama dengan layar
-  const key = periodKey(period)
+  const [view, setView] = useState<HaulView>('internal')
+  const key = `${periodKey(period)}&haul=${view}`
   const q = useQuery({
     queryKey: ['report', type, key],
     queryFn: () => api<Report>(`/api/reports/${type}?${key}`),
+    // tab kelompok tidak hilang selama tab lain dimuat
+    placeholderData: (prev, pq) => (pq?.queryKey[1] === type ? prev : undefined),
   })
 
   return (
@@ -77,7 +82,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
         <PageHeader
           title={tr('Laporan')}
           description={tr(
-            'Pilih jenis laporan dan periode. Angka sama dengan halaman Ringkasan untuk periode yang sama.',
+            'Pilih jenis laporan dan periode. Angka sama dengan halaman Performance untuk periode yang sama.',
           )}
           actions={
             <>
@@ -121,6 +126,11 @@ export function ReportsView({ siteName }: { siteName: string }) {
         <PeriodRange value={period} onChange={setPeriod} />
         <SearchInput value={query} onChange={setQuery} placeholder={tr('Cari di tabel laporan')} />
       </div>
+      {q.data?.haul ? (
+        <div className="print:hidden">
+          <HaulTabs value={view} onChange={setView} />
+        </div>
+      ) : null}
       {query.trim() ? (
         <p className="-mt-2 text-label text-ink-2 print:hidden">
           {tr('Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.')}
