@@ -15,6 +15,7 @@ const redisMock = {
   status: 'ready',
   set: vi.fn(async () => 'OK'),
   get: vi.fn(async (k: string) => (k === KEYS.liveSnapshot ? live : null)),
+  del: vi.fn(async () => 0),
   hget: vi.fn(async (_k: string, field: string) => (field === 'speed' ? '1' : NOW)),
 }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))

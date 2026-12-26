@@ -32,7 +32,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 18152.4
+      "length_m": 24003.1
     },
     {
       "id": "R-F1-RETURN",
@@ -66,7 +66,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 18152.4
+      "length_m": 24003.1
     },
     {
       "id": "R-F2-HAUL",
@@ -100,7 +100,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 23717.1
+      "length_m": 32801.3
     },
     {
       "id": "R-F2-RETURN",
@@ -134,7 +134,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 23717.1
+      "length_m": 32801.3
     },
     {
       "id": "R-F3-HAUL",
@@ -163,7 +163,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 25012.0
+      "length_m": 33076.4
     },
     {
       "id": "R-F3-RETURN",
@@ -192,7 +192,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 25012.0
+      "length_m": 33076.4
     },
     {
       "id": "R-F4-HAUL",
@@ -221,7 +221,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 24871.1
+      "length_m": 32935.4
     },
     {
       "id": "R-F4-RETURN",
@@ -250,7 +250,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 24871.1
+      "length_m": 32935.4
     }
   ]
 }

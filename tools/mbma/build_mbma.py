@@ -2,6 +2,7 @@
 """
 Profil site MBMA (hauling saprolite, data asli klien 1 sampai 20 Des 2026) dari Excel Daily Report STM.
 
+    python3 tools/mbma/build_mbma.py --peta      # cuma peta, rute, fleet (dari JSON yang sudah ada, tanpa Excel)
     python3 tools/mbma/build_mbma.py data/source/mbma/<Daily_Report_STM_Site_MBMA_...>.xlsx [data/source/mbma/Timesheet_dan_P2H_DTS.xlsx]
 
 Isi (keputusan Abel 21 Des 2026):
@@ -43,6 +44,9 @@ SITE = OUT / "site"
 INTERNAL = {"EXC 209": "BR1", "EXC 213": "DS"}  # excavator internal -> pit asal
 EXTERNAL = {"EXC 212": "TSP15", "EXC 215": "TSP15"}  # excavator eksternal muat di TSP 15K
 LOADERS = {**INTERNAL, **EXTERNAL}
+# Jarak angkut plan klien (kolom Plan Distance Des 2026, keputusan Abel 25 Des). Garis dari screenshot terlalu halus
+# (belokan asli hilang), jadi jalan utama diliuk sampai rata-rata jarak per ritase kelompok = angka ini.
+TARGET_KM = {"internal": 28.0, "external": 33.0}
 
 # --------------------------------------------------------------------------- projeksi screenshot -> WGS84
 # Dua titik ikat: tengah KMZ Pit BR 23 (piksel 325,985) dan PLTU Labota IMIP (piksel 1830,430, label "Labota").
@@ -129,6 +133,44 @@ def catmull(points, step=25.0):
     return out
 
 
+def _wiggle(line, amp, seed, hold):
+    """Garis diliuk tegak lurus arahnya. `hold` meter di (awal, akhir) tidak disentuh, jadi simpul tetap di tempat."""
+    n = max(8, int(line.length / 20))
+    pts = np.array([line.interpolate(i / n, normalized=True).coords[0] for i in range(n + 1)])
+    s = np.linspace(0, line.length, n + 1)
+    # arah dirata-rata 300 m supaya tikungan asli tidak melipat
+    tan = ndimage.gaussian_filter1d(np.gradient(pts, axis=0), 8, axis=0, mode="nearest")
+    tan /= np.linalg.norm(tan, axis=1)[:, None]
+    rng = np.random.default_rng(seed)
+    off = np.zeros(n + 1)
+    for wave, weight in [(3400, 1.0), (1900, 0.5), (1100, 0.22)]:
+        # panjang gelombang berubah pelan di sepanjang jalan, jadi belokannya tidak seragam
+        drift = ndimage.gaussian_filter1d(rng.standard_normal(n + 1), 60, mode="nearest")
+        drift = drift / (np.abs(drift).max() + 1e-9) * 0.3
+        off += weight * np.sin(2 * math.pi * np.cumsum((1 + drift) / wave) * (s[1] - s[0]) + rng.uniform(0, 2 * math.pi))
+    fade = min(900.0, line.length / 4)
+    ease = np.clip(np.minimum(s - hold[0], line.length - hold[1] - s) / fade, 0, 1)
+    off *= ease * ease * (3 - 2 * ease)
+    normal = np.stack([-tan[:, 1], tan[:, 0]], axis=1)
+    out = pts + normal * (off * amp)[:, None]
+    out[0], out[-1] = pts[0], pts[-1]
+    return LineString(out)
+
+
+def wind_to(line, target_m, seed, hold=(0.0, 0.0)):
+    """Tambah liukan jalan sampai panjangnya `target_m` (toleransi 1 m)."""
+    if target_m <= line.length:
+        raise ValueError(f"target {target_m:.0f} m lebih pendek dari jalan {line.length:.0f} m")
+    lo, hi = 0.0, 1500.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _wiggle(line, mid, seed, hold).length < target_m else (lo, mid)
+    out = _wiggle(line, hi, seed, hold)
+    if not out.is_simple or abs(out.length - target_m) > 1:
+        raise ValueError(f"liukan jalan gagal: {out.length:.0f} m, simpel {out.is_simple}")
+    return out
+
+
 def blob(cx, cy, rx, ry, rot, seed, n=120, amp=0.08):
     rng = np.random.default_rng(seed)
     ph = rng.uniform(0, 2 * np.pi, 3)
@@ -179,16 +221,24 @@ def read_excel(path: Path):
     def rows(name):
         it = wb[name].iter_rows(values_only=True)
         next(it)
-        for r in it:
+        for n, r in enumerate(it, 2):
             if isinstance(r[0], dt.datetime):
                 yield r
+            elif r[0] is not None:
+                # tanggal di atas 12 di sheet yang bulan dan harinya tertukar tersimpan sebagai teks, mis. "12/13/26"
+                try:
+                    yield (dt.datetime.strptime(str(r[0]).strip(), "%m/%d/%y"), *r[1:])
+                except ValueError:
+                    raise ValueError(f"sheet {name} baris {n}: tanggal {r[0]!r} tidak dikenal") from None
 
     prod = []
     swapped = 0
     for r in rows("Prod Hauling Int"):
         d = r[0]
         # tanggal di sheet ini terbaca bulan dan hari tertukar (12 Jan sampai 12 Des = 1 sampai 12 Des)
-        if d.day == 12:
+        if d.month != 12 or d.day <= 12:
+            if d.day != 12:
+                raise ValueError(f"tanggal internal {d:%Y-%m-%d} di luar Desember")
             d = dt.datetime(d.year, 12, d.month)
             swapped += 1
         prod.append(("INTERNAL", d, r))
@@ -200,8 +250,8 @@ def read_excel(path: Path):
 
 
 # =========================================================================== PETA
-def build_map():
-    """Simpul, ruas, geofence, layout. Koordinat lokal meter."""
+def build_map(trips):
+    """Simpul dan ruas, koordinat lokal meter. `trips` = ritase per excavator, bobot rata-rata jarak kelompok."""
     P = px_xy
     nodes = {}
 
@@ -272,6 +322,26 @@ def build_map():
     for eid, n, via in [("E11", "PARK", P(918, 626)), ("E12", "WS", P(924, 618)), ("E13", "FS", P(938, 616)), ("E14", "OFF", P(930, 610))]:
         edge(eid, "J_FAC", n, catmull([xy("J_FAC"), via, xy(n)]), "AC-FAC", "Akses Mess & Workshop", "access", 15, 10)
 
+    # panjang jalan disamakan dengan jarak plan klien: cuma jalan utama yang diliuk, akses pendek tetap
+    length = lambda *ids: sum(edges[i]["line"].length for i in ids)
+    avg = lambda a, b: (trips[a[0]] * a[1] + trips[b[0]] * b[1]) / (trips[a[0]] + trips[b[0]])
+    share_ds = trips["EXC 213"] / (trips["EXC 209"] + trips["EXC 213"])
+    fixed_int = length("E10", "E06") + (1 - share_ds) * length("E03")
+    k_int = (TARGET_KM["internal"] * 1000 - fixed_int) / (length("E01") + share_ds * length("E04"))
+    fixed_ext = length("E09") + avg(("EXC 212", length("E07")), ("EXC 215", length("E08")))
+    # dekat simpang fasilitas dan TSP jalan dibiarkan lurus: liukan yang mepet jalan akses (batas 15 km/jam) membuat
+    # truk di jalan utama terbaca lewat jalan akses dan dianggap overspeed
+    for eid, target, seed, hold in [("E01", length("E01") * k_int, 101, (0, 1400)), ("E04", length("E04") * k_int, 104, (300, 0)),
+                                    ("E02", TARGET_KM["external"] * 1000 - fixed_ext, 102, (1400, 0))]:
+        edges[eid]["line"] = wind_to(edges[eid]["line"], target, seed, hold)
+    ends = lambda e: (e["a"], e["b"])
+    for eid in ("E01", "E04", "E02"):
+        for o in edges.values():
+            shared = [Point(nodes[n]["xy"]).buffer(1500) for n in ends(edges[eid]) if n in ends(o)]
+            line = edges[eid]["line"].difference(unary_union(shared)) if shared else edges[eid]["line"]
+            if o["id"] != eid and line.distance(o["line"]) < 80:
+                raise ValueError(f"{eid} terlalu dekat dengan {o['id']}")
+    main_line = LineString([*edges["E01"]["line"].coords, *list(edges["E10"]["line"].coords)[1:], *list(edges["E02"]["line"].coords)[1:]])
     return nodes, edges, main_line
 
 
@@ -646,77 +716,24 @@ def build_p2h(path: Path):
                 sections=sections, items=items, notes=notes, source=dict(file=path.name, sheet=ws.title.strip()))
 
 
-# =========================================================================== MAIN
-FIRST = ["Agus", "Budi", "Candra", "Dedi", "Eko", "Fajar", "Gilang", "Hendra", "Irfan", "Joko", "Kurniawan", "Lukman",
-         "Muhammad", "Nanda", "Oki", "Putra", "Rahmat", "Rizki", "Sandi", "Taufik", "Udin", "Wahyu", "Yusuf", "Zainal",
-         "Arif", "Bayu", "Dimas", "Fikri", "Hadi", "Ilham", "Jefri", "Kevin", "Laode", "Mansur", "Nurdin", "Ramli",
-         "Syahrul", "Tamrin", "Wawan", "Yudi", "Asri", "Basri", "Haris", "Imran", "Jamal", "Kasim", "Lahmudin", "Mustafa"]
-LAST = ["Saputra", "Pratama", "Hidayat", "Lamadi", "Tamburaka", "Lasaba", "Nur", "Ramadhan", "Wijaya", "Setiawan",
-        "Gunawan", "Halim", "Rauf", "Sulaiman", "Siregar", "Lubis", "Pasaribu", "Rante", "Pongsibanne", "Manurung",
-        "Daeng", "Lahiya", "Bachtiar", "Kadir", "Yamin", "Tahir", "Rasyid", "Laupe", "Sallo", "Tombili"]
-
-
-def main():
-    if len(sys.argv) < 2:
-        print(__doc__)
-        sys.exit(1)
-    src = Path(sys.argv[1])
-    # argumen kedua (opsional): form P2H klien `Timesheet_dan_P2H_DTS.xlsx`
-    prod_raw, hm_raw, fuel_raw, swapped = read_excel(src)
-    print(f"prod {len(prod_raw)} baris (tanggal internal dibalik {swapped}), hm {len(hm_raw)}, fuel {len(fuel_raw)}")
-
-    # ---------------------------------------------------------------- produksi
-    prod = []
-    hauler_loader = collections.defaultdict(collections.Counter)
-    last_day = collections.defaultdict(lambda: ("", None))
-    for cat, d, r in prod_raw:
-        loader, hauler = unit_id(r[2]), unit_id(r[5])
-        if loader not in LOADERS or not hauler:
-            continue
-        trips = int(r[6] or 0)
-        if trips <= 0:
-            continue
-        ton_raw = float(r[7] or 0)
-        date = ymd(d)
-        prod.append(dict(date=date, shift=shift_code(r[1]), loader=loader, hauler=hauler, area="HAULING", category=cat,
-                         pit=LOADERS[loader], pit_area=LOADERS[loader], block_id=None, material="SAP", material_raw="SAPROLITE",
-                         remarks=None, dump="TSP_15" if cat == "INTERNAL" else "IMIP", trips=trips, ton=None, ton_wbn=round(ton_raw, 2),
-                         ton_raw=round(ton_raw, 2), bcm=None, status_block=None, blasting=False, ng=None, status_dome=None))
-        hauler_loader[hauler][loader] += trips
-        if date >= last_day[hauler][0]:
-            last_day[hauler] = (date, loader)
-    haulers = sorted(hauler_loader, key=lambda s: (s.split()[0], int(s.split()[1]) if s.split()[1].isdigit() else 0))
-    # payload nominal per jenis truk dari ton per trip data
-    tpt = collections.defaultdict(list)
+# =========================================================================== FLEET
+def plan_fleets(prod, haulers):
+    """Peta, 4 fleet, rute, dan kalibrasi kasar dari panjang rute (DT 46 t, isi 30 km/jam, kosong 40 km/jam)."""
+    obs = collections.defaultdict(lambda: collections.Counter())
     for p in prod:
-        tpt[p["hauler"].split()[0]].append(p["ton_raw"] / p["trips"])
-    payload = {k: round(float(np.median(v)), 1) for k, v in tpt.items()}
-    for p in prod:
-        p["ton"] = round(p["trips"] * payload[p["hauler"].split()[0]], 2)
-        p["bcm"] = round(p["ton"] / 1.86, 3)
-    print("payload nominal", payload, "unit", len(haulers))
-
-    # fleet awal truk: excavator terakhir yang memuatnya
-    fleet_of_loader = {"EXC 209": "F1", "EXC 213": "F2", "EXC 212": "F3", "EXC 215": "F4"}
-    truck_fleet = {t: fleet_of_loader[last_day[t][1]] for t in haulers}
-
-    # ---------------------------------------------------------------- peta + rute
-    nodes, edges, main_line = build_map()
+        obs[p["loader"]][p["hauler"]] += p["trips"]
+    nodes, edges, main_line = build_map({k: sum(v.values()) for k, v in obs.items()})
     fleets = []
     for fid, loader, lp, dp, gfl, gfd in [("F1", "EXC 209", "LP209", "DP_TSP", "GF-LZ-EXC209", "GF-DZ-TSP15"),
                                           ("F2", "EXC 213", "LP213", "DP_TSP", "GF-LZ-EXC213", "GF-DZ-TSP15"),
                                           ("F3", "EXC 212", "LP212", "DP_IMIP", "GF-LZ-EXC212", "GF-DZ-IMIP"),
                                           ("F4", "EXC 215", "LP215", "DP_IMIP", "GF-LZ-EXC215", "GF-DZ-IMIP")]:
         fleets.append(dict(id=fid, name=f"Fleet {loader}", material="SAP", pit=LOADERS[loader], dump="TSP_15" if dp == "DP_TSP" else "IMIP",
+                           haul_group="internal" if dp == "DP_TSP" else "external",
                            load_node=lp, load_geofence=gfl, dump_node=dp, dump_geofence=gfd, active=True,
                            note=("Internal: " if fid in ("F1", "F2") else "Eksternal: ") + f"{loader}, data Daily Report STM 1 sampai 20 Des 2026.",
                            _loader=loader))
     routes = build_routes(nodes, edges, fleets)
-
-    # kalibrasi kasar dari panjang rute (DT 46 t, isi 30 km/jam, kosong 40 km/jam)
-    obs = collections.defaultdict(lambda: collections.Counter())
-    for p in prod:
-        obs[p["loader"]][p["hauler"]] += p["trips"]
     days = collections.defaultdict(set)
     for p in prod:
         days[p["loader"]].add(p["date"])
@@ -763,9 +780,141 @@ def main():
         f.pop("_loader", None)
         f.pop("_haul_m", None)
     # urutan kunci seperti fleets.json lain
-    fleets = [{k: f[k] for k in ["id", "name", "material", "pit", "dump", "load_node", "load_geofence", "dump_node", "dump_geofence",
+    fleets = [{k: f[k] for k in ["id", "name", "material", "pit", "dump", "haul_group", "load_node", "load_geofence", "dump_node", "dump_geofence",
                                   "active", "note", "haul_route", "return_route", "initial_trucks", "observed", "calibration"]} for f in fleets]
+    return nodes, edges, main_line, fleets, routes, fleets_cal, truck_fleet
 
+
+def initial_of(fleets, fid):
+    """Status awal unit: truk fleet mulai operasi di front-nya, cadangan Standby S06 di Parkir Unit."""
+    if not fid:
+        return dict(node="PARK", status="standby", reason_code="S06")
+    return dict(node=next(f["load_node"] for f in fleets if f["id"] == fid), status="operating", reason_code=None)
+
+
+def write_map(nodes, edges, main_line, routes, built):
+    """Render basemap dan tulis semua file `site/` kecuali name-map."""
+    feats_nodes, feats_edges, gfs, layout, kms, site_geo = built
+    SITE.mkdir(parents=True, exist_ok=True)
+    NX, NY, PX, contours = render_basemap(edges, site_geo, main_line)
+    tl, tr_, br, bl = ll(0, H), ll(W, H), ll(W, 0), ll(0, 0)
+    center = ll(W / 2, H / 2)
+    km_main = main_line.length
+    node_km = {nid: round(main_line.project(Point(*n["xy"])) / 1000, 2) for nid, n in nodes.items()
+               if main_line.distance(Point(*n["xy"])) < 5}
+    meta = dict(site="Site MBMA (Hauling Saprolite)", crs="EPSG:4326", origin_sw=list(bl), size_m=[round(W, 1), round(H, 1)],
+                bounds=[bl[0], bl[1], tr_[0], tr_[1]], center=list(center),
+                view=dict(zoom=10.6, min_zoom=9.5, max_zoom=19, bearing=0),
+                basemap=dict(dark=dict(url="basemap-dark.webp", url_2x="basemap-dark@2x.webp"),
+                             light=dict(url="basemap-light.webp", url_2x="basemap-light@2x.webp"),
+                             coordinates=[list(tl), list(tr_), list(br), list(bl)], pixel_size_m=round(PX, 3),
+                             note="Pakai sebagai MapLibre image source. coordinates = TL, TR, BR, BL. Medan dikarang, gaya sama dengan bka."),
+                elevation=dict(min_rl=-5.0, max_rl=400.0, unit="m (RL)"),
+                hr01_length_m=round(km_main, 1), hr01_node_km=node_km,
+                source="Kerangka dari screenshot Google Earth (Abel 21 Des 2026) + KMZ PIT_BR23_180126; ganti dengan garis survey.")
+
+    write_json(SITE / "site-meta.json", meta)
+    write_json(SITE / "road-nodes.geojson", fc(feats_nodes))
+    write_json(SITE / "road-network.geojson", fc(feats_edges), compact=True)
+    write_json(SITE / "geofences.geojson", fc(gfs), compact=True)
+    write_json(SITE / "site-layout.geojson", fc(layout), compact=True)
+    write_json(SITE / "km-markers.geojson", fc(kms))
+    write_json(SITE / "cameras.geojson", fc([]))
+    write_json(SITE / "contours.geojson", fc(contours), compact=True)
+    write_json(SITE / "routes.json", dict(routes=routes))
+    return NX, NY, PX
+
+
+def report_map(fleets, main_line, NX, NY, PX):
+    rep = [f"- Peta: {W / 1000:.1f} x {H / 1000:.1f} km, jalan utama {main_line.length / 1000:.1f} km, basemap {NX} x {NY} px ({PX:.1f} m/px)", ""]
+    for f in fleets:
+        c = f["calibration"]
+        rep.append(f"- {f['id']} {f['name']}: {c['trucks']} truk awal, jarak {c['haul_km']} km, siklus {c['cycle_time_min_no_queue']} mnt, "
+                   f"data {f['observed']['ritase_per_truck_per_shift']} rit/truk/shift")
+    return rep
+
+
+def rebuild_map():
+    """`--peta`: peta, rute, fleet, dan fleet awal unit dibangun ulang dari JSON hasil build (Excel tidak perlu)."""
+    read = lambda name: json.loads((OUT / name).read_text(encoding="utf-8"))
+    prod, units = read("production.json")["rows"], read("units.json")["units"]
+    haulers = [u["id"] for u in units]
+    nodes, edges, main_line, fleets, routes, fleets_cal, truck_fleet = plan_fleets(prod, haulers)
+    size = write_map(nodes, edges, main_line, routes, build_site(nodes, edges, main_line, fleets_cal))
+    for u in units:
+        u["fleet_id"] = truck_fleet[u["id"]]
+        u["initial"] = initial_of(fleets, u["fleet_id"])
+    write_json(OUT / "units.json", dict(units=units))
+    write_json(OUT / "fleets.json", dict(fleets=fleets))
+    # laporan build: baris truk dan peta diganti, ringkasan data Excel tetap
+    lines = (OUT / "report.md").read_text(encoding="utf-8").splitlines()
+    head = lines[: next(i for i, x in enumerate(lines) if x.startswith("- Peta:"))]
+    on = sum(1 for u in units if u["fleet_id"])
+    head = [f"- Truk jalan {on}, cadangan Standby S06 di parkir {len(units) - on}" if x.startswith("- Truk jalan") else x for x in head]
+    rep = head + report_map(fleets, main_line, *size)
+    (OUT / "report.md").write_text("\n".join(rep) + "\n", encoding="utf-8")
+    print("\n".join(rep))
+
+
+# =========================================================================== MAIN
+FIRST = ["Agus", "Budi", "Candra", "Dedi", "Eko", "Fajar", "Gilang", "Hendra", "Irfan", "Joko", "Kurniawan", "Lukman",
+         "Muhammad", "Nanda", "Oki", "Putra", "Rahmat", "Rizki", "Sandi", "Taufik", "Udin", "Wahyu", "Yusuf", "Zainal",
+         "Arif", "Bayu", "Dimas", "Fikri", "Hadi", "Ilham", "Jefri", "Kevin", "Laode", "Mansur", "Nurdin", "Ramli",
+         "Syahrul", "Tamrin", "Wawan", "Yudi", "Asri", "Basri", "Haris", "Imran", "Jamal", "Kasim", "Lahmudin", "Mustafa"]
+LAST = ["Saputra", "Pratama", "Hidayat", "Lamadi", "Tamburaka", "Lasaba", "Nur", "Ramadhan", "Wijaya", "Setiawan",
+        "Gunawan", "Halim", "Rauf", "Sulaiman", "Siregar", "Lubis", "Pasaribu", "Rante", "Pongsibanne", "Manurung",
+        "Daeng", "Lahiya", "Bachtiar", "Kadir", "Yamin", "Tahir", "Rasyid", "Laupe", "Sallo", "Tombili"]
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    if sys.argv[1] == "--peta":
+        rebuild_map()
+        return
+    src = Path(sys.argv[1])
+    # argumen kedua (opsional): form P2H klien `Timesheet_dan_P2H_DTS.xlsx`
+    prod_raw, hm_raw, fuel_raw, swapped = read_excel(src)
+    print(f"prod {len(prod_raw)} baris (tanggal internal dibalik {swapped}), hm {len(hm_raw)}, fuel {len(fuel_raw)}")
+
+    # ---------------------------------------------------------------- produksi
+    prod = []
+    hauler_loader = collections.defaultdict(collections.Counter)
+    last_day = collections.defaultdict(lambda: ("", None))
+    for cat, d, r in prod_raw:
+        loader, hauler = unit_id(r[2]), unit_id(r[5])
+        if loader not in LOADERS or not hauler:
+            continue
+        trips = int(r[6] or 0)
+        if trips <= 0:
+            continue
+        ton_raw = float(r[7] or 0)
+        date = ymd(d)
+        prod.append(dict(date=date, shift=shift_code(r[1]), loader=loader, hauler=hauler, area="HAULING", category=cat,
+                         pit=LOADERS[loader], pit_area=LOADERS[loader], block_id=None, material="SAP", material_raw="SAPROLITE",
+                         remarks=None, dump="TSP_15" if cat == "INTERNAL" else "IMIP", trips=trips, ton=None, ton_wbn=round(ton_raw, 2),
+                         ton_raw=round(ton_raw, 2), bcm=None, status_block=None, blasting=False, ng=None, status_dome=None))
+        hauler_loader[hauler][loader] += trips
+        if date >= last_day[hauler][0]:
+            last_day[hauler] = (date, loader)
+    haulers = sorted(hauler_loader, key=lambda s: (s.split()[0], int(s.split()[1]) if s.split()[1].isdigit() else 0))
+    # payload nominal per jenis truk dari ton per trip data
+    tpt = collections.defaultdict(list)
+    for p in prod:
+        tpt[p["hauler"].split()[0]].append(p["ton_raw"] / p["trips"])
+    payload = {k: round(float(np.median(v)), 1) for k, v in tpt.items()}
+    for p in prod:
+        p["ton"] = round(p["trips"] * payload[p["hauler"].split()[0]], 2)
+        p["bcm"] = round(p["ton"] / 1.86, 3)
+    print("payload nominal", payload, "unit", len(haulers))
+
+    # fleet awal truk: excavator terakhir yang memuatnya
+    fleet_of_loader = {"EXC 209": "F1", "EXC 213": "F2", "EXC 212": "F3", "EXC 215": "F4"}
+    truck_fleet = {t: fleet_of_loader[last_day[t][1]] for t in haulers}
+
+    # ---------------------------------------------------------------- peta + rute
+    nodes, edges, main_line, fleets, routes, fleets_cal, truck_fleet = plan_fleets(prod, haulers)
     feats_nodes, feats_edges, gfs, layout, kms, site_geo = build_site(nodes, edges, main_line, fleets_cal)
 
     # ---------------------------------------------------------------- HM, BBM
@@ -816,13 +965,13 @@ def main():
             if r["unit"] == t:
                 r["operators"] = [ops["A" if r["shift"] == "DS" else "B"]]
         fid = truck_fleet[t]
-        lp = next(f["load_node"] for f in fleets if f["id"] == fid) if fid else "PARK"
         main_loader = hauler_loader[t].most_common(1)[0][0]
         tag = t.replace(" ", "")
         units.append(dict(id=t, **{"class": "dump_truck"}, model_id=t.split()[0], type_unit=t.split()[0], type_guessed=False,
-                          department="HAULING", area="INTERNAL" if main_loader in INTERNAL else "EXTERNAL", source="Daily Report STM",
+                          department="HAULING", area="INTERNAL" if main_loader in INTERNAL else "EXTERNAL",
+                          haul_group="internal" if main_loader in INTERNAL else "external", source="Daily Report STM",
                           year=None, hm_start=hm_last.get(t, 0.0), fleet_id=fid, role=None, status_hint=None, hm_remarks=None,
-                          initial=dict(node=lp, status="operating", reason_code=None) if fid else dict(node="PARK", status="standby", reason_code="S06"),
+                          initial=initial_of(fleets, fid),
                           devices=dict(gps_imei=f"86{h(t, 13):013d}", fuel_flow_meter=f"FFM-{tag}", dashcam=f"DCM-{tag}",
                                        tablet=f"TAB-{tag}", payload_source="nominal"),
                           operators=ops))
@@ -856,6 +1005,8 @@ def main():
     site["targets"].pop("plan_by_area", None)
     site["targets"]["fuel_ratio_basis"] = "perkiraan, belum ada data klien"
     site["rules"] = json.loads(json.dumps(site["rules"]))
+    # truk kosong Standby di Parkir Unit, bukan di jalan hauling
+    site["schedule"] = {**site["schedule"], "standby_at_park": True}
     # siklus hauling puluhan km: batas siklus ritase dilonggarkan
     site["rules"]["ritase"]["max_cycle_min"] = 600
     commodity = {"nickel_mbma": dict(label="Nikel saprolit (MBMA hauling)", materials=[dict(code="SAP", name="Saprolit", unit="TON", unit_label="ton",
@@ -873,33 +1024,7 @@ def main():
                     dump_rule={"TSP_15": "internal", "IMIP": "eksternal"})
 
     # ---------------------------------------------------------------- tulis
-    SITE.mkdir(parents=True, exist_ok=True)
-    NX, NY, PX, contours = render_basemap(edges, site_geo, main_line)
-    tl, tr_, br, bl = ll(0, H), ll(W, H), ll(W, 0), ll(0, 0)
-    center = ll(W / 2, H / 2)
-    km_main = main_line.length
-    node_km = {nid: round(main_line.project(Point(*n["xy"])) / 1000, 2) for nid, n in nodes.items()
-               if main_line.distance(Point(*n["xy"])) < 5}
-    meta = dict(site="Site MBMA (Hauling Saprolite)", crs="EPSG:4326", origin_sw=list(bl), size_m=[round(W, 1), round(H, 1)],
-                bounds=[bl[0], bl[1], tr_[0], tr_[1]], center=list(center),
-                view=dict(zoom=10.6, min_zoom=9.5, max_zoom=19, bearing=0),
-                basemap=dict(dark=dict(url="basemap-dark.webp", url_2x="basemap-dark@2x.webp"),
-                             light=dict(url="basemap-light.webp", url_2x="basemap-light@2x.webp"),
-                             coordinates=[list(tl), list(tr_), list(br), list(bl)], pixel_size_m=round(PX, 3),
-                             note="Pakai sebagai MapLibre image source. coordinates = TL, TR, BR, BL. Medan dikarang, gaya sama dengan bka."),
-                elevation=dict(min_rl=-5.0, max_rl=400.0, unit="m (RL)"),
-                hr01_length_m=round(km_main, 1), hr01_node_km=node_km,
-                source="Kerangka dari screenshot Google Earth (Abel 21 Des 2026) + KMZ PIT_BR23_180126; ganti dengan garis survey.")
-
-    write_json(SITE / "site-meta.json", meta)
-    write_json(SITE / "road-nodes.geojson", fc(feats_nodes))
-    write_json(SITE / "road-network.geojson", fc(feats_edges), compact=True)
-    write_json(SITE / "geofences.geojson", fc(gfs), compact=True)
-    write_json(SITE / "site-layout.geojson", fc(layout), compact=True)
-    write_json(SITE / "km-markers.geojson", fc(kms))
-    write_json(SITE / "cameras.geojson", fc([]))
-    write_json(SITE / "contours.geojson", fc(contours), compact=True)
-    write_json(SITE / "routes.json", dict(routes=routes))
+    NX, NY, PX = write_map(nodes, edges, main_line, routes, (feats_nodes, feats_edges, gfs, layout, kms, site_geo))
     write_json(SITE / "name-map.json", name_map)
     write_json(OUT / "units.json", dict(units=units))
     write_json(OUT / "operators.json", dict(operators=operators, staff=[]))
@@ -921,12 +1046,8 @@ def main():
            f"- Sumber: `{src.name}`",
            f"- Produksi hauling: {len(prod)} baris, {sum(p['trips'] for p in prod)} trip, tanggal internal dibalik bulan-hari: {swapped} baris",
            f"- Unit (DT): {len(units)}, operator dummy: {len(operators)}, payload nominal: {payload}",
-           f"- HM: {len(hm_rows)} baris ({clamped} baris dipotong supaya WH + breakdown + standby maks 12 jam), BBM: {len(fuel_rows)} baris",
-           f"- Peta: {W / 1000:.1f} x {H / 1000:.1f} km, jalan utama {km_main / 1000:.1f} km, basemap {NX} x {NY} px ({PX:.1f} m/px)", ""]
-    for f in fleets:
-        c = f["calibration"]
-        rep.append(f"- {f['id']} {f['name']}: {c['trucks']} truk awal, jarak {c['haul_km']} km, siklus {c['cycle_time_min_no_queue']} mnt, "
-                   f"data {f['observed']['ritase_per_truck_per_shift']} rit/truk/shift")
+           f"- HM: {len(hm_rows)} baris ({clamped} baris dipotong supaya WH + breakdown + standby maks 12 jam), BBM: {len(fuel_rows)} baris"]
+    rep += report_map(fleets, main_line, NX, NY, PX)
     (OUT / "report.md").write_text("\n".join(rep) + "\n", encoding="utf-8")
     print("\n".join(rep))
 

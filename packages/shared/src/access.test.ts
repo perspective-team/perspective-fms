@@ -88,6 +88,7 @@ describe('katalog hak akses', () => {
           'site_editor',
           'maintenance',
           'cutover',
+          'performance',
           'production',
           'fuel',
           'safety',
@@ -122,6 +123,7 @@ describe('katalog hak akses', () => {
           'attendance',
           'operators',
           'maintenance',
+          'performance',
           'production',
           'fuel',
           'safety',
@@ -158,6 +160,7 @@ describe('katalog hak akses', () => {
           'cameras',
           'geofences',
           'maintenance',
+          'performance',
           'production',
           'fuel',
           'safety',
@@ -166,7 +169,7 @@ describe('katalog hak akses', () => {
         ],
       },
     })
-    expect(map.admin.keys).toHaveLength(22)
+    expect(map.admin.keys).toHaveLength(23)
     expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Editor')
     expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
       group: 'controlling',

@@ -174,7 +174,7 @@ export async function tripForUpdate(tx: Tx, s: ShiftKey, id: number) {
 }
 
 /** Kolom fleet yang memuat di front itu (yang aktif didahulukan). */
-const fleetOf = (tx: Tx, col: 'id' | 'loader_unit_id', loadGeofenceId: string | null) =>
+const fleetOf = (tx: Tx, col: 'id' | 'loader_unit_id' | 'haul_route_id', loadGeofenceId: string | null) =>
   tx`(SELECT ${tx(col)} FROM fleet WHERE load_geofence_id = ${loadGeofenceId} ORDER BY is_active DESC, id LIMIT 1)`
 
 /** Alat muat ritase itu, supaya ringkasan operatornya ikut dihitung ulang. */
@@ -201,14 +201,17 @@ export async function setTripStatus(tx: Tx, id: number, status: 'suspect' | 'man
   await tx`UPDATE cycle SET status = ${status}, suspect_reason = ${reason} WHERE id = ${id}`
 }
 
+/** Jarak angkut = panjang rute fleet front itu: tanpa jarak, ton km dan fuel ratio laporan hauling meleset. */
 export async function insertTrip(tx: Tx, c: CorrectionOf<'cycle_add'>): Promise<number> {
   const at = new Date(c.dumpEndAt)
   const [r] = await tx<{ id: number }[]>`
     INSERT INTO cycle (unit_id, operator_id, fleet_id, loader_unit_id, material_code, load_geofence_id,
-                       dump_geofence_id, shift_date, shift_code, load_end_at, dump_end_at, payload, status, source)
+                       dump_geofence_id, shift_date, shift_code, load_end_at, dump_end_at, payload, distance_loaded_m,
+                       status, source)
     VALUES (${c.unitId}, ${c.operatorId}, ${fleetOf(tx, 'id', c.loadGeofenceId)},
             ${fleetOf(tx, 'loader_unit_id', c.loadGeofenceId)}, ${c.materialCode}, ${c.loadGeofenceId}, ${c.dumpGeofenceId}, ${c.shiftDate}, ${c.shiftCode}, ${at}, ${at},
-            ${c.payload}, 'manual', 'manual')
+            ${c.payload}, (SELECT round(length_m) FROM route WHERE id = ${fleetOf(tx, 'haul_route_id', c.loadGeofenceId)}),
+            'manual', 'manual')
     RETURNING id`
   return r?.id ?? 0
 }

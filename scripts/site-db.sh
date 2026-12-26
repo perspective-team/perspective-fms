@@ -360,8 +360,8 @@ termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: make seed SI
 
 # versi migrasi terakhir sebelum fms_app: database lama harus sudah sampai sini. LEGACY_COMMIT: kode terakhir sebelum
 # fms_app, `make migrate` di sana memigrasi satu database (APP_DB)
-LEGACY_LAST=20261214000100
-LEGACY_COMMIT=f17cba9
+LEGACY_LAST=20261226000000
+LEGACY_COMMIT=604d6be
 
 # Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Aman diulang, folder yang sudah
 # ada tidak ditimpa.

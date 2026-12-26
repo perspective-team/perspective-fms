@@ -137,6 +137,8 @@ describe.skipIf(skip)('Cutover shift (DB sungguhan)', () => {
       await expect(add(at('02:01'))).rejects.toMatchObject({ status: 409 })
       await add(at('03:00'))
       expect((await overview(SHIFT)).trips).toHaveLength(2)
+      const added = await sql`SELECT distance_loaded_m FROM cycle WHERE unit_id = ${DT} AND source = 'manual'`
+      expect(added[0]?.distanceLoadedM).toBeGreaterThan(0)
     })
   })
 

@@ -63,13 +63,13 @@
   },
   "targets": {
     "per_shift": {
-      "SAP": 12191.4
+      "SAP": 14591.9
     },
     "per_day": {
-      "SAP": 24382.9
+      "SAP": 29183.9
     },
     "per_month": {
-      "SAP": 731486.3
+      "SAP": 875516.8
     },
     "strip_ratio_plan": 0.96,
     "availability_pct": {

@@ -12,6 +12,7 @@ export function reportCell(v: unknown, fmt?: string): string {
   if (v == null || v === '') return '-'
   if (typeof v === 'number') {
     if (fmt === '0.0%') return fmtPct(v, 1)
+    if (fmt === '#,##0.000') return fmtNumber(v, 3)
     if (fmt === '#,##0.00') return fmtNumber(v, 2)
     if (fmt === '#,##0.0') return fmtNumber(v, 1)
     if (fmt === '#,##0') return fmtNumber(v)

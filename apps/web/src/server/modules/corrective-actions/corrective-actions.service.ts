@@ -70,7 +70,9 @@ const notFound = (id: number) => Errors.notFound(tr('Tindakan perbaikan #{0}', i
 export async function create(input: ActionCreateInput, userId: string, now: Date) {
   const name = await problemName(input.problemKey)
   if (!name)
-    throw Errors.badRequest(tr('Kendala tidak dikenal. Muat ulang Ringkasan lalu pilih kendala dari pareto.'))
+    throw Errors.badRequest(
+      tr('Kendala tidak dikenal. Muat ulang Performance lalu pilih kendala dari pareto.'),
+    )
   const p = resolvePeriod(input, now)
   const id = await repo.insert({
     problemKey: input.problemKey,

@@ -12,6 +12,7 @@ import { DispatchBoard } from './dispatch/dispatch-board'
 import { FleetSetting } from './dispatch/fleet-setting'
 import { MasterView } from './master/master-view'
 import { MaterialTab } from './master/material-tab'
+import { HaulPlanSection } from './settings/haul-plan-section'
 import { ShiftsView } from './shifts/shifts-view'
 
 vi.mock('next/navigation', () => ({
@@ -126,6 +127,18 @@ const DATA: [string[], unknown][] = [
       maxTrucks: 60,
     },
   ],
+  [
+    ['haul-plans'],
+    [
+      {
+        group: 'internal',
+        month: '2026-01',
+        productionTon: 100,
+        updatedAt: '2026-12-25T00:00:00.000Z',
+        updatedBy: null,
+      },
+    ],
+  ],
   [['conversations'], []],
   [['messages', 'unit:DT-101'], []],
   [
@@ -192,6 +205,7 @@ describe.each<[string, FunctionComponent, string, string[]]>([
   ['Setting fleet', FleetSetting, 'Fleet F1', ['Import Excel', 'Fleet baru', 'Ubah Fleet F1']],
   // tombolnya didahului ikon; judul halaman juga memakai kata `tutup shift`
   ['Cutover', CutoverView, 'DT-101', ['</svg> Tutup shift', 'Ubah fuel DT-101']],
+  ['Plan bulanan', HaulPlanSection, '2026-01', ['Import Excel']],
   ['Komunikasi', ChatView, 'DT-101', ['Hati-hati di jalan', 'Kirim pesan']],
   ['Jam shift', ShiftsView, 'Riwayat', ['Batalkan perubahan', 'Ubah jadwal']],
   ['Master Data', MasterView, 'DT-101', ['Tambah unit', 'Ubah', 'Hapus']],

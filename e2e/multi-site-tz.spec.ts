@@ -4,7 +4,17 @@ import { PASSWORD } from './helpers'
 // Zona waktu SSR: satu proses web merender banyak site bersamaan. HTML mentah tidak boleh memuat jam site lain.
 // Butuh site wbn (WIT) dan mbma (WITA), dan akun dispatcher di keduanya.
 
-const PAGES = ['reports', 'cameras', 'safety', 'maintenance', 'attendance', 'dispatch', 'fuel', 'overview']
+const PAGES = [
+  'reports',
+  'cameras',
+  'safety',
+  'maintenance',
+  'attendance',
+  'dispatch',
+  'fuel',
+  'overview',
+  'performance',
+]
 const PAIRS = 20
 
 /** Teks dan atribut yang dirender, tanpa skrip (muatan RSC memuat jadwal site ini sendiri). */

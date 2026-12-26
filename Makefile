@@ -21,7 +21,7 @@ dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
 AMBIL_IDS = ids=$$($(SVC) list "$(SITE)") && ids=$$(cut -d' ' -f1 <<<"$$ids")
 
 .PHONY: help cek-stack cek-laptop cek-dev cek-dev-redis cek-image infra-base infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate \
-        migrate-status migrate-new db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data \
+        migrate-status migrate-new db-reset seed seed-prod haul-fill haul-fill-prod user-add user-add-prod reset lan-ip capture check sim-check site-data \
         wbn-data site-up site-down site-add site-import site-db-test brand
 
 help: ## Daftar perintah
@@ -204,6 +204,16 @@ seed-prod: infra-base ## Server: seed satu site lewat image worker (tanpa Node):
 	@b=$$($(SVC) one "$(SITE_DIMINTA)") && echo "== seed site $${b% *}" && \
 	  $(COMPOSE) --profile tools run --rm -e FMS_SITE=$${b% *} -e FMS_REDIS_DB=$${b#* } $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) seed && \
 	  $(RESTART_SITE)
+
+# Site yang sudah di-seed sebelum ada laporan internal/eksternal: isi kelompok unit + fleet dan plan bulanan yang masih
+# kosong dari profil site itu. Tidak menghapus atau menimpa apa pun, aman diulang.
+haul-fill: infra ## Laptop: isi kelompok internal/eksternal + plan bulanan tanpa seed ulang: make haul-fill SITE=mbma
+	@b=$$($(SVC) one "$(SITE_DIMINTA)") && FMS_SITE=$${b% *} FMS_REDIS_DB=$${b#* } pnpm --filter @fms/db haul
+
+haul-fill-prod: infra-base ## Server: sama dengan haul-fill, lewat image worker: make haul-fill-prod SITE=mbma
+	@test -n "$(SITE_DIMINTA)" || (echo "pakai: make haul-fill-prod SITE=<id>" && exit 1)
+	@b=$$($(SVC) one "$(SITE_DIMINTA)") && \
+	  $(COMPOSE) --profile tools run --rm -e FMS_SITE=$${b% *} -e FMS_REDIS_DB=$${b#* } seed node dist/seed.js haul
 
 # Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:
 #   read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD

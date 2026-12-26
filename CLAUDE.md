@@ -129,6 +129,7 @@ make seed SITE=x # master data + peta + histori 30 hari satu site, lalu restart 
 make reset       # HAPUS semua site dan akun, migrate, lalu buat dan seed bka saja (volume peta upload `site_maps` ikut terhapus)
 make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
 make seed-prod SITE=x # server: seed satu site lewat image worker, data site itu diganti. Sesudah make up-prod, bukan sebelum
+make haul-fill SITE=x # isi kelompok internal/eksternal + plan bulanan yang kosong di satu site, tanpa seed (server: haul-fill-prod)
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make wbn-data    # bersihkan Excel klien WBN di data/source/wbn jadi JSON di data/profiles/wbn (butuh uv)

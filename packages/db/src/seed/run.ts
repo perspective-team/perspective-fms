@@ -14,6 +14,7 @@ import { loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
 import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
 import { setQuickLogin } from '../repo/core'
+import { fillHaulData } from '../repo/haul-plan'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { checkSiteRedis } from '../repo/site-self'
 import { refreshStateDaily } from '../repo/state-daily'
@@ -48,6 +49,21 @@ async function main() {
     const id = command.username.trim().toLowerCase()
     const scope = isGlobalRole(command.role) ? 'semua site' : `site ${site}`
     console.info(`Akun ${id} (${command.role}, ${scope}) ${result === 'created' ? 'dibuat' : 'diperbarui'}`)
+    return
+  }
+  if (command.cmd === 'haul') {
+    const sql = siteDb(site, { max: 1, applicationName: 'fms-haul-fill' })
+    await activateSiteProfile(sql, site)
+    const r = await sql.begin((tx) =>
+      fillHaulData(tx as never, {
+        units: masterFiles.units(),
+        fleets: masterFiles.fleets(),
+        plans: masterFiles.haulPlans(),
+      }),
+    )
+    console.info(
+      `Kelompok hauling site ${site} diisi: unit=${r.units} fleet=${r.fleets}, plan bulanan baru=${r.plans}`,
+    )
     return
   }
   // sebelum database disentuh: nomor Redis salah tidak boleh ketahuan sesudah tabel dikosongkan

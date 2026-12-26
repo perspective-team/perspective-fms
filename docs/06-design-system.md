@@ -90,7 +90,7 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
 - Komponen cycle time (urut fase): fase antri pakai `--st-delay`, fase produktif pakai satu rampa biru (Loading paling gelap, Travel empty paling terang).
 - Pita aktivitas Playback (S7, `playback-view.tsx`): grid kedua setinggi 10 px di bawah grafik speed, sumbu waktu sama (`axisPointer` tertaut), satu batang per titik jejak. Warna per kelompok: Loading `gf-loading`, Antri `chart-5`, Dumping `gf-dumping`, Jalan `chart-3`, Delay `st-delay`, Lainnya `st-standby`; selalu dengan legenda teks di bawahnya dan aktivitas di tooltip (bukan warna saja).
 - Garis target: `--ink-2` putus-putus 1,5 px dengan label "Target".
-- Tidak boleh dual axis. Gridline hairline `--line-subtle`, label sumbu `--ink-3` 12 px.
+- Tidak boleh dual axis, kecuali garis kumulatif: Pareto kendala (persen) dan Pencapaian produksi per jam (plan dan aktual kumulatif, format permintaan klien). Gridline hairline `--line-subtle`, label sumbu `--ink-3` 12 px.
 - Garis 2 px, ujung batang dibulatkan 4 px di sisi data, celah 2 px antar segmen tumpuk.
 - Semua grafik punya tooltip hover (crosshair untuk garis), legenda untuk >= 2 seri, dan bisa dilihat versi tabel.
 - Tema ECharts dibuat dari token di `apps/web/src/lib/charts/theme.ts` (gelap & terang). Jenis grafik & komponen didaftarkan di `apps/web/src/lib/charts/echarts-setup.ts`: jenis baru wajib ditambah di sana, kalau tidak grafiknya tidak tampil.

@@ -23,6 +23,7 @@ export const ACCESS_KEYS = [
   'site_editor',
   'maintenance',
   'cutover',
+  'performance',
   'production',
   'fuel',
   'safety',
@@ -65,7 +66,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     key: 'overview',
     group: 'monitoring',
     label: 'Ringkasan',
-    description: 'KPI shift, produksi, dan ketersediaan alat',
+    description: 'KPI shift berjalan: produksi, ketersediaan alat, dan fuel',
     lockedTo: null,
   },
   {
@@ -137,6 +138,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'controlling',
     label: 'Cutover shift',
     description: 'Betulkan data satu shift lalu tutup shift',
+    lockedTo: null,
+  },
+  {
+    key: 'performance',
+    group: 'reporting',
+    label: 'Performance',
+    description: 'Plan vs aktual, pencapaian per jam, dan pareto kendala',
     lockedTo: null,
   },
   {

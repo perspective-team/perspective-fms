@@ -75,7 +75,7 @@ fk_core() {
 }
 situs() { q "SELECT string_agg(id || '=' || redis_db, ' ' ORDER BY sort) FROM core.site"; }
 eq "bka: tabel" 51 "$(tabel)"
-eq "bka: FK ke core" 23 "$(fk_core)"
+eq "bka: FK ke core" 24 "$(fk_core)"
 eq "redis_db" "bka=1 wbn=2" "$(situs)"
 eq "nama site dari site.json" "Site Bukit Arang" "$(q "SELECT name FROM core.site WHERE id = 'bka'")"
 eq "tidak ada tabel aplikasi di public" 0 \
@@ -86,7 +86,7 @@ SEED=0 sdb add bka
 sdb migrate
 sdb status
 eq "diulang: tabel" 51 "$(tabel)"
-eq "diulang: FK ke core" 23 "$(fk_core)"
+eq "diulang: FK ke core" 24 "$(fk_core)"
 eq "diulang: redis_db" "bka=1 wbn=2" "$(situs)"
 [ "$ENV_AWAL" = "$(cat "$FMS_ENV_FILE")" ] || gagal "password di .env berubah"
 ok "password di .env tetap"
@@ -479,8 +479,8 @@ eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FRO
 eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
 eq "budi is_demo" f "$(q "SELECT is_demo FROM core.account WHERE id = 'budi'")"
 eq "safety punya reports di core" 0 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'safety' AND access_key = 'reports'")"
-eq "menu central_admin di core" 22 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'central_admin'")"
-eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+eq "menu central_admin di core" 23 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'central_admin'")"
+eq "impor: FK ke core" 24 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
   WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'wbn'::regnamespace")"
 eq "impor: tabel" 51 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
 eq "riwayat hak akses pindah ke core" "$RIWAYAT" "$(riwayat_core)"

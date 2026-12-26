@@ -1,4 +1,4 @@
-import { UNIT_ID_RE } from '@fms/shared'
+import { HAUL_GROUPS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
 /**
@@ -52,6 +52,8 @@ const unitFields = {
   modelId: z.string({ error: MASTER_MSG.model }).min(1, MASTER_MSG.model),
   year: num().int(MASTER_MSG.year).min(1990, MASTER_MSG.year).max(2100, MASTER_MSG.year).nullable(),
   hmStart: num().min(0, MASTER_MSG.hm).max(999_999, MASTER_MSG.hm),
+  /** kelompok hauling (laporan internal/eksternal); tidak dikirim = tetap */
+  haulGroup: z.enum(HAUL_GROUPS).nullable().optional(),
   gpsImei: optText(40),
   fuelFlowMeter: optText(40),
   dashcam: optText(40),
