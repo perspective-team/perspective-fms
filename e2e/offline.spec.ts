@@ -47,6 +47,7 @@ test('tablet dibuka saat sinyal putus: layar galat, dan sesudah pulih P2H tidak 
   // state tiruan: tidak ada sesi tablet yang dibuka di database
   const state = {
     unit: { id: 'DT-201' },
+    session: { id: 1 },
     operator: null,
     p2h: { done: false, template: null, lastHm: 100, prevHm: 100 },
     fitCheck: { done: false },
@@ -58,6 +59,14 @@ test('tablet dibuka saat sinyal putus: layar galat, dan sesudah pulih P2H tidak 
     orders: [],
     breakdown: null,
     ritase: 0,
+    ritaseToday: {
+      operatorDay: 0,
+      operatorShift: 0,
+      unitDay: 0,
+      shiftDate: '2026-12-25',
+      shiftCode: 'DS',
+      resetAt: '2026-12-25T22:00:00.000Z',
+    },
   }
   let up = false
   await page.route('**/api/tablet/state', (route) =>

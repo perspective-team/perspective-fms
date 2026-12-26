@@ -88,6 +88,7 @@ export async function truckOnRoute(): Promise<string> {
           AND ST_LineLocatePoint(r.geom, t.geom) BETWEEN 0.05 AND 0.6
           AND NOT EXISTS (SELECT 1 FROM dispatch_order o WHERE o.unit_id = a.unit_id
             AND o.status IN ('sent', 'acknowledged', 'in_progress'))
+          AND NOT EXISTS (SELECT 1 FROM breakdown b WHERE b.unit_id = a.unit_id AND b.status <> 'resolved')
         ORDER BY a.unit_id LIMIT 1`
       if (row) return row.id
       await new Promise((r) => setTimeout(r, 2_000))

@@ -25,7 +25,9 @@ test.beforeAll(async ({ request }) => {
 })
 
 test.afterAll(async ({ request }) => {
-  await request.post(s('/api/demo/reset'))
+  // konteks request baru, belum login: tanpa ini reset ditolak dan DT-204 tetap breakdown untuk tes berikutnya
+  await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+  expect((await request.post(s('/api/demo/reset'))).ok()).toBe(true)
 })
 
 test('login dengan password salah ditolak', async ({ page }) => {
