@@ -51,6 +51,7 @@ test('owner melihat Fleet Update dan Breakdown tanpa tombol ubah, dan bisa logou
   const writes = recordWrites(page)
   await login(page, OWNER, password)
   await expect(page).toHaveURL(new RegExp(`/${SITE}/overview$`), { timeout: 60_000 })
+  await page.goto(`/${SITE}/performance`)
   await expect(page.getByRole('heading', { name: 'Tindakan perbaikan' })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: /^Tambah tindakan untuk/ })).toHaveCount(0)
 
