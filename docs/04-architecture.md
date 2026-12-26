@@ -534,7 +534,9 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            Code: `SESSION_CLOSED` (sesi ditutup atau lewat batas umur login), `SHIFT_CLOSED`, `NEWER_STATUS` (control room atau tombol lain
            sesudah `at`), `SUPERSEDED` (kiriman operator sendiri yang lebih baru), semuanya `recorded` = cuma catatan; `INVALID`,
            `WORK_NOT_STARTED`, dan code error route langsungnya = `rejected`. Lanjut operasi dari antrean tidak mencatat penugasan diterima. Breakdown dari antrean yang sama dengan breakdown terbuka
-           (unit, operator, kategori sama, jam lapor berselisih kurang dari 2 menit) = laporan yang sama: tidak dibuat baru, event dikirim ulang)
+           (unit, operator, kategori sama, jam lapor berselisih kurang dari 2 menit) = laporan yang sama: tidak dibuat baru, event dikirim ulang.
+           Breakdown yang berakhir `recorded` membuat alert `breakdown` tingkat warning "<unit> laporan breakdown telat: <kategori>" (dispatcher, maintenance, plus safety
+           kalau kategorinya `safety_alert`), sekali per kiriman, kecuali control room sudah tahu dari breakdown lain; status unit tidak diubah)
           (POST /api/tablet/start-work tanpa body -> `{ status: 'operating', reasonCode: null, acknowledgedAt }`: Mulai kerja dari
            kartu Arahan penugasan. 409 berurutan: `P2H_REQUIRED` (P2H sesi ini belum dikirim), `UNIT_BREAKDOWN` (breakdown terbuka),
            `ALREADY_OPERATING` (status live sudah Operasi), `NO_ASSIGNMENT` (penugasan `kind 'none'`). Sukses: `acknowledgeAssignment`

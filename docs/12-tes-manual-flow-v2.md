@@ -323,6 +323,7 @@ Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
 - [ ] WiFi mati, pilih Standby lalu Lapor breakdown: pita bilang "Control room BELUM tahu, pakai radio", daftar isinya 2, papan Breakdown control room belum berubah. Nyalakan WiFi: toast "Terkirim ke control room", breakdown muncul sekali dengan jam saat ditekan.
 - [ ] WiFi mati, buka Chat: cuma pesan cepat yang bisa ditekan, pesannya bertanda "Belum terkirim" sampai WiFi nyala.
 - [ ] WiFi mati, pilih Standby. Di control room ubah status unit itu, baru nyalakan WiFi: status control room tetap, tablet menampilkan "Tidak diterima" beserta alasannya.
+- [ ] WiFi mati, Lapor breakdown. Di control room ubah status unit itu, baru nyalakan WiFi: alert "laporan breakdown telat" muncul sekali, status unit tidak berubah.
 - [ ] WiFi mati, pilih Standby, lalu Shift selesai: ditahan dengan pesan masih ada laporan yang belum terkirim.
 - [ ] WiFi mati, pilih Standby. Loginkan operator itu di tablet lain, nyalakan WiFi di tablet pertama: layar "Laporan operator sebelumnya" tampil sebelum login, dengan alasan sesi sudah ditutup.
 - [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.

@@ -4,13 +4,8 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
-Dari permintaan tablet 24 Des (`feat/tablet-24-des`):
-
-- **Breakdown yang baru terkirim sesudah operatornya keluar**: sekarang cuma dicatat di `tablet_sync`, control room tidak diberi tahu, dan operator diberi tahu laporannya tidak diterima. Saran: munculkan peringatan di control room. Asumsi: dibiarkan sampai Abel memutuskan.
-
 Dari permintaan report 24 Des (`feat/report-24-des`):
 
-- **Kata "produksi" di halaman Produksi dan KPI Site Monitor**: di site yang punya internal dan external, angkanya masih menjumlahkan keduanya, padahal material yang sama bisa terhitung dua kali. Saran: tulis "Total diangkut" dulu, angkanya dipisah sesudah ada foto contoh. Asumsi: dibiarkan sampai Abel memutuskan.
 - **Foto contoh ringkasan, pareto, dan grafik fuel** dari klien belum ada. Asumsi: tampilan pareto dan fuel tidak diubah dulu.
 
 Dari permintaan CCR 24 Des (`feat/ccr-24-des`, rancangan `docs/superpowers/specs/2026-12-25-ccr-edit-cutover-design.md`):
@@ -117,6 +112,11 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam ke-n sejak awal hari produksi, per hari, bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+### 26 Des 2026 (permintaan 24 Des)
+
+1. **Kata "produksi" di site yang punya internal dan external**: diganti "Total diangkut" di halaman Produksi dan KPI Site Monitor. Dipisah per jenis sesudah ada foto contoh.
+2. **Breakdown yang baru terkirim sesudah operatornya keluar**: control room dapat alert "laporan breakdown telat". Status unit tidak diubah otomatis.
 
 - **Unit pendukung di zoom jauh** (1 Des): Abel minta tampil semua. Penyaringan dihapus, loop peta 10 fps di zoom jauh tetap.
 
