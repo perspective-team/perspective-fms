@@ -57,9 +57,9 @@ export const EN: Record<string, string> = {
   'Belum ada plan {0} untuk {1}': 'No {0} plan for {1} yet',
   'Plan diisi lewat import Excel di Pengaturan, tab Plan bulanan.':
     'Plans are filled in by Excel import in Settings, Monthly plan tab.',
-  'Plan (ton)': 'Plan (tons)',
-  'Selisih (ton)': 'Difference (tons)',
-  'Aktual dari Excel (ton)': 'Actual from Excel (tons)',
+  'Plan (ton)': 'Plan (tonnes)',
+  'Selisih (ton)': 'Difference (tonnes)',
+  'Aktual dari Excel (ton)': 'Actual from Excel (tonnes)',
   'Plan kumulatif': 'Cumulative plan',
   'Aktual kumulatif': 'Cumulative actual',
   kumulatif: 'cumulative',
@@ -113,6 +113,7 @@ export const EN: Record<string, string> = {
     'Month {0} is not recognised. Write it as text, like Jan-26.',
   'Bulan ini sudah ada di baris {0}. Sisakan satu.': 'This month is already in row {0}. Keep only one.',
   'Kolom {0} bukan angka.': 'Column {0} is not a number.',
+  'Kolom {0} bukan angka yang benar, dianggap kosong.': 'Column {0} is not a valid number, treated as empty.',
   'Kolom {0} tidak boleh minus.': 'Column {0} cannot be negative.',
   'Kolom {0} kosong.': 'Column {0} is empty.',
   'Plan FR {0}, bulan lain sekitar {1}. Cek lagi file klien.':

@@ -101,7 +101,7 @@ done
 diff ~/backup-pindah/akses-fms_wbn.txt ~/backup-pindah/akses-fms_mbma.txt && echo "menu per role sama"
 ```
 
-`migrasi_terakhir` harus `20261214000100`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
+`migrasi_terakhir` harus `20261226000000`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
 (cuma mengubah database yang disebut), misalnya `make migrate APP_DB=fms_wbn`, lalu cek lagi.
 
 Kirim hasilnya ke Abel. Yang harus diputuskan sebelum hari pindah:
@@ -365,12 +365,12 @@ Dihitung sebagai akun site itu, `fms_site_<id>`. Sebagai superuser skripnya meno
 # server
 for s in mbma wbn; do
   docker compose exec -T db psql -U fms_site_$s -d fms_app -tA -v schema=$s < infra/db/count-rows.sql \
-    | grep -vxE '(haul_plan|shift_close|tablet_sync) 0' | diff ~/backup-pindah/fms_$s.lama.txt - && echo "$s SAMA"
+    | grep -vxE '(shift_close|tablet_sync) 0' | diff ~/backup-pindah/fms_$s.lama.txt - && echo "$s SAMA"
 done
 dbq fms_app -c "SELECT id, global_role, is_demo, is_active FROM core.account ORDER BY 1"
 ```
 
-`haul_plan`, `shift_close`, dan `tablet_sync` tabel baru yang masih kosong, jadi baris `0`-nya disaring.
+`shift_close` dan `tablet_sync` tabel baru yang masih kosong, jadi baris `0`-nya disaring.
 
 Harus: `mbma SAMA` dan `wbn SAMA` (WBN yang dibuat baru memang beda, lewati). Akun orang dari A5 ada dengan `is_demo` = `f`.
 Beda satu baris pun: balik ke versi lama (bagian C). Belum ada yang hilang.

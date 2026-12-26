@@ -156,6 +156,7 @@ export function checkPlanRows(
   const seen = new Map<string, number>()
   const out = rows.map((r): HaulPlanImportRow => {
     const errors: string[] = []
+    const warnings: string[] = []
     if (!r.month) errors.push(tr('Bulan {0} tidak dikenal. Tulis sebagai teks seperti Jan-26.', r.label))
     else if (seen.has(r.month))
       errors.push(tr('Bulan ini sudah ada di baris {0}. Sisakan satu.', seen.get(r.month) as number))
@@ -163,6 +164,12 @@ export function checkPlanRows(
     const values = {} as Record<Key, number | null>
     for (const k of KEYS) {
       const x = toNumber(r.cells[k])
+      // aktual cuma catatan klien ("-" atau rumus galat di bulan berjalan): plan bulan itu tetap bisa disimpan
+      if (k === 'reportedTon' && (x === undefined || (x !== null && x < 0))) {
+        warnings.push(tr('Kolom {0} bukan angka yang benar, dianggap kosong.', COLUMNS[k]))
+        values[k] = null
+        continue
+      }
       if (x === undefined) errors.push(tr('Kolom {0} bukan angka.', COLUMNS[k]))
       else if (x !== null && x < 0) errors.push(tr('Kolom {0} tidak boleh minus.', COLUMNS[k]))
       values[k] = x == null ? null : round(x, DECIMALS[k] ?? 2)
@@ -179,7 +186,7 @@ export function checkPlanRows(
       plan,
       status: !old ? 'new' : samePlan(old, plan) ? 'same' : 'replace',
       errors,
-      warnings: [],
+      warnings,
     }
   })
   // fuel ratio yang meleset jauh dari bulan lain biasanya salah tempel dari file kelompok lain

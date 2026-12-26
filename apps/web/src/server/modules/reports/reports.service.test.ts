@@ -316,6 +316,10 @@ describe.skipIf(skip)('reports service per material', () => {
         fleets: await service.fleetHourlyReport(p, INITIAL_SCHEDULE, 'internal'),
         cycles: await service.unitCycles('DT-101', p, 'external'),
         stats: await service.breakdownStats(p, 'internal'),
+        // terakhir: fleet tanpa kelompok baru punya ritase di sini
+        ungrouped: await cyc('F2', 60, 20_000, 130).then(() =>
+          service.fleetHourlyReport(p, INITIAL_SCHEDULE, 'all'),
+        ),
       }
     })
     const int = r.internal.haul?.groups[0]
@@ -359,6 +363,10 @@ describe.skipIf(skip)('reports service per material', () => {
     const fleets = r.fleets.materials.flatMap((m) => m.fleets)
     expect(fleets.map((f) => f.fleetId)).toEqual(['F1'])
     expect(fleets[0]?.planPerHour).toBeCloseTo(1000, 3)
+    // Semua: fleet tanpa kelompok tetap ada, tanpa plan
+    const all = r.ungrouped.materials.flatMap((m) => m.fleets)
+    expect(all.map((f) => f.fleetId).sort()).toEqual(['F1', 'F2', 'F3'])
+    expect(all.find((f) => f.fleetId === 'F2')).toMatchObject({ volume: 60, planPerHour: null })
     expect(r.cycles.map((c) => [c.fleetId, c.payload])).toEqual([['F3', 50]])
     expect(r.stats.perUnit.map((u) => u.unitId)).toEqual(['DT-101'])
   })

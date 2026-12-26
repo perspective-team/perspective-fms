@@ -151,11 +151,9 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 Jalankan `make migrate` dulu (tabel `corrective_action`).
 
 - [ ] Ringkasan: kartu EWH ada di baris KPI (jam + "Rata-rata x jam per unit"). Arahkan kursor ke PA/UA/EWH (EU tidak tampil di Ringkasan): muncul definisinya. Klik EWH: dialog jam per unit dari yang paling rendah. Detail unit > Kinerja: kotak EWH sama dengan jam Operasi di "Jam per status".
-- [ ] Ringkasan > Pilih hari: kalender mulai Senin, hari produksi berjalan bergaris tepi, tanggal sesudahnya mati, panah/PageUp/PageDown/Enter/Esc jalan. Pilih kemarin: grafik Produksi per jam 24 batang dari 06.00, jam tanpa ritase 0. Pilih hari ini = balik ke Hari ini.
-- [ ] Ringkasan site MBMA: tab Internal, External, Semua. Ritase Internal + External + "Belum terklasifikasi" = ritase Semua. Muat ulang di tab External: tetap External. Tab Semua menulis "Total diangkut". Ganti periode: tab tetap.
-- [ ] Site Editor MBMA, area dumping: "Jenis hauling" diubah ke Belum terklasifikasi lalu Simpan, muat ulang Ringkasan: ritase ke area itu pindah ke keterangan "Belum terklasifikasi". Kembalikan. Tipe selain dumping tidak punya field ini. Site bka: Ringkasan tanpa tab.
-- [ ] Ringkasan: grafik Distribusi waktu unit per kelas alat ada di kolom kiri di bawah Produksi per jam, Pareto di kanan; tabelnya tidak punya kolom EU.
-- [ ] Ringkasan > Pareto kendala: di bawah grafik ada daftar kendala (tanpa "Kendala lain") dengan jam, "0 tindakan" (mati), dan tombol tambah. Tambah untuk kendala teratas: dialog menyebut kendala + baseline jam + periode, jatuh tempo terisi +7 hari, Simpan mati sampai Judul (min 3) dan PIC (min 2) terisi. Simpan: toast, baris "1 tindakan" aktif, bagian Tindakan perbaikan berisi baris baru (Terbuka, Peningkatan "belum cukup data").
+- [ ] Performance site MBMA: tab Hauling internal, Hauling eksternal, Semua. Jumlah ritase dan BBM internal + eksternal = Semua. Site bka: tanpa tab.
+- [ ] Performance: grafik Distribusi waktu unit per kelas alat ada di kolom kiri di bawah Produksi per jam, Pareto di kanan; tabelnya tidak punya kolom EU.
+- [ ] Performance > Pareto kendala: di bawah grafik ada daftar kendala (tanpa "Kendala lain") dengan jam, "0 tindakan" (mati), dan tombol tambah. Tambah untuk kendala teratas: dialog menyebut kendala + baseline jam + periode, jatuh tempo terisi +7 hari, Simpan mati sampai Judul (min 3) dan PIC (min 2) terisi. Simpan: toast, baris "1 tindakan" aktif, bagian Tindakan perbaikan berisi baris baru (Terbuka, Peningkatan "belum cukup data").
 - [ ] Klik "1 tindakan": halaman menggulir ke Tindakan perbaikan, tersaring ke kendala itu, chip "Kendala: ..." melepas saringan.
 - [ ] Ubah: ganti status ke Dikerjakan lalu Selesai (badge ikon + warna berubah, tombol Selesai hilang). Jatuh tempo kemarin + belum selesai: tanggal merah + "Lewat tempo". Tombol Selesai di baris = status Selesai tanpa dialog.
 - [ ] Peningkatan: sesudah 1 jam lebih (jam simulasi), kolom menampilkan "Sebelum x jam/hari" dan "Sesudah y jam/hari (+/-z%)": hijau ikon turun kalau turun, merah ikon naik kalau naik.
@@ -302,15 +300,14 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Playback: slider kecepatan 1x sampai 100x dengan mouse dan panah keyboard. Site Editor: sakelar View / Editor view; role tanpa hak edit cuma melihat View.
 - [ ] Mode EN dan tema terang: semua teks berbahasa Inggris dan terbaca.
 
-## 26 Des: plan hauling bulanan
+## 27 Des: plan bulanan dan tampilan 12 bulan
 
-Otomatis: `haul-plan.service.test.ts`, `haul-plan-import.test.ts`, `packages/domain/src/haul-plan.test.ts`.
+Otomatis: `haul-plan-import.test.ts`, `packages/db/src/repo/haul-plan.test.ts`, `e2e/performance.spec.ts`.
 
-- [ ] Pengaturan > Target produksi > Import plan (login admin): pilih Excel klien, jenis terisi dari nama file. Ganti ke jenis lain: muncul peringatan. Pratinjau menampilkan 12 bulan Baru, baris triwulan dan YTD tidak ikut. Simpan, lalu pratinjau file yang sama: semua Sama dan tombol simpan mati.
-- [ ] Ubah satu angka plan di Excel, pilih file itu lagi: bulan itu Berubah dengan angka lama. Isi satu plan dengan teks: baris Salah dan tidak ada yang bisa disimpan.
-- [ ] Blok Plan bulanan: grafik dan tabel cocok dengan Excel, bulan tanpa aktual "-", label "Aktual dari Excel klien". Export Excel dan CSV berisi angka yang sama.
-- [ ] Ringkasan MBMA sesudah import, tab Internal: kartu produksi menulis "x% dari plan y ton", garis grafik "Plan", dan ada keterangan bahwa plan mencakup seluruh pekerjaan. Periode di bulan tanpa plan: kartu menulis jumlah ritase.
-- [ ] Login `manager` dan `owner`: blok terbaca, tombol Import plan tidak ada.
+- [ ] Pengaturan > Plan bulanan (login admin, site mbma) > Import Excel: pilih file klien dan kelompoknya. Pratinjau menampilkan 12 bulan dengan plan dan aktual, baris triwulan dan YTD dilewati. Simpan, lalu pratinjau lagi: tidak ada yang berubah.
+- [ ] Ubah satu angka plan di Excel, pilih lagi: bulan itu ditandai berubah. Isi satu plan dengan teks: ditolak.
+- [ ] Performance: tabel dan grafik 12 bulan cocok dengan Excel, bulan tanpa aktual "-", label "Aktual dari Excel klien, bukan hitungan ritase FMS."
+- [ ] Login `owner`: tabel terbaca, tombol Import Excel tidak ada.
 - [ ] Mode EN, tema terang, dan lebar 390 px: dialog dan tabel terbaca.
 
 ## 26 Des: tablet tanpa sinyal

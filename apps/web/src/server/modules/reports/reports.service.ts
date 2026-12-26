@@ -404,7 +404,7 @@ function haulFleetPlans(
   rows: Awaited<ReturnType<typeof repo.fleetPlans>>[number][],
   p: Period,
 ) {
-  return h.groups.flatMap((g) => {
+  const grouped = h.groups.flatMap((g) => {
     const list = rows.filter((f) => h.groupOfFleet.get(f.fleetId) === g.group)
     const capacity = sum(list.map((f) => (f.isActive ? (f.planPerHour ?? 0) : 0)))
     const hours = h.slots.filter((s) => s.share > 0).length
@@ -417,6 +417,12 @@ function haulFleetPlans(
           : ((total / hours) * (f.planPerHour ?? 0)) / capacity,
     }))
   })
+  if (h.view !== 'all') return grouped
+  // fleet tanpa kelompok tetap tampil di Semua, supaya jumlahnya = produksi
+  return [
+    ...grouped,
+    ...rows.filter((f) => !h.groupOfFleet.get(f.fleetId)).map((f) => ({ ...f, planPerHour: null })),
+  ]
 }
 
 /** Plan produksi per hari produksi (jumlah kelompok yang dibuka) di `[from, to)`, hari berjalan dihitung penuh. */

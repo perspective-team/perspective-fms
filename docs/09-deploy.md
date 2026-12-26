@@ -120,9 +120,9 @@ Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kun
 
 Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli -n 0 INCR access:version`.
 
-Laporan internal/eksternal (25 Des 2026): `make up-prod` menjalankan migration `20261225000000_haul_plan.sql`, lalu **sekali** `make haul-fill-prod` untuk mengisi kelompok unit/fleet dan plan bulanan dari profil site aktif. Cuma mengisi yang kosong, tidak menghapus apa pun, tidak perlu seed. Tanpa langkah kedua, tab internal/eksternal tidak muncul.
+Laporan internal/eksternal (25 Des 2026): `make up-prod` menjalankan migration `20261225000000_haul_plan.sql`, lalu **sekali** `make haul-fill-prod SITE=mbma` untuk mengisi kelompok unit/fleet dan plan bulanan dari profil site itu. Cuma mengisi yang kosong, tidak menghapus apa pun, tidak perlu seed. Tanpa langkah kedua, tab internal/eksternal tidak muncul.
 
-Menu Performance (26 Des 2026): `make up-prod` menjalankan migration `20261226000000_performance_access.sql`; role yang boleh membuka Ringkasan otomatis dapat Performance. Data profil `mbma` juga berubah (trip internal 13 sampai 20 Des yang tadinya hilang), jadi database MBMA perlu `make seed-prod` sekali. Seed mengosongkan data site itu, termasuk plan hasil import dan perubahan manual.
+Menu Performance (26 Des 2026): `make up-prod` menjalankan migration `20261226000000_performance_access.sql`; role yang boleh membuka Ringkasan otomatis dapat Performance. Data profil `mbma` juga berubah (trip internal 13 sampai 20 Des yang tadinya hilang), jadi database MBMA perlu `make seed-prod SITE=mbma` sekali. Seed mengosongkan data site itu, termasuk plan hasil import dan perubahan manual.
 
 Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
 
@@ -153,9 +153,7 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Koreksi data control room dan Cutover shift (25 Des 2026): tiga migration, `20261227000000_ccr_corrections.sql` (per site: catatan tutup shift, `unit.hm_offset`, tipe alert `standby_moving`), `20261227010000_unit_hm_set.sql` (per site: `unit.hm_set`, `unit.hm_set_at`), dan `20261226050000_cutover_access.sql` (core: menu `cutover` untuk dispatcher, admin, dan central_admin). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web, worker, dan simulator harus naik bareng. Menu belum muncul: naikkan versi cache hak akses seperti di bagian Menu Unit.
 
-Ringkasan Internal/External (26 Des 2026): satu migration per site, `20261228000000_haul_type.sql` (mengisi jenis hauling dua area dumping MBMA, site lain tidak berubah), jalan sendiri di `make up-prod`. Tidak perlu seed, tidak ada env baru. Respon `/api/reports/overview` berubah (`slot`, `chart`), jadi halaman Ringkasan yang masih terbuka sejak versi lama perlu dimuat ulang. Rollback migration membuang semua jenis hauling, termasuk yang dipilih admin di Site Editor.
-
-Plan hauling bulanan (26 Des 2026): migration `20261228010000_haul_plan.sql` (per site, tabel baru `haul_plan`, kosong). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Isinya diimport dari Pengaturan > Target produksi per site; seed tidak menghapusnya.
+Performance 12 bulan (27 Des 2026): migration `20261228030000_haul_plan_reported.sql` (per site, satu kolom `haul_plan.reported_ton`) dan `20261226060000_performance_access.sql` (core: menu `performance` untuk role yang punya Ringkasan). Jalan sendiri di `make up-prod`. Kolom aktualnya kosong sampai Excel klien diimport ulang di Pengaturan > Plan bulanan.
 
 Tablet tanpa sinyal (26 Des 2026): satu migration `20261228020000_tablet_sync.sql` (per site: tabel `tablet_sync`), jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web dan worker harus naik bareng: worker lama mengabaikan tanda `queued`, jadi status tablet yang telat bisa menimpa status control room.
 
@@ -236,7 +234,7 @@ Sebelum dan sesudah rilis:
 Kalau web di belakang reverse proxy:
 
 - Wajib menerima body 22 MB di `/<site>/api/site/*` (upload peta dasar per potongan 8 MB, desain DXF sampai 20 MB, rambu)
-  dan 3 MB di `/<site>/api/fleets/import/preview` dan `/<site>/api/haul-plan/preview`.
+  dan 3 MB di `/<site>/api/fleets/import/preview` dan `/<site>/api/haul-plans/preview`.
 - Path lain dibatasi kecil (mis. 1 MB): web menampung sampai 22 MB per request di memori.
 - SSE (`/<site>/api/stream`, `/<site>/api/tablet/stream`) tidak boleh ditahan (buffering mati, batas waktu baca lebih
   dari 15 detik, jarak ping server).

@@ -109,6 +109,14 @@ describe('import plan bulanan', () => {
     expect(out.slice(1).every((x) => x.plan === null && x.errors.length === 1)).toBe(true)
   })
 
+  it('aktual bukan angka ("-", rumus galat): plan bulan itu tetap diimport dengan peringatan', async () => {
+    const r = await read([row('Jan-26', 100)])
+    const cells = { ...r.rows[0]?.cells, reportedTon: '-' }
+    const [x] = checkPlanRows('internal', [{ ...(r.rows[0] as (typeof r.rows)[0]), cells }], [])
+    expect(x).toMatchObject({ status: 'new', errors: [], plan: { productionTon: 100, reportedTon: null } })
+    expect(x?.warnings).toHaveLength(1)
+  })
+
   it('fuel ratio yang jauh dari bulan lain diberi peringatan, tetap boleh diimport', async () => {
     const r = await read([row('Oct-26', 1, 0.0424), row('Nov-26', 1, 0.0408), row('Dec-26', 1, 0.0601)])
     const out = checkPlanRows('external', r.rows, [])

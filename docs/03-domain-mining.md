@@ -128,24 +128,6 @@ Rumus di `packages/domain/src/report.ts`:
 - **Peningkatan** tindakan perbaikan (`improvement` di `report.ts`): baseline = jam kendala di periode Ringkasan saat tindakan dibuat (`baseline_hours` dalam `baseline_window_h` jam). Sesudah = jam kendala yang sama dari tindakan dibuat sampai sekarang (atau sampai ditandai selesai). Dibandingkan per 24 jam karena panjang jendelanya beda: `sebelum = baseline / jendela x 24`, `sesudah = jam sesudah / jendela sesudah x 24`, delta = (sesudah - sebelum) / sebelum. Turun = membaik. Jendela sesudah di bawah 1 jam = belum ada angka.
 - **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut fleet yang paling banyak dia muat di periode, kalau tidak memuat apa pun fleet aktifnya; aturan yang sama dipakai BBM per fleet, jadi excavator pengganti tidak terhitung dobel; bagian excavator tidak terpakai sejak 9 Des karena excavator bukan unit).
 
-### Jenis hauling (tab Internal dan External di Ringkasan)
-
-Material yang sama bisa diangkut dua kali: internal dari front ke stockpile, external dari stockpile itu ke luar tambang. Jenisnya ditentukan area dumping (`haul_type`), bukan fleet atau front.
-
-- **Ritase dan produksi** ikut area dumping ritase itu (`cycle.dump_geofence_id`).
-- **Jam dan BBM** (PA, UA, EWH, fuel ratio, pareto, distribusi waktu) tidak bisa dipecah per ritase, jadi satu truk dalam satu shift masuk utuh ke satu jenis: jenis yang ritasenya paling banyak di shift itu, seri = ritase terakhir. Truk tanpa ritase terklasifikasi di shift itu ikut area dumping tujuan fleet-nya di shift itu (tujuan dibaca dari setelan fleet sekarang, jadi mengubah tujuan fleet ikut menggeser shift lama yang tanpa ritase). Truk rusak yang dikeluarkan dari fleet karena diganti tetap ikut fleet terakhirnya sampai masuk fleet lagi. Alat muat ikut ritase yang dia muat. Unit tanpa ritase dan tanpa fleet cuma ada di tab Semua. Akibatnya truk yang pindah jenis di tengah shift bisa sedikit menggeser fuel ratio kedua tab. Tab Semua menghitung fuel ratio dari BBM truk yang terdaftar di fleet (sama dengan halaman Fuel), jadi truk yang membawa ritase tanpa terdaftar di fleet, seperti di riwayat contoh MBMA, membuat angkanya lebih rendah daripada kedua tab.
-- **Semua** = total diangkut (internal + external + belum terklasifikasi). Bukan produksi tambang, karena tonase yang diangkut external umumnya sudah terhitung di internal.
-- **Belum terklasifikasi** = ritase ke area dumping tanpa `haul_type`. Jumlahnya selalu ditulis, tidak pernah dibuang diam-diam.
-
-### Plan hauling bulanan
-
-Rumus di `packages/domain/src/haul-plan.ts`, data dari Excel klien (tabel `haul_plan`), ton, internal dan external terpisah:
-
-- **Plan harian** = plan bulan / jumlah hari di bulan itu. **Plan per jam** = plan harian / 24.
-- **Plan sampai sekarang** = plan harian x hari produksi yang sudah lewat. Hari produksi berjalan dihitung sebagian (18:00 di hari 06:00 sampai 06:00 = 0,5 hari). Bulan ikut `shift_date`: 1 Januari 03:00 masih Desember.
-- **Plan untuk satu rentang** = plan sampai akhir rentang dikurangi plan sampai awal rentang, dijumlah per bulan yang tersentuh (`haulPlanBetween`). Satu bulan saja belum punya plan = tidak ada pembanding, bukan plan yang kekecilan. Dipakai sebagai target di tab Internal dan External, cuma kalau jenis itu mengangkut tepat satu material ton di periode itu (plan tidak menyebut material).
-- **Capaian** = aktual / plan, **selisih** = aktual - plan. Aktual bulanan = `reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
-
 ### Urutan status operator tablet
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
@@ -365,4 +347,7 @@ Permintaan klien MBMA (24 Des 2026). Berlaku di site yang fleet atau unitnya pun
 - **Fuel ratio** = liter truk hauling / (ton x jarak bermuatan dalam km), satuan **L/ton km**, sama dengan file klien. Halaman Performance, Fuel, dan Laporan Fuel memakai satuan dan plan yang sama; di site tanpa kelompok hauling tetap liter per ton/BCM vs `site.json`.
 - **Plan** diisi per bulan per kelompok (import Excel). Plan hari = plan bulan / jumlah hari. Plan jam = plan hari / jam kerja; satu jam di tengah jendela ISHOMA tiap shift plannya nol (default jam 12 dan 00). Bulan tanpa plan = capaian kosong, tidak ditebak.
 - Hari berjalan: persen capaian dibandingkan dengan plan **sampai saat ini**, plan penuh ditulis terpisah.
+- **12 bulan** (Performance): capaian = aktual / plan, selisih = aktual - plan. Aktual bulanan = `haul_plan.reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
+- Export per fleet di tab Semua tetap memuat fleet tanpa kelompok, tanpa plan.
+- Ritase yang ditambah manual di Cutover shift memakai jarak rute hauling fleet-nya, supaya ton km dan fuel ratio ikut benar.
 - Kolom `Plan PA` dan `Plan UA` di file klien berisi **jumlah unit**, bukan persen (Plan UA x Plan EWH / Unit = Plan EWH di semua bulan). Disimpan, tapi target PA/UA persen di layar tetap dari `site.json`.
