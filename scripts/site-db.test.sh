@@ -580,7 +580,12 @@ tunggu_kunci() { # tunggu_kunci <tabel> <granted> <mode>
   done
   gagal "kunci $1 tidak muncul"
 }
-sebagai fms_site_mbma "BEGIN; LOCK TABLE audit_log IN ROW EXCLUSIVE MODE; SELECT pg_sleep(4)" >/dev/null &
+# dilepas begitu kunci2 antre, bukan sesudah sekian detik: di laptop yang berat impor keburu lewat
+sebagai fms_site_mbma "BEGIN; LOCK TABLE audit_log IN ROW EXCLUSIVE MODE;
+  DO \$\$ BEGIN FOR i IN 1..150 LOOP
+    EXIT WHEN EXISTS (SELECT 1 FROM pg_locks WHERE relation = 'mbma.unit'::regclass AND NOT granted AND mode = 'AccessExclusiveLock');
+    PERFORM pg_sleep(0.2);
+  END LOOP; END \$\$" >/dev/null &
 KUNCI1=$!
 tunggu_kunci audit_log true RowExclusiveLock
 { tunggu_kunci unit true ShareRowExclusiveLock
