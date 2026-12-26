@@ -12,6 +12,8 @@ vi.mock('server-only', () => ({}))
 const NOW = '2026-11-05T02:00:00.000Z'
 const live = liveSnapshotJson()
 const redisMock = {
+  status: 'ready',
+  del: vi.fn(async (_k: string) => 1),
   set: vi.fn(async () => 'OK'),
   get: vi.fn(async (k: string) => (k === KEYS.liveSnapshot ? live : null)),
   hget: vi.fn(async (_k: string, field: string) => (field === 'speed' ? '1' : NOW)),
@@ -119,6 +121,7 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
       >`SELECT material_code FROM geofence WHERE id = 'GF-LZ-05'`
       expect(gf?.materialCode).toBe('COAL')
       expect(published.some((e) => e.type === 'demo_reset')).toBe(true)
+      expect(redisMock.del).toHaveBeenCalledWith(KEYS.tabletExpected('DT-305'))
       expect(simSent.some((c) => c.cmd === 'reset')).toBe(true)
       expect(uiEvents.some((e) => e.type === 'site_changed' && e.data.kind === 'fleets')).toBe(true)
 

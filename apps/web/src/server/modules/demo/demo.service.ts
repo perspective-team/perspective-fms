@@ -12,6 +12,7 @@ import { redis } from '../../redis'
 import * as chat from '../chat/chat.service'
 import * as dispatch from '../dispatch/dispatch.service'
 import { buildRoadGraph, resetRoadGraph } from '../routes/road-graph'
+import { clearExpectedOperator } from '../tablet/expected-operator'
 import { siteNow } from '../units/units.controller'
 import { setWeather } from '../weather/weather.service'
 
@@ -235,6 +236,8 @@ export async function reset(actor: string) {
     await publishUi({ type: 'site_changed', data: { kind: 'road' } })
   }
   await setWeather('cerah', actor)
+  // operator pilihan control room yang belum login tidak ikut ke demo berikutnya
+  await Promise.all(masterFiles.units().map((u) => clearExpectedOperator(u.id)))
   await sendSim({ cmd: 'reset' })
   // perintah yang dibuat selama reset berjalan dibuang simulator, jadi `sent` selamanya. Sesudah `reset` terkirim (bukan
   // di akhir transaksi) supaya semua yang sempat dibuang pasti sudah tersimpan dan ikut dibatalkan
