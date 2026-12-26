@@ -1,4 +1,4 @@
-import type { HaulType, SignType } from '@fms/shared'
+import type { SignType } from '@fms/shared'
 import { Ban, Flag, Gauge, Pickaxe, SquareDashed, Truck, Warehouse } from 'lucide-react'
 import { localized } from '@/lib/i18n'
 
@@ -81,8 +81,6 @@ export type GfProps = {
   loaderUnitId: string | null
   /** front loading: waktu muat per truk (menit), null = bawaan */
   loadMin?: number | null
-  /** area dumping: jenis hauling, null = belum terklasifikasi */
-  haulType?: HaulType | null
   /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
   nodeId: string | null
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */

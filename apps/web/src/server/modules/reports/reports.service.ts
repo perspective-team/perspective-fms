@@ -1,18 +1,13 @@
 import 'server-only'
 import {
-  chartSlots,
   computeTimeModel,
   crewOfShift,
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
-  haulPlanBetween,
-  haulPlanMonths,
   hourSlotLabels,
   pareto,
   perHourSlots,
-  rainSeconds,
-  rainWindows,
   type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
@@ -22,9 +17,7 @@ import {
   sumStatusSeconds,
 } from '@fms/domain'
 import {
-  HAUL_TYPES,
   HAULER_CLASSES,
-  type HaulType,
   isHauler,
   isLoader,
   LOADER_CLASSES,
@@ -38,7 +31,6 @@ import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishUi } from '../../ops'
 import { p2hByShifts } from '../attendance/attendance.repository'
-import * as haulPlan from '../haul-plan/haul-plan.repository'
 import { effectiveConfig } from '../settings/settings.service'
 import * as weather from '../weather/weather.repository'
 import { p2hSessionDetail as buildP2hSessionDetail } from './p2h-report'
@@ -104,132 +96,51 @@ export function targetShifts(
     .map((s) => ({ shiftDate: s.shiftDate, shiftCode: s.code }))
 }
 
-/** Jumlahkan ritase dan volume per kunci. */
-function sumTrips<K extends object>(
-  rows: readonly repo.TripHourRow[],
-  keyOf: (t: repo.TripHourRow) => K,
-): (K & { volume: number; ritase: number })[] {
-  const out = new Map<string, K & { volume: number; ritase: number }>()
-  for (const t of rows) {
-    const key = keyOf(t)
-    const id = JSON.stringify(key)
-    const cur = out.get(id) ?? { ...key, volume: 0, ritase: 0 }
-    cur.volume += t.volume
-    cur.ritase += t.ritase
-    out.set(id, cur)
-  }
-  return [...out.values()]
-}
-
-/** Jenis hauling yang dipakai site ini (tab Ringkasan). Kosong = belum ada area dumping yang diklasifikasi. */
-export async function haulTypes(): Promise<HaulType[]> {
-  const areas = await repo.haulAreas()
-  return HAUL_TYPES.filter((t) => areas.some((a) => a.haulType === t))
-}
-
-/** Shift tiap unit yang masuk satu jenis hauling, dipotong di batas periode (aturan di `haulUnitShifts`). */
-async function haulSpans(p: Period, haul: HaulType): Promise<repo.HaulSpan[]> {
-  const shifts = shiftsBetween(currentShiftSchedule(), p.from, p.to)
-  const rows = await repo.haulUnitShifts(shifts)
-  const windows = shifts.map((s) => ({
-    from: new Date(Math.max(s.start.getTime(), p.from.getTime())),
-    to: new Date(Math.min(s.end.getTime(), p.to.getTime())),
-  }))
-  return rows
-    .filter((r) => r.haulType === haul)
-    .map((r) => ({
-      ...(windows[r.shift] as (typeof windows)[number]),
-      unitId: r.unitId,
-      materialCode: r.materialCode,
-    }))
-}
-
-/** Jam hujan periode + standby di jam hujan, cuma untuk unit dan shift di `spans`. */
-async function rainOfSpans(p: Period, spans: readonly repo.HaulSpan[]) {
-  const wet = await weather.spans(p.from, p.to)
-  const windows = spans.flatMap((s) =>
-    rainWindows(wet, s.from, s.to).map((w) => ({ ...w, unitId: s.unitId })),
-  )
-  const rows = windows.length > 0 ? await repo.statusSecondsByUnit(p.from, p.to, windows) : []
-  return { rainS: rainSeconds(wet, p.from, p.to), standby: rows.filter((r) => r.status === 'standby') }
-}
-
-/** `haul` = cuma satu jenis hauling: ritase ikut area dumping, jam dan BBM ikut shift truk (`haulSpans`). */
-export async function overview(p: Period, haul?: HaulType) {
+export async function overview(p: Period) {
   const cfg = loadSiteConfig()
-  const classified = await repo.haulAreas()
-  const own = classified.filter((a) => a.haulType === haul)
-  const areas = haul && own.map((a) => a.id)
-  const spans = haul && (await haulSpans(p, haul))
-  const slots = chartSlots(currentShiftSchedule(), p.from, p.end ?? p.to)
-  const [prod, tgt, trips, fleets, status, loss, bd, fuelMat, mats, fuelUnits, rain, unclassified] =
+  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly, rain] =
     await Promise.all([
-      repo.productionByMaterial(p.from, p.to, areas),
-      // target shift berlaku untuk seluruh site; tab jenis hauling memakai plan bulanan (di bawah)
-      haul ? [] : repo.shiftTargets(targetShifts(p)),
-      repo.tripsByHour(p.from, p.to, slots.days, areas),
-      repo.cycleByFleet(p.from, p.to, areas),
-      repo.statusSecondsByUnit(p.from, p.to, spans),
-      repo.lossByReason(p.from, p.to, spans),
-      repo.breakdownHoursByCategory(p.from, p.to, spans),
-      spans ? repo.fuelByMaterialOf(spans) : repo.fuelByFleet(p.from, p.to),
+      repo.productionByMaterial(p.from, p.to),
+      repo.shiftTargets(targetShifts(p)),
+      repo.productionHourly(p.from, p.to),
+      repo.cycleByFleet(p.from, p.to),
+      repo.statusSecondsByUnit(p.from, p.to),
+      repo.lossByReason(p.from, p.to),
+      repo.breakdownHoursByCategory(p.from, p.to),
+      repo.fuelByFleet(p.from, p.to),
       repo.materials(),
-      spans ? repo.fuelByUnitOf(spans) : repo.fuelByUnit(p.from, p.to),
-      spans ? rainOfSpans(p, spans) : weather.rain(p.from, p.to),
-      classified.length > 0
-        ? repo.tripsOutside(
-            p.from,
-            p.to,
-            classified.map((a) => a.id),
-          )
-        : 0,
+      repo.fuelByUnit(p.from, p.to),
+      repo.ritaseHourlyByFleet(p.from, p.to),
+      weather.rain(p.from, p.to),
     ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
-  const byMaterial = mats.map((m) => {
-    const rows = tgt.filter((t) => t.materialCode === m.code)
-    const hours = rows.reduce((a, t) => {
-      const s = shiftByDate(t.shiftDate, t.shiftCode)
-      return a + (s.end.getTime() - s.start.getTime()) / 3_600_000
-    }, 0)
-    const target = rows.reduce((a, t) => a + t.target, 0)
-    const row = prod.find((x) => x.materialCode === m.code)
-    return {
-      materialCode: m.code,
-      name: m.name,
-      unit: m.unit,
-      kind: m.kind,
-      color: m.color,
-      actual: row?.volume ?? 0,
-      target,
-      targetPerHour: rows.length > 0 && hours > 0 ? target / hours : null,
-      ritase: row?.ritase ?? 0,
-    }
-  })
-  if (haul) {
-    const plan = haulPlanBetween(await haulPlan.byMonths(haul, haulPlanMonths(p.from, p.to)), p.from, p.to)
-    // shortcut: plan tidak menyebut material, jadi cuma dipakai kalau jenis ini mengangkut satu material ton
-    const ton = byMaterial.filter((x) => x.unit === 'TON')
-    const hauled = ton.filter((x) => x.ritase > 0)
-    // belum ada ritase: material dari area dumping-nya, supaya plan dan pencapaian 0% tetap tampil
-    const [row, other] =
-      hauled.length > 0 ? hauled : ton.filter((x) => own.some((a) => a.materialCode === x.materialCode))
-    if (plan && row && !other) {
-      row.target = plan
-      row.targetPerHour = plan / ((p.to.getTime() - p.from.getTime()) / 3_600_000)
-    }
-  }
-  const production = byMaterial.filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
+  const production = mats
+    .map((m) => {
+      const rows = tgt.filter((t) => t.materialCode === m.code)
+      const hours = rows.reduce((a, t) => {
+        const s = shiftByDate(t.shiftDate, t.shiftCode)
+        return a + (s.end.getTime() - s.start.getTime()) / 3_600_000
+      }, 0)
+      const target = rows.reduce((a, t) => a + t.target, 0)
+      const row = prod.find((x) => x.materialCode === m.code)
+      return {
+        materialCode: m.code,
+        name: m.name,
+        unit: m.unit,
+        kind: m.kind,
+        color: m.color,
+        actual: row?.volume ?? 0,
+        target,
+        targetPerHour: rows.length > 0 && hours > 0 ? target / hours : null,
+        ritase: row?.ritase ?? 0,
+      }
+    })
+    .filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
   const fr = (m: string) => {
-    const rows: { liter: number; volume?: number }[] = fuelMat.filter((f) => f.materialCode === m)
-    const liter = rows.reduce((a, b) => a + b.liter, 0)
-    // tab: ada ritase tapi BBM truknya ikut jenis lain, jadi tidak ada rasio (bukan 0)
-    if (spans && liter === 0) return null
+    const rows = fuelFleet.filter((f) => f.materialCode === m)
     return fuelRatio(
-      liter,
-      // per fleet: cuma ritase yang punya fleet; per jenis hauling: semua ritase jenis itu
-      spans
-        ? (prod.find((x) => x.materialCode === m)?.volume ?? 0)
-        : rows.reduce((a, b) => a + (b.volume ?? 0), 0),
+      rows.reduce((a, b) => a + b.liter, 0),
+      rows.reduce((a, b) => a + b.volume, 0),
     )
   }
   const tm = timeModelBy(status, rain.standby)
@@ -249,10 +160,6 @@ export async function overview(p: Period, haul?: HaulType) {
   )
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
-    /** ritase di periode yang area dumping-nya belum punya jenis hauling (0 kalau site tidak memakai klasifikasi) */
-    unclassified,
-    /** site memakai jenis hauling: angka seluruh site = total diangkut (external mengangkut lagi hasil internal) */
-    split: classified.length > 0,
     production,
     stripRatio: stripRatio(production.map((x) => ({ kind: x.kind, volume: x.actual }))),
     stripRatioPlan: cfg.targets.strip_ratio_plan,
@@ -265,18 +172,18 @@ export async function overview(p: Period, haul?: HaulType) {
     timeModel: tm.overall,
     timeByClass: tm.perClass,
     rainS: Math.round(rain.rainS),
-    chart: {
-      daily: slots.daily,
-      slots: slots.starts.map((s) => s.toISOString()),
-      hours: slots.hours.map((s) => s.toISOString()),
-    },
-    // urutan batang (`slot`), bukan jam: hari 25 jam mengulang satu label jam
-    hourly: sumTrips(trips, (t) => ({ slot: slots.indexOf(t.day, t.hour), materialCode: t.materialCode })),
+    hourly: hourly.map((h) => ({
+      hour: h.hour.toISOString(),
+      materialCode: h.materialCode,
+      volume: h.volume,
+      ritase: h.ritase,
+    })),
     fleets,
-    fleetHourly: sumTrips(
-      trips.filter((t) => t.fleetId !== null),
-      (t) => ({ slot: slots.daily ? t.hour : slots.indexOf(t.day, t.hour), fleetId: t.fleetId as string }),
-    ),
+    fleetHourly: fleetHourly.map((h) => ({
+      hour: h.hour.toISOString(),
+      fleetId: h.fleetId,
+      ritase: h.ritase,
+    })),
     constraints,
     // detail kartu PA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
     unitModels: tm.perUnit

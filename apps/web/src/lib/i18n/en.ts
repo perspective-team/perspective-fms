@@ -1383,30 +1383,8 @@ export const EN: Record<string, string> = {
   'Isi tanggal dan jam': 'Fill in the date and time',
   'Jam akhir harus sesudah jam awal': 'End time must be after start time',
   'Rentang tanggal': 'Date range',
-  'Pilih hari': 'Pick a day',
-  'Jenis hauling': 'Hauling type',
-  'Total diangkut': 'Total hauled',
-  'Total diangkut per jam': 'Total hauled per hour',
-  'Total diangkut per hari': 'Total hauled per day',
-  'Total diangkut {0}': 'Total hauled {0}',
-  'Total diangkut {0} / target': 'Total hauled {0} / target',
-  'Total diangkut per front': 'Total hauled per front',
-  'Total diangkut {0} harian 30 hari vs target': 'Total hauled {0} daily, 30 days vs target',
   'Laporan telat sampai, status unit tidak diubah jadi Breakdown. Control room dapat peringatan, kabari juga lewat radio.':
     'The report arrived late, so the unit was not set to Breakdown. The control room got a warning, also tell them by radio.',
-  'PA, UA, EWH, pareto, dan fuel dihitung per shift unit: satu shift masuk ke jenis dengan ritase terbanyak. Tanpa ritase, ikut tujuan dumping fleet-nya. Unit tanpa keduanya cuma ada di Semua.':
-    'PA, UA, EWH, pareto, and fuel are counted per unit shift: a shift goes to the type with the most trips. With no trips, it follows the dumping area of its fleet. Units with neither only appear in All.',
-  'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.':
-    'Total hauled adds up internal and external. External loads come from what internal dumped, so the same material can be counted twice. This is not a production figure.',
-  'Belum terklasifikasi: {0} ritase. Area dumping-nya tidak tercatat atau belum diberi jenis hauling di Site Editor.':
-    'Unclassified: {0} trips. Their dumping area is not recorded or has no hauling type in the Site Editor.',
-  'Tindakan perbaikan dihitung untuk seluruh site. Buka tab Semua untuk mencatatnya.':
-    'Corrective actions are measured for the whole site. Open the All tab to record one.',
-  'Belum terklasifikasi': 'Unclassified',
-  'Semua ritase yang buang di sini, termasuk yang lama, masuk tab ini di Ringkasan.':
-    'All trips that dump here, including past ones, go to this tab on the Overview.',
-  'Bulan sebelumnya': 'Previous month',
-  'Bulan berikutnya': 'Next month',
   'Versi {0}': 'Version {0}',
   'Build {0}': 'Built {0}',
   'Bulan ini': 'This month',
@@ -2350,8 +2328,6 @@ export const EN: Record<string, string> = {
   'Belum ada produksi di periode ini': 'No production in this period yet',
   'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.':
     'Numbers appear once the first load is recorded or a shift target is set in Settings.',
-  'Angka muncul begitu ritase {0} pertama tercatat atau plan bulanannya di-import di Pengaturan.':
-    'Numbers appear once the first {0} load is recorded or its monthly plan is imported in Settings.',
   'Produksi {0}': '{0} production',
   'Rencana {0} {1}': 'Plan {0} {1}',
   'Target {0} periode ini {1} {2}.': '{0} target this period {1} {2}.',
@@ -3662,77 +3638,9 @@ export const EN: Record<string, string> = {
   'Sama dengan HM sistem. Ganti kalau angka di HM meter berbeda.':
     'Same as the system HM. Change it if the HM gauge shows a different number.',
   // Plan hauling bulanan dari Excel klien
-  'Import plan': 'Import plan',
-  'Import plan bulanan': 'Import monthly plan',
-  'Import plan bulanan dari Excel': 'Import monthly plan from Excel',
-  'Yang dibaca cuma kolom Month, Plan Prod, dan Actual Prod, dalam ton. Belum ada yang disimpan sampai Simpan ditekan.':
-    'Only the Month, Plan Prod, and Actual Prod columns are read, in tons. Nothing is saved until you press Save.',
-  '{0} dari plan {1} {2}': '{0} of plan {1} {2}',
-  'Plan {0}': '{0} plan',
-  'Plan dari Excel klien mencakup seluruh pekerjaan, sedangkan aktual di sini cuma ritase yang tercatat FMS. Capaian bisa terlihat rendah kalau belum semua unit terpantau.':
-    "The plan from the client's Excel covers the whole job, while the actual here only counts trips recorded by FMS. Achievement can look low while not every unit is tracked yet.",
-  'Pilih file dan jenis hauling, lalu tekan Pratinjau.':
-    'Choose a file and the hauling type, then press Preview.',
-  'Nama file menyebut {0}, tapi yang dipilih {1}. Pastikan jenisnya benar sebelum menyimpan.':
-    'The file name says {0}, but {1} is selected. Make sure the type is right before saving.',
-  '{0} baru, {1} berubah, {2} sama, {3} dilewati, {4} salah':
-    '{0} new, {1} changed, {2} the same, {3} skipped, {4} with errors',
-  '. Belum bisa disimpan: perbaiki baris yang salah di Excel lalu pilih filenya lagi.':
-    '. Cannot be saved yet: fix the rows with errors in Excel, then choose the file again.',
-  '. Tidak ada yang perlu disimpan.': '. Nothing to save.',
-  Berubah: 'Changed',
   Sama: 'Same',
-  Salah: 'Error',
-  'lama {0}': 'was {0}',
-  'Simpan {0} bulan': 'Save {0} months',
-  'Plan {0} disimpan: {1} bulan baru, {2} berubah': '{0} plan saved: {1} new months, {2} changed',
-  'Plan gagal disimpan. Coba lagi.': 'The plan could not be saved. Try again.',
   Bulan: 'Month',
-  'Plan (ton)': 'Plan (ton)',
-  'Aktual dari Excel klien': "Actual from the client's Excel",
-  'Aktual dari Excel klien (ton)': "Actual from the client's Excel (ton)",
-  'Aktual dari Excel klien, bukan hitungan ritase FMS.':
-    "Actual from the client's Excel, not counted from FMS trips.",
-  'Selisih (ton)': 'Difference (ton)',
-  'Plan bulanan': 'Monthly plan',
-  'Plan bulanan {0}': '{0} monthly plan',
-  'Plan vs aktual bulanan {0}': '{0} monthly plan vs actual',
-  'Plan vs aktual per bulan, {0}': 'Plan vs actual per month, {0}',
-  'Tahun plan': 'Plan year',
-  'Plan bulanan gagal dimuat': 'The monthly plan could not be loaded',
-  'Belum ada plan {0} untuk {1}': 'No {0} plan for {1} yet',
-  'Import Excel plan dari klien untuk melihat plan dan aktual per bulan.':
-    "Import the client's plan Excel to see the plan and actual per month.",
-  'Minta admin mengimport Excel plan dari klien.': "Ask an admin to import the client's plan Excel.",
-  'Kolom {0} bukan angka. Isi angka dalam ton, atau kosongkan.':
-    'Column {0} is not a number. Enter a number in tons, or leave it empty.',
-  'Kolom {0} terlalu besar. Cek satuannya, harus ton.':
-    'Column {0} is too large. Check the unit, it must be tons.',
-  'Kolom {0} harus lebih dari 0. Kosongkan kalau belum ada.':
-    'Column {0} must be more than 0. Leave it empty if there is no value yet.',
-  'Kolom Month kosong. Isi bulan, mis. Jan-26.': 'The Month column is empty. Enter a month, e.g. Jan-26.',
-  'Sel berisi tanggal {0}, tahunnya bisa salah. Tulis bulan sebagai teks seperti Jan-26, atau pakai tanggal 1.':
-    'The cell holds the date {0}, so the year may be wrong. Type the month as text like Jan-26, or use day 1.',
   'Server sedang terganggu. Coba lagi sebentar lagi.': 'The server is having trouble. Try again in a moment.',
-  'Sel berisi tanggal {0}, bukan tanggal 1. Dibaca sebagai {1}, cek bulan dan tahunnya.':
-    'The cell holds the date {0}, not the 1st. Read as {1}, check the month and year.',
-  'Bulan "{0}" tidak dikenal. Tulis seperti Jan-26.': 'Month "{0}" is not recognized. Write it like Jan-26.',
-  '{0}, kolom {1}: tertulis {2} ton, jumlah bulannya {3} ton. Cek lagi sebelum menyimpan.':
-    '{0}, column {1}: it says {2} tons, its months add up to {3} tons. Check again before saving.',
-  'File bukan Excel (.xlsx) yang valid. Simpan ulang sebagai .xlsx lalu coba lagi.':
-    'The file is not a valid Excel (.xlsx) file. Save it again as .xlsx, then try again.',
-  'Plan kosong, bulan ini dilewati.': 'The plan is empty, this month is skipped.',
-  '{0} sudah ada di baris {1}.': '{0} is already on row {1}.',
-  'Kolom Month dan Plan Prod tidak ditemukan. Pakai file Excel plan dari klien.':
-    "The Month and Plan Prod columns were not found. Use the client's plan Excel file.",
-  'Belum ada baris bulan di file ini, mis. Jan-26.': 'This file has no month rows yet, e.g. Jan-26.',
-  'Maksimal {0} bulan per file. Pecah jadi beberapa file.':
-    'At most {0} months per file. Split it into several files.',
-  'Bulan berjalan ({0}) tidak ada di file ini. Pastikan tahun dan filenya benar.':
-    'The current month ({0}) is not in this file. Make sure the year and the file are right.',
-  'Bulan tidak valid': 'Invalid month',
-  'Tidak ada bulan untuk disimpan.': 'There are no months to save.',
-  'Bulan yang sama dikirim dua kali.': 'The same month was sent twice.',
   // Cutover shift dan ubah data dari Site Monitor
   'Cutover shift': 'Shift cutover',
   'Betulkan data satu shift lalu tutup shift': "Correct one shift's data, then close the shift",

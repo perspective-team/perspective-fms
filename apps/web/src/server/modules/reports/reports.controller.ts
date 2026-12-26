@@ -1,6 +1,6 @@
 import 'server-only'
 import { unitLabel } from '@fms/domain'
-import { HAUL_TYPES, UNIT_ID_RE } from '@fms/shared'
+import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -22,14 +22,9 @@ async function period(req: Request) {
 const unitParam = (req: Request) =>
   z.string().regex(UNIT_ID_RE, tr('Kode unit tidak valid')).parse(new URL(req.url).searchParams.get('unit'))
 
-/** `haul=internal|external` = satu tab jenis hauling, tanpa itu seluruh site. */
 export async function overviewController(req: Request) {
   await requireAccess('overview', 'reports')
-  const haul = z
-    .enum(HAUL_TYPES)
-    .optional()
-    .parse(new URL(req.url).searchParams.get('haul') ?? undefined)
-  return ok(await service.overview(await period(req), haul))
+  return ok(await service.overview(await period(req)))
 }
 export async function productionController(req: Request) {
   await requireAccess('production', 'reports')
@@ -151,12 +146,7 @@ async function buildReport(
             summary: true,
             columns: [
               { header: 'Material', key: 'm', width: 14 },
-              {
-                header: o.split ? tr('Total diangkut') : tr('Aktual'),
-                key: 'a',
-                numFmt: FMT.int,
-                width: 14,
-              },
+              { header: tr('Aktual'), key: 'a', numFmt: FMT.int, width: 14 },
               { header: 'Target', key: 't', numFmt: FMT.int, width: 14 },
               { header: tr('Capaian'), key: 'p', numFmt: FMT.pct, width: 12 },
               { header: tr('Ritase'), key: 'r', numFmt: FMT.int, width: 10 },

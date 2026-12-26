@@ -74,8 +74,7 @@ const SOURCE: Record<string, string> = localized(
 )
 const mnt = (s: number | null | undefined) => (s == null ? '-' : fmtNumber(s / 60, 1))
 
-/** `split` = site punya hauling internal dan external: volumenya total diangkut, bukan produksi. */
-export function ProductionView({ split }: { split: boolean }) {
+export function ProductionView() {
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [unit, setUnit] = useState<string | null>(null)
   const key = periodKey(period)
@@ -146,14 +145,14 @@ export function ProductionView({ split }: { split: boolean }) {
       yAxis: { type: 'value', name: tr('Volume') },
       series: [
         {
-          name: split ? tr('Total diangkut') : tr('Produksi'),
+          name: tr('Produksi'),
           type: 'bar',
           data: (d?.fronts ?? []).map((e) => Math.round(e.volume)),
           barMaxWidth: 36,
         },
       ],
     }),
-    [d, split],
+    [d],
   )
 
   return (
@@ -177,28 +176,17 @@ export function ProductionView({ split }: { split: boolean }) {
         />
       ) : (
         <>
-          {split ? (
-            <p className="rounded-control border border-line bg-surface-1 px-4 py-3 text-dense text-ink-2">
-              {tr(
-                'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.',
-              )}
-            </p>
-          ) : null}
           {dailyMats.length === 0 ? (
             <EmptyState
               title={tr('Belum ada produksi 30 hari terakhir')}
               description={tr('Grafik harian muncul begitu ada ritase yang tercatat.')}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="grid gap-4 xl:grid-cols-2">
               {dailyMats.map((m) => (
                 <section key={m.code} className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
-                    title={
-                      split
-                        ? tr('Total diangkut {0} harian 30 hari vs target', m.name)
-                        : tr('{0} harian 30 hari vs target', m.name)
-                    }
+                    title={tr('{0} harian 30 hari vs target', m.name)}
                     build={buildDaily(m)}
                     table={{
                       columns: [tr('Tanggal'), 'Volume', 'Target'],
@@ -274,10 +262,10 @@ export function ProductionView({ split }: { split: boolean }) {
             )}
           </section>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title={split ? tr('Total diangkut per front') : tr('Produksi per front')}
+                title={tr('Produksi per front')}
                 build={buildFront}
                 table={{
                   columns: [tr('Front loading'), 'Volume', tr('Ritase')],

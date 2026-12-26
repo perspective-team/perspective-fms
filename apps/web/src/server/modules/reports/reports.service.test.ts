@@ -83,38 +83,6 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(r.production[0]?.targetPerHour).toBe(12500 / 12)
   })
 
-  it('grafik per jam: 24 batang dari awal hari produksi walau jam tanpa ritase, ritase 02.00 di batang ke-20', async () => {
-    const d = periodOf(DAY)
-    const at = (min: number) => new Date(d.from.getTime() + min * 60_000)
-    const r = await open(async (sql) => {
-      const cyc = (min: number, payload: number, fleet: string | null) => sql`
-        INSERT INTO cycle (unit_id, fleet_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-        VALUES ('DT-101', ${fleet}, 'OB', ${DAY}, 'DS', ${at(min)}, ${at(min)}, ${payload}, 'valid')`
-      await cyc(5, 30, 'F1')
-      await cyc(50, 20, 'F1')
-      await cyc(20 * 60 + 59, 40, null)
-      const long = { ...d, from: productionDayIn(INITIAL_SCHEDULE, '2020-02-28').start }
-      // hari berjalan: baru 3 jam, sumbu tetap sehari penuh
-      const running = await service.overview({ ...d, to: at(180), end: d.to })
-      return { day: await service.overview(d), long: await service.overview(long), running }
-    })
-    expect(r.day.chart.daily).toBe(false)
-    expect(r.day.chart.slots).toHaveLength(24)
-    expect(r.day.chart.slots[0]).toBe(d.from.toISOString())
-    expect(r.day.hourly.map((h) => [h.slot, h.volume, h.ritase]).sort()).toEqual([
-      [0, 50, 2],
-      [20, 40, 1],
-    ])
-    expect(r.day.fleetHourly).toEqual([{ slot: 0, fleetId: 'F1', volume: 50, ritase: 2 }])
-    expect(r.running.chart.slots).toHaveLength(24)
-    expect(r.running.hourly).toHaveLength(1)
-    // rentang panjang: per hari produksi, ritase 02.00 ikut hari yang mulai jam 06.00 sebelumnya
-    expect(r.long.chart.daily).toBe(true)
-    expect(r.long.chart.slots).toHaveLength(4)
-    expect(r.long.hourly).toEqual([{ slot: 3, materialCode: 'OB', volume: 90, ritase: 3 }])
-    expect(r.long.chart.hours).toHaveLength(24)
-  })
-
   it('laporan per fleet: actual per jam shift, plan dari kalibrasi, tabel per material', async () => {
     const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')
     const r = await open(async (sql) => {

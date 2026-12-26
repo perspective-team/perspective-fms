@@ -1,5 +1,4 @@
 import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
-import { HAUL_TYPE_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, type GfProps, gfTypeLabel } from './labels'
@@ -29,7 +28,6 @@ export function GeofenceInfo({
       tr('{0} mnt per truk', fmtNumber(p.loadMin ?? DEFAULT_LOAD_MIN, 1)) +
         (p.loadMin == null ? ` (${tr('bawaan')})` : ''),
     ])
-  if (p.type === 'dumping' && p.haulType) rows.push([tr('Jenis hauling'), HAUL_TYPE_LABEL[p.haulType]])
   if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])
   const t = p.urgent ? p.urgentTarget : null
   if (t) {

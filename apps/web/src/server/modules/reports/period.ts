@@ -58,14 +58,7 @@ export function limitCustomRange<T extends z.ZodType<z.infer<typeof periodFields
 
 export const periodQuery = limitCustomRange(periodFields)
 
-export type Period = {
-  preset: PeriodPreset
-  from: Date
-  to: Date
-  label: string
-  /** akhir penuh shift/hari yang masih berjalan (`to` dipotong ke sekarang): sumbu grafik tetap sehari penuh */
-  end?: Date
-}
+export type Period = { preset: PeriodPreset; from: Date; to: Date; label: string }
 
 /**
  * Periode laporan dalam hari produksi tambang: satu hari = mulai Shift Siang sampai mulai Shift Siang
@@ -87,17 +80,10 @@ export function resolvePeriod(
         preset: 'shift',
         from: cur.start,
         to: now,
-        end: cur.end,
         label: `${trData(cur.name)}, ${fmtDate(cur.start)}`,
       }
     case 'today':
-      return {
-        preset: 'today',
-        from: dayStart,
-        to: now,
-        end: productionDayIn(schedule, prodDate).end,
-        label: tr('Hari ini, {0}', fmtDate(dayStart)),
-      }
+      return { preset: 'today', from: dayStart, to: now, label: tr('Hari ini, {0}', fmtDate(dayStart)) }
     case '7d':
       return {
         preset: '7d',
@@ -142,7 +128,6 @@ export function resolvePeriod(
         preset: 'custom',
         from,
         to,
-        end: last.end,
         label: f === t ? fmtDate(from) : tr('{0} sampai {1}', fmtDate(from), fmtDate(last.start)),
       }
     }

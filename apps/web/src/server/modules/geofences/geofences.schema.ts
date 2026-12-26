@@ -1,5 +1,5 @@
 import { URGENT_TARGET_UNITS } from '@fms/domain'
-import { HAUL_TYPES, UNIT_ID_RE } from '@fms/shared'
+import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 import { siteLat, siteLon } from '../../site-bounds'
 
@@ -73,8 +73,6 @@ const fields = {
     .min(0.5, 'Waktu muat minimal 0,5 menit')
     .max(30, 'Waktu muat maksimal 30 menit')
     .nullable(),
-  /** area dumping: jenis hauling ritase yang buang di sini (tab Internal / External di Ringkasan); null = belum */
-  haulType: z.enum(HAUL_TYPES).nullable(),
   isActive: z.boolean(),
   /** request material: processor darurat yang dibuat di tempat, tanpa kotak antrian */
   urgent: z.boolean(),
@@ -96,7 +94,6 @@ export const createGeofenceSchema = z
     materialCode: fields.materialCode.default(null),
     loaderUnitId: fields.loaderUnitId.default(null),
     loadMin: fields.loadMin.default(null),
-    haulType: fields.haulType.optional(),
     isActive: fields.isActive.default(true),
     urgent: fields.urgent.default(false),
     urgentTarget: fields.urgentTarget.default(null),
@@ -132,7 +129,6 @@ export const updateGeofenceSchema = z
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
     loadMin: fields.loadMin.optional(),
-    haulType: fields.haulType.optional(),
     isActive: fields.isActive.optional(),
     urgent: fields.urgent.optional(),
     urgentTarget: fields.urgentTarget.optional(),

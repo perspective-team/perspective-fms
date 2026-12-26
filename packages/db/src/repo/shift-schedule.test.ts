@@ -132,8 +132,7 @@ describe.skipIf(skip)('shift_schedule di DB', () => {
     // shift_close tanpa foreign key: kalau tertinggal, data seed baru langsung terkunci
     for (const t of ['shift_schedule', 'shift_close']) expect(ALL_TABLES).toContain(t)
     // view ke core: akun dan role milik semua site, seed satu site tidak boleh mengosongkannya
-    // haul_plan: diimport dari Excel klien, seed tidak bisa membuatnya lagi
-    for (const t of ['app_user', 'role', 'role_access', 'haul_plan']) expect(ALL_TABLES).not.toContain(t)
+    for (const t of ['app_user', 'role', 'role_access']) expect(ALL_TABLES).not.toContain(t)
   })
 
   it('tabel kosong jadi INITIAL_SCHEDULE', async () => {

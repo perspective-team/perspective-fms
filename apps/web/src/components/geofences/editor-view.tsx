@@ -73,7 +73,6 @@ const EMPTY_FORM: GfForm = {
   speedLimitKmh: '',
   materialCode: '',
   loadMin: '',
-  haulType: '',
   isActive: true,
   urgent: false,
   targetUnit: 'rit',
@@ -89,7 +88,6 @@ function formFrom(p: GfProps): GfForm {
     speedLimitKmh: p.speedLimitKmh == null ? '' : String(p.speedLimitKmh),
     materialCode: p.materialCode ?? '',
     loadMin: p.loadMin != null ? String(p.loadMin) : '',
-    haulType: p.haulType ?? '',
     isActive: p.isActive,
     urgent: p.urgent === true,
     targetUnit: p.urgentTarget?.unit ?? 'rit',
@@ -359,7 +357,6 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               materialCode:
                 form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
               ...(form.type === 'loading' ? { loadMin: loadMinOf(form.loadMin) } : {}),
-              ...(form.type === 'dumping' ? { haulType: form.haulType || null } : {}),
               isActive: form.isActive,
               urgent: form.type === 'dumping' ? form.urgent : false,
               ...(form.type === 'dumping'

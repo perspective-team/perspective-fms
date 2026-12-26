@@ -180,9 +180,7 @@ const DATE_OPTIONS = {
   timeSec: { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   dateShort: { day: 'numeric', month: 'short' },
-  monthYear: { month: 'short', year: 'numeric' },
   weekday: { weekday: 'long' },
-  month: { month: 'long', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -223,19 +221,9 @@ export function fmtDateShort(d: Date | string | number): string {
   return df('dateShort').format(toDate(d))
 }
 
-/** Bulan dan tahun: `Nov 2026` */
-export function fmtMonthYear(d: Date | string | number): string {
-  return df('monthYear').format(toDate(d))
-}
-
 /** Nama hari (zona tampilan): `Minggu` / `Sunday` */
 export function fmtWeekday(d: Date | string | number): string {
   return df('weekday').format(toDate(d))
-}
-
-/** Bulan + tahun: `November 2026` */
-export function fmtMonth(d: Date | string | number): string {
-  return df('month').format(toDate(d))
 }
 
 /** Hari + tanggal pendek: `Sabtu 7 Nov` */

@@ -102,33 +102,6 @@ describe.skipIf(skip)('geofences service material', () => {
     })
   })
 
-  it('jenis hauling area dumping tersimpan, isi props lain tetap, null menghapusnya', async () => {
-    await open(async (sql) => {
-      const [g] = await sql<{ id: string; props: Record<string, unknown> }[]>`
-        SELECT id, props FROM geofence WHERE type = 'dumping' ORDER BY id LIMIT 1`
-      if (!g) throw new Error('seed tanpa area dumping')
-      const props = async () =>
-        (await sql<{ props: Record<string, unknown> }[]>`SELECT props FROM geofence WHERE id = ${g.id}`)[0]
-          ?.props
-      const { haul_type: _h, ...base } = g.props
-      await service.update(g.id, { haulType: 'external' }, 'admin')
-      expect(await props()).toEqual({ ...base, haul_type: 'external' })
-      await service.update(g.id, { name: 'Dumping uji' }, 'admin')
-      expect(await props()).toEqual({ ...base, haul_type: 'external' })
-      await service.update(g.id, { haulType: null }, 'admin')
-      expect(await props()).toEqual(base)
-      // tipe lain tidak menyimpannya
-      const [l] = await sql<
-        { id: string }[]
-      >`SELECT id FROM geofence WHERE type = 'loading' ORDER BY id LIMIT 1`
-      await service.update(l?.id ?? '', { haulType: 'internal' }, 'admin')
-      const [n] = await sql<{ n: number }[]>`
-        SELECT count(*)::int AS n FROM geofence WHERE id = ${l?.id ?? ''} AND props ? 'haul_type'`
-      expect(n?.n).toBe(0)
-      expect(() => updateGeofenceSchema.parse({ haulType: 'lain' })).toThrow()
-    })
-  })
-
   it('form basi (updatedAt beda) 409 GEOFENCE_STALE, versi cocok tersimpan (#21)', async () => {
     await open(async (sql) => {
       const [g] = await sql<{ id: string; updatedAt: Date }[]>`

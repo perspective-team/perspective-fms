@@ -19,7 +19,6 @@ describe('resolvePeriod dengan jadwal berversi', () => {
     const p = resolvePeriod({ period: 'today' }, at('2026-11-08T02:00:00Z'), SA)
     expect(iso(p.from)).toBe('2026-11-07T23:00:00.000Z')
     expect(iso(p.to)).toBe('2026-11-08T02:00:00.000Z')
-    expect(p.end && iso(p.end)).toBe('2026-11-08T23:00:00.000Z')
   })
 
   it('7d mulai hari produksi 6 hari sebelumnya (jadwal lama)', () => {
@@ -61,7 +60,6 @@ describe('resolvePeriod dengan jadwal berversi', () => {
       SA,
     )
     expect(iso(p.to)).toBe('2026-11-08T05:00:00.000Z')
-    expect(p.end && iso(p.end)).toBe('2026-11-08T23:00:00.000Z')
   })
 
   it('shift saat shift transisi', () => {

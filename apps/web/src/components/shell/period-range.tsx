@@ -1,11 +1,10 @@
 'use client'
 
 import { TZDate } from '@date-fns/tz'
-import { currentShiftSchedule, fmtDateTime, shiftAtIn, siteTimeZone, tzLabel } from '@fms/domain'
+import { fmtDateTime, siteTimeZone, tzLabel } from '@fms/domain'
 import { CalendarClock } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DayPicker } from '@/components/ui/day-picker'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
@@ -47,8 +46,7 @@ const FIELD =
   'tabular h-9 rounded-control border border-line bg-surface-1 px-2.5 text-dense text-ink dark:scheme-dark light:scheme-light focus-visible:border-accent-line focus-visible:outline-none'
 
 /**
- * Filter waktu global: Shift ini, Hari ini, Rentang tanggal (tanggal + jam, dengan jalan pintas). `days` menambah
- * Pilih hari: satu hari produksi penuh.
+ * Filter waktu global: Shift ini, Hari ini, Rentang tanggal (tanggal + jam, dengan jalan pintas).
  * Validasi: dua ujung wajib, awal tidak di masa depan, akhir sesudah awal, panjang maksimal `maxMs`;
  * akhir di masa depan dipotong ke sekarang. Kirim ke API lewat `periodParams`.
  */
@@ -57,7 +55,6 @@ export function PeriodRange({
   onChange,
   maxMs = MAX_RANGE_MS,
   shortcuts,
-  days = false,
 }: {
   value: PeriodValue
   onChange: (v: PeriodValue) => void
@@ -65,8 +62,6 @@ export function PeriodRange({
   maxMs?: number
   /** jalan pintas di popup; bawaan Kemarin, 7 hari, 30 hari, Bulan ini (yang melebihi `maxMs` disembunyikan) */
   shortcuts?: (now: Date) => RangeShortcut[]
-  /** tampilkan Pilih hari */
-  days?: boolean
 }) {
   const mounted = useMounted()
   const [open, setOpen] = useState(false)
@@ -81,8 +76,6 @@ export function PeriodRange({
     (s) => rangeError(s.from, s.to, now, maxMs) == null,
   )
   const custom = value.preset === 'custom' ? value : null
-  // hari produksi berjalan: jam 02.00 masih ikut tanggal kemarin
-  const prodDay = shiftAtIn(currentShiftSchedule(), now).shiftDate
 
   const apply = (a: Date, b: Date) => {
     onChange({ preset: 'custom', ...clampRange(a, b, siteNow()) })
@@ -119,14 +112,6 @@ export function PeriodRange({
           {label}
         </button>
       ))}
-      {days ? (
-        <DayPicker
-          value={value.preset === 'day' ? value.date : null}
-          today={prodDay}
-          onChange={(date) => onChange(date === prodDay ? { preset: 'today' } : { preset: 'day', date })}
-          className={cn(BTN, value.preset === 'day' ? ON : OFF)}
-        />
-      ) : null}
       <Popover open={open} onOpenChange={onOpen}>
         <PopoverTrigger asChild>
           <button type="button" aria-pressed={custom != null} className={cn(BTN, custom ? ON : OFF)}>

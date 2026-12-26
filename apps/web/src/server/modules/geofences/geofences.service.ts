@@ -124,12 +124,11 @@ export async function create(
         }
       : {}
     const loadProps = input.type === 'loading' && input.loadMin !== null ? { load_min: input.loadMin } : {}
-    const haulProps = input.type === 'dumping' && input.haulType ? { haul_type: input.haulType } : {}
     await repo.insert(
       tx,
       id,
       input,
-      { source: 'editor', shape: input.shape, ...urgentProps, ...loadProps, ...haulProps },
+      { source: 'editor', shape: input.shape, ...urgentProps, ...loadProps },
       actor,
     )
     // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru.
@@ -326,16 +325,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
       const { load_min: _l, ...rest } = urgentProps ?? cur.props
       props = patch.loadMin === null ? rest : { ...rest, load_min: patch.loadMin }
     }
-    // jenis hauling area dumping: null = belum terklasifikasi
-    if (
-      type === 'dumping' &&
-      patch.haulType !== undefined &&
-      ((cur.props.haul_type as string | undefined) ?? null) !== patch.haulType
-    ) {
-      const { haul_type: _h, ...rest } = props ?? cur.props
-      props = patch.haulType === null ? rest : { ...rest, haul_type: patch.haulType }
-    }
-    const { shape: _s, urgent: _u, urgentTarget: _t, loadMin: _m, haulType: _ht, ...fields } = patch
+    const { shape: _s, urgent: _u, urgentTarget: _t, loadMin: _m, ...fields } = patch
     // titik henti yang boleh ikut dicek terhadap bentuk LAMA (sebelum repo.update)
     if (WORK.has(cur.type) && patch.geometry && cur.nodeId && moveRoadEnd) await roadsRepo.lockIds(tx)
     const follow =

@@ -83,10 +83,6 @@ export type BuiltinRole = (typeof BUILTIN_ROLES)[number]
 /** Id baris `core.role`: role bawaan atau role buatan sendiri. */
 export type RoleId = string
 
-/** Jenis angkutan di laporan: internal (front ke stockpile) dan external (stockpile ke luar site). */
-export const HAUL_TYPES = ['internal', 'external'] as const
-export type HaulType = (typeof HAUL_TYPES)[number]
-
 export const SHIFT_CODES = ['DS', 'NS'] as const
 export type ShiftCode = (typeof SHIFT_CODES)[number]
 

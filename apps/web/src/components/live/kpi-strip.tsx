@@ -44,11 +44,8 @@ function Progress({ value, color }: { value: number; color: string }) {
   )
 }
 
-/**
- * Strip KPI shift di bawah peta. Angka berubah langsung, tanpa animasi menghitung. `split` = angka menjumlahkan
- * hauling internal dan external, jadi bukan produksi.
- */
-export function KpiStrip({ split }: { split: boolean }) {
+/** Strip KPI shift di bawah peta. Angka berubah langsung, tanpa animasi menghitung. */
+export function KpiStrip() {
   const kpi = useLive((s) => s.kpi)
   if (!kpi) {
     return (
@@ -74,7 +71,7 @@ export function KpiStrip({ split }: { split: boolean }) {
       {mats.map((p, i) => (
         <Tile
           key={p.code}
-          label={split ? tr('Total diangkut {0} / target', p.label) : tr('Produksi {0} / target', p.label)}
+          label={tr('Produksi {0} / target', p.label)}
           short={compact ? p.label : undefined}
           className={cn(widths[Math.min(i, widths.length - 1)], 'flex-1')}
         >

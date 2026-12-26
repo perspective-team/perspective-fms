@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  daysWithHour,
   fmtDateShort,
   fmtNumber,
   fmtPct,
@@ -11,25 +10,20 @@ import {
   primaryWaste,
   unitLabel,
 } from '@fms/domain'
-import type { HaulType, MaterialColor, MaterialKind, MaterialUnit } from '@fms/shared'
+import type { MaterialColor, MaterialKind, MaterialUnit } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Info, TriangleAlert } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
+import { ChevronRight } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
-import { HAUL_TYPE_LABEL } from '@/lib/haul-plan'
-import { haulTabs, pickHaulTab } from '@/lib/haul-tab'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
 import { failed } from '@/lib/query-client'
-import { useSiteRouter } from '@/lib/site-router'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -40,15 +34,10 @@ import {
   ParetoActions,
   useCorrectiveActions,
 } from './corrective-actions'
-import { MonthlyPlan } from './monthly-plan'
 
 type TM = { PA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
   period: { label: string; from: string; to: string; preset: string }
-  /** ritase yang area dumping-nya belum punya jenis hauling */
-  unclassified: number
-  /** site memakai jenis hauling: angka seluruh site ditulis sebagai total diangkut, bukan produksi */
-  split: boolean
   production: {
     materialCode: string
     name: string
@@ -69,10 +58,7 @@ type Overview = {
   timeByClass: { cls: string; seconds: Record<string, number>; model: TM }[]
   /** jam hujan di periode (detik), standby di jam ini tidak menurunkan UA */
   rainS: number
-  /** sumbu grafik: `slots` = awal tiap batang (jam, atau hari kalau `daily`), `hours` = jam untuk ritase per fleet */
-  chart: { daily: boolean; slots: string[]; hours: string[] }
-  /** `slot` = urutan batang di `chart.slots` */
-  hourly: { slot: number; materialCode: string; volume: number; ritase: number }[]
+  hourly: { hour: string; materialCode: string; volume: number; ritase: number }[]
   fleets: {
     fleetId: string
     fleetName: string
@@ -85,15 +71,14 @@ type Overview = {
     returnS: number
     totalS: number
   }[]
-  /** `slot` = urutan di `chart.hours` */
-  fleetHourly: { slot: number; fleetId: string; ritase: number }[]
+  fleetHourly: { hour: string; fleetId: string; ritase: number }[]
   constraints: { label: string; key: string | null; hours: number; cumPct: number }[]
   unitModels: ({ unitId: string; cls: string } & TM)[]
   fuel: { totalL: number; units: { unitId: string; cls: string; usedL: number }[] }
 }
 
-/** Nilai awal tiap batang: 0, atau null (tanpa angka) untuk jam yang belum mulai. */
-const emptySlots = (starts: string[], to: string): (number | null)[] => starts.map((t) => (t < to ? 0 : null))
+/** Grafik per jam kalau rentangnya paling lama satu hari produksi (bisa 25 jam di hari ganti jadwal), selain itu per hari. */
+const isShortPeriod = (p: Overview['period']) => Date.parse(p.to) - Date.parse(p.from) <= 26 * 3_600_000
 
 type Detail = {
   title: string
@@ -163,22 +148,16 @@ function Hero({
   label,
   actual,
   target,
-  plan,
-  ritase,
   unit,
   bar,
 }: {
   label: string
   actual: number
-  /** null = tidak ada pembanding (tab jenis hauling tanpa plan), yang tampil jumlah ritasenya */
-  target: number | null
-  /** pembandingnya plan bulanan, bukan target shift */
-  plan: boolean
-  ritase: number
+  target: number
   unit: string
   bar: string
 }) {
-  const pct = target ? actual / target : null
+  const pct = target > 0 ? actual / target : null
   return (
     <section className="flex flex-col gap-2 rounded-control border border-line bg-surface-1 p-5">
       <h2 className="text-ui text-ink-2">{label}</h2>
@@ -186,20 +165,12 @@ function Hero({
         <span className="stretch-condensed text-hero font-semibold text-ink">{fmtNumber(actual)}</span>
         <span className="text-section text-ink-2">{unit}</span>
       </p>
-      {target === null ? (
-        <p className="tabular text-dense text-ink-2">{tr('{0} ritase', fmtNumber(ritase))}</p>
-      ) : (
-        <>
-          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-            <div className={cn('h-full', bar)} style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
-          </div>
-          <p className="tabular text-dense text-ink-2">
-            {plan
-              ? tr('{0} dari plan {1} {2}', fmtPct(pct), fmtNumber(target), unit)
-              : tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
-          </p>
-        </>
-      )}
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+        <div className={cn('h-full', bar)} style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
+      </div>
+      <p className="tabular text-dense text-ink-2">
+        {tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
+      </p>
     </section>
   )
 }
@@ -255,134 +226,44 @@ function Kpi({
   )
 }
 
-/** Data satu tab. Dipakai kepala halaman (label periode) dan isi tab: kuncinya sama, jadi cuma satu permintaan. */
-function useOverview(period: PeriodValue, haulType: HaulType | null) {
-  const key = periodKey(period) + (haulType ? `&haul=${haulType}` : '')
-  return useQuery({
+export function OverviewView() {
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
+  const key = periodKey(period)
+  const q = useQuery({
     queryKey: ['overview', key],
     queryFn: () => api<Overview>(`/api/reports/overview?${key}`),
     // rentang tanggal tetap (akhirnya tidak bergerak) dan mahal (13 query agregat): refresh 5 menit, shift/hari ini 30 detik
-    refetchInterval: period.preset === 'custom' || period.preset === 'day' ? 300_000 : 30_000,
+    refetchInterval: period.preset === 'custom' ? 300_000 : 30_000,
   })
-}
-
-/** Halaman Ringkasan. `haulTypes` = jenis hauling yang dipakai site (kosong = tanpa tab). Tab disimpan di `?tab=`. */
-export function OverviewView({ haulTypes }: { haulTypes: HaulType[] }) {
-  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
-  const sp = useSearchParams()
-  const router = useSiteRouter()
-  const tab = pickHaulTab(sp.get('tab'), haulTypes)
-  const d = useOverview(period, tab === 'all' ? null : tab).data
-  return (
-    <PageBody>
-      <PageHeader
-        title={tr('Ringkasan')}
-        description={
-          d
-            ? tr('Produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
-            : tr('Produksi, ketersediaan alat, dan fuel dibanding target.')
-        }
-        actions={<PeriodRange value={period} onChange={setPeriod} days />}
-      />
-      {haulTypes.length === 0 ? (
-        <OverviewContent period={period} haulType={null} />
-      ) : (
-        <Tabs
-          value={tab}
-          onValueChange={(t) => router.replace(`/overview?tab=${t}`, { scroll: false })}
-          className="gap-6"
-        >
-          <TabsList
-            variant="line"
-            aria-label={tr('Jenis hauling')}
-            className="h-10 w-full justify-start border-b border-line"
-          >
-            {haulTabs(haulTypes).map((t) => (
-              <TabsTrigger key={t} value={t} className="flex-none px-3 text-ui">
-                {t === 'all' ? tr('Semua') : HAUL_TYPE_LABEL[t]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {/* Radix cuma memasang tab yang aktif, jadi data tab dimuat saat dibuka saja */}
-          {haulTabs(haulTypes).map((t) => (
-            <TabsContent key={t} value={t} className="flex flex-col gap-6">
-              <OverviewContent period={period} haulType={t === 'all' ? null : t} />
-            </TabsContent>
-          ))}
-        </Tabs>
-      )}
-    </PageBody>
-  )
-}
-
-/** Keterangan tab: cara menghitung, dan ritase yang belum masuk tab mana pun. */
-function HaulNote({
-  haulType,
-  unclassified,
-  plan,
-}: {
-  haulType: HaulType | null
-  unclassified: number
-  plan: boolean
-}) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-control border border-line bg-surface-1 px-4 py-3 text-dense text-ink-2">
-      <p className="flex items-start gap-2">
-        <Info className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
-        {haulType
-          ? tr(
-              'PA, UA, EWH, pareto, dan fuel dihitung per shift unit: satu shift masuk ke jenis dengan ritase terbanyak. Tanpa ritase, ikut tujuan dumping fleet-nya. Unit tanpa keduanya cuma ada di Semua.',
-            )
-          : tr(
-              'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.',
-            )}
-      </p>
-      {plan ? (
-        <p className="flex items-start gap-2">
-          <Info className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
-          {tr(
-            'Plan dari Excel klien mencakup seluruh pekerjaan, sedangkan aktual di sini cuma ritase yang tercatat FMS. Capaian bisa terlihat rendah kalau belum semua unit terpantau.',
-          )}
-        </p>
-      ) : null}
-      {unclassified > 0 ? (
-        <p className="tabular flex items-start gap-2 font-semibold text-sev-serious" role="status">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {tr(
-            'Belum terklasifikasi: {0} ritase. Area dumping-nya tidak tercatat atau belum diberi jenis hauling di Site Editor.',
-            fmtNumber(unclassified),
-          )}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-/** Isi Ringkasan untuk satu jenis hauling, atau seluruh site (`haulType` null). */
-export function OverviewContent({ period, haulType }: { period: PeriodValue; haulType: HaulType | null }) {
-  const q = useOverview(period, haulType)
   const d = q.data
 
-  // batang dari server: tiap jam sejak awal hari produksi (jam tanpa ritase = 0), atau tiap hari untuk periode panjang
+  // per jam untuk periode pendek, per hari untuk periode panjang
   const series = useMemo(() => {
     const mats = d?.production ?? []
-    if (!d) return { labels: [] as string[], values: [] as (number | null)[][], mats, daily: false }
-    const { daily, slots } = d.chart
+    if (!d) return { labels: [] as string[], values: [] as number[][], mats, daily: false }
+    const daily = !isShortPeriod(d.period)
+    const idx = new Map(mats.map((m, i) => [m.materialCode, i]))
+    const map = new Map<string, { v: number[]; t: number }>()
+    for (const h of d.hourly) {
+      const i = idx.get(h.materialCode)
+      if (i === undefined) continue
+      const date = new Date(h.hour)
+      const key = daily ? fmtDateShort(date) : fmtTime(date)
+      const cur = map.get(key) ?? { v: mats.map(() => 0), t: date.getTime() }
+      cur.v[i] = (cur.v[i] ?? 0) + h.volume
+      map.set(key, cur)
+    }
+    const entries = [...map.entries()].sort((a, b) => a[1].t - b[1].t)
     return {
-      labels: slots.map((t) => (daily ? fmtDateShort(t) : fmtTime(t))),
-      // values[material][batang]
-      values: mats.map((m) => {
-        const v = emptySlots(slots, d.period.to)
-        for (const h of d.hourly) if (h.materialCode === m.materialCode) v[h.slot] = Math.round(h.volume)
-        return v
-      }),
+      labels: entries.map((e) => e[0]),
+      // values[material][bucket]
+      values: mats.map((_, i) => entries.map((e) => Math.round(e[1].v[i] ?? 0))),
       mats,
       daily,
     }
   }, [d])
 
   const waste = d ? wasteOf(d.production) : null
-  const hauledTotal = d?.split === true && !haulType
   const buildProduction = useCallback(
     (c: ThemeColors) => {
       const wasteCode = wasteOf(series.mats)?.code
@@ -393,7 +274,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         yAxis: { type: 'value' },
         series: series.mats.map((m, i) => {
           const perBucket =
-            (haulType || m.materialCode === wasteCode) && m.targetPerHour != null
+            m.materialCode === wasteCode && m.targetPerHour != null
               ? series.daily
                 ? m.targetPerHour * 24
                 : m.targetPerHour
@@ -410,7 +291,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
                     symbol: 'none',
                     lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
                     label: {
-                      formatter: haulType ? tr('Plan {0}', m.name) : tr('Target {0}', m.name),
+                      formatter: tr('Target {0}', m.name),
                       color: c['ink-2'],
                       position: 'insideEndTop',
                     },
@@ -422,7 +303,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         }),
       }
     },
-    [series, haulType],
+    [series],
   )
 
   const buildFleetCt = useCallback(
@@ -497,24 +378,29 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
     [d],
   )
 
-  // ritase per jam per fleet; periode panjang = rata-rata jam ke-i sejak awal hari produksi, per hari
+  // ritase per jam per fleet; periode panjang = rata-rata per jam jam-dinding (06-07 dst) per hari
   const ritase = useMemo(() => {
-    if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: (number | null)[] }[] }
-    const { daily, slots, hours } = d.chart
-    const days = slots.map((s) => new Date(s))
-    const [from, to] = [new Date(d.period.from), new Date(d.period.to)]
+    if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: number[] }[] }
+    const short = isShortPeriod(d.period)
+    const H = 3_600_000
+    const from = Math.floor(new Date(d.period.from).getTime() / H) * H
+    const to = new Date(d.period.to).getTime()
+    const days = Math.max(1, Math.ceil((to - from) / 86_400_000))
+    // semua jam tetap tampil (jam tanpa ritase = 0, bukan hilang dari sumbu)
+    const n = short ? Math.min(24, Math.ceil((to - from) / H)) : 24
+    const labels = Array.from({ length: n }, (_, i) => fmtTime(from + i * H))
+    const idx = new Map(labels.map((l, i) => [l, i]))
     const name = (id: string) => d.fleets.find((f) => f.fleetId === id)?.fleetName ?? id
     const ids = [...new Set(d.fleetHourly.map((h) => h.fleetId))].sort()
     return {
-      labels: hours.map((t) => fmtTime(t)),
+      labels,
       fleets: ids.map((id) => {
-        const values = daily ? hours.map(() => 0) : emptySlots(hours, d.period.to)
-        for (const h of d.fleetHourly)
-          if (h.fleetId === id)
-            values[h.slot] = daily
-              ? Math.round((h.ritase / Math.max(1, daysWithHour(days, h.slot, from, to))) * 10) / 10
-              : h.ritase
-        return { name: name(id), values }
+        const values = labels.map(() => 0)
+        for (const h of d.fleetHourly) {
+          const i = idx.get(fmtTime(h.hour))
+          if (h.fleetId === id && i !== undefined) values[i] = (values[i] ?? 0) + h.ritase
+        }
+        return { name: name(id), values: values.map((v) => (short ? v : Math.round((v / days) * 10) / 10)) }
       }),
     }
   }, [d])
@@ -665,7 +551,16 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
   )
 
   return (
-    <>
+    <PageBody>
+      <PageHeader
+        title={tr('Ringkasan')}
+        description={
+          d
+            ? tr('Produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
+            : tr('Produksi, ketersediaan alat, dan fuel dibanding target.')
+        }
+        actions={<PeriodRange value={period} onChange={setPeriod} />}
+      />
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : failed(q) || !d ? (
@@ -675,55 +570,38 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
         />
       ) : (
         <>
-          {d.split ? (
-            <HaulNote
-              haulType={haulType}
-              unclassified={d.unclassified}
-              plan={haulType !== null && d.production.some((p) => p.target > 0)}
-            />
-          ) : null}
           {d.production.length === 0 ? (
             <EmptyState
               title={tr('Belum ada produksi di periode ini')}
-              description={
-                haulType
-                  ? tr(
-                      'Angka muncul begitu ritase {0} pertama tercatat atau plan bulanannya di-import di Pengaturan.',
-                      HAUL_TYPE_LABEL[haulType],
-                    )
-                  : tr('Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.')
-              }
+              description={tr(
+                'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.',
+              )}
             />
           ) : (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
               {d.production.map((p) => (
                 <Hero
                   key={p.materialCode}
-                  label={hauledTotal ? tr('Total diangkut {0}', p.name) : tr('Produksi {0}', p.name)}
+                  label={tr('Produksi {0}', p.name)}
                   actual={p.actual}
-                  target={haulType && !p.target ? null : p.target}
-                  plan={haulType !== null}
-                  ritase={p.ritase}
+                  target={p.target}
                   unit={unitLabel(p.unit)}
                   bar={MATERIAL_BG[p.color]}
                 />
               ))}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-            {/* SR dan rencananya berlaku untuk seluruh site */}
-            {haulType ? null : (
-              <Kpi
-                label="Stripping ratio"
-                value={fmtNumber(d.stripRatio, 2)}
-                sub={tr(
-                  'Rencana {0} {1}',
-                  fmtNumber(d.stripRatioPlan, 2),
-                  `${unitLabel(d.production.find((p) => p.kind === 'waste')?.unit ?? 'BCM')}/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
-                )}
-                good={null}
-              />
-            )}
+          <div className="grid grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+            <Kpi
+              label="Stripping ratio"
+              value={fmtNumber(d.stripRatio, 2)}
+              sub={tr(
+                'Rencana {0} {1}',
+                fmtNumber(d.stripRatioPlan, 2),
+                `${unitLabel(d.production.find((p) => p.kind === 'waste')?.unit ?? 'BCM')}/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
+              )}
+              good={null}
+            />
             {d.production.map((p) => {
               const fr = d.fuelRatio[p.materialCode] ?? null
               const target = d.fuelRatioTarget[p.materialCode]
@@ -780,23 +658,15 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
           {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
             <div className="flex flex-col gap-4">
               <section className="rounded-control border border-line bg-surface-1 p-4">
                 <Chart
-                  title={
-                    hauledTotal
-                      ? series.daily
-                        ? tr('Total diangkut per hari')
-                        : tr('Total diangkut per jam')
-                      : series.daily
-                        ? tr('Produksi per hari')
-                        : tr('Produksi per jam')
-                  }
+                  title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
                   build={buildProduction}
                   table={{
                     columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
-                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i]))]),
+                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
                   }}
                 />
               </section>
@@ -832,28 +702,21 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
                   }}
                 />
               )}
-              {/* baseline dan peningkatan tindakan dihitung server untuk seluruh site, jadi tidak dicatat dari tab jenis */}
-              {haulType ? (
-                <p className="text-label text-ink-3">
-                  {tr('Tindakan perbaikan dihitung untuk seluruh site. Buka tab Semua untuk mencatatnya.')}
-                </p>
-              ) : (
-                <ParetoActions
-                  rows={d.constraints}
-                  actions={actions.data}
-                  onShow={showActions}
-                  onAdd={(row) =>
-                    row.key &&
-                    setActionDialog({
-                      mode: 'create',
-                      row: { ...row, key: row.key },
-                      period: periodParams(period),
-                      periodLabel: d.period.label,
-                    })
-                  }
-                />
-              )}
-              {waste && !haulType ? (
+              <ParetoActions
+                rows={d.constraints}
+                actions={actions.data}
+                onShow={showActions}
+                onAdd={(row) =>
+                  row.key &&
+                  setActionDialog({
+                    mode: 'create',
+                    row: { ...row, key: row.key },
+                    period: periodParams(period),
+                    periodLabel: d.period.label,
+                  })
+                }
+              />
+              {waste ? (
                 <p className="mt-auto text-label text-ink-3">
                   {tr(
                     'Target {0} periode ini {1} {2}.',
@@ -865,16 +728,12 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
               ) : null}
             </section>
           </div>
-          {haulType ? (
-            <MonthlyPlan haulType={haulType} />
-          ) : (
-            <ActionsSection
-              filterKey={actionFilter}
-              onClearFilter={() => setActionFilter(null)}
-              onEdit={(action) => setActionDialog({ mode: 'edit', action })}
-            />
-          )}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <ActionsSection
+            filterKey={actionFilter}
+            onClearFilter={() => setActionFilter(null)}
+            onEdit={(action) => setActionDialog({ mode: 'edit', action })}
+          />
+          <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
                 title={tr('Cycle time per fleet')}
@@ -910,7 +769,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
                   columns: [tr('Jam'), ...ritase.fleets.map((f) => f.name)],
                   rows: ritase.labels.map((l, i) => [
                     l,
-                    ...ritase.fleets.map((f) => fmtNumber(f.values[i], series.daily ? 1 : 0)),
+                    ...ritase.fleets.map((f) => fmtNumber(f.values[i] ?? 0, series.daily ? 1 : 0)),
                   ]),
                 }}
               />
@@ -918,6 +777,6 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
           </div>
         </>
       )}
-    </>
+    </PageBody>
   )
 }
