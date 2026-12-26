@@ -347,6 +347,9 @@ export const EN: Record<string, string> = {
   'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
+  'Pilih tanggal': 'Pick a date',
+  'Bulan sebelumnya': 'Previous month',
+  'Bulan berikutnya': 'Next month',
 
   // halaman umum & login
   'CCTV tambang dan dashcam unit. Siap disambung ke kamera & GPS yang sudah terpasang di site.':

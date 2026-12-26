@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { DateField } from '@/components/ui/date-field'
 import {
   Dialog,
   DialogContent,
@@ -450,14 +451,7 @@ function ActionForm({ state, onDone }: { state: ActionDialogState; onDone: () =>
             {tr('Jatuh tempo')}
             <RequiredMark />
           </label>
-          <Input
-            id={id('due')}
-            type="date"
-            aria-required
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="tabular"
-          />
+          <DateField id={id('due')} label={tr('Jatuh tempo')} value={dueDate} onChange={setDueDate} />
         </div>
       </div>
       {state.mode === 'edit' ? (

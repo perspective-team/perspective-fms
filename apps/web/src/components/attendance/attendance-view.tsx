@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { DateField } from '@/components/ui/date-field'
 import { api } from '@/lib/api'
 import {
   ATTENDANCE_FILTER_LABEL,
@@ -113,16 +114,16 @@ export function AttendanceView() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-dense text-ink-2">
-          {tr('Tanggal')}
-          <input
-            type="date"
+        <div className="flex items-center gap-2 text-dense text-ink-2">
+          <span aria-hidden>{tr('Tanggal')}</span>
+          <DateField
+            label={tr('Tanggal')}
             value={curDate}
-            max={today}
-            onChange={(e) => e.target.value && go({ date: e.target.value })}
-            className="tabular h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
+            max={today || undefined}
+            onChange={(date) => go({ date })}
+            className="h-8 w-40 text-dense"
           />
-        </label>
+        </div>
         <fieldset className="flex gap-1">
           <legend className="sr-only">{tr('Shift')}</legend>
           {SHIFT_BUTTONS.map((s) => (

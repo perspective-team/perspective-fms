@@ -39,6 +39,8 @@ import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { normalizeClock } from '@/components/shifts/time'
+import { TimeField } from '@/components/shifts/time-field'
 import { SiteLink as Link } from '@/components/site-link'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -748,7 +750,7 @@ function EtaDialog({
     if (b) setClock(b.readyEtaAt ? fmtTime(b.readyEtaAt).replace('.', ':') : '')
   }, [b])
   const now = siteNow()
-  const eta = etaFromClock(clock, now)
+  const eta = etaFromClock(normalizeClock(clock) ?? '', now)
   return (
     <Dialog open={b !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -759,16 +761,13 @@ function EtaDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <label className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>{tr('Jam ready ({0})', tzLabel())}</LabelText>
-            <input
-              type="time"
-              required
-              value={clock}
-              onChange={(e) => setClock(e.target.value)}
-              className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            />
-          </label>
+          <TimeField
+            id="breakdown-eta"
+            label={tr('Jam ready ({0})', tzLabel())}
+            required
+            value={clock}
+            onChange={setClock}
+          />
           <div className="flex flex-wrap items-center gap-1.5 text-dense text-ink-2">
             <span>{tr('Atau dari sekarang')}</span>
             {ETA_QUICK_MIN.map((m) => (
