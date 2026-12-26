@@ -365,10 +365,12 @@ Dihitung sebagai akun site itu, `fms_site_<id>`. Sebagai superuser skripnya meno
 # server
 for s in mbma wbn; do
   docker compose exec -T db psql -U fms_site_$s -d fms_app -tA -v schema=$s < infra/db/count-rows.sql \
-    | diff ~/backup-pindah/fms_$s.lama.txt - && echo "$s SAMA"
+    | grep -vxE '(haul_plan|shift_close|tablet_sync) 0' | diff ~/backup-pindah/fms_$s.lama.txt - && echo "$s SAMA"
 done
 dbq fms_app -c "SELECT id, global_role, is_demo, is_active FROM core.account ORDER BY 1"
 ```
+
+`haul_plan`, `shift_close`, dan `tablet_sync` tabel baru yang masih kosong, jadi baris `0`-nya disaring.
 
 Harus: `mbma SAMA` dan `wbn SAMA` (WBN yang dibuat baru memang beda, lewati). Akun orang dari A5 ada dengan `is_demo` = `f`.
 Beda satu baris pun: balik ke versi lama (bagian C). Belum ada yang hilang.
