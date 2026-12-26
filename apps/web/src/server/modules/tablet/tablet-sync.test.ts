@@ -301,6 +301,25 @@ describe.skipIf(skip)('kiriman tertunda tablet (DB sungguhan)', () => {
       await expect(cookieOwner()).rejects.toMatchObject({ status: 401 })
     }))
 
+  it('breakdown yang cuma jadi catatan: control room dapat satu alert, kecuali sudah tahu', () =>
+    run(async (sql, id) => {
+      await log(sql, '04:00', 'standby', 'S02', 'dispatcher')
+      const late = breakdown('03:30')
+      expect(await send(late)).toEqual([['recorded', 'NEWER_STATUS']])
+      expect(await send(late)).toEqual([['recorded', 'NEWER_STATUS']])
+      await sql`UPDATE operator_session SET logout_at = ${at('04:30')} WHERE id = ${id}`
+      expect(await send(breakdown('04:10'))).toEqual([['recorded', 'SESSION_CLOSED']])
+      const alerts = () => sql<{ title: string; createdAt: Date; severity: string }[]>`
+        SELECT title, created_at, severity FROM alert WHERE unit_id = ${DT} AND type = 'breakdown' AND created_at = ${at('05:00')}`
+      expect(await alerts()).toHaveLength(2)
+      expect((await alerts())[0]?.title).toMatch(/^DT-101 laporan breakdown telat: /)
+      // control room sudah punya breakdown unit ini
+      await sql`INSERT INTO breakdown (unit_id, category_code, source, reported_at)
+                VALUES (${DT}, 'B01', 'dispatcher', ${at('04:20')})`
+      expect(await send(breakdown('04:12'))).toEqual([['recorded', 'SESSION_CLOSED']])
+      expect(await alerts()).toHaveLength(2)
+    }))
+
   it('jam tablet yang meleset dibatasi antara login dan sekarang', () =>
     run(async (sql) => {
       const early = { ...message('00:00'), at: '2019-01-01T00:00:00.000Z' }

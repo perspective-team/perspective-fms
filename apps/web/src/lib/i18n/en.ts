@@ -1377,6 +1377,11 @@ export const EN: Record<string, string> = {
   'Total diangkut per jam': 'Total hauled per hour',
   'Total diangkut per hari': 'Total hauled per day',
   'Total diangkut {0}': 'Total hauled {0}',
+  'Total diangkut {0} / target': 'Total hauled {0} / target',
+  'Total diangkut per front': 'Total hauled per front',
+  'Total diangkut {0} harian 30 hari vs target': 'Total hauled {0} daily, 30 days vs target',
+  'Laporan telat sampai, status unit tidak diubah jadi Breakdown. Control room dapat peringatan, kabari juga lewat radio.':
+    'The report arrived late, so the unit was not set to Breakdown. The control room got a warning, also tell them by radio.',
   'PA, UA, EWH, pareto, dan fuel dihitung per shift unit: satu shift masuk ke jenis dengan ritase terbanyak. Tanpa ritase, ikut tujuan dumping fleet-nya. Unit tanpa keduanya cuma ada di Semua.':
     'PA, UA, EWH, pareto, and fuel are counted per unit shift: a shift goes to the type with the most trips. With no trips, it follows the dumping area of its fleet. Units with neither only appear in All.',
   'Total diangkut menjumlahkan internal dan external. Muatan external diambil dari hasil buangan internal, jadi material yang sama bisa terhitung dua kali. Ini bukan angka produksi.':
@@ -4144,6 +4149,15 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
   ],
   [/^(\S+) bergerak saat Standby$/, '$1 is moving while on Standby'],
   [/^(\S+) masuk (.+)$/, '$1 entered $2'],
+  [
+    /^(\S+) laporan breakdown telat: (.+)$/,
+    (_, u, c) => `${u} late breakdown report: ${EN_DATA[c as string] ?? c}`,
+  ],
+  [
+    /^Ditekan operator (.+) saat tablet putus\. Status unit tidak diubah, cek unit lewat radio\.(?: Catatan: ([\s\S]+))?$/,
+    (_, at, note) =>
+      `Pressed by the operator at ${at} while the tablet was offline. The unit status was not changed, check the unit by radio.${note ? ` Note: ${note}` : ''}`,
+  ],
   [/^(\S+) breakdown: (.+)$/, (_, u, c) => `${u} breakdown: ${EN_DATA[c as string] ?? c}`],
   [
     /^Ditugaskan ke (.+?)(: .*)?$/,

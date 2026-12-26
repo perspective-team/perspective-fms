@@ -1,4 +1,6 @@
 import 'server-only'
+import { type Db, insertAlert, type NewAlert } from '@fms/db'
+import type { AlertLite } from '@fms/shared'
 import { db } from '../../db'
 
 export type SyncKind = 'status' | 'breakdown' | 'message'
@@ -17,7 +19,10 @@ export async function savedOutcome(sessionId: number, clientId: string): Promise
   return r ?? null
 }
 
-/** Simpan hasil sekali. Dua request untuk kiriman yang sama: hasil pertama yang berlaku. */
+/**
+ * Simpan hasil sekali. Dua request untuk kiriman yang sama: hasil pertama yang berlaku. `alert` dibuat di transaksi yang
+ * sama dan cuma oleh yang pertama, jadi tidak hilang dan tidak kembar.
+ */
 export async function saveOutcome(
   p: {
     sessionId: number
@@ -27,12 +32,30 @@ export async function saveOutcome(
     at: Date
     receivedAt: Date
   } & SyncOutcome,
-): Promise<void> {
-  await db()`
+  alert?: NewAlert | null,
+): Promise<AlertLite | null> {
+  return db().begin(async (tx) => {
+    const saved = await tx`
     INSERT INTO tablet_sync (session_id, client_id, kind, payload, at, received_at, outcome, code, message)
-    VALUES (${p.sessionId}, ${p.clientId}, ${p.kind}, ${db().json(p.payload as never)}, ${p.at}, ${p.receivedAt},
+    VALUES (${p.sessionId}, ${p.clientId}, ${p.kind}, ${tx.json(p.payload as never)}, ${p.at}, ${p.receivedAt},
             ${p.outcome}, ${p.code}, ${p.message})
-    ON CONFLICT (session_id, client_id) DO NOTHING`
+    ON CONFLICT (session_id, client_id) DO NOTHING RETURNING client_id`
+    return alert && saved.length > 0 ? insertAlert(tx as unknown as Db, alert) : null
+  })
+}
+
+/** Control room sudah tahu unit ini rusak: ada breakdown yang masih terbuka, atau dilaporkan / selesai sesudah `at`. */
+export async function breakdownKnown(unitId: string, at: Date): Promise<boolean> {
+  const [r] = await db()`
+    SELECT 1 FROM breakdown
+    WHERE unit_id = ${unitId} AND (resolved_at IS NULL OR resolved_at > ${at} OR reported_at > ${at}) LIMIT 1`
+  return !!r
+}
+
+export async function breakdownCategory(code: string) {
+  const [r] = await db()<{ name: string; safetyAlert: boolean }[]>`
+    SELECT name, safety_alert FROM breakdown_category WHERE code = ${code}`
+  return r ?? null
 }
 
 /** Operator sudah mengirim status atau breakdown lain yang lebih baru di sesi ini, dan itu yang berlaku. */

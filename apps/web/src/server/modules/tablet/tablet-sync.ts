@@ -1,11 +1,12 @@
 import 'server-only'
-import { isShiftClosed } from '@fms/db'
-import { shiftAt } from '@fms/domain'
+import { isShiftClosed, type NewAlert } from '@fms/db'
+import { fmtDateTime, shiftAt } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
+import { publishUi } from '../../ops'
 import { readyRedis } from '../../redis-ready'
 import { currentSite } from '../../site-context'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
@@ -16,6 +17,8 @@ import { sessionInfo } from './tablet.repository'
 import { type SyncItem, syncItemSchema } from './tablet.schema'
 import { liveSession, loginRequired, reportBreakdown, setStatus, touchTablet } from './tablet.service'
 import {
+  breakdownCategory,
+  breakdownKnown,
   newerOwnStatus,
   type SyncKind,
   type SyncOutcome,
@@ -108,17 +111,60 @@ async function receive(
   // jam tablet bisa meleset: tidak pernah sebelum login atau di masa depan
   const at = new Date(Math.max(info.loginAt.getTime(), Math.min(now.getTime(), Date.parse(item.at))))
   const result = await decide(t, live, item, at, now, ownApplied)
-  await saveOutcome({
-    sessionId: t.sessionId,
-    clientId: item.clientId,
-    kind: item.kind,
-    payload: item.payload,
-    at,
-    receivedAt: now,
-    ...result,
-  })
+  const alert =
+    item.kind === 'breakdown' && result.outcome === 'recorded'
+      ? await missedBreakdown(t, item, at, now)
+      : null
+  if (alert)
+    result.message = tr(
+      'Laporan telat sampai, status unit tidak diubah jadi Breakdown. Control room dapat peringatan, kabari juga lewat radio.',
+    )
+  const raised = await saveOutcome(
+    {
+      sessionId: t.sessionId,
+      clientId: item.clientId,
+      kind: item.kind,
+      payload: item.payload,
+      at,
+      receivedAt: now,
+      ...result,
+    },
+    alert,
+  )
+  // alert sudah tersimpan: gagal disiarkan tidak boleh membuat kirimannya diulang
+  if (raised)
+    await publishUi({ type: 'alert', data: raised }).catch((err) =>
+      logger.error({ err }, 'alert breakdown telat gagal disiarkan'),
+    )
   // permintaan kembar yang selesai duluan yang menang: jawab hasil yang tersimpan
   return (await savedOutcome(t.sessionId, item.clientId)) ?? result
+}
+
+/**
+ * Breakdown yang cuma jadi catatan (sesi atau shift sudah ditutup, status unit sudah diubah control room): control room
+ * tetap wajib tahu. null = sudah tahu dari laporan breakdown lain.
+ */
+async function missedBreakdown(
+  t: TabletSession,
+  item: Extract<SyncItem, { kind: 'breakdown' }>,
+  at: Date,
+  now: Date,
+): Promise<NewAlert | null> {
+  if (await breakdownKnown(t.unitId, at)) return null
+  const { categoryCode, note } = item.payload
+  const cat = await breakdownCategory(categoryCode)
+  // teks alert disimpan Indonesia (data), diterjemahkan saat tampil
+  return {
+    type: 'breakdown',
+    severity: 'warning',
+    unitId: t.unitId,
+    title: `${t.unitId} laporan breakdown telat: ${cat?.name ?? categoryCode}`,
+    message: `Ditekan operator ${fmtDateTime(at)} saat tablet putus. Status unit tidak diubah, cek unit lewat radio.${note ? ` Catatan: ${note}` : ''}`,
+    targetRoles: ['dispatcher', 'maintenance', ...(cat?.safetyAlert ? ['safety'] : [])],
+    createdAt: now,
+    actor: t.operatorId,
+    payload: { categoryCode, operatorId: t.operatorId, reportedAt: at.toISOString() },
+  }
 }
 
 async function decide(

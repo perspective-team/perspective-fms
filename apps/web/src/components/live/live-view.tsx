@@ -62,10 +62,13 @@ function WarmupNotice() {
 export function LiveView({
   initialUnit,
   canUnits,
+  split,
   access,
 }: {
   initialUnit: string | null
   canUnits: boolean
+  /** site punya hauling internal dan external: KPI ditulis total diangkut */
+  split: boolean
   access: EditAccess
 }) {
   const meta = useSiteMeta()
@@ -267,7 +270,7 @@ export function LiveView({
 
       {/* strip KPI */}
       <div className="absolute right-3 bottom-3 left-3">
-        <KpiStrip />
+        <KpiStrip split={split} />
       </div>
     </div>
   )
