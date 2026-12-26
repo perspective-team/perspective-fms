@@ -102,6 +102,9 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
   await expect(page.getByText(`Pindah ke ${back.name}`)).toBeVisible()
   await switching
   await expect(page).toHaveURL(new RegExp(`/${back.id}/overview$`))
+  await pickOption(page.getByRole('combobox', { name: 'Pilih site' }), 'Semua site')
+  await expect(page).toHaveURL(/\/sites$/)
+  await expect(cards(page)).toHaveCount(2)
   // site terakhir tidak mengubah halaman awal
   await page.goto('/')
   await expect(page).toHaveURL(/\/sites$/)

@@ -16,7 +16,7 @@ export function SiteLoading({ title }: { title: string }) {
     >
       <Loader2 className="size-8 animate-spin text-accent-text motion-reduce:animate-none" aria-hidden />
       <p className="text-section font-semibold text-ink">{title}</p>
-      <p className="text-ui text-ink-2">{tr('Menyiapkan data site ini.')}</p>
+      <p className="text-ui text-ink-2">{tr('Menyiapkan data.')}</p>
     </div>,
     document.body,
   )

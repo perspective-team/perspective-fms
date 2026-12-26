@@ -3160,7 +3160,7 @@ export const EN: Record<string, string> = {
   'Site ini belum punya peta.': 'This site has no map yet.',
   'Peta belum bisa dimuat.': 'The map could not be loaded.',
   'Pindah ke {0}': 'Switching to {0}',
-  'Menyiapkan data site ini.': 'Preparing the data of this site.',
+  'Menyiapkan data.': 'Preparing the data.',
   'Role kamu di site ini belum punya menu. Minta admin menambah akses.':
     'Your role at this site has no menu yet. Ask an admin to add access.',
   'Angka muncul begitu alat di site ini mengirim data.':
