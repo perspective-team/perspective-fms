@@ -21,6 +21,21 @@ async function oldestShift(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: 'Per unit' })).toBeVisible({ timeout: 30_000 })
 }
 
+/** Operator yang tidak login di unit mana pun: memilih operator unit lain mengosongkan unit itu (termasuk `UNIT`). */
+async function freeOperator(): Promise<string> {
+  const sql = createDb(siteDbUrl(E2E_SITE), { max: 1, applicationName: 'e2e-read' })
+  try {
+    const [o] = await sql<{ fullName: string }[]>`
+      SELECT full_name FROM operator o WHERE is_active AND id LIKE 'OPR-%'
+        AND NOT EXISTS (SELECT 1 FROM operator_session s WHERE s.operator_id = o.id AND s.logout_at IS NULL)
+      ORDER BY id DESC LIMIT 1`
+    if (!o) throw new Error('semua operator sedang login')
+    return o.fullName
+  } finally {
+    await sql.end({ timeout: 5 })
+  }
+}
+
 test.afterAll(async () => {
   const sql = createDb(siteDbUrl(E2E_SITE), { max: 1, applicationName: 'e2e-cleanup' })
   try {
@@ -208,10 +223,8 @@ test('Ganti operator dari control room: tablet pindah ke login, operator pilihan
     const panel = page.getByRole('region', { name: `Detail ${unit}` })
     await panel.getByRole('button', { name: 'Ubah Operator' }).click()
     const dialog = page.getByRole('dialog', { name: `Ganti operator ${unit}` })
-    await dialog.getByRole('combobox', { name: 'Operator baru' }).click()
-    const option = page.getByRole('option').nth(5)
-    const name = (await option.textContent())?.trim() ?? ''
-    await option.click()
+    const name = await freeOperator()
+    await pickOption(dialog.getByRole('combobox', { name: 'Operator baru' }), name)
     await reason(page).fill(REASON)
     await dialog.getByRole('button', { name: 'Ganti operator' }).click()
     await expect(panel.getByText(`Menunggu login: ${name}`)).toBeVisible()
