@@ -6,6 +6,7 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 Dari permintaan report 24 Des (`feat/report-24-des`):
 
+- **Dua versi report internal/external (26 Des)**: PR #63 Kholil (`feat/haul-report`, sudah di `dev`) dan `feat/ccr-multi-site` sama-sama punya plan bulanan dengan tabel bernama `haul_plan`, tapi kolomnya beda. Saran: pakai versi Kholil untuk report, CCR, tablet, dan multi-site dari branch ini. Menunggu keputusan Abel.
 - **Foto contoh ringkasan, pareto, dan grafik fuel** dari klien belum ada. Asumsi: tampilan pareto dan fuel tidak diubah dulu.
 
 Dari permintaan CCR 24 Des (`feat/ccr-24-des`, rancangan `docs/superpowers/specs/2026-12-25-ccr-edit-cutover-design.md`):
