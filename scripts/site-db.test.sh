@@ -28,6 +28,10 @@ trap bersih EXIT
 N=0
 ok() { N=$((N + 1)); echo "ok   $1"; }
 gagal() { echo "GAGAL $1"; exit 1; }
+# sisa tes yang terputus: container yang tertinggal menahan volumenya, isinya terbaca sebagai peta site
+if docker volume inspect fms-dbtest_site_maps >/dev/null 2>&1; then
+  gagal "volume fms-dbtest_site_maps masih ada. Pemegangnya: docker ps -a --filter volume=fms-dbtest_site_maps"
+fi
 eq() { [ "$2" = "$3" ] || gagal "$1: harap '$2', hasil '$3'"; ok "$1"; }
 # semua keluaran skrip dikumpulkan di LOG: di akhir dicek tidak memuat password
 sdb() {
@@ -70,8 +74,8 @@ fk_core() {
      WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'bka'::regnamespace"
 }
 situs() { q "SELECT string_agg(id || '=' || redis_db, ' ' ORDER BY sort) FROM core.site"; }
-eq "bka: tabel" 48 "$(tabel)"
-eq "bka: FK ke core" 23 "$(fk_core)"
+eq "bka: tabel" 49 "$(tabel)"
+eq "bka: FK ke core" 24 "$(fk_core)"
 eq "redis_db" "bka=1 wbn=2" "$(situs)"
 eq "nama site dari site.json" "Site Bukit Arang" "$(q "SELECT name FROM core.site WHERE id = 'bka'")"
 eq "tidak ada tabel aplikasi di public" 0 \
@@ -81,8 +85,8 @@ ENV_AWAL=$(cat "$FMS_ENV_FILE")
 SEED=0 sdb add bka
 sdb migrate
 sdb status
-eq "diulang: tabel" 48 "$(tabel)"
-eq "diulang: FK ke core" 23 "$(fk_core)"
+eq "diulang: tabel" 49 "$(tabel)"
+eq "diulang: FK ke core" 24 "$(fk_core)"
 eq "diulang: redis_db" "bka=1 wbn=2" "$(situs)"
 [ "$ENV_AWAL" = "$(cat "$FMS_ENV_FILE")" ] || gagal "password di .env berubah"
 ok "password di .env tetap"
@@ -475,10 +479,10 @@ eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FRO
 eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
 eq "budi is_demo" f "$(q "SELECT is_demo FROM core.account WHERE id = 'budi'")"
 eq "safety punya reports di core" 0 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'safety' AND access_key = 'reports'")"
-eq "menu central_admin di core" 21 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'central_admin'")"
-eq "impor: FK ke core" 23 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+eq "menu central_admin di core" 22 "$(q "SELECT count(*) FROM core.role_access WHERE role_id = 'central_admin'")"
+eq "impor: FK ke core" 24 "$(q "SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
   WHERE c.contype = 'f' AND c.confrelid = 'core.account'::regclass AND t.relnamespace = 'wbn'::regnamespace")"
-eq "impor: tabel" 48 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
+eq "impor: tabel" 49 "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'wbn'::regnamespace AND relkind = 'r'")"
 eq "riwayat hak akses pindah ke core" "$RIWAYAT" "$(riwayat_core)"
 eq "baris audit_log, tanpa yang pindah" 2 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
 eq "isi semua tabel sama" "$ISI" "$(isi_tabel fms_app wbn fms_site_wbn)"

@@ -21,6 +21,7 @@ import { useReadOnly } from '@/lib/read-only'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { FleetLimitSection, useFleetLimit } from './fleet-limit-section'
+import { HaulPlanSection } from './haul-plan-section'
 import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
 
@@ -405,6 +406,7 @@ export function SettingsView({
               </p>
             ) : null}
           </section>
+          {tab === 'plan' ? <HaulPlanSection /> : null}
           {tab === 'general' ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label={tr('Umum')}>
               <header className="border-b border-line-subtle px-5 py-3">

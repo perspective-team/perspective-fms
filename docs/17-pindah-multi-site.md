@@ -101,7 +101,7 @@ done
 diff ~/backup-pindah/akses-fms_wbn.txt ~/backup-pindah/akses-fms_mbma.txt && echo "menu per role sama"
 ```
 
-`migrasi_terakhir` harus `20261214000100`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
+`migrasi_terakhir` harus `20261226000000`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
 (cuma mengubah database yang disebut), misalnya `make migrate APP_DB=fms_wbn`, lalu cek lagi.
 
 Kirim hasilnya ke Abel. Yang harus diputuskan sebelum hari pindah:

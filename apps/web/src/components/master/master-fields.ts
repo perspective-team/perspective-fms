@@ -1,3 +1,5 @@
+import { HAUL_GROUPS, type HaulGroup } from '@fms/shared'
+import { HAUL_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import {
   delayCodeCreateSchema,
@@ -19,6 +21,7 @@ export type UnitRow = {
   modelId: string
   year: number | null
   hmStart: number
+  haulGroup: HaulGroup | null
   devices: Record<string, string | null>
   fleetId: string | null
   isActive: boolean
@@ -94,6 +97,15 @@ export const unitConfig = {
     },
     { key: 'year', label: tr('Tahun'), type: 'number', placeholder: '2022' },
     { key: 'hmStart', label: tr('HM awal'), type: 'number', required: true },
+    {
+      key: 'haulGroup',
+      label: tr('Kelompok hauling'),
+      type: 'select',
+      options: HAUL_GROUPS.map((g) => ({ value: g, label: HAUL_LABEL[g] })),
+      hint: tr(
+        'Dipakai laporan saat truk belum punya ritase atau fleet. Kosongkan kalau site tidak membagi.',
+      ),
+    },
     { key: 'gpsImei', label: 'GPS IMEI', type: 'text', maxLength: 40 },
     { key: 'fuelFlowMeter', label: 'Flow meter', type: 'text', maxLength: 40 },
     { key: 'dashcam', label: 'Dashcam', type: 'text', maxLength: 40 },
@@ -110,6 +122,7 @@ export const unitConfig = {
     modelId: u.modelId,
     year: s(u.year),
     hmStart: s(u.hmStart),
+    haulGroup: s(u.haulGroup),
     gpsImei: s(u.devices.gps_imei),
     fuelFlowMeter: s(u.devices.fuel_flow_meter),
     dashcam: s(u.devices.dashcam),

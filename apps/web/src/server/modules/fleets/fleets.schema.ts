@@ -1,3 +1,4 @@
+import { HAUL_GROUPS } from '@fms/shared'
 import { z } from 'zod'
 import { fleetIdSchema, truckIdsSchema } from '../dispatch/dispatch.schema'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
@@ -9,17 +10,23 @@ export const fleetDraftSchema = z.object({
   dumpGeofenceId: geofenceIdSchema,
   truckIds: truckIdsSchema.default([]),
   isActive: z.boolean().default(true),
+  haulGroup: z.enum(HAUL_GROUPS).nullable().optional(),
 })
 export type FleetDraftInput = z.infer<typeof fleetDraftSchema>
 
 export const updateFleetSchema = fleetDraftSchema
   .partial()
-  .extend({ confirmRouteChange: z.boolean().default(false) })
+  // tanpa nilai bawaan: `.partial()` tetap mengisi default, jadi truk lepas semua saat cuma ganti nama
+  .extend({
+    truckIds: truckIdsSchema.optional(),
+    isActive: z.boolean().optional(),
+    confirmRouteChange: z.boolean().default(false),
+  })
   .refine((v) => Object.keys(v).some((k) => k !== 'confirmRouteChange'), 'Tidak ada yang diubah.')
 export type UpdateFleetInput = z.infer<typeof updateFleetSchema>
 
 export const previewFleetSchema = fleetDraftSchema
-  .omit({ name: true, isActive: true })
+  .omit({ name: true, isActive: true, haulGroup: true })
   .extend({ fleetId: fleetIdSchema.optional() })
 export type PreviewFleetInput = z.input<typeof previewFleetSchema>
 

@@ -7,6 +7,7 @@ import {
   type FleetRouteDef,
   type FleetWorldData,
   HAULER_CLASSES,
+  type HaulGroup,
   type SimFleetDef,
 } from '@fms/shared'
 import type { FleetMaster, RouteMaster } from '@fms/shared/master'
@@ -188,6 +189,7 @@ export type FleetWrite = {
   loadGeofenceId: string
   dumpGeofenceId: string | null
   isActive: boolean
+  haulGroup?: HaulGroup | null
   calibration: FleetCalibration
   actor: string | null
   at: Date
@@ -197,9 +199,9 @@ export type FleetWrite = {
 export async function insertFleet(sql: Sql, f: FleetWrite): Promise<void> {
   await sql`
     INSERT INTO fleet (id, name, material_code, load_geofence_id, dump_geofence_id, haul_route_id,
-                       return_route_id, is_active, calibration, created_at, created_by, updated_at, updated_by)
+                       return_route_id, is_active, haul_group, calibration, created_at, created_by, updated_at, updated_by)
     VALUES (${f.id}, ${f.name}, ${f.materialCode}, ${f.loadGeofenceId}, ${f.dumpGeofenceId},
-            ${haulRouteId(f.id)}, ${returnRouteId(f.id)}, ${f.isActive}, ${sql.json(f.calibration as never)},
+            ${haulRouteId(f.id)}, ${returnRouteId(f.id)}, ${f.isActive}, ${f.haulGroup ?? null}, ${sql.json(f.calibration as never)},
             ${f.at}, ${f.actor}, ${f.at}, ${f.actor})`
   await sql`
     INSERT INTO conversation (id, kind, fleet_id, title) VALUES (${broadcastId(f.id)}, 'broadcast', ${f.id}, ${f.name})
@@ -221,6 +223,7 @@ export async function updateFleet(sql: Sql, id: string, patch: FleetPatch): Prom
   if (patch.loadGeofenceId !== undefined) row.loadGeofenceId = patch.loadGeofenceId
   if (patch.dumpGeofenceId !== undefined) row.dumpGeofenceId = patch.dumpGeofenceId
   if (patch.isActive !== undefined) row.isActive = patch.isActive
+  if (patch.haulGroup !== undefined) row.haulGroup = patch.haulGroup
   if (patch.calibration !== undefined) row.calibration = sql.json(patch.calibration as never)
   await sql`UPDATE fleet SET ${sql(row)} WHERE id = ${id}`
   if (patch.name !== undefined)
@@ -335,14 +338,14 @@ export async function restoreSeedFleets(
   for (const f of p.fleets) {
     await sql`
       INSERT INTO fleet (id, name, loader_unit_id, material_code, load_geofence_id, dump_geofence_id, haul_route_id,
-                         return_route_id, is_active, calibration, updated_at, updated_by)
+                         return_route_id, is_active, haul_group, calibration, updated_at, updated_by)
       VALUES (${f.id}, ${f.name}, NULL, ${f.material}, ${f.load_geofence}, ${f.dump_geofence},
-              ${f.haul_route}, ${f.return_route}, ${f.active}, ${sql.json(f.calibration as never)}, ${p.at}, ${p.actor})
+              ${f.haul_route}, ${f.return_route}, ${f.active}, ${f.haul_group ?? null}, ${sql.json(f.calibration as never)}, ${p.at}, ${p.actor})
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name, loader_unit_id = EXCLUDED.loader_unit_id, material_code = EXCLUDED.material_code,
         load_geofence_id = EXCLUDED.load_geofence_id, dump_geofence_id = EXCLUDED.dump_geofence_id,
         haul_route_id = EXCLUDED.haul_route_id, return_route_id = EXCLUDED.return_route_id,
-        is_active = EXCLUDED.is_active, calibration = EXCLUDED.calibration,
+        is_active = EXCLUDED.is_active, haul_group = EXCLUDED.haul_group, calibration = EXCLUDED.calibration,
         updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`
   }
 

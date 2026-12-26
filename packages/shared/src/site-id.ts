@@ -33,6 +33,7 @@ export const RESERVED_SITE_IDS: readonly string[] = [
   'master',
   'operators',
   'overview',
+  'performance',
   'playback',
   'production',
   'reports',

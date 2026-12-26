@@ -4,6 +4,7 @@
  */
 export type SeedCommand =
   | { cmd: 'seed'; only: 'master' | null; quickLogin: boolean }
+  | { cmd: 'haul' }
   | {
       cmd: 'user'
       username: string
@@ -19,6 +20,7 @@ export const SEED_USAGE = [
   '  seed                 seed penuh (master, peta, histori)',
   '  seed --only=master   master + peta saja',
   '  seed --quick-login=on  sekaligus menyalakan Masuk cepat (akun demo); mematikan lewat Pengaturan',
+  '  seed haul            isi kelompok internal/eksternal + plan bulanan yang masih kosong, data lain tetap',
   '  seed user --username=<id> --role=<role> --name="<nama>" [--title="<jabatan>"] [--site=<id>] [--same]',
   '                       buat atau perbarui satu akun, password dari env FMS_NEW_PASSWORD. --site kosong = FMS_SITE',
   '                       --same: username sudah dipakai di site lain dan orangnya memang sama',
@@ -59,6 +61,10 @@ export function parseSeedCommand(argv: readonly string[]): SeedCommand {
       site: o.get('site')?.trim() || null,
       same: rest.includes('--same'),
     }
+  }
+  if (first === 'haul') {
+    if (rest.length > 0) fail(`Argumen tidak dikenal: ${rest[0]}`)
+    return { cmd: 'haul' }
   }
   if (first !== undefined && !first.startsWith('--')) fail(`Perintah tidak dikenal: ${first}`)
   const o = parseOptions(argv, ['only', 'quick-login'])

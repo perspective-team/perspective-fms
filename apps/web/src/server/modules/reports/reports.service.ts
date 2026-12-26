@@ -1,24 +1,35 @@
 import 'server-only'
+import { haulPlans } from '@fms/db'
 import {
   computeTimeModel,
   crewOfShift,
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
+  haulWeights,
   hourSlotLabels,
+  type PlanMetric,
+  type PlanSlot,
   pareto,
   perHourSlots,
+  planFuelRatio,
+  planIn,
+  planSlots,
+  productionDayIn,
   type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
+  shiftAtIn,
   shiftByDate,
   shiftsBetween,
   stripRatio,
   sumStatusSeconds,
 } from '@fms/domain'
 import {
+  HAUL_GROUPS,
   HAULER_CLASSES,
   isHauler,
+  ishomaWindowMinutes,
   isLoader,
   LOADER_CLASSES,
   type MaterialUnit,
@@ -44,7 +55,7 @@ const isProduction = (cls: string) => isHauler(cls) || isLoader(cls)
 
 /** `rainStandby` = detik standby per unit di jam hujan (S_hujan): UA tidak menghitungnya (03-domain bagian 3). */
 function timeModelBy(
-  rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>,
+  rows: readonly { unitId: string; cls: string; status: keyof StatusSeconds; seconds: number }[],
   rainStandby: readonly { unitId: string; cls: string; seconds: number }[] = [],
 ) {
   const byUnit = new Map<string, { cls: string; s: StatusSeconds }>()
@@ -96,23 +107,147 @@ export function targetShifts(
     .map((s) => ({ shiftDate: s.shiftDate, shiftCode: s.code }))
 }
 
-export async function overview(p: Period) {
+export const HAUL_VIEWS = [...HAUL_GROUPS, 'all'] as const
+export type HaulView = (typeof HAUL_VIEWS)[number]
+
+/** Batas akhir plan "penuh": hari produksi (atau shift) yang sedang berjalan dihitung sampai selesai. */
+function planEnd(p: Period, schedule: ShiftSchedule): Date {
+  if (p.preset === 'custom') return p.to
+  const cur = shiftAtIn(schedule, p.preset === 'shift' ? p.from : new Date(p.to.getTime() - 1))
+  return p.preset === 'shift' ? cur.end : productionDayIn(schedule, cur.shiftDate).end
+}
+
+/**
+ * Laporan hauling internal/eksternal (docs/03-domain-mining.md bagian 11). null = site tanpa kelompok, Ringkasan
+ * tetap seperti biasa. Produksi ikut kelompok fleet ritasenya; waktu unit dan BBM truk dibagi `haulWeights`.
+ */
+async function haulContext(p: Period, view: HaulView, schedule: ShiftSchedule = currentShiftSchedule()) {
+  const [units, fleetGroups] = await Promise.all([repo.haulUnits(), repo.fleetGroups()])
+  if (!units.some((u) => u.group) && !fleetGroups.some((f) => f.group)) return null
+  const [trips, plans] = await Promise.all([repo.haulTrips(p.from, p.to), haulPlans(db())])
+  const haulers = units.filter((u) => isHauler(u.cls))
+  const groups = HAUL_GROUPS.filter((g) => view === 'all' || view === g).map((group) => ({
+    group,
+    trips: trips.filter((t) => t.group === group),
+    plans: plans.filter((x) => x.group === group),
+    weights: haulWeights(group, trips, haulers),
+  }))
+  const end = planEnd(p, schedule)
+  return {
+    view,
+    groups,
+    groupOfFleet: new Map(fleetGroups.map((f) => [f.fleetId, f.group])),
+    fleetIds: new Set(fleetGroups.filter((f) => f.group === view).map((f) => f.fleetId)),
+    /** null = semua unit (tab Semua), angka site apa adanya */
+    weights: view === 'all' ? null : (groups[0]?.weights ?? new Map<string, number>()),
+    slots: planSlots(schedule, p.from, end, ishomaWindowMinutes(loadSiteConfig())),
+    end,
+  }
+}
+type HaulContext = NonNullable<Awaited<ReturnType<typeof haulContext>>>
+
+const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0)
+/** Jumlah plan beberapa kelompok; satu saja belum diisi = null (bukan angka setengah). */
+const sumPlans = (xs: readonly (number | null)[]) =>
+  xs.length === 0 || xs.some((x) => x === null) ? null : sum(xs as number[])
+
+function haulReport(
+  p: Period,
+  h: HaulContext,
+  d: {
+    status: readonly { unitId: string; cls: string; status: string; seconds: number }[]
+    fuel: readonly { unitId: string; cls: string; usedL: number }[]
+    hourly: readonly { hour: Date; volume: number }[]
+  },
+) {
+  const periodS = Math.max(1, (p.to.getTime() - p.from.getTime()) / 1000)
+  const status = d.status.filter((r) => isHauler(r.cls))
+  const groups = h.groups.map((g) => {
+    const seconds = (...want: string[]) =>
+      sum(
+        status.filter((r) => want.includes(r.status)).map((r) => r.seconds * (g.weights.get(r.unitId) ?? 0)),
+      )
+    const plan = (m: PlanMetric) => ({
+      now: planIn(g.plans, m, h.slots, p.from, p.to),
+      full: planIn(g.plans, m, h.slots, p.from, h.end),
+    })
+    const tonKm = sum(g.trips.map((t) => t.tonKm))
+    const liter = sum(
+      d.fuel.filter((f) => isHauler(f.cls)).map((f) => f.usedL * (g.weights.get(f.unitId) ?? 0)),
+    )
+    return {
+      group: g.group,
+      ritase: sum(g.trips.map((t) => t.ritase)),
+      production: { actual: sum(g.trips.map((t) => t.ton)), plan: plan('productionTon') },
+      fuel: { actual: liter, plan: plan('fuelL') },
+      ewh: { actual: seconds('operating') / 3600, plan: plan('ewhH') },
+      tonKm,
+      fuelRatio: { actual: fuelRatio(liter, tonKm), plan: planFuelRatio(g.plans, h.slots, p.from, h.end) },
+      // rata-rata jumlah truk per status selama periode (jam unit / panjang periode)
+      units: {
+        running: seconds('operating', 'delay') / periodS,
+        breakdown: seconds('breakdown', 'maintenance') / periodS,
+        standby: seconds('standby') / periodS,
+      },
+    }
+  })
+  // titik grafik: per jam untuk rentang sampai satu hari produksi, selain itu per hari produksi
+  const daily = h.end.getTime() - p.from.getTime() > 26 * 3_600_000
+  const hourOf = (t: number) => Math.floor(t / 3_600_000)
+  const volume = new Map<number, number>()
+  for (const r of d.hourly)
+    volume.set(hourOf(r.hour.getTime()), (volume.get(hourOf(r.hour.getTime())) ?? 0) + r.volume)
+  const points = new Map<string, { t: string; plan: number | null; actual: number | null }>()
+  for (const s of h.slots) {
+    if (s.end <= p.from || s.start >= h.end) continue
+    const key = daily ? s.date : s.start.toISOString()
+    const cur = points.get(key) ?? { t: s.start.toISOString(), plan: 0, actual: null }
+    const plan = sumPlans(h.groups.map((g) => planIn(g.plans, 'productionTon', [s], p.from, h.end)))
+    cur.plan = cur.plan === null || plan === null ? null : cur.plan + plan
+    if (s.start < p.to) cur.actual = (cur.actual ?? 0) + (volume.get(hourOf(s.start.getTime())) ?? 0)
+    points.set(key, cur)
+  }
+  return { view: h.view, daily, groups, points: [...points.values()] }
+}
+
+/** Site ini membagi hauling internal/eksternal (ada unit atau fleet yang punya kelompok). */
+export async function hasHaulGroups(): Promise<boolean> {
+  const [units, fleets] = await Promise.all([repo.haulUnits(), repo.fleetGroups()])
+  return units.some((u) => u.group) || fleets.some((f) => f.group)
+}
+
+export async function overview(p: Period, view: HaulView = 'all') {
   const cfg = loadSiteConfig()
-  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly, rain] =
+  const haul = await haulContext(p, view)
+  const group = haul && haul.view !== 'all' ? haul.view : null
+  const weights = haul?.weights ?? null
+  /** bagian unit ini di tab yang dibuka (1 kalau tanpa kelompok) */
+  const shareOf = (unitId: string) => (weights ? (weights.get(unitId) ?? 0) : 1)
+  const [prod, tgt, hourly, allFleets, allStatus, loss, bd, fuelFleet, mats, allFuel, allFleetHourly, rain] =
     await Promise.all([
-      repo.productionByMaterial(p.from, p.to),
+      repo.productionByMaterial(p.from, p.to, group),
       repo.shiftTargets(targetShifts(p)),
-      repo.productionHourly(p.from, p.to),
+      repo.productionHourly(p.from, p.to, group),
       repo.cycleByFleet(p.from, p.to),
       repo.statusSecondsByUnit(p.from, p.to),
-      repo.lossByReason(p.from, p.to),
-      repo.breakdownHoursByCategory(p.from, p.to),
+      repo.lossByReason(p.from, p.to, weights),
+      repo.breakdownHoursByCategory(p.from, p.to, weights),
       repo.fuelByFleet(p.from, p.to),
       repo.materials(),
       repo.fuelByUnit(p.from, p.to),
       repo.ritaseHourlyByFleet(p.from, p.to),
       weather.rain(p.from, p.to),
     ])
+  const inView = <T extends { fleetId: string }>(rows: T[]) =>
+    group && haul ? rows.filter((r) => haul.fleetIds.has(r.fleetId)) : rows
+  const fleets = inView([...allFleets])
+  const fleetHourly = inView([...allFleetHourly])
+  const status = allStatus
+    .map((r) => ({ ...r, seconds: r.seconds * shareOf(r.unitId) }))
+    .filter((r) => r.seconds > 0)
+  const fuelUnits = allFuel
+    .map((u) => ({ ...u, usedL: u.usedL * shareOf(u.unitId) }))
+    .filter((u) => !weights || u.usedL > 0)
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
   const production = mats
     .map((m) => {
@@ -143,7 +278,10 @@ export async function overview(p: Period) {
       rows.reduce((a, b) => a + b.volume, 0),
     )
   }
-  const tm = timeModelBy(status, rain.standby)
+  const tm = timeModelBy(
+    status,
+    rain.standby.map((r) => ({ ...r, seconds: r.seconds * shareOf(r.unitId) })),
+  )
   // pareto kendala (jam unit): breakdown per kategori, standby/delay per alasan (antri muat/buang sudah
   // tercatat worker sebagai delay beralasan, jadi tidak dihitung lagi dari cycle)
   const constraints = pareto(
@@ -160,6 +298,7 @@ export async function overview(p: Period) {
   )
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    haul: haul ? haulReport(p, haul, { status: allStatus, fuel: allFuel, hourly }) : null,
     production,
     stripRatio: stripRatio(production.map((x) => ({ kind: x.kind, volume: x.actual }))),
     stripRatioPlan: cfg.targets.strip_ratio_plan,
@@ -208,18 +347,24 @@ export async function overview(p: Period) {
  * Laporan per fleet: Plan dan Actual produktivitas per jam shift, Produksi, Problem productivity terbesar.
  * Kolom jam ikut shift terakhir periode; Actual jam ke-i = rata-rata jam ke-i semua shift kode itu di periode.
  */
-export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = currentShiftSchedule()) {
+export async function fleetHourlyReport(
+  p: Period,
+  schedule: ShiftSchedule = currentShiftSchedule(),
+  view: HaulView = 'all',
+) {
+  const haul = await haulContext(p, view, schedule)
   const all = shiftsBetween(schedule, p.from, p.to).filter((s) => s.start.getTime() >= p.from.getTime())
   const last = all.at(-1)
   const shifts = last ? all.filter((s) => s.code === last.code) : []
   const slots = last ? Math.round((last.end.getTime() - last.start.getTime()) / 3_600_000) : 0
-  const [rows, plans, fleets, loss, mats] = await Promise.all([
+  const [rows, allPlans, fleets, loss, mats] = await Promise.all([
     repo.fleetShiftSlots(p.from, p.to, shifts),
     repo.fleetPlans(),
     repo.cycleByFleet(p.from, p.to),
     repo.lossByFleet(p.from, p.to),
     repo.materials(),
   ])
+  const plans = haul ? haulFleetPlans(haul, [...allPlans], p) : [...allPlans]
   // fleet yang punya ritase di periode atau punya rencana (fleet aktif tanpa produksi tetap tampil)
   const out = plans
     .map((f) => ({ f, c: fleets.find((x) => x.fleetId === f.fleetId) }))
@@ -251,50 +396,170 @@ export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = cur
   }
 }
 
-export async function production(p: Period) {
+/**
+ * Plan per jam tiap fleet dari plan Excel: plan kelompok per jam kerja dibagi ke fleet aktifnya menurut kapasitas
+ * kalibrasi, jadi jumlah semua fleet = plan klien. Bulan tanpa plan = null.
+ */
+function haulFleetPlans(
+  h: HaulContext,
+  rows: Awaited<ReturnType<typeof repo.fleetPlans>>[number][],
+  p: Period,
+) {
+  return h.groups.flatMap((g) => {
+    const list = rows.filter((f) => h.groupOfFleet.get(f.fleetId) === g.group)
+    const capacity = sum(list.map((f) => (f.isActive ? (f.planPerHour ?? 0) : 0)))
+    const hours = h.slots.filter((s) => s.share > 0).length
+    const total = planIn(g.plans, 'productionTon', h.slots, h.slots[0]?.start ?? p.from, h.end)
+    return list.map((f) => ({
+      ...f,
+      planPerHour:
+        total === null || hours === 0 || capacity === 0 || !f.isActive
+          ? null
+          : ((total / hours) * (f.planPerHour ?? 0)) / capacity,
+    }))
+  })
+}
+
+/** Plan produksi per hari produksi (jumlah kelompok yang dibuka) di `[from, to)`, hari berjalan dihitung penuh. */
+function dailyPlans(h: HaulContext, from: Date, to: Date): Map<string, number | null> {
+  const schedule = currentShiftSchedule()
+  const end = productionDayIn(schedule, shiftAtIn(schedule, new Date(to.getTime() - 1)).shiftDate).end
+  const out = new Map<string, number | null>()
+  const byDay = new Map<string, PlanSlot[]>()
+  for (const x of planSlots(schedule, from, end, ishomaWindowMinutes(loadSiteConfig())))
+    byDay.set(x.date, [...(byDay.get(x.date) ?? []), x])
+  for (const [day, list] of byDay)
+    out.set(day, sumPlans(h.groups.map((g) => planIn(g.plans, 'productionTon', list, from, end))))
+  return out
+}
+
+export async function production(p: Period, view: HaulView = 'all') {
+  const haul = await haulContext(p, view)
+  const group = haul && haul.view !== 'all' ? haul.view : null
   const now = p.to
   // 30 hari produksi utuh (sama dengan preset 30d), bukan now - 30x24 jam yang memotong hari pertama.
   // now - 1 ms: `to` custom jatuh tepat di awal hari berikutnya, hari itu belum termasuk
   const from30 = resolvePeriod({ period: '30d' }, new Date(now.getTime() - 1)).from
   const [units, fleets, daily, fronts, sus, mats] = await Promise.all([
-    repo.cyclesByUnit(p.from, p.to),
+    repo.cyclesByUnit(p.from, p.to, group),
     repo.cycleByFleet(p.from, p.to),
-    repo.productionDaily(from30, now),
-    repo.frontProduction(p.from, p.to),
-    repo.suspects(p.from, p.to),
+    repo.productionDaily(from30, now, group),
+    repo.frontProduction(p.from, p.to, group),
+    repo.suspects(p.from, p.to, group),
     repo.materials(),
   ])
   const nameOf = new Map(mats.map((m) => [m.code, m.name]))
+  const plans = haul ? dailyPlans(haul, from30, now) : null
+  const oneMaterial = new Set(daily.map((d) => d.materialCode)).size === 1
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
-    units: units.map((u) => ({ ...u, ritPerHour: u.workH > 0 ? u.ritase / u.workH : null })),
-    fleets,
-    daily: daily.map((d) => ({ ...d, materialName: nameOf.get(d.materialCode) ?? d.materialCode })),
+    haul: haul ? { view: haul.view } : null,
+    units: units.map((u) => {
+      const workH = u.workH * (haul?.weights ? (haul.weights.get(u.unitId) ?? 0) : 1)
+      return { ...u, workH, ritPerHour: workH > 0 ? u.ritase / workH : null }
+    }),
+    fleets: group ? fleets.filter((f) => haul?.fleetIds.has(f.fleetId)) : fleets,
+    daily: daily.map((d) => ({
+      ...d,
+      // plan Excel per kelompok, bukan per material: cuma dipasang kalau site mengangkut satu material
+      target: haul ? (oneMaterial ? (plans?.get(d.day) ?? null) : null) : d.target,
+      materialName: nameOf.get(d.materialCode) ?? d.materialCode,
+    })),
     fronts,
     suspects: sus.map((s) => ({ ...s, dumpEndAt: s.dumpEndAt.toISOString() })),
   }
 }
 
-export async function unitCycles(unitId: string, p: Period) {
-  return (await repo.cyclesForUnit(unitId, p.from, p.to)).map((c) => ({
+export async function unitCycles(unitId: string, p: Period, view: HaulView = 'all') {
+  const haul = await haulContext(p, view)
+  const group = haul && haul.view !== 'all' ? haul.view : null
+  return (await repo.cyclesForUnit(unitId, p.from, p.to, group)).map((c) => ({
     ...c,
     dumpEndAt: c.dumpEndAt.toISOString(),
   }))
 }
 
-export async function fuel(p: Period) {
+/** Ton km + BBM truk per fleet: BBM tiap truk dibagi menurut jarak angkutnya di tiap fleet. */
+function fuelPerFleet(
+  h: HaulContext,
+  trips: Awaited<ReturnType<typeof repo.fleetTrips>>,
+  used: ReadonlyMap<string, number>,
+) {
+  const dist = (t: { distanceM: number }) => Math.max(1, t.distanceM)
+  const total = new Map<string, number>()
+  for (const t of trips) total.set(t.unitId, (total.get(t.unitId) ?? 0) + dist(t))
+  const out = new Map<string, { liter: number; tonKm: number }>()
+  for (const t of trips) {
+    const g = t.fleetId ? h.groupOfFleet.get(t.fleetId) : null
+    if (!t.fleetId || !g || (h.view !== 'all' && g !== h.view)) continue
+    const cur = out.get(t.fleetId) ?? { liter: 0, tonKm: 0 }
+    cur.liter += ((used.get(t.unitId) ?? 0) * dist(t)) / (total.get(t.unitId) as number)
+    cur.tonKm += t.tonKm
+    out.set(t.fleetId, cur)
+  }
+  return out
+}
+
+export async function fuel(p: Period, view: HaulView = 'all') {
+  const haul = await haulContext(p, view)
   const cfg = await effectiveConfig()
-  const [units, fleets, refuels, mats] = await Promise.all([
+  const [allUnits, allFleets, allRefuels, mats, fleetTrips] = await Promise.all([
     repo.fuelByUnit(p.from, p.to),
     repo.fuelByFleet(p.from, p.to),
     repo.refuels(p.from, p.to),
     repo.materials(),
+    haul ? repo.fleetTrips(p.from, p.to) : null,
   ])
+  const weights = haul?.weights ?? null
+  // truk yang mengangkut dua kelompok: liter dan jamnya dibagi menurut jarak angkut, rate L/jam tidak berubah
+  const units = [...allUnits].flatMap((u) => {
+    const w = weights ? (weights.get(u.unitId) ?? 0) : 1
+    if (w === 0) return []
+    return [
+      {
+        ...u,
+        inL: u.inL * w,
+        outL: u.outL * w,
+        usedL: u.usedL * w,
+        engineH: u.engineH * w,
+        idleH: u.idleH * w,
+        idleFuelL: u.idleFuelL * w,
+      },
+    ]
+  })
+  // satu isi BBM tidak bisa dibagi: ikut kelompok yang paling banyak diangkut truknya
+  const refuels = [...allRefuels].filter((r) => !weights || (weights.get(r.unitId) ?? 0) >= 0.5)
+  const perFleet =
+    haul && fleetTrips
+      ? fuelPerFleet(haul, fleetTrips, new Map(allUnits.map((u) => [u.unitId, u.usedL])))
+      : null
+  const fleets = [...allFleets].filter((f) => !perFleet || perFleet.has(f.fleetId))
   const matOf = new Map(mats.map((m) => [m.code, m]))
+  /** site dengan kelompok hauling: liter per ton km vs plan Excel, selain itu liter per ton/BCM vs site.json */
+  const fleetRatio = (f: (typeof allFleets)[number]) => {
+    const h = perFleet?.get(f.fleetId)
+    if (!haul || !h)
+      return {
+        liter: f.liter,
+        tonKm: null,
+        ratio: fuelRatio(f.liter, f.volume),
+        target: cfg.targets.fuel_ratio[f.materialCode] ?? null,
+      }
+    const g = haul.groups.find((x) => x.group === haul.groupOfFleet.get(f.fleetId))
+    return {
+      ...h,
+      ratio: fuelRatio(h.liter, h.tonKm),
+      target: g ? planFuelRatio(g.plans, haul.slots, p.from, haul.end) : null,
+    }
+  }
   const threshold = cfg.rules.fuel.refuel_reconciliation_pct
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
     threshold,
+    haul:
+      haul && fleetTrips
+        ? { view: haul.view, groups: haulReport(p, haul, { status: [], fuel: allUnits, hourly: [] }).groups }
+        : null,
     units: units.map((u) => {
       const rate = u.engineH > 0 ? u.usedL / u.engineH : null
       return {
@@ -307,8 +572,7 @@ export async function fuel(p: Period) {
       ...f,
       materialName: matOf.get(f.materialCode)?.name ?? f.materialCode,
       materialUnit: matOf.get(f.materialCode)?.unit ?? ('BCM' as MaterialUnit),
-      ratio: fuelRatio(f.liter, f.volume),
-      target: cfg.targets.fuel_ratio[f.materialCode] ?? null,
+      ...fleetRatio(f),
     })),
     refuels: refuels.map((r) => ({
       ...r,
@@ -354,11 +618,17 @@ export async function safety(p: Period) {
   }
 }
 
-export async function breakdownStats(p: Period) {
-  const [stats, status] = await Promise.all([
-    repo.breakdownStats(p.from, p.to),
+export async function breakdownStats(p: Period, view: HaulView = 'all') {
+  const weights = (await haulContext(p, view))?.weights ?? null
+  // satu kejadian breakdown tidak bisa dibagi: ikut kelompok yang paling banyak diangkut truknya
+  const main = weights ? [...weights].filter(([, w]) => w >= 0.5).map(([id]) => id) : null
+  const [stats, allStatus] = await Promise.all([
+    repo.breakdownStats(p.from, p.to, main),
     repo.statusSecondsByUnit(p.from, p.to),
   ])
+  const status = allStatus
+    .map((r) => ({ ...r, seconds: r.seconds * (weights ? (weights.get(r.unitId) ?? 0) : 1) }))
+    .filter((r) => r.seconds > 0)
   const tm = timeModelBy(status)
   const prodUnits = tm.perUnit.filter((u) => isProduction(u.cls))
   const opH = prodUnits.reduce((a, u) => a + u.model.W / 3600, 0)

@@ -1,11 +1,12 @@
 import 'server-only'
-import { type FleetCalibration, HAULER_CLASSES } from '@fms/shared'
+import { type FleetCalibration, HAULER_CLASSES, type HaulGroup } from '@fms/shared'
 import { db, type Tx } from '../../db'
 
 export type FleetRow = {
   id: string
   name: string
   isActive: boolean
+  haulGroup: HaulGroup | null
   materialCode: string
   materialName: string
   materialUnit: string
@@ -32,7 +33,7 @@ export type FleetRow = {
 /** Fleet lengkap untuk kartu Setting fleet + konteks validasi. `sql`: transaksi pemanggil (Site Editor). */
 export async function fleetRows(sql: Tx | ReturnType<typeof db> = db()): Promise<FleetRow[]> {
   return sql<FleetRow[]>`
-    SELECT f.id, f.name, f.is_active, f.material_code,
+    SELECT f.id, f.name, f.is_active, f.haul_group, f.material_code,
            m.name AS material_name, m.unit AS material_unit, f.load_geofence_id, lg.name AS load_name,
            f.dump_geofence_id, dg.name AS dump_name, f.haul_route_id, f.return_route_id,
            round((r.length_m / 1000)::numeric, 2)::float8 AS haul_km, r.from_node AS haul_from,
