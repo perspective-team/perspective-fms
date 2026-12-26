@@ -128,7 +128,7 @@ export function ListTable<T extends Record<string, unknown>>({
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-control border border-line bg-surface-1">
+          <div className="relative overflow-x-auto rounded-control border border-line bg-surface-1">
             <table
               aria-label={label}
               className="w-full border-separate border-spacing-0 text-left text-dense text-ink"

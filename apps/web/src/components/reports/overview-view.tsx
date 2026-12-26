@@ -684,9 +684,14 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
           {d.production.length === 0 ? (
             <EmptyState
               title={tr('Belum ada produksi di periode ini')}
-              description={tr(
-                'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.',
-              )}
+              description={
+                haulType
+                  ? tr(
+                      'Angka muncul begitu ritase {0} pertama tercatat atau plan bulanannya di-import di Pengaturan.',
+                      HAUL_TYPE_LABEL[haulType],
+                    )
+                  : tr('Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.')
+              }
             />
           ) : (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
@@ -704,7 +709,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
               ))}
             </div>
           )}
-          <div className="grid grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
             {/* SR dan rencananya berlaku untuk seluruh site */}
             {haulType ? null : (
               <Kpi
@@ -774,7 +779,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
           {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
-          <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[2fr_1fr]">
             <div className="flex flex-col gap-4">
               <section className="rounded-control border border-line bg-surface-1 p-4">
                 <Chart
@@ -868,7 +873,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
               onEdit={(action) => setActionDialog({ mode: 'edit', action })}
             />
           )}
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
                 title={tr('Cycle time per fleet')}

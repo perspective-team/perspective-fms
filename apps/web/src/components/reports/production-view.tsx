@@ -189,7 +189,7 @@ export function ProductionView({ split }: { split: boolean }) {
               description={tr('Grafik harian muncul begitu ada ritase yang tercatat.')}
             />
           ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {dailyMats.map((m) => (
                 <section key={m.code} className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
@@ -273,7 +273,7 @@ export function ProductionView({ split }: { split: boolean }) {
             )}
           </section>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
                 title={split ? tr('Total diangkut per front') : tr('Produksi per front')}

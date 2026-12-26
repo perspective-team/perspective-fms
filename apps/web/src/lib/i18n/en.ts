@@ -2338,6 +2338,8 @@ export const EN: Record<string, string> = {
   'Belum ada produksi di periode ini': 'No production in this period yet',
   'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.':
     'Numbers appear once the first load is recorded or a shift target is set in Settings.',
+  'Angka muncul begitu ritase {0} pertama tercatat atau plan bulanannya di-import di Pengaturan.':
+    'Numbers appear once the first {0} load is recorded or its monthly plan is imported in Settings.',
   'Produksi {0}': '{0} production',
   'Rencana {0} {1}': 'Plan {0} {1}',
   'Target {0} periode ini {1} {2}.': '{0} target this period {1} {2}.',

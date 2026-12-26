@@ -180,7 +180,7 @@ export function SafetyView() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <fieldset className="flex gap-1">
+            <fieldset className="flex flex-wrap gap-1">
               <legend className="sr-only">{tr('Tingkat')}</legend>
               {(['all', ...SEVERITIES] as const).map((s) => (
                 <button
@@ -245,7 +245,7 @@ export function SafetyView() {
             />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-section font-semibold text-ink">{tr('Titik rawan overspeed')}</h2>
