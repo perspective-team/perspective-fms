@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { leavePage } from '@/lib/leave-guard'
 import type { AccountLinks } from '@/server/auth/session'
 
 /** Menu akun di kedua bar atas (di dalam site dan di halaman lintas site). */
@@ -68,7 +69,7 @@ export function AccountMenu({
           </DropdownMenuItem>
         ) : null}
         {links.sites || links.users ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem onSelect={() => void logout()}>
+        <DropdownMenuItem onSelect={() => leavePage(() => void logout())}>
           <LogOut className="size-4" aria-hidden />
           {tr('Keluar')}
         </DropdownMenuItem>

@@ -44,6 +44,7 @@ import { siteNow, useLive } from '@/lib/live/store'
 import { tabletPhotoUrl } from '@/lib/operator-photo'
 import { orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
+import { useRequestsFailing } from '@/lib/query-client'
 import { siteKey } from '@/lib/site-path'
 import { audioUnlocked, play, unlock } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
@@ -225,7 +226,8 @@ export function TabletMain({
   const setOverlay = useTablet((s) => s.setOverlay)
   const messages = useTablet((s) => s.messages)
   const breakdown = useTablet((s) => s.breakdown)
-  const connected = useTablet((s) => s.connected)
+  const streaming = useTablet((s) => s.connected)
+  const connected = !useRequestsFailing() && streaming
   // jam shift, pengingat, "Lewat n mnt" cukup per 30 detik; jam detik ada di TabletClock
   const now = useClock(30_000)
   const broadcast = usePendingBroadcast()

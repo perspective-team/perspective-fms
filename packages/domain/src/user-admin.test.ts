@@ -4,8 +4,15 @@ import { type UserAction, type UserActor, type UserTarget, userDenial } from './
 const adminWbn: UserActor = { id: 'a', globalRole: null, isDemo: false, adminSites: ['wbn'] }
 const pusat: UserActor = { id: 'p', globalRole: 'central_admin', isDemo: false, adminSites: [] }
 const dev: UserActor = { id: 'v', globalRole: 'developer', isDemo: false, adminSites: [] }
-const owner: UserTarget = { id: 'o', globalRole: null, isDemo: false, siteIds: ['wbn', 'mbma'] }
-const local: UserTarget = { ...owner, siteIds: ['wbn'] }
+const at = (...siteIds: string[]) => siteIds.map((siteId) => ({ siteId, isActive: true }))
+const owner: UserTarget = {
+  id: 'o',
+  globalRole: null,
+  isDemo: false,
+  mustChangePassword: false,
+  grants: at('wbn', 'mbma'),
+}
+const local: UserTarget = { ...owner, grants: at('wbn') }
 const demo: UserTarget = { ...local, isDemo: true }
 
 const create = (siteIds: string[], globalRole: 'developer' | 'central_admin' | null = null): UserAction => ({
@@ -34,7 +41,7 @@ describe('userDenial', () => {
   })
 
   it('not_visible: admin site, target atau site tujuan di luar site-nya', () => {
-    const other = { ...owner, siteIds: ['mbma'] }
+    const other = { ...owner, grants: at('mbma') }
     for (const a of EVERY) expect(userDenial(adminWbn, other, a)).toBe('not_visible')
     expect(userDenial(adminWbn, owner, { kind: 'grant', siteId: 'mbma' })).toBe('not_visible')
     expect(userDenial(adminWbn, null, create(['wbn', 'mbma']))).toBe('not_visible')
@@ -89,6 +96,35 @@ describe('userDenial', () => {
     expect(userDenial(dev, demo, { kind: 'global_role', value: 'developer' })).toBe('target_demo')
     expect(userDenial(pusat, demo, { kind: 'status' })).toBeNull()
     expect(userDenial(adminWbn, demo, { kind: 'grant', siteId: 'wbn' })).toBeNull()
+  })
+
+  it('password_pending: password sementara belum diganti, akses yang bertambah ditolak untuk semua pelaku', () => {
+    const fresh = { ...local, mustChangePassword: true }
+    const off = { ...fresh, grants: [...at('wbn'), { siteId: 'mbma', isActive: false }] }
+    const grant = (siteId: string, isActive?: boolean): UserAction => ({ kind: 'grant', siteId, isActive })
+    for (const actor of [pusat, dev, { ...adminWbn, adminSites: ['wbn', 'mbma'] }]) {
+      // site baru: juga kalau isActive tidak dikirim, karena akses baru langsung aktif
+      expect(userDenial(actor, fresh, grant('mbma', true))).toBe('password_pending')
+      expect(userDenial(actor, fresh, grant('mbma'))).toBe('password_pending')
+      expect(userDenial(actor, off, grant('mbma', true))).toBe('password_pending')
+      // ganti role dan mencabut akses tetap boleh
+      expect(userDenial(actor, off, grant('mbma'))).toBeNull()
+      expect(userDenial(actor, off, grant('wbn', true))).toBeNull()
+      expect(userDenial(actor, off, grant('wbn', false))).toBeNull()
+      // satu-satunya site-nya sendiri: tidak ada site lain yang adminnya tahu password-nya
+      const alone = { ...fresh, grants: [{ siteId: 'wbn', isActive: false }] }
+      expect(userDenial(actor, alone, grant('wbn', true))).toBeNull()
+      expect(userDenial(actor, local, grant('mbma', true))).toBeNull()
+    }
+    expect(userDenial(dev, fresh, { kind: 'global_role', value: 'central_admin' })).toBe('password_pending')
+    expect(userDenial(dev, fresh, { kind: 'global_role', value: null })).toBeNull()
+    // turun dari developer mengurangi akses, naik ke developer menambah
+    const global = (globalRole: 'developer' | 'central_admin') => ({ ...fresh, globalRole })
+    expect(userDenial(dev, global('developer'), { kind: 'global_role', value: 'central_admin' })).toBeNull()
+    expect(userDenial(dev, global('central_admin'), { kind: 'global_role', value: 'developer' })).toBe(
+      'password_pending',
+    )
+    for (const kind of ['status', 'reset'] as const) expect(userDenial(pusat, fresh, { kind })).toBeNull()
   })
 
   it('admin pusat mengatur akun biasa di semua site tanpa developer', () => {

@@ -18,6 +18,7 @@ import {
   useSiteMeta,
   useUnitsMaster,
 } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { EventFeed, FeedToaster } from './event-feed'
 import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
@@ -127,7 +128,7 @@ export function LiveView({
     return () => window.removeEventListener('keydown', onKey)
   }, [select])
 
-  if (meta.isError || units.isError || fleets.isError) {
+  if (failed(meta) || failed(units) || failed(fleets)) {
     return (
       <div className="p-6">
         <ErrorState

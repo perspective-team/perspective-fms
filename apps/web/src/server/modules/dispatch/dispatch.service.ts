@@ -1,12 +1,20 @@
 import 'server-only'
-import { assignmentFor, loadModelPayloads, openTruckSessions } from '@fms/db'
-import { assignBlocked, assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
+import { assignmentFor, type Db, loadFleetLimit, loadModelPayloads, openTruckSessions } from '@fms/db'
+import {
+  assignBlocked,
+  assignmentAcknowledged,
+  fleetFigures,
+  fleetOverLimit,
+  nominalPayload,
+  statusOnAck,
+} from '@fms/domain'
 import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, UNIT_ASSIGN_KINDS, type UnitAssignKind, type UnitLive } from '@fms/shared'
 import { siteFiles } from '@fms/shared/master'
+import { fleetLimitMessage } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -25,10 +33,14 @@ import {
   dumpingArea,
   dumpingAreas,
   fleets,
-  fleetTruckCount,
+  fleetTruckIds,
   getOrder,
+  hasDumpOverride,
+  hasWaitingOrder,
   type InsertedOrder,
   insertOrder,
+  lockFleetLimit,
+  openMoves,
   openOrdersForUnit,
   openSuggestion,
   recentOrders,
@@ -58,12 +70,14 @@ function pits(): PitArea[] {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open, sessions] = await Promise.all([
+  const [f, t, orders, moves, open, sessions, maxTrucks] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
+    openMoves(),
     suggestions(['open']),
     openTruckSessions(db()),
+    loadFleetLimit(db()),
   ])
   const bySession = new Map(sessions.map((s) => [s.unitId, s]))
   // sesi tablet terbuka (lencana Siap / Belum diterima); unit yang dijalankan simulator tanpa sesi: null
@@ -85,7 +99,15 @@ export async function board() {
     ...x,
     pitName: x.loadLon != null && x.loadLat != null ? pitAt(x.loadLon, x.loadLat, pitList) : null,
   }))
-  return { now: now.toISOString(), fleets: withPit, trucks: withSession, orders, suggestions: open }
+  return {
+    now: now.toISOString(),
+    fleets: withPit,
+    trucks: withSession,
+    orders,
+    moves,
+    suggestions: open,
+    maxTrucks,
+  }
 }
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
@@ -129,6 +151,8 @@ export type CreateOrderOpts = {
   suggestionId?: number | null
   /** penugasan diperbarui: boleh fleet yang sama dengan fleet truk sekarang (rute fleet berubah) */
   refresh?: boolean
+  /** bagian dari simpan, import, atau aktivasi fleet: batas hauler dicek lagi. Memindahkan satu truk tidak dibatasi */
+  limited?: boolean
   /** isian tambahan di `target` (mis. `replaces`, `breakdownId`) */
   target?: Record<string, unknown>
 }
@@ -294,9 +318,35 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
   })
 }
 
+/**
+ * null cuma untuk `refresh`: truknya masih punya perintah yang belum dijalankan, sedang menuju titik buang khusus,
+ * atau baru saja pindah fleet.
+ */
+export async function createOrder(
+  input: CreateOrderInput,
+  actor: string,
+  opts?: CreateOrderOpts & { refresh?: false },
+): Promise<InsertedOrder['order']>
+export async function createOrder(
+  input: CreateOrderInput,
+  actor: string,
+  opts: CreateOrderOpts,
+): Promise<InsertedOrder['order'] | null>
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
   const inserted = await db().begin(async (tx) => {
+    if (opts.limited && input.fleetId) {
+      // dispatcher lain bisa mengisi fleet yang sama sesudah cek awal
+      await lockFleetLimit(tx, input.fleetId)
+      await checkFleetLimit(input.fleetId, [input.unitId], tx)
+    }
+    if (opts.refresh && input.fleetId) {
+      // perintah dulu, baru isi fleet (lihat `checkFleetLimit`)
+      if (await hasWaitingOrder(input.unitId, tx)) return null
+      // penugasan baru melepas titik buang khusus; dibaca dari penugasan, bukan dari dump_now yang bisa saja basi
+      if (await hasDumpOverride(input.unitId, tx)) return null
+      if (!(await fleetTruckIds(input.fleetId, tx)).includes(input.unitId)) return null
+    }
     const r = await insertOrder(p.row, tx)
     if (isUnitAssign(input.kind))
       await auditOrder(tx, {
@@ -307,8 +357,17 @@ export async function createOrder(input: CreateOrderInput, actor: string, opts: 
       })
     return r
   })
+  if (!inserted) return null
   await announceOrder(inserted, p)
   return inserted.order
+}
+
+/** Perintah dibatalkan tanpa pengganti: worker, papan + tablet, dan simulator melupakannya. */
+export async function announceCancelled(o: { id: number; unitId: string }, actor: string, at: Date) {
+  const { id, unitId } = o
+  await publishOps({ type: 'order_cancelled', ts: at.toISOString(), actor, unitId, orderId: id })
+  await publishUi({ type: 'order_updated', data: { id, unitId, status: 'cancelled' } }, unitId)
+  await sendSim({ cmd: 'cancel_order', unitId, orderId: id })
 }
 
 /** Batalkan Next to dump/load yang belum berlaku (baris "Menunggu ..." di detail unit). */
@@ -325,10 +384,7 @@ export async function cancelAssign(id: number, actor: string) {
     return r
   })
   if (!o) throw Errors.conflict(tr('Penugasan ini sudah berlaku atau sudah dibatalkan.'))
-  const at = await siteNow()
-  await publishOps({ type: 'order_cancelled', ts: at.toISOString(), actor, unitId: o.unitId, orderId: id })
-  await publishUi({ type: 'order_updated', data: { id, unitId: o.unitId, status: 'cancelled' } }, o.unitId)
-  await sendSim({ cmd: 'cancel_order', unitId: o.unitId, orderId: id })
+  await announceCancelled(o, actor, await siteNow())
   return o
 }
 
@@ -389,12 +445,23 @@ function frontInUse(front: string, other: string) {
   )
 }
 
+/** Tolak kalau `unitIds` ditambahkan ke fleet ini melebihi batas hauler. */
+async function checkFleetLimit(fleetId: string, unitIds: string[], sql: Db | Tx = db()) {
+  const max = await loadFleetLimit(sql)
+  // perintah dulu, baru isi fleet: truk yang menerima di antara dua bacaan ini muncul di keduanya, bukan hilang
+  const moves = await openMoves(sql)
+  const inFleet = await fleetTruckIds(fleetId, sql)
+  const waiting = fleetOverLimit({ fleetId, inFleet, asked: [...inFleet, ...unitIds], moves, max })
+  if (waiting) throw new AppError(400, 'FLEET_LIMIT', fleetLimitMessage(max, waiting.length))
+}
+
 export async function setFleet(id: string, active: boolean, actor: string, unitIds: string[] = []) {
   const f = (await fleets()).find((x) => x.id === id)
   if (!f) throw Errors.notFound('Fleet')
-  if (!active && (await fleetTruckCount(id)) > 0) {
+  if (!active && (await fleetTruckIds(id)).length > 0) {
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
+  if (unitIds.length > 0) await checkFleetLimit(id, unitIds)
   if (active && !f.isActive) {
     const other = await activeFleetConflict(id)
     if (other) throw frontInUse(f.loadName, other.name)
@@ -414,7 +481,7 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   const skipped: { unitId: string; reason: string }[] = []
   for (const unitId of unitIds) {
     try {
-      orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
+      orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor, { limited: true }))
     } catch (e) {
       if (!(e instanceof AppError)) logger.error({ err: e, unitId }, 'perintah aktivasi fleet gagal')
       skipped.push({

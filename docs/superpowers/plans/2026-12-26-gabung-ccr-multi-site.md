@@ -1,5 +1,8 @@
 # Gabung `feat/ccr-24-des` dengan `feat/multi-site-users`
 
+Dikerjakan 26 Des 2026 di `feat/ccr-multi-site` (`feat/report-24-des` + `feat/multi-site-users` `d20a7e92`): bagian
+bentrok dan bagian tidak ketahuan git sudah beres, langkah 2 sampai 4 di bawah dicatat di `PROGRESS.md`.
+
 Hasil cek 26 Des 2026 (baca kode dan `git merge-tree`, belum digabung dan belum dites). Dikerjakan sesudah
 `feat/multi-site-users` final. Ulangi dulu, karena kedua branch masih bergerak:
 `git merge-tree --write-tree --name-only feat/ccr-24-des feat/multi-site-users`.
@@ -19,17 +22,17 @@ Hasil cek 26 Des 2026 (baca kode dan `git merge-tree`, belum digabung dan belum 
 
 ## Tidak ketahuan git, betulkan di commit gabungan yang sama
 
-- [ ] `infra/db/site-accounts.sql` baris 33 sampai 46: impor database lama menghapus menu `cutover` dari dispatcher dan
+- [x] `infra/db/site-accounts.sql` baris 33 sampai 46: impor database lama menghapus menu `cutover` dari dispatcher dan
   admin, atau berhenti dengan "menu per role beda". Kecualikan `cutover` dari hapus dan dari perbandingan.
-- [ ] `editor-view.tsx`: `if (!pendingHref) return` jadi `if (pendingHref === null) return`. `use-unsaved-guard.ts`
+- [x] `editor-view.tsx`: `if (!pendingHref) return` jadi `if (pendingHref === null) return`. `use-unsaved-guard.ts`
   mengembalikan teks kosong untuk logout, ganti bahasa, dan cari cepat, jadi dialognya tidak muncul.
-- [ ] `scripts/site-db.test.sh`: menu `central_admin` 21 jadi 22 (baris 475), tabel site 48 jadi 49 (baris 70, 81, 478).
-- [ ] `e2e/access.spec.ts` baris 93: `Peta Live` jadi `Site Monitor`, `Alert Center` jadi `Fleet Update`.
-- [ ] `cutover.repository.ts` (`closesSince`, `history`): nama orang diambil dari `core.account` seperti
+- [x] `scripts/site-db.test.sh`: menu `central_admin` 21 jadi 22, tabel site 48 jadi 51.
+- [x] `e2e/access.spec.ts` baris 93: `Peta Live` jadi `Site Monitor`, `Alert Center` jadi `Fleet Update`.
+- [x] `cutover.repository.ts` (`closesSince`, `history`): nama orang diambil dari `core.account` seperti
   `listAccountNames()`, kalau tidak admin pusat tampil sebagai id.
-- [ ] `unit-edit.tsx` dan `cutover-view.tsx`: `q.isError` jadi `failed(q)` dari `lib/query-client`, supaya sinyal putus
+- [x] `unit-edit.tsx` dan `cutover-view.tsx`: `q.isError` jadi `failed(q)` dari `lib/query-client`, supaya sinyal putus
   sebentar tidak menutup data dan form yang terbuka.
-- [ ] `read-only-screens.test.ts`: tambah Cutover dan panel unit.
+- [x] `read-only-screens.test.ts`: tambah Cutover. Panel unit belum tercakup di tes ini.
 
 ## Sebelum `make migrate` di laptop
 

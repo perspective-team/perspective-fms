@@ -23,6 +23,7 @@ vi.mock('@/server/ops', () => ({
 
 const { bindTx } = await import('@/server/test-db-mock')
 const service = await import('./settings.service')
+const repo = await import('./settings.repository')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -71,6 +72,14 @@ describe.skipIf(skip)('settings service target per material', () => {
       expect(r.defaults.targets.KAPUR).toBe(0)
       expect(r.defaults.targets.OB).toBe(12500)
       expect(r.effective.targets.KAPUR).toBe(0)
+    })
+  })
+
+  it('get: "terakhir diubah" cuma dari aturan dan target, bukan setelan lain di tabel yang sama', async () => {
+    await open(async (sql) => {
+      await sql`INSERT INTO site_setting (key, value, updated_by, updated_at) VALUES
+        ('rules', '{}', 'admin', '2020-03-01'), ('fleet_limit', '{"maxTrucks": 80}', 'dispatcher', '2020-03-02')`
+      expect(await repo.lastUpdate()).toEqual({ updatedAt: new Date('2020-03-01'), updatedBy: 'admin' })
     })
   })
 

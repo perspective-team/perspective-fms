@@ -127,7 +127,10 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       await sql`INSERT INTO core.role_access (role_id, access_key) VALUES ('c_uji', 'live'), ('c_uji', 'access')`
       const before = await service.get(true)
       // `access` di database tidak pernah berlaku untuk role buatan sendiri
-      expect(before.roles.at(-1)).toMatchObject({ id: 'c_uji', name: 'Pengawas uji', keys: ['live'] })
+      expect(before.roles.find((r) => r.id === 'c_uji')).toMatchObject({
+        name: 'Pengawas uji',
+        keys: ['live'],
+      })
       const roles = [{ id: 'c_uji', keys: ['live' as const, 'fuel' as const], homeKey: 'live' as const }]
       await service.save({ version: before.version, roles }, 'admin')
       expect((await service.history())[0]?.changes).toMatchObject([

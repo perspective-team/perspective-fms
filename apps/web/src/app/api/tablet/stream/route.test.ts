@@ -26,9 +26,11 @@ vi.mock('@/server/redis', () => ({ redis: () => ({ get: async () => null, hgetal
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
 vi.mock('@/server/shift-schedule', () => ({ syncShiftSchedule: async () => {} }))
+const findSite = vi.fn(async (_id: string): Promise<unknown> => TEST_SITE)
 vi.mock('@/server/site-context', async (orig) => ({
   ...(await orig<object>()),
   requestSite: async () => TEST_SITE,
+  findSite: (id: string) => findSite(id),
 }))
 
 const { GET } = await import('./route')
@@ -85,6 +87,33 @@ it('SSE tablet: heartbeat sebagai pesan (bukan komentar) tiap 5 detik', async ()
   const { value } = await reader.read()
   expect(new TextDecoder().decode(value)).toMatch(/^data: \{"type":"heartbeat"/)
   await reader.cancel()
+})
+
+it('site dinonaktifkan: stream ditutup walau sesinya masih terbuka', async () => {
+  vi.useFakeTimers()
+  touch.mockClear()
+  unsubscribe.mockClear()
+  active.mockResolvedValue(true)
+  findSite.mockResolvedValueOnce(null)
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  vi.useRealTimers()
+  expect(findSite).toHaveBeenCalledWith(TEST_SITE.id)
+  expect(unsubscribe).toHaveBeenCalled()
+  expect(await drain(res)).toBe(true)
+  expect(touch).not.toHaveBeenCalled()
+})
+
+it('daftar site gagal dibaca: stream tablet yang sehat tetap terbuka', async () => {
+  vi.useFakeTimers()
+  unsubscribe.mockClear()
+  active.mockResolvedValue(true)
+  findSite.mockRejectedValueOnce(new Error('core putus'))
+  const res = await GET(new Request('http://x/api/tablet/stream'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  vi.useRealTimers()
+  expect(unsubscribe).not.toHaveBeenCalled()
+  await res.body?.cancel()
 })
 
 describe('SSE tablet: broadcast site_changed', () => {

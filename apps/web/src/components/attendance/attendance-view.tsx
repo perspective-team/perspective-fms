@@ -20,6 +20,7 @@ import {
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 import { useSitePath, useSiteRouter } from '@/lib/site-router'
 import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
@@ -186,7 +187,7 @@ export function AttendanceView() {
           <AttendanceCardsSkeleton />
           <LoadingRows rows={8} />
         </>
-      ) : view.isError ? (
+      ) : failed(view) ? (
         <ErrorState
           title={tr('Kehadiran belum bisa dimuat')}
           message={view.error.message}

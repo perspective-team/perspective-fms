@@ -12,6 +12,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
 import { HAUL_TYPE_LABEL, type HaulPlanYear, monthLabel } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { useSitePath } from '@/lib/site-router'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -118,7 +119,7 @@ export function MonthlyPlan({ haulType }: { haulType: HaulType }) {
       <div className="flex flex-col gap-4 p-4">
         {q.isPending ? (
           <LoadingRows rows={6} />
-        ) : q.isError || !d ? (
+        ) : failed(q) || !d ? (
           <ErrorState
             message={q.error?.message ?? tr('Plan bulanan gagal dimuat')}
             onRetry={() => void q.refetch()}

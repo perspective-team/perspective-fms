@@ -18,8 +18,8 @@ const loadAccessMap = vi.fn()
 const loadRoles = vi.fn()
 vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), loadAccessMap, loadRoles }))
 
-const { getRoleAccess, getRoles, invalidateRoleAccess, ACCESS_FALLBACK_MS, ACCESS_VERSION_TIMEOUT_MS } =
-  await import('./access')
+const { getRoleAccess, getRoles, invalidateRoleAccess } = await import('./access')
+const { CACHE_FALLBACK_MS, VERSION_TIMEOUT_MS } = await import('@/server/cache-version')
 const { runWithSite } = await import('@/server/site-context')
 
 const MAP: AccessMap = { safety: { fullAccess: false, homeKey: 'live', keys: ['live'] } }
@@ -43,8 +43,8 @@ afterEach(() => {
 
 describe('getRoleAccess', () => {
   it('konstanta', () => {
-    expect(ACCESS_FALLBACK_MS).toBe(30_000)
-    expect(ACCESS_VERSION_TIMEOUT_MS).toBe(300)
+    expect(CACHE_FALLBACK_MS).toBe(30_000)
+    expect(VERSION_TIMEOUT_MS).toBe(300)
   })
 
   it('hak akses dimuat dari core() tanpa konteks site', async () => {

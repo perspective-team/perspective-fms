@@ -70,3 +70,30 @@ export async function purgeE2eRoads(): Promise<void> {
     await sql.end({ timeout: 5 })
   }
 }
+
+/**
+ * Truk F2 yang sekarang ada di rutenya dan masih punya sisa rute. Truk tetap (misal DT-201) bisa sedang isi BBM di luar rute.
+ * F2: "Cari pengganti" di fleet-setting.spec mengambil truk dari luar F2.
+ */
+export async function truckOnRoute(): Promise<string> {
+  const sql = cleanupDb()
+  try {
+    for (let i = 0; i < 60; i++) {
+      const [row] = await sql<{ id: string }[]>`
+        SELECT a.unit_id AS id FROM fleet_assignment a JOIN fleet f ON f.id = a.fleet_id
+        CROSS JOIN LATERAL (SELECT geom, payload FROM telemetry t WHERE t.unit_id = a.unit_id ORDER BY ts DESC LIMIT 1) t
+        JOIN route r ON r.id = CASE WHEN t.payload > 1 THEN f.haul_route_id ELSE f.return_route_id END
+        WHERE a.fleet_id = 'F2' AND a.ended_at IS NULL AND a.dump_geofence_id IS NULL
+          AND ST_DWithin(t.geom::geography, r.geom::geography, 30)
+          AND ST_LineLocatePoint(r.geom, t.geom) BETWEEN 0.05 AND 0.6
+          AND NOT EXISTS (SELECT 1 FROM dispatch_order o WHERE o.unit_id = a.unit_id
+            AND o.status IN ('sent', 'acknowledged', 'in_progress'))
+        ORDER BY a.unit_id LIMIT 1`
+      if (row) return row.id
+      await new Promise((r) => setTimeout(r, 2_000))
+    }
+    throw new Error('tidak ada truk F2 di rutenya selama 2 menit')
+  } finally {
+    await sql.end({ timeout: 5 })
+  }
+}

@@ -22,6 +22,7 @@ import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMeta } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -172,7 +173,7 @@ export function SafetyView() {
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Data safety gagal dimuat')}
           onRetry={() => void q.refetch()}

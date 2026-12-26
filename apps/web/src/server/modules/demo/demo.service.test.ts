@@ -20,12 +20,14 @@ vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
 const published: Record<string, unknown>[] = []
 const simSent: SimCommand[] = []
+let beforeSim: ((c: SimCommand) => Promise<void>) | null = null
 const uiEvents: { type: string; data: Record<string, unknown> }[] = []
 vi.mock('@/server/ops', () => ({
   publishOps: vi.fn(async (ev: Record<string, unknown>) => {
     published.push(ev)
   }),
   sendSim: vi.fn(async (c: SimCommand) => {
+    await beforeSim?.(c)
     simSent.push(c)
   }),
   publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
@@ -51,6 +53,7 @@ beforeEach(() => {
   published.length = 0
   simSent.length = 0
   uiEvents.length = 0
+  beforeSim = null
 })
 
 describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
@@ -127,6 +130,60 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
         { unitId: 'DT-305', fleetId: 'F5' },
         { unitId: 'DT-306', fleetId: 'F5' },
       ])
+    })
+  })
+
+  it('perintah yang dibuat atau diterima selama reset berjalan ikut dibatalkan', async () => {
+    await withFleetRollback(async (sql) => {
+      current = sql
+      await resetSeedFleetState(sql)
+      // simulator membuang perintah yang datang sebelum `reset`, jadi tidak ada yang akan menerimanya
+      beforeSim = async (c) => {
+        if (c.cmd !== 'reset') return
+        await sql`INSERT INTO dispatch_order (unit_id, kind, target, status, created_by, created_at)
+                  VALUES ('DT-305', 'standby', '{}', 'sent', 'dispatcher', ${NOW}),
+                         ('DT-306', 'go_to', '{}', 'in_progress', 'dispatcher', ${NOW})`
+      }
+      await demo.reset('dispatcher')
+      const open = await sql`
+        SELECT unit_id, status FROM dispatch_order WHERE status IN ('sent', 'acknowledged', 'in_progress')`
+      expect([...open]).toEqual([])
+    })
+  })
+
+  it('cuma perintah yang benar dibatalkan reset yang diumumkan, masing-masing sekali', async () => {
+    await withFleetRollback(async (sql) => {
+      current = sql
+      await resetSeedFleetState(sql)
+      await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
+      const insert = async (unitId: string, status: string) => {
+        const [o] = await sql<{ id: number }[]>`
+          INSERT INTO dispatch_order (unit_id, kind, target, status, created_by, created_at)
+          VALUES (${unitId}, 'go_to', '{}', ${status}, 'dispatcher', ${NOW}) RETURNING id`
+        return { unitId, orderId: o?.id }
+      }
+      const before = await insert('DT-305', 'in_progress')
+      await insert('DT-305', 'completed')
+      let during: typeof before | null = null
+      beforeSim = async (c) => {
+        if (c.cmd === 'reset') during = await insert('DT-306', 'sent')
+      }
+      await demo.reset('dispatcher')
+      const want = [before, during]
+      expect(
+        published
+          .filter((e) => e.type === 'order_cancelled')
+          .map(({ unitId, orderId }) => ({ unitId, orderId })),
+      ).toEqual(want)
+      expect(uiEvents.filter((e) => e.data.status === 'cancelled').map((e) => e.data.id)).toEqual(
+        want.map((o) => o?.orderId),
+      )
+      // simulator: yang kedua sesudah `reset`, jadi perintah yang dibuat sesudah `reset` ikut dilupakan
+      expect(
+        simSent.flatMap<number | string>((c) =>
+          c.cmd === 'cancel_order' ? [c.orderId] : c.cmd === 'reset' ? ['reset'] : [],
+        ),
+      ).toEqual([before.orderId, 'reset', (during as typeof before | null)?.orderId])
     })
   })
 })

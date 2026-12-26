@@ -57,7 +57,7 @@
   <h2><span class="n">1</span>Tiga bagian yang saling terhubung real-time</h2>
   <div class="grid3">
     <div class="card"><b>Control Room</b><span>Web untuk dispatcher, safety, maintenance, dan manajer. Dibuka di laptop atau TV.</span></div>
-    <div class="card"><b>Tablet Operator</b><span>Layar di kabin (<code>/tablet</code>): P2H, Arahan penugasan, speed, rute, status, breakdown, chat, perintah, Shift selesai + HM akhir, toast.</span></div>
+    <div class="card"><b>Tablet Operator</b><span>Layar di kabin (<code>/&lt;site&gt;/tablet</code>): P2H, Arahan penugasan, speed, rute, status, breakdown, chat, perintah, Shift selesai + HM akhir, toast.</span></div>
     <div class="card"><b>Simulator</b><span>35 unit bergerak di site fiktif "Site Bukit Arang", Kaltim: 5 fleet, 3 pit, 2 disposal.</span></div>
   </div>
 
@@ -67,7 +67,7 @@
     <tr><td><b>Monitoring</b></td><td>Site Monitor, Unit (daftar live + detail per unit), Ringkasan KPI, Fleet Update, Kamera, Playback, Kehadiran operator (Excel; tablet cari crew sama).</td></tr>
     <tr><td><b>Controlling</b></td><td>Papan Dispatch (drag truk, saran match factor, lencana Siap), Setting fleet (fleet dikunci ke front, rute otomatis + angka rencana), Cari pengganti truk breakdown (+ Kembalikan), perintah ke tablet, chat, papan Breakdown, Cutover shift (betulkan data satu shift lalu tutup).</td></tr>
     <tr><td><b>Reporting</b></td><td>Produksi dan ritase, BBM (flow meter + rekonsiliasi isi ulang), Safety (overspeed, titik rawan), statistik breakdown (MTTR, MTBF, PA), laporan cetak dan Excel. Histori 30 hari sudah terisi.</td></tr>
-    <tr><td><b>Pengaturan</b></td><td>Material (payload per model, bebas OB/COAL), Jam shift berversi, Hak akses 7 role (diubah Admin pusat dan developer, admin cuma melihat).</td></tr>
+    <tr><td><b>Pengaturan</b></td><td>Material (payload per model, bebas OB/COAL), Jam shift berversi, Hak akses 8 role bawaan + role buatan sendiri (diubah Admin pusat dan developer, admin cuma melihat). Semua site hidup bareng: satu login, halaman Semua site, dan halaman Pengguna.</td></tr>
     <tr><td><b>Demo</b></td><td>Demo Panel (<code>Ctrl+Shift+D</code>): 10 skenario siap pakai, kecepatan simulasi, cuaca, reset. Tur otomatis <code>/live?tour=1</code> untuk rekam video.</td></tr>
   </table>
 
@@ -108,7 +108,7 @@
   <h2><span class="n">2</span>Pertama kali</h2>
   <span class="cmd">pnpm install
 make up        # semua di Docker, versi produksi (.env dibuat sendiri, migrasi otomatis)
-make seed      # data master, peta, histori 30 hari (sekitar 30 detik), app di-restart otomatis</span>
+make seed      # data master, peta, histori 30 hari (sekitar 30 detik), worker dan simulator di-restart otomatis</span>
 
   <h2><span class="n">3</span>Pilih mode</h2>
   <div class="grid2">
@@ -122,7 +122,7 @@ make down        # mematikan</span></div>
   <table>
     <tr><th style="width:28%">Apa</th><th>Alamat dan akun</th></tr>
     <tr><td>Control Room</td><td><code>http://localhost:3200</code>, pilih "Masuk cepat" (dispatcher, safety, manager, maintenance). Password demo: <code>demo1234</code></td></tr>
-    <tr><td>Tablet</td><td><code>http://&lt;IP laptop&gt;:3200/tablet</code>. Tablet dan laptop harus satu WiFi. IP muncul di akhir <code>make up</code> atau lewat <code>make lan-ip</code>. Pilih unit, operator, PIN <code>1234</code>.</td></tr>
+    <tr><td>Tablet</td><td><code>http://&lt;IP laptop&gt;:3200/bka/tablet</code>. Tablet dan laptop harus satu WiFi. IP muncul di akhir <code>make up</code> atau lewat <code>make lan-ip</code>. Pilih unit, operator, PIN <code>1234</code>.</td></tr>
     <tr><td>Demo Panel</td><td>Tekan <code>Ctrl+Shift+D</code> di Control Room. Pakai "Reset" sebelum demo dimulai.</td></tr>
   </table>
 
@@ -131,7 +131,7 @@ make down        # mematikan</span></div>
     <tr><td style="width:28%"><code>make check</code></td><td>Typecheck, lint, unit test</td></tr>
     <tr><td><code>pnpm e2e</code></td><td>Tes alur utama di browser (app harus jalan)</td></tr>
     <tr><td><code>make capture</code></td><td>16 screenshot otomatis ke <code>output/screenshots/</code></td></tr>
-    <tr><td><code>make reset</code></td><td>Hapus data semua site dan akun, lalu isi ulang site aktif. <code>make logs</code> untuk lihat log mode pitching</td></tr>
+    <tr><td><code>make reset</code></td><td>Hapus data semua site dan akun, lalu buat dan isi site bka saja. <code>make logs</code> untuk lihat log mode pitching</td></tr>
   </table>
 
   <h2><span class="n">6</span>Kalau ada masalah</h2>

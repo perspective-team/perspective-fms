@@ -451,6 +451,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
             distanceLoadedM: null,
           },
           end,
+          null,
         )
         await runJobs()
         const [r] = await sql`
@@ -507,6 +508,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
             distanceLoadedM: null,
           },
           end,
+          null,
         )
         await runJobs()
         const d = JSON.parse(
@@ -542,6 +544,66 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
       expect(u.hm).toBe(120)
       await proc.handleOps(reload)
       expect(u.hm).toBe(120)
+    })
+  })
+
+  it('status operator simulasi yang telat tidak menimpa status dari tablet', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const ts = at('13:01').toISOString()
+      const set = (actor: string, status: 'operating' | 'standby', reasonCode: string | null): OpsEvent => ({
+        type: 'status_set',
+        ts,
+        actor,
+        unitId: DT,
+        status,
+        reasonCode,
+        source: 'tablet',
+      })
+      await proc.handleOps({
+        type: 'operator_session',
+        ts,
+        actor: OPR,
+        unitId: DT,
+        operatorId: OPR,
+        sessionId: 5,
+      })
+      await proc.handleOps(set(OPR, 'standby', 'S06'))
+      await proc.handleOps(set('sim_operator', 'operating', null))
+      expect(proc.units.get(DT)).toMatchObject({ opStatus: 'standby', opReason: 'S06' })
+      await proc.handleOps({ ...set(OPR, 'operating', null), ts: at('13:02').toISOString() })
+      expect(proc.units.get(DT)?.opStatus).toBe('operating')
+    })
+  })
+
+  it('status operator simulasi yang ditolak tidak memakan ketukan tablet yang sama di detik itu', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const ts = at('13:01').toISOString()
+      const operating = (actor: string): Extract<OpsEvent, { type: 'status_set' }> => ({
+        type: 'status_set',
+        ts,
+        actor,
+        unitId: DT,
+        status: 'operating',
+        reasonCode: null,
+        source: 'tablet',
+      })
+      await proc.handleOps({
+        type: 'operator_session',
+        ts,
+        actor: OPR,
+        unitId: DT,
+        operatorId: OPR,
+        sessionId: 5,
+      })
+      await proc.handleOps({ ...operating(OPR), status: 'standby', reasonCode: 'S06' })
+      await proc.handleOps(operating('sim_operator'))
+      expect(proc.units.get(DT)?.opStatus).toBe('standby')
+      await proc.handleOps(operating(OPR))
+      expect(proc.units.get(DT)?.opStatus).toBe('operating')
     })
   })
 

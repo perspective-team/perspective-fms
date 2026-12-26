@@ -209,16 +209,16 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 
 ```
 +------+------------------------------------------------------------------------------+
-| logo | Perspective | Site Bukit Arang v | Shift Siang [=====-----] | 10.42 WITA | Cerah | Live | (3) | Rizky |
+| logo | Perspective | Site Bukit Arang v | Shift Siang [=====---] | 10.42 WITA | Cerah | Live | (3) | Rizky |
 +------+------------------------------------------------------------------------------+
-| rail | +-----------+                                              +---------------+ |
-| Peta | | Armada    |                                              | Detail unit / | |
-| Ring | | [cari]    |               P E T A   S I T E              | Feed kejadian | |
-| Disp | | F1 EX-01  |        (basemap + jenjang + jalan + unit)    |               | |
-| Alert| |  DT-101 ..|                                              |               | |
-| Chat | | F2 EX-02  |                                              |               | |
-| ...  | +-----------+   [layer] [legenda]              [zoom]      +---------------+ |
-|      | OB 6.840/12.500 BCM | Batubara 1.120/2.000 t | Ritase 164 | Unit 31/3/2/2 | PA 92% | FR 0,78 | Overspeed 3 |
+| rail | +---+ +---+ |
+| Peta | | Armada | | Detail unit / | |
+| Ring | | [cari] | P E T A S I T E | Feed kejadian | |
+| Disp | | F1 EX-01 | (basemap + jenjang + jalan + unit) | | |
+| Alert| | DT-101 ..| | | |
+| Chat | | F2 EX-02 | | | |
+| ... | +---+ [layer] [legenda] [zoom] +---+ |
+| | OB 6.840/12.500 BCM | Batubara 1.120/2.000 t | Ritase 164 | Unit 31/3/2/2 | PA 92% | FR 0,78 | Overspeed 3 |
 +------+------------------------------------------------------------------------------+
 ```
 
@@ -238,11 +238,11 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 ```
 [ Saran: Pindahkan DT-208 & DT-209 dari Fleet EX-02 ke Fleet EX-04. Antri 6,8 -> 1,1 mnt/rit. +99 BCM/jam   (Setujui) (Abaikan) ]
 
-| Area Front EX-01   | Area Front EX-02   | Area Front EX-03     | Area Front EX-04   | Area Front EX-05 | Tanpa fleet    |
-| Fleet EX-01        | Fleet EX-02        | Fleet EX-03          | Fleet EX-04        | Fleet EX-05      | DT-305 Standby |
-| ke Dumping Timur 1 | ke Dumping Barat 1 | ke ROM               | ke Dumping Timur 2 | (nonaktif)       | DT-306 Standby |
-| MF 0,93 (o)        | MF 1,36 (!) antri  | MF 0,57 nunggu       | MF 0,47 nunggu     | [Aktifkan]       |                |
-| [DT-101] [DT-102]  | [DT-201] ...       | [DT-301] ...         | [DT-210] ...       |                  |                |
+| Area Front EX-01 | Area Front EX-02 | Area Front EX-03 | Area Front EX-04 | Area Front EX-05 | Tanpa fleet |
+| Fleet EX-01 | Fleet EX-02 | Fleet EX-03 | Fleet EX-04 | Fleet EX-05 | DT-305 Standby |
+| ke Dumping Timur 1 | ke Dumping Barat 1 | ke ROM | ke Dumping Timur 2 | (nonaktif) | DT-306 Standby |
+| MF 0,93 (o) | MF 1,36 (!) antri | MF 0,57 nunggu | MF 0,47 nunggu | [Aktifkan] | |
+| [DT-101] [DT-102] | [DT-201] ... | [DT-301] ... | [DT-210] ... | | |
 ```
 
 Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warna status di kiri, operator, ritase shift.
@@ -267,24 +267,24 @@ Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=set
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Siang                10.42.07  Connected    [=]  |
-|         NIK BKA-1928                                              |
+| DT-204 Agus S. Siang 10.42.07 Connected [=] |
+| NIK BKA-1928 |
 +----------------------------------------+--------------------------+
-|                                        |   ( 40 )   32 km/jam     |
-|                                        +--------------------------+
-|         PETA NAVIGASI (course-up)      | Menuju      1,2 km, 4 mnt|
-|     garis rute tebal, tujuan, unit lain| Dumping Barat 1          |
-|                                        +--------+-----------------+
-|                                        | Ritase | Status          |
-|                                        | 23     | Operasi         |
-|                                        | Shift ini 5 / 22         |
-|                                        | Unit hari ini 39 (truk)  |
-|                                        +--------+-----------------+
-|                                        | Penugasan aktif (ikon +  |
-|                                        | label per field)         |
-|                                        | [    Shift selesai     ] |
+| | ( 40 ) 32 km/jam |
+| +---+
+| PETA NAVIGASI (course-up) | Menuju 1,2 km, 4 mnt|
+| garis rute tebal, tujuan, unit lain| Dumping Barat 1 |
+| +---+---+
+| | Ritase | Status |
+| | 23 | Operasi |
+| | Shift ini 5 / 22 |
+| | Unit hari ini 39 (truk) |
+| +---+---+
+| | Penugasan aktif (ikon + |
+| | label per field) |
+| | [ Shift selesai ] |
 +----------------------------------------+--------------------------+
-| [     Chat  (2)     ]      [ ##### Laporan Event (merah) ##### ] |
+| [ Chat (2) ] [ ##### Laporan Event (merah) ##### ] |
 +-------------------------------------------------------------------+
 ```
 
@@ -350,7 +350,7 @@ Semua notifikasi yang masuk ke tablet tampil sebagai modal di tengah layar, satu
 5. Kolam, seam batubara, stockpile, pad, bangunan, conveyor, batas IUP (putus-putus panjang).
    - Desain pit (overlay DXF, source `design`, layer `design-line`, `design-point`, `design-label`; di atas batas IUP, di bawah geofence): garis dan titik `--map-design`, label "{elev} m" mulai zoom 16. Toggle: sakelar "Desain pit" di Tampilan peta; layer ikut peta yang membangunnya (layer di tiap peta site), data dari `GET /api/site/map`.
 6. Geofence (gaya di 2.3).
-7. Jalan: casing gelap + isi kerikil `#CFC5B3`, lebar ikut zoom dan `width_m`; ramp sedikit lebih gelap. Data jalan dari `GET /api/site/roads` (file `/api/map/site/road-network.geojson` profil site aktif dipakai sampai data datang, jadi peta tidak kosong). Ruas nonaktif (`is_active = false`) tidak digambar di Site Monitor, tablet, dan `/site`; di Site Editor tampil garis putus `--ink-3` 2 px (`ed-road-inactive`).
+7. Jalan: casing gelap + isi kerikil `#CFC5B3`, lebar ikut zoom dan `width_m`; ramp sedikit lebih gelap. Data jalan dari `GET /api/site/roads` (file `/api/map/site/road-network.geojson` profil site itu dipakai sampai data datang, jadi peta tidak kosong). Ruas nonaktif (`is_active = false`) tidak digambar di Site Monitor, tablet, dan `/site`; di Site Editor tampil garis putus `--ink-3` 2 px (`ed-road-inactive`).
    - STA jalan (S4, di bawah patok KM supaya patok menang tabrakan label): titik `--gf-waypoint` 2,5 px tepi `--bg` + label `STA 0+050` 10 px `--ink-2` halo `--bg`, diputar searah jalan dan digeser ke luar tepi jalan (offset ikut zoom). Makin rapat saat zoom masuk (S7): kelipatan 500 m (`sta-500`) mulai zoom 15, kelipatan 100 m lainnya (`sta-100`) mulai zoom 16, tiap 50 m (`sta-50`) mulai zoom 17, di bawah 15 tidak ada. STA manual (`sta-manual`) mulai zoom 15: titik 3,5 px, label Medium `--ink`, tanpa rotasi. Saat label bertabrakan yang menang: manual, lalu 500, 100, 50 m. Label boleh hilang kalau bertabrakan (jalan, nama jalan, patok KM tetap terbaca). Toggle: Site Monitor layer "STA jalan (zoom dekat)", Site Editor (View)/Editor sakelar "Patok STA" di Tampilan peta.
    - Rambu Site Editor (S5, source `signs`, layer `rp-sign` mulai zoom 14,5, di atas STA): batas speed = lingkaran `sign` yang sama dengan rambu otomatis + angka `--sign-ink`; stop = segi delapan `--sign-rim` tulisan STOP `--sign-face`; jenis lain = belah ketupat `--st-delay` tepi dan simbol `--sign-ink` (tanjakan ▲, turunan ▼, tikungan ↱, simpang +, area alat EX, debu ≋, larangan menyalip ⇉, teks bebas i), digambar `makeRoadSign` di `components/map/icons.ts` dengan font browser. Ukuran 0,75 di zoom 14,5, 1,1 di 17, 1,35 di 18,5; selalu tampil (`icon-allow-overlap`). Teks bebas punya label di bawah ikon mulai zoom 16 (`rp-sign-label`). Ruas yang punya rambu batas speed tidak lagi menampilkan rambu otomatis `road-sign`. Toggle: Site Monitor layer "Rambu jalan (zoom dekat)", Site Editor (View)/Editor sakelar "Rambu" di Tampilan peta. Ikon yang sama dipakai di pilihan jenis rambu (`signIconUrl` jadi data URL untuk `SearchSelect`).
    - Pratinjau import DXF (Site Editor, source `dxf-preview`): baris oke = titik `--info` 7 px cincin `--ink` (beda dari waypoint yang bercincin gelap), bermasalah = lingkaran kosong `--bg` cincin `--st-breakdown` 9 px; nomor baris di bawah titik. Peta zoom ke titik pratinjau.
@@ -369,7 +369,7 @@ Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, d
 Komponen bersama yang sudah ada: `Badge` / `StatusBadge` / `ActivityBadge` / `StatusDot` (lencana status, aturan di 2.2), `MatchFactorGauge` (`dispatch/mf-gauge.tsx`, setengah lingkaran, pita 0,85 sampai 1,15 diarsir), `AlertDrawer`, `OrderCard`, `PeriodRange` (`components/shell/period-range.tsx`, logika `lib/period-range.ts`: filter waktu seragam 15 Des, Shift ini / Hari ini / Rentang tanggal dengan popover tanggal + jam, jalan pintas Kemarin, 7 hari, 30 hari, Bulan ini; tombol Terapkan mati + pesan kalau ujung kosong, awal di masa depan, akhir tidak sesudah awal, atau lebih dari 92 hari; akhir di masa depan dipotong ke sekarang; prop `maxMs` dan `shortcuts` untuk Playback 24 jam; prop `days` menambah tombol Pilih hari (`components/ui/day-picker.tsx`, cuma Ringkasan): kalender satu hari produksi), `SearchSelect` (semua dropdown, lihat di bawah), `Chart` (ECharts, prop `marker` untuk garis waktu), `EmptyState` (isi di tengah mendatar dan tegak, `flex-1` mengisi sisa ruang induk flex; `className` boleh menambah `min-h-*` saat menggantikan tabel), `ErrorState`, `Skeleton`. Tambahan S7:
 
 - `PageBody` + `PAGE_GUTTER` (`components/shell/page-header.tsx`): wadah halaman standar `px-5 py-5`, rata kiri, selebar layar (bagian 5.1).
-- `ConfirmDialog` (`components/ui/confirm-dialog.tsx`): panggil `confirm({ title, message, confirmLabel, destructive, onConfirm })` (Promise `true`/`false`), `<ConfirmHost />` dipasang sekali di `(app)/layout.tsx` dan `(core)/layout.tsx`. `role="alertdialog"`, `bg-surface-2 sm:max-w-md`, versi `destructive` = ikon `TriangleAlert` di lingkaran `bg-st-breakdown/15` + tombol `destructive`. `onConfirm` ditunggu sambil tombol memuat (`Loader2`); gagal = dialog tetap terbuka. Pengganti `window.confirm` (jangan pakai `window.confirm` lagi).
+- `ConfirmDialog` (`components/ui/confirm-dialog.tsx`): panggil `confirm({ title, message, confirmLabel, destructive, onConfirm })` (Promise `true`/`false`), `<ConfirmHost />` dipasang sekali di `(app)/layout.tsx` dan `(core)/layout.tsx`. `role="alertdialog"`, `bg-surface-2 sm:max-w-md`, versi `destructive` = ikon `TriangleAlert` di lingkaran `bg-st-breakdown/15` + tombol `destructive`. `onConfirm` ditunggu sambil tombol memuat (`Loader2`); gagal = dialog tetap terbuka. Saat ditutup fokus kembali ke tombol yang membukanya; kalau dibuka dari isi dropdown atau menu, ke tombol dropdown itu. Pengganti `window.confirm` (jangan pakai `window.confirm` lagi).
 - `<select>` native (sisa lama, jangan dipakai di kode baru; sejak 15 Des tidak ada lagi `<select>` di `apps/web`, semua lewat `SearchSelect`): gaya global di `globals.css` (di luar `@layer`, jadi menang atas `px-*` komponen): `appearance: none`, panah token `--select-chevron` (`tokens.css`, warna `--ink-3` per tema), teks pilihan satu baris dan dipotong "..." (`nowrap` + `ellipsis`), di Chrome base-select `align-items: center` supaya label di tengah vertikal, padding kiri 0,5rem dan kanan 2rem (0,5rem jarak tepi + panah 1rem + 0,5rem jarak), sama dengan `SearchSelect`. Komponen cukup kasih tinggi, border, latar, dan ukuran teks. Daftar pilihan yang terbuka juga bergaya FMS lewat CSS `appearance: base-select` (Chrome/Edge 135+, di `@supports`): kotak `--surface-2` + border `--line` + `--shadow-float`, opsi hover `--surface-3`, opsi terpilih `--accent-text` tebal. Gaya ini cuma cadangan supaya `<select>` yang tersisa tetap seragam; Safari/Firefox tetap daftar bawaan OS.
 - Tombol tutup toast (sonner): warna lewat `classNames.closeButton` di `providers.tsx` (`--surface-2`, hover `--surface-3` + teks `--ink`), karena bawaan sonner memakai abu tema terang.
 - **Semua dropdown pakai `SearchSelect`** (permintaan Abel 15 Des: baris pertama selalu kolom cari, tidak perlu gulir satu per satu). Jangan menambah `<select>` native atau Radix `Select` baru; gaya `<select>` di atas cuma cadangan.
@@ -378,7 +378,9 @@ Komponen bersama yang sudah ada: `Badge` / `StatusBadge` / `ActivityBadge` / `St
 - `MapLayers` (`components/geofences/map-layers.tsx`): panel "Tampilan peta" yang menempel di kiri peta Site, sakelar layer + legenda, bisa disembunyikan jadi strip tegak (bagian 2.3). Di file yang sama `TrailButton`: tombol "Jejak hauler" + popover di kanan atas peta Site Editor.
 - `ListGroup` + `useCollapsed` (`components/geofences/list-group.tsx`): grup akordeon daftar kiri Site Editor, buka/tutup diingat (`useStored` di `lib/use-stored.ts`).
 - `Tabs` + `TabsList variant="line"`: tab garis bawah aksen, dipakai detail unit, Site Editor, dan Ringkasan (tab jenis hauling).
+- Kartu site di Semua site (`components/sites/sites-view.tsx`): grid 1/2/3 kolom (`md`, `xl`), `rounded-control border-line bg-surface-1 p-4`, nama `text-section` + `Badge` (Live `operating`, Data terputus `breakdown`, Tidak terjangkau `serious`, Belum ada data `neutral`), angka unit `text-kpi` di bawah `StatusDot`, tombol `secondary`. Umur data ditulis "14 menit lalu" (`lib/data-age.ts`), tanpa jam: halaman lintas site tidak punya zona waktu.
 - `usePagination(rows)` (`components/ui/pagination.tsx`): halaman untuk daftar yang datang utuh. Memberi `visible`, `bar` ("1 sampai 25 dari 240", baris per halaman, sebelumnya, berikutnya) dan `toFirst()`, yang dipanggil saat saringan atau urutan berubah. Dipakai halaman Pengguna; daftar baru memakai ini, bukan `useShowAll`.
+- `SortHeader` (`components/ui/sort-header.tsx`): kepala kolom yang bisa diurutkan (`label`, `dir`, `onSort`, `num`), dengan panah dan `aria-sort`. Dipakai tabel Unit, Pengguna, dan Laporan (`look="report"`). Jangan menulis kepala urut sendiri.
 - `Button` varian `edit` (`border-info/50 text-info hover:bg-info/10`, aksi Ubah di baris tabel) dan `danger` (`border-st-breakdown/50 text-st-breakdown hover:bg-st-breakdown/10`, aksi Hapus di baris tabel; konfirmasinya tetap `destructive` penuh). Dipakai Master Data.
 
 Kartu KPI, chat, tabel, dan timeline dibuat di halaman masing-masing dengan gaya yang sama: angka `tabular-nums`, bubble operator vs dispatcher beda sisi & warna permukaan, header tabel sticky, angka rata kanan.

@@ -671,7 +671,7 @@ test.describe('Rambu', () => {
     ).toBe(403)
     // tinggalkan halaman dulu: tanpa sesi ia pindah sendiri ke /login dan membatalkan goto berikutnya
     await page.goto('about:blank')
-    await page.context().clearCookies()
+    await page.context().clearCookies({ name: 'fms_session' })
     await login(page, 'dispatcher')
     await page.goto('/site')
     await page.getByRole('tab', { name: 'Rambu & STA' }).click()

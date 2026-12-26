@@ -43,7 +43,7 @@ type Init = ConstructorParameters<typeof NextRequest>[1]
 const go = (path: string, init?: Init) => proxy(new NextRequest(`http://x${path}`, init))
 const grant = (...ids: string[]) =>
   accountSites.mockResolvedValue({
-    account: { id: 'u1' },
+    account: { id: 'u1', globalRole: null },
     sites: SITES.filter((s) => ids.includes(s.id)).map((s) => ({ ...s, roleId: 'dispatcher' })),
   })
 /** Header `x-fms-site` yang sampai ke route (null = dibuang). */
@@ -241,7 +241,6 @@ describe('alamat tanpa site', () => {
   it('/live: 307 ke site terakhir kalau masih boleh, selain itu site pertama. Query ikut', async () => {
     grant('mbma', 'wbn')
     expect(await landing('/live?unit=DT-1', 'wbn')).toEqual([307, 'http://x/wbn/live?unit=DT-1'])
-    expect(await landing('/', 'wbn')).toEqual([307, 'http://x/wbn'])
     grant('mbma')
     expect(await landing('/live', 'wbn')).toEqual([307, 'http://x/mbma/live'])
     expect(await landing('/live', '//evil.com')).toEqual([307, 'http://x/mbma/live'])
@@ -256,13 +255,22 @@ describe('alamat tanpa site', () => {
     }
   })
 
-  it('akun tanpa site: 403 teks, bukan redirect berulang', async () => {
+  it('/: dua site atau role global ke /sites walau ada site terakhir, satu site ke site itu', async () => {
+    expect(await landing('/', 'wbn')).toEqual([307, 'http://x/mbma'])
+    grant('mbma', 'wbn')
+    expect(await landing('/', 'wbn')).toEqual([307, 'http://x/sites'])
+    accountSites.mockResolvedValue({
+      account: { id: 'u1', globalRole: 'central_admin' },
+      sites: [{ ...SITES[0], roleId: 'central_admin' }],
+    })
+    expect(await landing('/')).toEqual([307, 'http://x/sites'])
+  })
+
+  it('akun tanpa site: ke /sites, dan /sites tidak dialihkan lagi', async () => {
     grant()
-    for (const p of ['/', '/live']) {
-      const res = await go(p)
-      expect(res.status).toBe(403)
-      expect(await res.text()).toBe('Akun ini belum punya akses ke site mana pun. Hubungi admin.')
-    }
+    for (const p of ['/', '/live']) expect(await landing(p), p).toEqual([307, 'http://x/sites'])
+    for (const p of ['/sites', '/api/sites'])
+      expect((await go(p)).headers.get('x-middleware-next'), p).toBe('1')
   })
 
   it('belum login: ke /login, next cuma kalau ada halamannya', async () => {

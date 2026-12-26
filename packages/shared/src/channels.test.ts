@@ -12,7 +12,6 @@ describe('channels', () => {
     expect(channelsFor('mbma').uiEvents).toBe('mbma:ui:events')
     expect(channelsFor('wbn').uiUnit('DT-01')).toBe('wbn:ui:unit:DT-01')
     expect(channelsFor('wbn').simCommand).toBe('wbn:cmd:sim')
-    expect(channelsFor('wbn').workerCommand).toBe('wbn:cmd:worker')
     expect(() => channelsFor('')).toThrow()
   })
 })

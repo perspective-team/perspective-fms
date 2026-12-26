@@ -36,6 +36,8 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { useSitePathname } from '@/lib/site-router'
 import { useStored } from '@/lib/use-stored'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
@@ -117,7 +119,9 @@ function errMsg(e: unknown, fallback: string) {
  * layout, jadi posisi peta, tab, dan pilihan tetap saat pindah tampilan. Akses tiap alamat dicek `proxy.ts` dan API.
  */
 export function EditorView({ canSwitch }: { canSwitch: boolean }) {
-  const readOnly = !useSitePathname().startsWith('/site/editor')
+  const viewer = useReadOnly()
+  const pathname = useSitePathname()
+  const readOnly = viewer || !pathname.startsWith('/site/editor')
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
@@ -625,7 +629,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
   const { pendingHref } = guard
   // biome-ignore lint/correctness/useExhaustiveDependencies: satu dialog per link yang ditahan
   useEffect(() => {
-    if (!pendingHref) return
+    if (pendingHref === null) return
     void confirm({
       title: tr('Buang perubahan?'),
       message: tr('Gambar atau isian yang belum disimpan akan hilang.'),
@@ -770,7 +774,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               : tr('Perubahan langsung berlaku untuk hitungan ritase, overspeed, dan zona.')}
           </p>
         </div>
-        {canSwitch ? (
+        {canSwitch && !viewer ? (
           <nav
             aria-label={tr('Tampilan Site Editor')}
             className="mb-3 ml-auto flex gap-0.5 self-center rounded-control bg-surface-2 p-0.5"
@@ -876,7 +880,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
                 <div className="p-3">
                   <LoadingRows rows={8} />
                 </div>
-              ) : gfq.isError ? (
+              ) : failed(gfq) ? (
                 <div className="p-3">
                   <ErrorState message={gfq.error.message} onRetry={() => gfq.refetch()} />
                 </div>

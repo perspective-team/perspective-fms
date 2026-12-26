@@ -173,7 +173,7 @@ describe('Assign: Next to load', () => {
     s.dispatch.onLoadState(DT, false, T0 + 10_000)
     s.dispatch.onLoadState(DT, true, T0 + 300_000) // muat di excavator lama tidak memicu
     expect(s.applied()).toEqual([])
-    s.dispatch.onCycle(DT, 'F1', T0 + 900_000, 'GF-DZ-T1')
+    s.dispatch.onCycle(DT, 'F1', T0 + 900_000)
     await s.flush()
     expect(s.applied()).toEqual(['order-next-load'])
     expect(s.info()).toMatchObject({ fleetId: 'F2', dumpGeofenceId: null })
@@ -186,14 +186,19 @@ describe('Assign: Next to load', () => {
 })
 
 describe('Assign: Dumping langsung', () => {
-  it('titik buang berlaku saat diterima, selesai saat ritase di area tujuan', async () => {
+  it('titik buang berlaku saat diterima, selesai saat buang di area tujuan', async () => {
     const s = setup(row({ id: 13, kind: 'dump_now', target: { dumpGeofenceId: 'GF-DZ-B1' } }))
     s.dispatch.onOrderAcked(13, DT, T0)
     await s.flush()
     expect(s.info()?.dumpGeofenceId).toBe('GF-DZ-B1')
-    s.dispatch.onCycle(DT, 'F1', T0 + 60_000, 'GF-DZ-T1')
+    const dump = (dumpGeofenceId: string, end: number) => ({
+      dumpGeofenceId,
+      dumpArriveAt: end - 120_000,
+      dumpEndAt: end,
+    })
+    s.dispatch.onDumped(DT, dump('GF-DZ-T1', T0 + 60_000), null)
     expect(s.dispatch.pendingFor(DT)).toEqual({ orderId: 13, kind: 'dump_now' })
-    s.dispatch.onCycle(DT, 'F1', T0 + 600_000, 'GF-DZ-B1')
+    s.dispatch.onDumped(DT, dump('GF-DZ-B1', T0 + 600_000), null)
     expect(s.dispatch.pendingFor(DT)).toBeNull()
   })
 })

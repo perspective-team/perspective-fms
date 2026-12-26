@@ -3,6 +3,7 @@ import { stateSeconds } from '@fms/db'
 import type { ShiftInfo } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { db, type Tx } from '../../db'
+import { listAccountNames } from '../activity/activity.repository'
 import type { CorrectionOf, ShiftKey } from './cutover.schema'
 
 // ------------------------------------------------------------------ tutup shift
@@ -29,10 +30,20 @@ export async function deleteClose(tx: Tx, s: ShiftKey): Promise<boolean> {
 }
 
 export async function closesSince(date: string) {
-  return db()<{ shiftDate: string; shiftCode: 'DS' | 'NS'; closedAt: Date; closedBy: string }[]>`
-    SELECT s.shift_date::text AS shift_date, s.shift_code, s.closed_at, coalesce(u.full_name, s.closed_by) AS closed_by
-    FROM shift_close s LEFT JOIN app_user u ON u.id = s.closed_by
-    WHERE s.shift_date >= ${date}`
+  const rows = await db()<{ shiftDate: string; shiftCode: 'DS' | 'NS'; closedAt: Date; closedBy: string }[]>`
+    SELECT shift_date::text AS shift_date, shift_code, closed_at, closed_by FROM shift_close
+    WHERE shift_date >= ${date}`
+  return named(rows, 'closedBy')
+}
+
+/** Id akun jadi nama. Dari core: `app_user` site cuma memuat akun yang punya akses ke site ini, bukan admin pusat. */
+async function named<K extends string, T extends Record<K, string>>(
+  rows: readonly T[],
+  key: K,
+): Promise<T[]> {
+  if (rows.length === 0) return []
+  const names = new Map((await listAccountNames()).map((a) => [a.id, a.name]))
+  return rows.map((r) => ({ ...r, [key]: names.get(r[key]) ?? r[key] }))
 }
 
 // ------------------------------------------------------------------------ baca
@@ -112,11 +123,13 @@ export async function sessions(s: ShiftKey) {
 }
 
 export async function history(s: ShiftKey) {
-  return db()<{ id: number; at: Date; actor: string; action: string; data: Record<string, unknown> }[]>`
-    SELECT a.id, a.ts AS at, coalesce(u.full_name, a.actor, '-') AS actor, a.action, a.data
-    FROM audit_log a LEFT JOIN app_user u ON u.id = a.actor
-    WHERE a.entity = 'shift' AND a.entity_id = ${`${s.shiftDate}:${s.shiftCode}`}
-    ORDER BY a.ts DESC, a.id DESC`
+  const rows = await db()<
+    { id: number; at: Date; actor: string; action: string; data: Record<string, unknown> }[]
+  >`
+    SELECT id, ts AS at, coalesce(actor, '-') AS actor, action, data FROM audit_log
+    WHERE entity = 'shift' AND entity_id = ${`${s.shiftDate}:${s.shiftCode}`}
+    ORDER BY ts DESC, id DESC`
+  return named(rows, 'actor')
 }
 
 export type StateRow = {

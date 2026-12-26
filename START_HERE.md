@@ -1,6 +1,6 @@
 # Mulai di sini
 
-Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-team/perspective-fms` (private, minta akses dulu). Cara jalanin singkat ada di `README.md`. Isi repo:
+Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-team/perspective-fms` (public, jangan commit file klien atau rahasia). Cara jalanin singkat ada di `README.md`. Isi repo:
 
 - **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
@@ -84,7 +84,7 @@ Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil scre
 MacBook (Terminal):
 ```bash
 make up        # semua di Docker, sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
-make seed      # sekali saja kalau site aktif masih kosong, app yang jalan di-restart otomatis
+make seed      # sekali saja kalau site masih kosong (site lebih dari satu: make seed SITE=<id>), worker dan simulator di-restart otomatis
 ```
 
 Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
@@ -109,7 +109,7 @@ perspective-fms/
   PROGRESS.md            checklist fase + catatan antar sesi
   apps/                  web (Next.js), worker, simulator
   packages/              domain (rumus), shared (tipe & channel), db (client & seed)
-  docs/                  spesifikasi (01 sampai 10)
+  docs/                  spesifikasi (01 sampai 17)
   prompts/               prompt siap paste
   data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
   data/master/           master data JSON

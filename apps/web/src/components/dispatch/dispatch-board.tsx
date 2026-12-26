@@ -2,7 +2,9 @@
 
 import {
   classifyMatchFactor,
+  type FleetMove,
   fleetFigures,
+  fleetOverLimit,
   fmtDuration,
   fmtNumber,
   fmtTimeSec,
@@ -47,7 +49,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
-import { FLEET_LIMIT_MESSAGE, initialTrucks, MAX_FLEET_TRUCKS } from '@/lib/fleet-limit'
+import { fleetLimitMessage, initialTrucks } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
@@ -55,6 +57,8 @@ import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib/orders'
 import { useOperators } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { filterFleetTrucks, matchesText } from './fleet-search'
@@ -102,7 +106,17 @@ type Suggestion = {
     unit: string
   }
 }
-type Board = { now: string; fleets: Fleet[]; trucks: Truck[]; orders: OrderLite[]; suggestions: Suggestion[] }
+type Board = {
+  now: string
+  fleets: Fleet[]
+  trucks: Truck[]
+  orders: OrderLite[]
+  /** perintah pindah fleet yang belum berlaku */
+  moves: FleetMove[]
+  suggestions: Suggestion[]
+  /** hauler terbanyak per fleet di site ini */
+  maxTrucks: number
+}
 type Preview = {
   from: { fleetId: string; before: Fig; after: Fig } | null
   to: { fleetId: string; before: Fig; after: Fig } | null
@@ -110,6 +124,7 @@ type Preview = {
 type Fig = { mf: number; prodPerHour: number; queueMin: number; hangMin: number }
 
 export function DispatchBoard() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const params = useSearchParams()
   const board = useQuery({
@@ -208,7 +223,7 @@ export function DispatchBoard() {
   }, [data?.orders])
 
   if (board.isPending || materials.isPending) return <LoadingRows rows={8} />
-  if (board.isError || materials.isError || !data)
+  if (failed(board) || failed(materials) || !data)
     return (
       <ErrorState
         message={board.error?.message ?? materials.error?.message ?? tr('Papan dispatch gagal dimuat')}
@@ -288,18 +303,23 @@ export function DispatchBoard() {
               )}
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button onClick={() => decideOnce({ id: s.id, decision: 'approve' })} disabled={decide.isPending}>
-              {tr('Setujui saran')}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => decideOnce({ id: s.id, decision: 'reject' })}
-              disabled={decide.isPending}
-            >
-              {tr('Abaikan')}
-            </Button>
-          </div>
+          {readOnly ? null : (
+            <div className="flex gap-2">
+              <Button
+                onClick={() => decideOnce({ id: s.id, decision: 'approve' })}
+                disabled={decide.isPending}
+              >
+                {tr('Setujui saran')}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => decideOnce({ id: s.id, decision: 'reject' })}
+                disabled={decide.isPending}
+              >
+                {tr('Abaikan')}
+              </Button>
+            </div>
+          )}
         </section>
       ))}
 
@@ -420,7 +440,7 @@ export function DispatchBoard() {
                     </div>
                   ) : null}
                   {f.isActive ? <OutTrucksNote ids={out} /> : null}
-                  {f.isActive ? null : (
+                  {f.isActive || readOnly ? null : (
                     <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
                       <Power /> {tr('Aktifkan fleet')}
                     </Button>
@@ -452,11 +472,11 @@ export function DispatchBoard() {
                       onReplace={() => setReplaceFor(t.id)}
                     />
                   ))}
-                  {f.isActive && trucks.length === 0 ? (
+                  {f.isActive && trucks.length === 0 && !readOnly ? (
                     <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
                   ) : null}
                 </div>
-                {f.isActive && trucks.length === 0 ? (
+                {f.isActive && trucks.length === 0 && !readOnly ? (
                   <button
                     type="button"
                     disabled={fleetAction.isPending}
@@ -518,6 +538,9 @@ export function DispatchBoard() {
       <ActivateDialog
         fleet={activate}
         unassigned={trucksIn(null)}
+        inFleet={activate ? trucksIn(activate.id).map((t) => t.id) : []}
+        moves={data.moves}
+        maxTrucks={data.maxTrucks}
         onClose={() => setActivate(null)}
         busy={fleetAction.isPending}
         onConfirm={(ids) =>
@@ -555,6 +578,7 @@ function TruckCard({
   /** perintah ke truk ini masih dikirim: menu dikunci supaya tidak terkirim dobel */
   busy: boolean
 }) {
+  const readOnly = useReadOnly()
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
   const act = useUnits((s) => s.units[t.id]?.act)
@@ -573,7 +597,7 @@ function TruckCard({
   const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
   // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
   const prod = unit && payload ? (rit ?? 0) * payload : null
-  const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
+  const replaceable = !readOnly && st === 'breakdown' && !!t.fleetId && !!onReplace
   const statusText = `${STATUS_LABEL[st]}${
     out
       ? `, ${tr('di luar hitungan match factor')}`
@@ -583,14 +607,15 @@ function TruckCard({
   }`
   return (
     <article
-      draggable
+      draggable={!readOnly}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/unit', t.id)
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
         // shrink-0: papan setinggi layar, tanpa ini kartu ikut gepeng (overflow-hidden) dan tidak ada yang di-scroll
-        'group relative flex shrink-0 cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
+        'group relative flex shrink-0 items-stretch overflow-hidden rounded-control border bg-surface-2',
+        !readOnly && 'cursor-grab active:cursor-grabbing',
         highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >
@@ -661,33 +686,37 @@ function TruckCard({
           </span>
         ) : null}
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={tr('Perintah untuk {0}', t.id)}
-          disabled={busy}
-          className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
-        >
-          <MoreVertical className="size-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>{tr('Kirim perintah ke {0}', t.id)}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => onCommand({ kind: 'standby', reasonCode: 'S06', label: tr('Menunggu perintah') })}
+      {readOnly ? null : (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={tr('Perintah untuk {0}', t.id)}
+            disabled={busy}
+            className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
           >
-            {tr('Standby, menunggu perintah')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>
-            {tr('Lanjut kerja')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
-            {tr('Isi BBM di Fuel Station')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
-            {tr('Ke Workshop')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <MoreVertical className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>{tr('Kirim perintah ke {0}', t.id)}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() =>
+                onCommand({ kind: 'standby', reasonCode: 'S06', label: tr('Menunggu perintah') })
+              }
+            >
+              {tr('Standby, menunggu perintah')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>
+              {tr('Lanjut kerja')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
+              {tr('Isi BBM di Fuel Station')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
+              {tr('Ke Workshop')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </article>
   )
 }
@@ -888,12 +917,18 @@ function MoveDialog({
 function ActivateDialog({
   fleet,
   unassigned,
+  inFleet,
+  moves,
+  maxTrucks,
   onClose,
   onConfirm,
   busy,
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
+  inFleet: string[]
+  moves: FleetMove[]
+  maxTrucks: number
   onClose: () => void
   onConfirm: (ids: string[]) => void
   busy: boolean
@@ -903,11 +938,20 @@ function ActivateDialog({
   // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
   // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
   useEffect(() => {
-    if (fleet) setPicked(initialTrucks(unassigned, fleet.calibration.truck_model))
+    if (!fleet) return
+    const coming = moves.filter((m) => m.fleetId === fleet.id).map((m) => m.unitId)
+    const room = maxTrucks - new Set([...inFleet, ...coming]).size
+    setPicked(initialTrucks(unassigned, fleet.calibration.truck_model, room))
   }, [fleet?.id])
   // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
   const ids = picked.filter((id) => unassigned.some((t) => t.id === id))
-  const over = ids.length > MAX_FLEET_TRUCKS
+  const waiting = fleetOverLimit({
+    fleetId: fleet?.id ?? null,
+    inFleet,
+    asked: [...inFleet, ...ids],
+    moves,
+    max: maxTrucks,
+  })
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -945,16 +989,16 @@ function ActivateDialog({
             </li>
           ))}
         </ul>
-        {over ? (
+        {waiting ? (
           <p role="alert" className="text-dense text-st-breakdown">
-            {tr(FLEET_LIMIT_MESSAGE)}
+            {fleetLimitMessage(maxTrucks, waiting.length)}
           </p>
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button disabled={busy || over} onClick={() => onConfirm(ids)}>
+          <Button disabled={busy || !!waiting} onClick={() => onConfirm(ids)}>
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>

@@ -1,15 +1,15 @@
 'use client'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Toaster, toast, useSonner } from 'sonner'
 import { BrandProvider } from '@/components/brand/brand-context'
 import { BrandIntro } from '@/components/brand/intro'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { shouldRetry } from '@/lib/api'
 import type { BrandLite } from '@/lib/brand'
 import { type Locale, setActiveLocale, tr } from '@/lib/i18n'
+import { createQueryClient } from '@/lib/query-client'
 import { useSiteId, useSitePathname } from '@/lib/site-router'
 
 const CAPTURE_KEY = 'fms.capture'
@@ -79,18 +79,7 @@ export function Providers({
   setActiveLocale(locale)
   useCaptureMode()
   const moved = useSiteReload()
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 15_000,
-            refetchOnWindowFocus: false,
-            retry: shouldRetry,
-          },
-        },
-      }),
-  )
+  const [client] = useState(createQueryClient)
   return (
     <BrandProvider brand={brand}>
       <QueryClientProvider client={client}>

@@ -30,6 +30,7 @@ import {
 } from '@/lib/cutover'
 import { tr } from '@/lib/i18n'
 import { useDelayCodes, useGeofences, useOperators } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { CLASS_LABEL, STATUS_LABEL } from '@/lib/status'
 import { FuelDialog, SessionHmDialog, StateDialog } from './correction-dialogs'
@@ -552,7 +553,7 @@ function StatesTab({
             : tr('Otomatis dari alat'),
     },
   ]
-  if (q.isError)
+  if (failed(q))
     return (
       <ErrorState
         title={tr('Riwayat status belum bisa dimuat')}

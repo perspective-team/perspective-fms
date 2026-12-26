@@ -16,6 +16,7 @@ import { type SearchOption, SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type SignProps, useRoads } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { readThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import { SIGN_LABEL } from './labels'
@@ -195,7 +196,7 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
         <div className="p-3">
           <LoadingRows rows={3} />
         </div>
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <div className="p-3">
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         </div>

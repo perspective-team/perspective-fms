@@ -64,8 +64,15 @@ export const GET = handle(async (req: Request) => {
         .then((cookie) => userForSite(cookie, siteId))
         .then((fresh) => {
           missed = 0
-          if (fresh) user = fresh
-          else close()
+          if (!fresh) {
+            close()
+            return
+          }
+          const roleChanged = fresh.role !== user.role || fresh.baseRole !== user.baseRole
+          user = fresh
+          // cuma browser ini: menu dan tombolnya dimuat ulang, sama seperti saat hak akses diubah
+          if (roleChanged)
+            send(JSON.stringify({ type: 'site_changed', data: { kind: 'access' } } satisfies UiEvent))
         })
         .catch((err) => logger.warn({ err }, 'akses SSE gagal dicek ulang'))
         .finally(() => {

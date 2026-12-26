@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, s } from './helpers'
 
 // Cari cepat (Ctrl/Cmd K): dibuka keyboard atau tombol Cari, Enter/klik membuka hasil, grup ikut hak akses.
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Cari cepat' })
@@ -7,6 +7,7 @@ const box = (page: Page) => page.getByRole('combobox', { name: 'Cari cepat' })
 
 test('keyboard: dt-103 lalu Enter membuka detail unit', async ({ page }) => {
   await login(page, 'dispatcher')
+  await page.goto(s('/live'))
   // jam baru muncul sesudah hydration, sebelum itu pintasan keyboard belum terpasang
   await expect(page.locator('header').getByRole('progressbar', { name: 'Progres shift' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
@@ -29,6 +30,7 @@ test('keyboard: dt-103 lalu Enter membuka detail unit', async ({ page }) => {
 
 test('tombol Cari: klik hasil menu membuka halamannya', async ({ page }) => {
   await login(page, 'dispatcher')
+  await page.goto(s('/live'))
   await page.getByRole('banner').getByRole('button', { name: /^Cari/ }).click()
   await box(page).fill('produksi')
   await page.getByRole('group', { name: 'Menu' }).getByRole('option').first().click()
@@ -37,6 +39,7 @@ test('tombol Cari: klik hasil menu membuka halamannya', async ({ page }) => {
 
 test('grup ikut hak akses: maintenance tidak melihat operator', async ({ page }) => {
   await login(page, 'maintenance')
+  await page.goto(s('/maintenance'))
   // jam baru muncul sesudah hydration, sebelum itu pintasan keyboard belum terpasang
   await expect(page.locator('header').getByRole('progressbar', { name: 'Progres shift' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')

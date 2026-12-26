@@ -12,8 +12,6 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers(),
 }))
-// banyak bcrypt dan transaksi per tes
-vi.setConfig({ testTimeout: 30_000 })
 let cookie: Record<string, unknown> = {}
 vi.mock('iron-session', () => ({ getIronSession: async () => cookie }))
 vi.mock('@/server/env', () => ({ env: () => ({ SESSION_SECRET: 'x'.repeat(32), COOKIE_SECURE: false }) }))
@@ -304,6 +302,32 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
       expect((await reset('t5-dua')).status).toBe(200)
     }))
 
+  it('password sementara belum diganti: site baru dan role semua site ditolak 409, ganti role dan cabut boleh', () =>
+    open(async () => {
+      await conn`UPDATE core.account SET must_change_password = true WHERE id = 't5-disp'`
+      as('t5-dev')
+      const wider = [
+        await grant('t5-disp', 't5b', { roleId: 'dispatcher', isActive: true }),
+        await grant('t5-disp', 't5b', { roleId: 'dispatcher' }),
+        await globalRole('t5-disp', 'central_admin'),
+      ]
+      for (const r of wider) {
+        expect(r.status).toBe(409)
+        expect(r.error?.message).toMatch(/^Password akun ini masih sementara/)
+      }
+      expect(await audits()).toHaveLength(0)
+      expect(await access('t5-disp')).toHaveLength(1)
+
+      expect((await grant('t5-disp', 't5a', { roleId: 'safety' })).status).toBe(200)
+      expect((await grant('t5-disp', 't5a', { isActive: false })).status).toBe(200)
+      expect((await grant('t5-disp', 't5a', { isActive: true })).status).toBe(200)
+      // aturan ini per ubahan: panelnya tidak ikut terkunci
+      expect((await list()).data.users.find((u: UserAdminRow) => u.id === 't5-disp').denied).toEqual({})
+
+      await conn`UPDATE core.account SET must_change_password = false WHERE id = 't5-disp'`
+      expect((await grant('t5-disp', 't5b', { roleId: 'dispatcher' })).status).toBe(200)
+    }))
+
   it('username tidak valid 400; username sudah ada 409', () =>
     open(async () => {
       const grants = [{ siteId: 't5a', roleId: 'safety' }]
@@ -353,6 +377,31 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
           to: { roleId: 'dispatcher', isActive: false },
         },
       })
+    }))
+
+  it('satu isian saja: yang tidak dikirim diambil dari baris yang berlaku, bukan dari layar pengirim', () =>
+    open(async () => {
+      // admin lain mencabut akses, lalu admin yang layarnya belum dimuat ulang cuma mengganti role
+      await grant('t5-disp', 't5a', { isActive: false })
+      const role = await grant('t5-disp', 't5a', { roleId: 'safety' })
+      expect(role.data.user.grants).toEqual([{ siteId: 't5a', roleId: 'safety', isActive: false }])
+      const on = await grant('t5-disp', 't5a', { isActive: true })
+      expect(on.data.user.grants).toEqual([{ siteId: 't5a', roleId: 'safety', isActive: true }])
+      expect((await audits()).map((a) => a.data)).toEqual([
+        { from: { roleId: 'dispatcher', isActive: true }, to: { roleId: 'dispatcher', isActive: false } },
+        { from: { roleId: 'dispatcher', isActive: false }, to: { roleId: 'safety', isActive: false } },
+        { from: { roleId: 'safety', isActive: false }, to: { roleId: 'safety', isActive: true } },
+      ])
+    }))
+
+  it('akses baru: role saja langsung aktif, tanpa role 400, body kosong 400', () =>
+    open(async () => {
+      as('t5-dev')
+      expect((await grant('t5-disp', 't5b', { isActive: true })).status).toBe(400)
+      expect((await grant('t5-disp', 't5a', {})).status).toBe(400)
+      expect(await audits()).toHaveLength(0)
+      const r = await grant('t5-disp', 't5b', { roleId: 'safety' })
+      expect(r.data.user.grants).toContainEqual({ siteId: 't5b', roleId: 'safety', isActive: true })
     }))
 
   it('role developer, central_admin, atau tidak dikenal di grant: 400', () =>
@@ -429,6 +478,8 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
       as('t5-dev')
       const made = await create({ title: 'Safety', grants: [{ siteId: 't5a', roleId: 'safety' }] })
       const again = await reset('t5-baru')
+      // orangnya sudah mengganti password: sebelum itu aksesnya tidak bisa ditambah
+      await conn`UPDATE core.account SET must_change_password = false WHERE id = 't5-baru'`
       await grant('t5-baru', 't5b', { roleId: 'manager', isActive: true })
       await status('t5-baru', false)
       await globalRole('t5-baru', 'central_admin')

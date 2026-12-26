@@ -10,6 +10,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { localized, tr } from '@/lib/i18n'
 import { type TrailHours, useFleets, type useTrail } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfType } from './labels'
@@ -332,7 +333,7 @@ export function TrailButton({
 
 function TrailStatus({ query }: { query: ReturnType<typeof useTrail> }) {
   if (query.isPending) return <p className="mt-1.5 text-label text-ink-3">{tr('Memuat jejak')}</p>
-  if (query.isError)
+  if (failed(query))
     return (
       <p className="mt-1.5 flex items-center gap-2 text-label text-st-breakdown">
         {tr('Jejak gagal dimuat.')}

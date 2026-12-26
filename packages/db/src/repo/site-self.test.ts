@@ -18,7 +18,9 @@ describe.skipIf(skip)('checkSiteRedis (DB sungguhan)', () => {
       await checkSiteRedis(sql, { id: 'bka', redisDb })
       const wrong = checkSiteRedis(sql, { id: 'bka', redisDb: 99 })
       await expect(wrong).rejects.toThrow(SiteRedisError)
-      await expect(wrong).rejects.toThrow(new RegExp(`FMS_REDIS_DB=99.* ${redisDb}\\b.*make site SITE=bka`))
+      await expect(wrong).rejects.toThrow(
+        new RegExp(`FMS_REDIS_DB=99.* ${redisDb}\\b.*make site-up SITE=bka`),
+      )
     })
   })
 

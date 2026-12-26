@@ -28,6 +28,7 @@ import { haulTabs, pickHaulTab } from '@/lib/haul-tab'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { useSiteRouter } from '@/lib/site-router'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
@@ -667,7 +668,7 @@ export function OverviewContent({ period, haulType }: { period: PeriodValue; hau
     <>
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Ringkasan gagal dimuat')}
           onRetry={() => void q.refetch()}

@@ -23,6 +23,7 @@ import { ApiError, api } from '@/lib/api'
 import type { ShiftRange, Trip } from '@/lib/cutover'
 import { tr } from '@/lib/i18n'
 import { type UnitStats, useOperators } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { STATUS_LABEL } from '@/lib/status'
 
 /** Yang bisa diubah dari panel unit Site Monitor. */
@@ -188,7 +189,7 @@ function TripsDialog({ unitId, shift, onClose }: Props & { shift: ShiftRange }) 
         </DialogHeader>
         {q.isPending ? (
           <LoadingRows rows={5} />
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <ErrorState
             title={tr('Ritase belum bisa dimuat')}
             message={q.error instanceof ApiError ? q.error.message : tr('Coba lagi sebentar.')}

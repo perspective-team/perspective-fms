@@ -13,6 +13,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { localized, tr } from '@/lib/i18n'
 import { useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useSitePath } from '@/lib/site-router'
 import {
   type ClassChip,
@@ -233,7 +234,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
 
       {master.isPending || (master.data && order === null) ? (
         <LoadingRows rows={8} />
-      ) : master.isError ? (
+      ) : failed(master) ? (
         <ErrorState
           title={tr('Daftar unit belum bisa dimuat')}
           message={master.error.message}

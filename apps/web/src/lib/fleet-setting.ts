@@ -2,11 +2,13 @@
 import type {
   FleetCycleBase,
   FleetIssue,
+  FleetMove,
   FleetPlanFigures,
   LoaderReplacementPlan,
   ReplacementPlan,
 } from '@fms/domain'
 import type { FleetCalibration, UnitStatus } from '@fms/shared'
+import { fleetLimitMessage } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
 
 export type FleetCard = {
@@ -62,6 +64,10 @@ export type TruckOption = {
 }
 
 export type FleetSetting = {
+  /** hauler terbanyak per fleet di site ini */
+  maxTrucks: number
+  /** perintah pindah fleet yang belum berlaku, ikut dihitung ke batas */
+  moves: FleetMove[]
   fleets: FleetCard[]
   fronts: FrontOption[]
   dumps: DumpOption[]
@@ -206,5 +212,7 @@ export function fleetIssueText(issue: FleetIssue, names: { front?: string | null
       return tr('{0} sedang breakdown, offline, atau maintenance. Pilih truk lain.', units)
     case 'trucks_need_active':
       return tr('Fleet nonaktif tidak boleh punya truk. Aktifkan fleet atau kosongkan pilihan truk.')
+    case 'too_many_trucks':
+      return fleetLimitMessage(issue.ref ?? '', issue.unitIds?.length)
   }
 }

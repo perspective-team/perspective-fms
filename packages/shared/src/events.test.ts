@@ -28,3 +28,9 @@ describe('kontrak jalan custom', () => {
     expect(ev.data.kind).toBe('road')
   })
 })
+
+describe('ganti profil site dihapus', () => {
+  it('perintah ganti profil site tidak dikenal lagi', () => {
+    expect(simCommandSchema.safeParse({ cmd: 'site_profile_reload' }).success).toBe(false)
+  })
+})

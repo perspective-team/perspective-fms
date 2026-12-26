@@ -32,7 +32,8 @@ type WithPassword = { user: UserAdminRow; temporaryPassword: string }
 function denialError(code: UserDenial): AppError {
   const message = denialText(code)
   if (code === 'not_visible') return new AppError(404, 'NOT_FOUND', message)
-  if (code === 'self' || code === 'other_site' || code === 'target_demo') return Errors.conflict(message)
+  if (['self', 'other_site', 'target_demo', 'password_pending'].includes(code))
+    return Errors.conflict(message)
   return new AppError(403, 'FORBIDDEN', message)
 }
 
@@ -66,20 +67,19 @@ async function managedSites(sql: Db | Tx, actor: UserActor): Promise<SiteRow[]> 
   return all.filter((s) => s.isActive && (actor.globalRole || actor.adminSites.includes(s.id)))
 }
 
-const targetOf = (a: repo.AccountGrants) => ({ ...a, siteIds: a.grants.map((g) => g.siteId) })
-
 /** Baris untuk pelaku ini: site di luar kelolaannya cuma jadi `otherSites`. */
 function toRow(actor: UserActor, sites: SiteRow[], a: repo.AccountGrants): UserAdminRow {
   const grants = a.grants.filter((g) => sites.some((s) => s.id === g.siteId))
   const denied: UserAdminRow['denied'] = {}
   const actions: Exclude<UserAction, { kind: 'create' }>[] = [
-    { kind: 'grant', siteId: sites[0]?.id ?? '' },
+    // mengubah akses yang ada; menambah site dinilai saat dikirim
+    { kind: 'grant', siteId: sites[0]?.id ?? '', isActive: false },
     { kind: 'status' },
     { kind: 'reset' },
     { kind: 'global_role', value: null },
   ]
   for (const action of actions) {
-    const code = userDenial(actor, targetOf(a), action)
+    const code = userDenial(actor, a, action)
     if (code) denied[action.kind] = code
   }
   return { ...a, grants, otherSites: grants.length < a.grants.length, denied }
@@ -149,7 +149,7 @@ function change(
 ): Promise<UserAdminRow> {
   return asActor(actorId, async (tx, actor) => {
     const target = await repo.lockAccount(tx, id)
-    const code = userDenial(actor, target && targetOf(target), action)
+    const code = userDenial(actor, target, action)
     if (code || !target) throw denialError(code ?? 'not_visible')
     await write(tx, actor, target)
     return readRow(tx, actor, id)
@@ -188,11 +188,15 @@ export function setGrant(
   actorId: string,
   id: string,
   siteId: string,
-  { roleId, isActive }: GrantInput,
+  input: GrantInput,
 ): Promise<UserAdminRow> {
-  return change(actorId, id, { kind: 'grant', siteId }, async (tx, actor, target) => {
-    await checkGrants(tx, actor, [{ siteId, roleId }])
+  const action = { kind: 'grant', siteId, isActive: input.isActive } as const
+  return change(actorId, id, action, async (tx, actor, target) => {
     const old = target.grants.find((g) => g.siteId === siteId)
+    // dari baris yang terkunci, bukan dari layar pengirim: admin lain bisa baru saja mengubahnya
+    const { roleId = old?.roleId, isActive = old?.isActive ?? true } = input
+    if (!roleId) throw Errors.badRequest(tr('Pilih role untuk site ini dulu.'))
+    await checkGrants(tx, actor, [{ siteId, roleId }])
     if (old?.roleId === roleId && old.isActive === isActive) return
     await repo.saveGrant(tx, id, { siteId, roleId, isActive })
     const from = old ? { roleId: old.roleId, isActive: old.isActive } : null

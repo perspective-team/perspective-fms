@@ -19,6 +19,7 @@ import {
   useUnitAssign,
   useUnitStats,
 } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -79,7 +80,7 @@ function AssignRows({
   const readOnly = useReadOnly()
   const q = useUnitAssign(unitId)
   const a = q.data?.assignment
-  if (q.isError) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
+  if (failed(q)) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
   return (
     <>
       <Row label={tr('Front loading')} onEdit={onEditFront}>

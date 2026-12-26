@@ -177,7 +177,6 @@ export type UiEvent =
           | 'materials'
           | 'fleets'
           | 'road'
-          | 'profile'
           | 'basemap'
           /** status konversi/upload berubah, peta aktif tetap: cuma daftar versi (Site Editor) yang diambil ulang */
           | 'basemap_status'

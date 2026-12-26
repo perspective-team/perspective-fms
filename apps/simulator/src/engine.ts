@@ -70,6 +70,9 @@ type Phase =
   | 'work' // excavator / dozer bekerja di tempat
   | 'patrol'
 
+/** Unit berhenti sementara; fase yang dilanjutkan ada di `resume`. */
+const INTERRUPTED: Phase[] = ['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop']
+
 type Behavior = 'truck' | 'loader' | 'dozer' | 'patrol' | 'parked'
 
 export type SimUnit = {
@@ -758,14 +761,14 @@ export class SimEngine {
   }
 
   private interrupt(u: SimUnit, phase: Phase, until: number) {
-    if (
-      u.phase !== phase &&
-      !['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop'].includes(u.phase)
-    ) {
-      u.resume = u.phase
-    }
+    if (u.phase !== phase && !INTERRUPTED.includes(u.phase)) u.resume = u.phase
     u.phase = phase
     u.phaseUntil = until
+  }
+
+  /** Yang sedang dikerjakan unit, juga selama berhenti sementara. */
+  private doing(u: SimUnit): Phase | null {
+    return INTERRUPTED.includes(u.phase) ? u.resume : u.phase
   }
 
   private resumeWork(u: SimUnit) {
@@ -1266,33 +1269,33 @@ export class SimEngine {
   }
 
   /**
-   * Belok ke titik buang `node` dari posisi sekarang: lewat simpul di depan pada path sekarang yang paling dekat
-   * total jaraknya, tanpa lompat posisi. Path tanpa daftar ruas (hasil sambungan): lanjut ke ujung path dulu.
+   * Belok ke simpul `node` dari posisi sekarang: lewat simpul di depan pada path sekarang yang paling dekat total
+   * jaraknya, tanpa lompat posisi. Simpul dicari dari titik path, jadi path hasil sambungan (tanpa daftar ruas) juga bisa.
    */
   private rerouteTo(u: SimUnit, node: string) {
     const cur = u.path
-    const g = this.world.graph
-    if (cur && cur.edges.length > 0 && cur.fromNode) {
-      const nodes = g.nodeSequence(cur.edges, cur.fromNode)
-      let along = 0
-      let best: { cost: number; i: number; rest: Path | null } | null = null
-      for (let i = 0; i < nodes.length; i++) {
-        if (i > 0) along += g.edges.get((cur.edges[i - 1] as EdgeRef).edge)?.lengthM ?? 0
-        if (along < u.d) continue
-        const n = nodes[i] as string
-        const rest = n === node ? null : this.tryRoute(n, node)
-        if (n !== node && !rest) continue
-        const cost = along - u.d + (rest?.lengthM ?? 0)
-        if (!best || cost < best.cost) best = { cost, i, rest }
+    if (cur) {
+      let best: { cost: number; i: number; id: string; rest: Path | null } | null = null
+      for (let i = pointAt(cur, u.d).segIndex + 1; i < cur.pts.length; i++) {
+        const n = this.world.graph.nearestNode(cur.pts[i] as XY)
+        if (!n || n.distanceM > 0.5) continue
+        const rest = n.id === node ? null : this.tryRoute(n.id, node)
+        if (n.id !== node && !rest) continue
+        const cost = (cur.cum[i] as number) - u.d + (rest?.lengthM ?? 0)
+        if (!best || cost < best.cost) best = { cost, i, id: n.id, rest }
       }
       if (best) {
-        const prefix = g.buildPath(
-          `${cur.id}:cut`,
-          cur.edges.slice(0, best.i),
-          cur.fromNode,
-          nodes[best.i] as string,
-        )
-        u.path = splicePath(`${u.id}:dump:${Math.round(this.simTime / 1000)}`, prefix, u.d, true, best.rest)
+        const end = best.i + 1
+        const prefix: Path = {
+          ...cur,
+          pts: cur.pts.slice(0, end),
+          cum: cur.cum.slice(0, end),
+          segs: cur.segs.slice(0, best.i),
+          cornerKmh: cur.cornerKmh.slice(0, end),
+          lengthM: cur.cum[best.i] as number,
+          toNode: best.id,
+        }
+        u.path = splicePath(`${u.id}:turn:${Math.round(this.simTime / 1000)}`, prefix, u.d, true, best.rest)
         u.d = 0
         return
       }
@@ -2292,7 +2295,9 @@ export class SimEngine {
         u.pendingLoadOrder = c.orderId
         return
       case 'dump_now': {
-        if (!c.dumpNode || !u.loaded) return
+        // sedang buang (juga yang diselingi Standby): selesai di tempat dan slotnya lepas di sana. Worker menutup
+        // perintahnya: batal, atau selesai kalau tujuannya memang area ini
+        if (!c.dumpNode || !u.loaded || this.doing(u) === 'dump') return
         this.setDumpOverride(u, c.dumpNode)
         u.pendingDump = null
         // sedang angkut: keluar antrian buang lama, belok ke titik buang baru dari posisi sekarang
@@ -2355,6 +2360,8 @@ export class SimEngine {
 
   /** Kembali ke kondisi awal: assignment awal, F5 nonaktif, breakdown & standby skenario diakhiri. */
   reset() {
+    // DB membatalkan semua perintah terbuka saat Reset demo: jangan "Terima" yang masih menunggu
+    this.pendingOrders = []
     this.applyWeather('cerah')
     this.slipperyUntil = 0
     for (const f of this.fleets.values()) f.active = f.def.active
@@ -2362,8 +2369,9 @@ export class SimEngine {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
       u.offlineUntil = 0
-      // Assign dilupakan: titik buang fleet lagi (DB juga dikembalikan Reset demo)
-      u.dumpOverride = null
+      // Assign dilupakan: titik buang fleet lagi (DB juga dikembalikan Reset demo). Truk yang sedang buang di titik
+      // khusus menyelesaikannya dulu (`dump` yang menghapusnya)
+      if (this.doing(u) !== 'dump') u.dumpOverride = null
       u.pendingDump = null
       u.pendingLoadOrder = null
       if (u.held) {
@@ -2383,6 +2391,30 @@ export class SimEngine {
             // truk bertablet yang diam: fleet diganti tanpa berangkat, jalan setelah Mulai kerja
             u.fleetId = target
           } else this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: target })
+        }
+        // perintah jalan yang sudah diterima (ke titik, bengkel, ikut rute) dan Dumping langsung juga dibatalkan DB:
+        // kembali ke siklus fleet, juga kalau sedang diselingi Standby
+        const f = u.fleetId ? this.fleets.get(u.fleetId) : undefined
+        const doing = this.doing(u)
+        const travel = doing === 'travel'
+        const paused = doing !== u.phase
+        const astray =
+          travel || ((doing === 'haul' || doing === 'queue_dump') && u.path?.toNode !== f?.dumpNode)
+        // operator asli yang jalan tanpa status Operasi (mis. ke bengkel) menyelesaikan perjalanannya
+        if (f && astray && (!travel || paused || !u.tablet || u.status === 'operating')) {
+          u.parkReason = null
+          u.parkHoldMs = undefined
+          this.leaveQueues(u)
+          this.rerouteTo(u, u.loaded ? f.dumpNode : f.loadNode)
+          u.stopAt = null
+          const next = u.loaded ? 'haul' : 'to_loader'
+          if (paused) u.resume = next
+          else u.phase = next
+          if (travel && !paused) this.setOpStatus(u, 'operating', null)
+          else if (travel && u.phase === 'standby' && !u.tablet) {
+            this.setOpStatus(u, 'operating', null)
+            this.resumeWork(u)
+          }
         }
       }
       // operator asli yang memutuskan kapan unit jalan lagi

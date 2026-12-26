@@ -14,13 +14,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
+import { limitUnsaved } from '@/lib/fleet-limit'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
+import { FleetLimitSection, useFleetLimit } from './fleet-limit-section'
 import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
-import { SiteProfileSection } from './site-profile-section'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -173,12 +176,13 @@ export function SettingsView({
 }: {
   nav?: React.ReactNode
   demo?: boolean
-  /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
+  /** role developer: tab Umum menampilkan sakelar Masuk cepat (API juga cuma menerima developer) */
   developer?: boolean
   /** site punya area dumping Internal / External: plan bulanan cuma tampil di tab Ringkasan jenis itu */
   haulPlan?: boolean
 }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
   const setDemoOpen = useDemoPanel((s) => s.setOpen)
@@ -190,6 +194,8 @@ export function SettingsView({
     .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
   const [section, setSection] = useState(0)
+  const [limit, setLimit] = useState<string | null>(null)
+  const storedLimit = useFleetLimit(developer).data?.maxTrucks
 
   useEffect(() => {
     if (q.data) setForm(toForm(q.data.effective))
@@ -234,7 +240,11 @@ export function SettingsView({
   const d = q.data
   const saved = d ? flat(toForm(d.effective)) : {}
   const changes = form && d ? Object.entries(flat(form)).filter(([k, v]) => v !== saved[k]).length : 0
-  const guard = useUnsavedGuard(changes > 0, () => d && setForm(toForm(d.effective)))
+  const unsaved = changes + (limitUnsaved(limit, storedLimit) ? 1 : 0)
+  const guard = useUnsavedGuard(unsaved > 0, () => {
+    if (d) setForm(toForm(d.effective))
+    setLimit(null)
+  })
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
@@ -245,7 +255,7 @@ export function SettingsView({
           'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai tanpa restart.',
         )}
         actions={
-          d && form ? (
+          d && form && !readOnly ? (
             <>
               <Button
                 variant="ghost"
@@ -270,7 +280,7 @@ export function SettingsView({
       {nav}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || mq.isError ? (
+      ) : failed(q) || failed(mq) ? (
         <ErrorState
           message={q.error?.message ?? mq.error?.message ?? tr('Pengaturan gagal dimuat')}
           onRetry={() => {
@@ -422,9 +432,9 @@ export function SettingsView({
               </dl>
             </section>
           ) : null}
-          {tab === 'general' && developer ? <SiteProfileSection /> : null}
+          {tab === 'general' && developer ? <FleetLimitSection text={limit} setText={setLimit} /> : null}
           {tab === 'general' && developer ? <QuickLoginSection /> : null}
-          {tab === 'demo' && demo ? (
+          {tab === 'demo' && demo && !readOnly ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
               <header className="border-b border-line-subtle px-5 py-3">
                 <h2 className="text-section font-semibold text-ink">Demo Panel</h2>
@@ -458,7 +468,7 @@ export function SettingsView({
       ) : null}
       <DiscardDialog
         open={guard.pendingHref !== null}
-        count={changes}
+        count={unsaved}
         onStay={guard.stay}
         onLeave={guard.leave}
       />
@@ -492,6 +502,7 @@ function NumberRow(p: {
             id={p.id}
             inputMode="decimal"
             aria-required
+            disabled={useReadOnly()}
             value={p.value}
             aria-invalid={!!p.error}
             aria-describedby={`${p.id}-hint`}

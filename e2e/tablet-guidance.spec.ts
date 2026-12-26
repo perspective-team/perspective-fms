@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { truckOnRoute } from './db'
 import { PASSWORD, s } from './helpers'
 import {
   dismissBanners,
@@ -22,7 +23,8 @@ test.describe('tablet pemandu arah', () => {
       delete (window as any).speechSynthesis
     })
     try {
-      await startTabletShift(page, 'DT-103')
+      const unit = await truckOnRoute()
+      await startTabletShift(page, unit)
       await waitTabletMain(page, 'Shift selesai')
       const state = await tabletState(page)
       expect(state.fleet?.haulSteps?.length ?? 0, 'langkah rute haul').toBeGreaterThan(0)
@@ -64,7 +66,7 @@ test.describe('tablet pemandu arah', () => {
       await expect(card).toBeVisible({ timeout: 20_000 })
       await page.waitForTimeout(3_000)
       await expect(notice).toHaveCount(0)
-      await page.getByText('DT-103', { exact: true }).first().click()
+      await page.getByText(unit, { exact: true }).first().click()
       // pengumuman pertama baru jatuh tempo 300 m sebelum manuver; truk bisa masih ratusan meter jauhnya
       // shortcut: tergantung posisi truk live, ganti dengan posisi tetap kalau masih flaky
       // simulator dipercepat supaya truk cepat sampai titik pengumuman

@@ -10,6 +10,7 @@ import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 
 type Stats = {
   period: { label: string }
@@ -74,7 +75,7 @@ export function BreakdownStats() {
       </div>
       {q.isPending ? (
         <LoadingRows rows={4} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Statistik gagal dimuat')}
           onRetry={() => void q.refetch()}

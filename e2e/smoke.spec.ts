@@ -13,7 +13,9 @@ async function login(page: Page, username = 'dispatcher') {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()
-  await expect(page).toHaveURL(/\/live/)
+  await expect(page).not.toHaveURL(/\/login/)
+  // akun demo bisa punya lebih dari satu site: login mendarat di Semua site
+  await page.goto(s('/live'))
 }
 
 test.beforeAll(async ({ request }) => {

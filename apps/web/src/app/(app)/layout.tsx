@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ReadOnlyProvider value={readOnly}>
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <SiteTimeZoneSync siteTz={siteTimeZone()} />
-        <LiveConnector />
+        <LiveConnector role={user.role} />
         <Suspense fallback={null}>
           <AccessWatcher
             siteId={siteId}

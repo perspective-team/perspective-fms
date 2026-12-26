@@ -27,10 +27,11 @@ BEGIN
       CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END;
   END IF;
 
-  -- `role` di sini tabel lama site itu, belum punya central_admin: menu role itu di core tidak disentuh dan tidak dibandingkan
+  -- `role` di sini tabel lama site itu, belum punya central_admin: menu role itu di core tidak disentuh dan tidak dibandingkan.
+  -- Database lama juga belum kenal menu `cutover`: milik core dipertahankan dan tidak dihitung beda
   IF NOT EXISTS (SELECT 1 FROM core.account_site WHERE site_id <> s) THEN
     -- site pertama: menu yang sudah diatur di site itu jadi milik core
-    DELETE FROM core.role_access WHERE role_id IN (SELECT id FROM role);
+    DELETE FROM core.role_access WHERE role_id IN (SELECT id FROM role) AND access_key <> 'cutover';
     INSERT INTO core.role_access SELECT role_id, access_key FROM role_access;
     UPDATE core.role c SET home_key = r.home_key FROM role r WHERE r.id = c.id;
     -- riwayat perubahannya ikut pindah: panel Hak akses membaca core. Dihapus dari log site, karena Log aktivitas
@@ -43,7 +44,7 @@ BEGIN
       (SELECT 'cuma di site: ' || role_id || ' ' || access_key AS d FROM (SELECT role_id, access_key FROM role_access
         EXCEPT SELECT role_id, access_key FROM core.role_access) x)
       UNION ALL (SELECT 'cuma di core: ' || role_id || ' ' || access_key FROM (SELECT role_id, access_key FROM core.role_access
-        WHERE role_id IN (SELECT id FROM role) EXCEPT SELECT role_id, access_key FROM role_access) y)
+        WHERE role_id IN (SELECT id FROM role) AND access_key <> 'cutover' EXCEPT SELECT role_id, access_key FROM role_access) y)
       UNION ALL (SELECT 'halaman awal ' || r.id || ': core ' || c.home_key || ', site ' || r.home_key
         FROM role r JOIN core.role c USING (id) WHERE r.home_key <> c.home_key)) q;
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'menu per role beda: %. ROLES=core: site ini ikut menu yang sudah ada di core', bad; END IF;

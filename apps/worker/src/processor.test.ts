@@ -211,7 +211,7 @@ describe('Processor: tiba di tujuan perintah', () => {
     )
   })
 
-  it('muatan truk diteruskan ke dispatch (pemicu Next to dump)', () => {
+  it('muatan truk diteruskan ke dispatch (pemicu Next to dump), juga menurut front saja', () => {
     const interp = interpretation({ x: 5, y: 0 })
     const p = makeProcessor([liveUnit('DT-103', {})], interp)
     const onLoad = vi.spyOn(p.dispatch as Dispatch, 'onLoadState')
@@ -219,9 +219,42 @@ describe('Processor: tiba di tujuan perintah', () => {
     interp.loaded = true
     interp.ts = TS + 65_000
     p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString() } as never)
+    const payload = 0
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString(), payload } as never)
     expect(onLoad.mock.calls).toEqual([
-      ['DT-103', false, TS + 60_000],
-      ['DT-103', true, TS + 65_000],
+      ['DT-103', false, TS + 60_000, false],
+      ['DT-103', true, TS + 65_000, true],
+      ['DT-103', false, TS + 65_000, true],
+    ])
+  })
+})
+
+describe('Processor: ritase tercatat', () => {
+  it.each([
+    [undefined, null],
+    [0, false],
+    [85.2, true],
+  ])('muatan %s: dump diperiksa sebelum ritase dihitung, dengan sensor %s', (payload, sensor) => {
+    const cycle = {
+      status: 'valid',
+      suspectReason: null,
+      loadGeofenceId: 'GF-LZ-01',
+      loaderUnitId: null,
+      materialCode: 'OB',
+      dumpGeofenceId: 'GF-DZ-T1',
+      dumpArriveAt: TS + 30_000,
+      dumpEndAt: TS + 60_000,
+    }
+    const p = makeProcessor([liveUnit('DT-101', {})], { ...interpretation({ x: 5, y: 0 }), cycle })
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    Object.assign(ctx, { materials: new Map(), payloads: [] })
+    const calls: unknown[][] = []
+    vi.spyOn(p.dispatch as Dispatch, 'onDumped').mockImplementation((...a) => void calls.push(['dump', ...a]))
+    vi.spyOn(p.dispatch as Dispatch, 'onCycle').mockImplementation((...a) => void calls.push(['cycle', ...a]))
+    p.handleTelemetry({ v: 1, unitId: 'DT-101', ts: new Date(TS + 60_000).toISOString(), payload } as never)
+    expect(calls).toEqual([
+      ['dump', 'DT-101', cycle, sensor],
+      ['cycle', 'DT-101', 'F1', TS + 60_000],
     ])
   })
 })
@@ -379,7 +412,7 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
       },
       end,
     )
-    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end, undefined)
+    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
   })
 })
 

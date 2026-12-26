@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { smoothLine } from './draw'
 import { ListGroup, useCollapsed } from './list-group'
@@ -269,7 +270,7 @@ export function RoadList({
           <div className="p-3">
             <LoadingRows rows={8} />
           </div>
-        ) : q.isError ? (
+        ) : failed(q) ? (
           <div className="p-3">
             <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
           </div>

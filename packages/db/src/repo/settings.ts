@@ -1,5 +1,12 @@
 /** Pengaturan site dari halaman Pengaturan (tabel site_setting). */
-import { EMPTY_SETTINGS, ruleOverridesSchema, type SiteSettings, targetOverridesSchema } from '@fms/shared'
+import {
+  DEFAULT_FLEET_TRUCKS,
+  EMPTY_SETTINGS,
+  fleetLimitSchema,
+  ruleOverridesSchema,
+  type SiteSettings,
+  targetOverridesSchema,
+} from '@fms/shared'
 import type { Db, DbTx } from '../client'
 
 /** Baca override. Nilai rusak di DB diabaikan (pakai default) supaya worker tidak mati. */
@@ -18,9 +25,16 @@ export async function loadSettings(sql: Db | DbTx): Promise<SiteSettings> {
   return out
 }
 
+/** Hauler terbanyak per fleet di site ini. Belum diatur atau nilainya rusak = bawaan. */
+export async function loadFleetLimit(sql: Db | DbTx): Promise<number> {
+  const [r] = await sql<{ value: unknown }[]>`SELECT value FROM site_setting WHERE key = 'fleet_limit'`
+  const p = fleetLimitSchema.safeParse(r?.value)
+  return p.success ? p.data.maxTrucks : DEFAULT_FLEET_TRUCKS
+}
+
 export async function saveSetting(
   sql: Db | DbTx,
-  key: 'rules' | 'targets',
+  key: 'rules' | 'targets' | 'fleet_limit',
   value: unknown,
   actor: string | null,
 ): Promise<void> {

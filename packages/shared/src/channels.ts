@@ -11,7 +11,7 @@ export const STREAMS = {
 
 /**
  * Jaring pengaman produsen saja: worker memangkas stream sampai id yang sudah di-ACK (XTRIM MINID).
- * Telemetri sekitar 320 byte per entri, 500k sekitar 160 MB (Redis 512 MB), sekitar 28 menit worker mati di 300 unit.
+ * Telemetri sekitar 320 byte per entri, 500k sekitar 160 MB (Redis 1 GB, dipakai semua site), sekitar 28 menit worker mati di 300 unit.
  */
 export const STREAM_MAXLEN = {
   telemetryRaw: 500_000,
@@ -26,8 +26,6 @@ export const CONSUMER_GROUPS = {
 
 const CHANNELS_SHAPE = {
   simCommand: 'cmd:sim',
-  /** perintah ke worker (ganti profil site = seed ulang), lihat `workerCommandSchema` */
-  workerCommand: 'cmd:worker',
   uiEvents: 'ui:events',
   uiUnit: (unitId: string) => `ui:unit:${unitId}`,
 }
@@ -37,7 +35,6 @@ export function channelsFor(siteId: string): typeof CHANNELS_SHAPE {
   if (!siteId) throw new Error('channelsFor: id site kosong')
   return {
     simCommand: `${siteId}:${CHANNELS_SHAPE.simCommand}`,
-    workerCommand: `${siteId}:${CHANNELS_SHAPE.workerCommand}`,
     uiEvents: `${siteId}:${CHANNELS_SHAPE.uiEvents}`,
     uiUnit: (unitId: string) => `${siteId}:${CHANNELS_SHAPE.uiUnit(unitId)}`,
   }
@@ -60,7 +57,7 @@ export const KEYS = {
    * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
    */
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
-  /** jumlah PIN tablet salah per operator (TTL = jeda 30 detik, dihapus saat PIN benar) */
+  /** percobaan PIN tablet per operator, dihitung sebelum dicocokkan (TTL = jeda 30 detik, dihapus saat PIN benar) */
   tabletPinFails: (operatorId: string) => `tablet:pin_fail:${operatorId}`,
   /** operator yang dipilih control room untuk unit ini, menunggu login di tablet (TTL satu shift) */
   tabletExpected: (unitId: string) => `tablet:expected:${unitId}`,
@@ -76,9 +73,4 @@ export const KEYS = {
   shiftSchedule: 'shift:schedule',
   /** counter versi jadwal shift (`INCR` tiap simpan/batal/seed); web memuat ulang cache jadwal kalau berubah */
   shiftScheduleVersion: 'shift:schedule:version',
-  /**
-   * Status ganti profil site, JSON `SiteProfileJob`. Ditulis web (antri) dan worker (proses, hasil); dibaca
-   * Pengaturan > Umum dan simulator (menunggu seed selesai sebelum memuat peta). Tidak dihapus seed.
-   */
-  siteProfileJob: 'site_profile:job',
 } as const

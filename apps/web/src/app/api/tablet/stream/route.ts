@@ -5,7 +5,7 @@ import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { createTabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
-import { currentSite } from '@/server/site-context'
+import { currentSite, findSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -21,6 +21,7 @@ const HEARTBEAT_MS = 5000
  */
 export const GET = handle(async (req: Request) => {
   const t = await requireTablet()
+  const siteId = currentSite().id
   return sseResponse(req, async (send, _comment, close) => {
     const [snap, clock] = await Promise.all([redis().get(KEYS.liveSnapshot), redis().hgetall(KEYS.simClock)])
     const snapUnits: UnitLite[] = snap ? JSON.parse(snap) : []
@@ -35,10 +36,11 @@ export const GET = handle(async (req: Request) => {
       }),
     )
     // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung).
-    // Sesi sudah ditutup (Shift selesai, login lain, timeout) atau lewat umur maksimal login: stream ditutup, tablet menyambung ulang lalu dapat 401.
+    // Sesi sudah ditutup (Shift selesai, login lain, timeout), lewat umur maksimal login, atau site dinonaktifkan:
+    // stream ditutup, tablet menyambung ulang lalu dapat 401 atau 404.
     const seen = setInterval(() => {
-      liveSession(t.sessionId)
-        .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
+      Promise.all([liveSession(t.sessionId), findSite(siteId)])
+        .then(([ok, site]) => (ok && site ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
     const beat = setInterval(
@@ -51,7 +53,7 @@ export const GET = handle(async (req: Request) => {
       t.unitId,
       snapUnits.find((u) => u.id === t.unitId),
     )
-    const unsubscribe = hubFor(currentSite().id).subscribe((ev: UiEvent, raw, unitId) => {
+    const unsubscribe = hubFor(siteId).subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && ev.type === 'units') {
         const data = pickUnits(ev.data)

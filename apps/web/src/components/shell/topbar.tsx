@@ -27,6 +27,7 @@ import {
 import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
+import { failed, useRequestsFailing } from '@/lib/query-client'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
@@ -111,7 +112,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
-        ) : list.isError ? (
+        ) : failed(list) ? (
           <p className="px-2 py-3 text-dense text-ink-2">
             {tr('Gagal memuat alert. Buka Fleet Update untuk mencoba lagi.')}
           </p>
@@ -168,7 +169,8 @@ export function TopBar({
   menuKeys: AccessKey[]
 }) {
   const brand = useBrand()
-  const connection = useLive((s) => s.connection)
+  const stream = useLive((s) => s.connection)
+  const connection = useRequestsFailing() ? 'offline' : stream
   const openAlerts = useLive((s) => s.openAlerts)
   const muted = useLive((s) => s.muted)
   const setMuted = useLive((s) => s.setMuted)

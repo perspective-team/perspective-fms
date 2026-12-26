@@ -229,8 +229,6 @@ export const EN: Record<string, string> = {
   // berlaku langsung (components/shell/access-watcher.tsx)
   'Hak akses kamu diperbarui': 'Your access rights were updated',
   'Akses ke {0} sudah dicabut': 'Access to {0} was revoked',
-  'Akun ini belum punya akses ke site mana pun. Hubungi admin.':
-    'This account has no access to any site yet. Contact an admin.',
   'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
@@ -621,7 +619,21 @@ export const EN: Record<string, string> = {
   'Produksi shift': 'Shift production',
   '{0} {1}, {2} rit': '{0} {1}, {2} trips',
   'Hauler tersedia': 'Available haulers',
-  'Satu fleet maksimal 60 hauler.': 'A fleet can have at most 60 haulers.',
+  'Satu fleet maksimal {0} hauler.': 'A fleet can have at most {0} haulers.',
+  'Satu fleet maksimal {0} hauler, termasuk {1} truk yang sedang menuju fleet ini.':
+    'A fleet can have at most {0} haulers, counting those already on their way to it ({1}).',
+  'Satu fleet maksimal 200 hauler.': 'A fleet can have at most 200 haulers.',
+  'Batas hauler per fleet': 'Hauler limit per fleet',
+  'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.':
+    'Applies when a fleet is created, edited, imported, or activated, while moving a single truck is always allowed. Fleets already above the limit stay as they are. Visible to developers only.',
+  'Hauler maksimal': 'Maximum haulers',
+  'Isi angka {0} sampai {1}': 'Enter a number from {0} to {1}',
+  'Batas hauler gagal dimuat': 'Could not load the hauler limit',
+  'Batas hauler disimpan dan langsung berlaku': 'Hauler limit saved and in effect now',
+  'Batas hauler harus angka bulat.': 'The hauler limit must be a whole number.',
+  'Batas hauler minimal 1.': 'The hauler limit must be at least 1.',
+  'Batas hauler maksimal 200.': 'The hauler limit can be at most 200.',
+  'Ubah batas hauler per fleet': 'Change the hauler limit per fleet',
   Hauler: 'Hauler',
   '{0} truk, muatan {1} {2}/rit': '{0} trucks, payload {1} {2}/trip',
   'Di fleet ini': 'In this fleet',
@@ -917,8 +929,8 @@ export const EN: Record<string, string> = {
     'Point {0} is not connected by road to the other end of active fleet {1}. Pick another point.',
   'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.':
     'This area is used by active fleet {0} and needs a stop point on the road. Enlarge the area until it covers a road node.',
-  'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
-    'Route {0} will be recalculated and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} ikut dihitung ulang dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'Route {0} will be recalculated and up to {1} trucks get a new order. Confirm before saving.',
   'Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.':
     'Route {0} could not be recalculated. Save this fleet again from Fleet setup.',
   'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, seret bulatan kuning di atas kotak untuk memutar (tahan Shift: per 15 derajat), klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
@@ -2505,8 +2517,8 @@ export const EN: Record<string, string> = {
   'Fleet bawaan site tidak bisa dihapus': 'A built-in site fleet cannot be deleted',
   'Sudah punya riwayat, cukup nonaktifkan': 'Has history, deactivate instead',
   'Ubah rute {0}?': 'Change the route of {0}?',
-  '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.':
-    '{0} trucks get a new assignment order on the tablet. Loaded trucks dump at the old point first, then use the new route.',
+  'Sampai {0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.':
+    'Up to {0} trucks get a new assignment order on the tablet. Loaded trucks dump at the old point first, then use the new route.',
   'Simpan dan kirim perintah': 'Save and send orders',
   'Rute {0} dan {1} ikut dihapus.': 'Routes {0} and {1} are deleted too.',
   'Pratinjau rute: garis tebal angkut, garis putus-putus kembali':
@@ -2657,8 +2669,8 @@ export const EN: Record<string, string> = {
     'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
   '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
     '{0} or its front area was just taken by another active fleet. Reload, then pick another excavator.',
-  'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
-    'The route of {0} changes and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} berubah dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'The route of {0} changes and up to {1} trucks get a new order. Confirm before saving.',
   '{0} masih aktif. Nonaktifkan dulu sebelum menghapus.':
     '{0} is still active. Deactivate it before deleting.',
   '{0} fleet bawaan site, tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
@@ -3220,6 +3232,24 @@ export const EN: Record<string, string> = {
   // halaman Pengguna (25 Des)
   'Pengguna|judul': 'Users',
   'Semua site': 'All sites',
+  // halaman Semua site (25 Des)
+  'Kondisi shift berjalan di tiap site yang bisa kamu buka.': 'The current shift at each site you can open.',
+  'Daftar site belum bisa dimuat': 'The site list could not be loaded',
+  'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
+  'Minta admin memberi akses.': 'Ask an admin to give access.',
+  'Data terputus': 'Data interrupted',
+  'Tidak terjangkau': 'Unreachable',
+  'Buka site': 'Open site',
+  'Role kamu di site ini belum punya menu. Minta admin menambah akses.':
+    'Your role at this site has no menu yet. Ask an admin to add access.',
+  'Angka muncul begitu alat di site ini mengirim data.':
+    'Figures appear once equipment at this site sends data.',
+  'Angka shift belum tersedia.': 'Shift figures are not available yet.',
+  'Data site ini tidak bisa dibaca. Dicoba lagi otomatis.':
+    'The data of this site cannot be read. Retrying automatically.',
+  'Data terakhir {0} menit lalu': 'Last data {0} min ago',
+  'Data terakhir {0} jam lalu': 'Last data {0} h ago',
+  'Data terakhir {0} hari lalu': 'Last data {0} days ago',
   '{0} sampai {1} dari {2}': '{0} to {1} of {2}',
   'Baris per halaman': 'Rows per page',
   'Halaman sebelumnya': 'Previous page',
@@ -3246,6 +3276,10 @@ export const EN: Record<string, string> = {
   'Cabut akses {0} di {1}?': 'Revoke access for {0} at {1}?',
   'Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.':
     'This account can no longer open that site. Its role is kept, so it can be turned on again.',
+  'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+    'This account can no longer open that site. Its password is still temporary, so access can only be turned on again after the person changes it.',
+  'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+    'Access for this account is turned off at every site. Its password is still temporary, so access can only be turned on again after the person changes it.',
   'Cabut akses': 'Revoke access',
   'Jadikan {0} {1}?': 'Make {0} a {1}?',
   'Cabut role semua site dari {0}?': 'Remove the role for all sites from {0}?',
@@ -3279,6 +3313,8 @@ export const EN: Record<string, string> = {
   Akun: 'Account',
   'Akun control room dan akses tiap site.': 'Control room accounts and their access to each site.',
   'Daftar pengguna belum bisa dimuat': 'The user list could not be loaded',
+  'Daftar belum bisa diperbarui. Yang tampil adalah data terakhir.':
+    'The list could not be refreshed. You are seeing the last data.',
   'Cari nama atau username': 'Search name or username',
   'Semua status': 'All statuses',
   'Tidak ada pengguna yang cocok': 'No matching users',
@@ -3397,6 +3433,9 @@ export const EN: Record<string, string> = {
     'Demo accounts use the demo password and cannot open every site. Create a new account for this person.',
   'Akun ini juga dipakai di site lain. Minta admin pusat yang mengubahnya.':
     'This account is also used at another site. Ask a central admin to change it.',
+  'Password akun ini masih sementara. Minta orangnya masuk dan mengganti password dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.':
+    'This account still uses its temporary password. Ask the person to log in and change it first, then try again. For a new account, give all sites at once when you create it.',
+  'Pilih role untuk site ini dulu.': 'Choose a role for this site first.',
   'Cuma developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',
   'Username harus 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip':
     'Username must be 3 to 32 lowercase letters, digits, dots, underscores, or hyphens',
@@ -3413,36 +3452,8 @@ export const EN: Record<string, string> = {
   'Password salah': 'Wrong password',
   'Akun nonaktif': 'Account inactive',
   'Diblokir sementara (terlalu banyak percobaan)': 'Temporarily blocked (too many attempts)',
-  // Pengaturan > Umum > Profil site (developer)
+  // label log lama (site_profile_switch)
   'Ganti profil site': 'Switch site profile',
-  'Profil site': 'Site profile',
-  'Data master, peta, dan zona waktu site yang dipakai demo. Cuma terlihat oleh developer.':
-    'Master data, map, and site time zone used by the demo. Visible to developers only.',
-  'Profil site gagal dimuat': 'Site profile could not be loaded',
-  'Belum ada profil site. Cek folder data di server.':
-    'No site profiles yet. Check the data folder on the server.',
-  'Pakai profil ini': 'Use this profile',
-  'Ganti profil site ke {0}?': 'Switch site profile to {0}?',
-  'Semua data sekarang (unit, operator, ritase, histori, pengaturan, dan log aktivitas) dihapus lalu diganti data profil ini. Proses butuh beberapa menit dan tidak bisa dibatalkan. Selama proses, peta dan tablet berhenti, lalu worker dan simulator menyala ulang.':
-    'All current data (units, operators, trips, history, settings, and activity log) is deleted and replaced with this profile. It takes a few minutes and cannot be cancelled. During the process the map and tablets stop, then the worker and simulator restart.',
-  'Hapus data dan ganti profil': 'Delete data and switch profile',
-  'Gagal meminta ganti profil site': 'Failed to request the site profile switch',
-  'Menunggu worker': 'Waiting for the worker',
-  'Menghentikan simulator dan worker': 'Stopping simulator and worker',
-  'Mengisi master data dan peta': 'Loading master data and map',
-  'Mengisi histori': 'Loading history',
-  'Menyusun ringkasan harian': 'Building daily summaries',
-  'Sedang seed ulang ke {0}: {1}.': 'Reseeding to {0}: {1}.',
-  'Selesai: profil {0} aktif sejak {1}.': 'Done: profile {0} active since {1}.',
-  'Mode make dev: worker dan simulator berhenti sesudah seed, jalankan ulang make dev.':
-    'make dev mode: the worker and simulator stop after the seed, run make dev again.',
-  'Gagal ganti ke profil {0}. Cek log worker, perbaiki, lalu coba lagi.':
-    'Could not switch to profile {0}. Check the worker log, fix it, then try again.',
-  'Profil ini sudah aktif. Pilih profil lain.': 'This profile is already active. Choose another profile.',
-  'Ganti profil site masih berjalan. Tunggu sampai selesai, lalu coba lagi.':
-    'A site profile switch is still running. Wait until it finishes, then try again.',
-  'Worker tidak jalan, profil tidak diganti. Nyalakan worker (make up atau make dev) lalu coba lagi.':
-    'The worker is not running, the profile was not switched. Start the worker (make up or make dev) and try again.',
   // P2H dari template per kelas unit (Fase 7). Label poin form klien = data, tampil apa adanya.
   'Isian P2H tidak cocok dengan formulir unit ini. Muat ulang tablet lalu isi lagi.':
     "The P2H answers do not match this unit's form. Reload the tablet and fill it in again.",
@@ -3595,11 +3606,6 @@ export const EN: Record<string, string> = {
   'File peta': 'Map file',
   'File logo': 'Logo file',
   'Lewati animasi pembuka': 'Skip intro animation',
-  // pindah site lewat server (Abel 21 Des)
-  'Data tiap site terpisah. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
-    'Data is kept separate for each site. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',
-  'Ganti site sekarang lewat server supaya data site lain tidak hilang. Jalankan make site-prod SITE={0} di server.':
-    'Switch sites on the server so other sites keep their data. Run make site-prod SITE={0} on the server.',
   // HM ketik lagi, terisi HM sistem (Abel 16 Des)
   'Isi HM awal dulu.': 'Enter the start HM first.',
   'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.':

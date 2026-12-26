@@ -34,6 +34,6 @@ Butuh `numpy scipy shapely contourpy networkx pillow openpyxl`. Hasil build terc
   IMIP, cabang Pit DS, front BR1, akses Pit BR 23, mess/workshop/fuel/parkir dekat TSP. Node wajib `PARK`, `WS`,
   `FS`, `OFF` ada.
 - Basemap `basemap-{dark,light}[@2x].webp` gaya sama dengan peta bka (hillshade + kanopi), tapi medan dan blok
-  bangunan IMIP dikarang. Untuk gambar asli: upload GeoTIFF/KMZ di Pengaturan > Peta dasar.
-- Jalan, geofence, dan rute bisa diperbaiki di Site Editor setelah `make site SITE=mbma`. Kalau mau dibangun
-  ulang dari script, jalankan lagi lalu `make seed` (data site MBMA diganti).
+  bangunan IMIP dikarang. Untuk gambar asli: upload GeoPDF/GeoTIFF di Site Editor > tab Peta.
+- Jalan, geofence, dan rute bisa diperbaiki di Site Editor setelah `make site-add SITE=mbma`. Kalau mau dibangun
+  ulang dari script, jalankan lagi lalu `make seed SITE=mbma` (data site MBMA diganti).

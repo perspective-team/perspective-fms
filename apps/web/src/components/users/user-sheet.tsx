@@ -1,7 +1,8 @@
 'use client'
 
 import type { GlobalRole, RoleId, UserAdminRow, UserDenial, UsersData } from '@fms/shared'
-import { KeyRound, Power } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { KeyRound, Loader2, Power } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/live/status-badge'
@@ -11,9 +12,9 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { roleLabel } from '@/lib/access-text'
-import { ApiError } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { denialText } from '@/lib/user-text'
+import { cn } from '@/lib/utils'
 import { globalRoleOptions } from './user-create-dialog'
 
 export type SaveUser = (req: {
@@ -22,7 +23,7 @@ export type SaveUser = (req: {
   json?: unknown
 }) => Promise<UserAdminRow>
 
-type Props = { data: UsersData; save: SaveUser }
+type Props = { data: UsersData; save: SaveUser; saving: boolean }
 
 /** Panel kanan satu akun. Tiap ubahan langsung satu request, tanpa tombol Simpan. */
 export function UserSheet({
@@ -48,8 +49,9 @@ export function UserSheet({
   )
 }
 
-function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
+function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow }) {
   const uid = useId()
+  const qc = useQueryClient()
   const { denied } = user
   const url = `/api/users/${encodeURIComponent(user.id)}`
   const isDeveloper = data.me.globalRole === 'developer'
@@ -64,47 +66,61 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
   const reasonId = (code: UserDenial | undefined, id: string) =>
     code ? `${uid}-${shared ? 'all' : id}` : undefined
 
-  /** Melempar kalau gagal, supaya dialog konfirmasi tetap terbuka. */
+  /** Dibaca langsung, bukan dari `saving`: ketukan kedua bisa datang sebelum layar dirender ulang. */
+  const locked = () => qc.isMutating({ mutationKey: ['users'] }) > 0
+
+  /** Melempar kalau gagal, supaya dialog konfirmasi tetap terbuka. Pesan gagalnya dari `users-view`. */
   async function send(path: string, method: 'POST' | 'PUT', json: unknown, done?: string) {
-    try {
-      await save({ path: url + path, method, json })
-      if (done) toast.success(done)
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : tr('Perubahan belum tersimpan. Coba lagi.'))
-      throw e
-    }
+    await save({ path: url + path, method, json })
+    if (done) toast.success(done)
   }
 
-  function saveGrant(site: UsersData['sites'][number], roleId: RoleId, isActive: boolean) {
-    return send(
+  /** Cuma mengirim yang diubah: sisanya diisi server dari baris yang berlaku. */
+  async function saveGrant(
+    site: UsersData['sites'][number],
+    change: { roleId: RoleId } | { isActive: boolean },
+  ) {
+    if (locked()) return
+    await send(
       `/sites/${encodeURIComponent(site.id)}`,
       'PUT',
-      { roleId, isActive },
+      change,
       tr('Akses {0} di {1} disimpan', user.fullName, site.name),
     )
   }
 
-  function toggleGrant(site: UsersData['sites'][number], roleId: RoleId, isActive: boolean) {
-    // gagal sudah diberitahu lewat toast di `send`
-    if (isActive) return void saveGrant(site, roleId, true).catch(() => {})
+  /** Password masih sementara dan ada site lain: akses yang dimatikan ditolak saat dinyalakan (`password_pending`). */
+  const stuckOff = user.mustChangePassword && (user.otherSites || user.grants.length > 1)
+
+  function toggleGrant(site: UsersData['sites'][number], isActive: boolean) {
+    // gagal sudah diberitahu lewat toast
+    if (isActive) return void saveGrant(site, { isActive }).catch(() => {})
     void confirm({
       title: tr('Cabut akses {0} di {1}?', user.fullName, site.name),
-      message: tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
+      message: stuckOff
+        ? tr(
+            'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+          )
+        : tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
       confirmLabel: tr('Cabut akses'),
       destructive: true,
-      onConfirm: () => saveGrant(site, roleId, false),
+      onConfirm: () => saveGrant(site, { isActive }),
     })
   }
 
   function changeGlobalRole(value: GlobalRole | '') {
-    if (value === (user.globalRole ?? '')) return
+    if (locked() || value === (user.globalRole ?? '')) return
     void confirm({
       title: value
         ? tr('Jadikan {0} {1}?', user.fullName, roleLabel(value))
         : tr('Cabut role semua site dari {0}?', user.fullName),
       message: value
         ? tr('Akun ini akan membuka semua site dengan role itu. Akses per site tidak dipakai lagi.')
-        : tr('Akses akun ini di semua site ikut nonaktif. Aktifkan lagi satu per satu di site yang perlu.'),
+        : user.mustChangePassword
+          ? tr(
+              'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+            )
+          : tr('Akses akun ini di semua site ikut nonaktif. Aktifkan lagi satu per satu di site yang perlu.'),
       confirmLabel: value ? tr('Beri role') : tr('Cabut role'),
       destructive: true,
       onConfirm: () =>
@@ -158,9 +174,25 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
           <SheetDescription className="text-dense wrap-anywhere">{user.id}</SheetDescription>
           {user.title ? <p className="text-dense wrap-anywhere text-ink-2">{user.title}</p> : null}
         </div>
+        <span role="status">
+          {saving ? (
+            <>
+              <Loader2 className="size-5 animate-spin text-ink-2" aria-hidden />
+              <span className="sr-only">{tr('Menyimpan')}</span>
+            </>
+          ) : null}
+        </span>
         <UserStatus isActive={user.isActive} />
       </SheetHeader>
-      <div className="flex flex-col gap-6 p-4">
+      {/* klik ditahan, bukan `disabled`: tombol berfokus yang dimatikan melempar fokus ke body. Enter di kolom cari
+          dropdown bukan klik, jadi `saveGrant` dan `changeGlobalRole` mengecek sendiri */}
+      <div
+        aria-busy={saving}
+        className={cn('flex flex-col gap-6 p-4', saving && 'opacity-60')}
+        onClickCapture={(e) => {
+          if (locked()) e.stopPropagation()
+        }}
+      >
         {shared && denied.grant ? (
           <p
             id={`${uid}-all`}
@@ -196,8 +228,7 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
                           placeholder={tr('Beri akses')}
                           value={g?.roleId ?? ''}
                           onChange={(roleId) => {
-                            if (roleId !== g?.roleId)
-                              void saveGrant(s, roleId, g?.isActive ?? true).catch(() => {})
+                            if (roleId !== g?.roleId) void saveGrant(s, { roleId }).catch(() => {})
                           }}
                           options={data.roles.map((r) => ({ value: r.id, label: roleLabel(r.id, r.name) }))}
                         />
@@ -211,7 +242,7 @@ function UserPanel({ data, user, save }: Props & { user: UserAdminRow }) {
                               aria-describedby={reasonId(denied.grant, 'grant')}
                               disabled={off}
                               checked={g.isActive}
-                              onCheckedChange={(on) => toggleGrant(s, g.roleId, on)}
+                              onCheckedChange={(on) => toggleGrant(s, on)}
                             />
                             {g.isActive ? tr('aktif') : tr('nonaktif')}
                           </>

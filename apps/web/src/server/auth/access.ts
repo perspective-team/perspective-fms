@@ -3,20 +3,13 @@ import { loadAccessMap, loadRoles } from '@fms/db'
 import { canAccess } from '@fms/domain'
 import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type RoleInfo } from '@fms/shared'
 import { currentUser } from '@/server/auth/session'
+import { needsReload, readVersion, UNAVAILABLE, type Version } from '@/server/cache-version'
 import { core } from '@/server/core-db'
 import { logger } from '@/server/logger'
 import { coreRedis } from '@/server/redis'
 
-/** Redis tidak tersedia: hak akses dimuat ulang dari DB paling lama tiap 30 detik. */
-export const ACCESS_FALLBACK_MS = 30_000
-/** Batas tunggu baca versi di Redis (ioredis `maxRetriesPerRequest: null` bisa menggantung selamanya). */
-export const ACCESS_VERSION_TIMEOUT_MS = 300
-
-/** `version: undefined` = dimuat saat Redis tidak tersedia. */
 type Cache = { map: AccessMap; roles: RoleInfo[]; version: string | null | undefined; loadedAt: number }
 
-const UNAVAILABLE = Symbol('unavailable')
-type Version = string | null | typeof UNAVAILABLE
 type Loading = { version: Version; result: Promise<Cache> }
 
 const g = globalThis as unknown as {
@@ -25,37 +18,12 @@ const g = globalThis as unknown as {
   __fmsAccessLoading?: Loading | null
 }
 
-/** Versi hak akses di Redis nomor 0 (satu untuk semua site), atau UNAVAILABLE kalau Redis belum siap, error, atau lambat. */
-async function readVersion(): Promise<Version> {
-  try {
-    const r = coreRedis()
-    if (r.status !== 'ready') return UNAVAILABLE
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<typeof UNAVAILABLE>((resolve) => {
-      timer = setTimeout(() => resolve(UNAVAILABLE), ACCESS_VERSION_TIMEOUT_MS)
-    })
-    try {
-      return await Promise.race([r.get(KEYS.accessVersion), timeout])
-    } finally {
-      clearTimeout(timer)
-    }
-  } catch {
-    return UNAVAILABLE
-  }
-}
-
-function needsReload(cache: Cache | null | undefined, v: Version): boolean {
-  if (!cache) return true
-  if (v === UNAVAILABLE) return Date.now() - cache.loadedAt >= ACCESS_FALLBACK_MS
-  return cache.version === undefined || cache.version !== v
-}
-
 /**
  * Role dan hak aksesnya dari DB lewat cache per proses. Tiap panggilan mengecek versi di Redis
  * (`KEYS.accessVersion`, dinaikkan tiap simpan); DB cuma dibaca kalau versinya berubah.
  */
 async function load(): Promise<Cache> {
-  const v = await readVersion()
+  const v = await readVersion(coreRedis, KEYS.accessVersion)
   const cache = g.__fmsAccess
   if (cache && !needsReload(cache, v)) return cache
   // pemuatan versi lain bisa membaca DB sebelum perubahan terakhir disimpan, jadi tidak ditumpangi

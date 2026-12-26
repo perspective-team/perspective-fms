@@ -21,6 +21,7 @@ import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
@@ -457,7 +458,7 @@ export function ShiftEndSheet({
 
         {q.isPending ? (
           <SummarySkeleton />
-        ) : q.isError ? (
+        ) : failed(q) ? (
           closed ? null : (
             <ErrorState
               title={tr('Ringkasan shift belum bisa dimuat')}

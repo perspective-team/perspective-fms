@@ -21,6 +21,8 @@ vi.mock('@/server/sites', async (orig) => ({ ...(await orig<object>()), accountS
 
 const { readTile, closeTiles } = await import('./tiles')
 const { tileController } = await import('./basemap.controller')
+const { TTL_S } = await import('@/server/auth/session')
+const { SiteNotFoundError } = await import('@/server/site-context')
 
 const TILE = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3])
 let dir = ''
@@ -40,6 +42,9 @@ beforeAll(async () => {
   await mkdir(join(dir, 'tiles'), { recursive: true })
   mbtiles(join(dir, 'tiles', 'BM-9001.mbtiles'), TILE)
 })
+
+/** Ditolak sama persis dengan site yang tidak ada. */
+const denied = (cookie: string | null) => expect(call(cookie)).rejects.toBeInstanceOf(SiteNotFoundError)
 
 const call = (cookie: string | null, id = 'BM-9001', y = '0') =>
   tileController(
@@ -95,30 +100,29 @@ describe('tile', () => {
 
   const seal = (data: object) => sealData(data, { password: SECRET })
 
-  it('sesi untuk site lain, tanpa site, atau akun tanpa akses: 401', async () => {
+  it('sesi untuk site lain, tanpa site, atau akun tanpa akses: ditolak', async () => {
     const tablet = { unitId: 'DT-101', operatorId: 'OP-001', sessionId: 1 }
-    expect((await call(`fms_tablet=${await seal({ ...tablet, siteId: 'mbma' })}`)).status).toBe(401)
-    expect((await call(`fms_tablet=${await seal(tablet)}`)).status).toBe(401)
+    await denied(`fms_tablet=${await seal({ ...tablet, siteId: 'mbma' })}`)
+    await denied(`fms_tablet=${await seal(tablet)}`)
     for (const userId of ['lain', 'kosong', 'nonaktif'])
-      expect((await call(`fms_session=${await seal({ userId, pw: 'x' })}`)).status, userId).toBe(401)
+      await denied(`fms_session=${await seal({ userId, pw: 'x' })}`)
   })
 
-  it('cookie control room lewat masa berlakunya: 401', async () => {
-    const ttl = 13 * 60 * 60
-    const sealed = await sealData({ userId: 'admin', pw: 'x' }, { password: SECRET, ttl })
+  it('cookie control room lewat masa berlakunya: ditolak', async () => {
+    const sealed = await sealData({ userId: 'admin', pw: 'x' }, { password: SECRET, ttl: TTL_S })
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       expect((await call(`fms_session=${sealed}`)).status).toBe(200)
       // iron memberi kelonggaran jam 60 detik
-      vi.setSystemTime(Date.now() + (ttl + 61) * 1000)
-      expect((await call(`fms_session=${sealed}`)).status).toBe(401)
+      vi.setSystemTime(Date.now() + (TTL_S + 61) * 1000)
+      await denied(`fms_session=${sealed}`)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('cookie dari sebelum ada tanda password: 401', async () => {
-    expect((await call(`fms_session=${await seal({ userId: 'admin' })}`)).status).toBe(401)
+  it('cookie dari sebelum ada tanda password: ditolak', async () => {
+    await denied(`fms_session=${await seal({ userId: 'admin' })}`)
   })
 
   it('cookie control room tanpa akses tidak menutupi cookie tablet yang sah', async () => {
@@ -140,7 +144,7 @@ describe('tile', () => {
       expect((await call(cookie)).status).toBe(200)
       expect(accountSites).toHaveBeenCalledTimes(2)
       vi.setSystemTime(Date.now() + 30_000)
-      expect((await call(cookie)).status).toBe(401)
+      await denied(cookie)
     } finally {
       vi.useRealTimers()
     }
@@ -154,13 +158,13 @@ describe('tile', () => {
   })
 
   it('tile route rejects anonymous', async () => {
-    expect((await call(null)).status).toBe(401)
-    expect((await call('fms_tablet=palsu')).status).toBe(401)
-    expect((await call('fms_session=%E0')).status).toBe(401)
+    await denied(null)
+    await denied('fms_tablet=palsu')
+    await denied('fms_session=%E0')
     const other = await sealData(
       { userId: 'admin', pw: 'x' },
       { password: 'kunci-lain-yang-juga-lebih-dari-32-karakter' },
     )
-    expect((await call(`fms_session=${other}`)).status).toBe(401)
+    await denied(`fms_session=${other}`)
   })
 })
