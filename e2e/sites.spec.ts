@@ -61,7 +61,10 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
   await expect(page).toHaveURL(/\/sites$/)
   await expect(cards(page)).toHaveCount(2)
   const other = sites[1] as { id: string; name: string }
-  await expect(cards(page).getByRole('heading')).toHaveText([sites[0]?.name ?? '', other.name])
+  // urutan kartu ikut core.site.sort, tidak selalu E2E_SITE duluan
+  expect((await cards(page).getByRole('heading').allTextContents()).sort()).toEqual(
+    [sites[0]?.name ?? '', other.name].sort(),
+  )
   // status selalu teks, apa pun keadaan worker saat ini
   for (const site of sites.slice(0, 2))
     await expect(
