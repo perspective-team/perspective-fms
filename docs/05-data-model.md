@@ -18,7 +18,7 @@ Skema site lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.s
 | Kejadian             | `breakdown`, `alert`, `alert_activity`                                                                                                                                    | web, worker                                                    |
 | Komunikasi           | `conversation`, `message`                                                                                                                                                 | web                                                            |
 | Lain                 | `weather_log`, `audit_log`, `site_setting`, `shift_schedule`, `site_basemap`, `site_overlay`                                                                              | web, worker, simulator                                         |
-| Analitik             | `corrective_action`, `haul_plan`                                                                                                                                          | web (Performance, import plan)                                   |
+| Analitik             | `corrective_action`, `haul_plan`                                                                                                                                          | web (Performance, import plan)                                 |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
