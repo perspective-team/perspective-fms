@@ -395,8 +395,9 @@ BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
 Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx|csv (`:type` = production, ritase, fuel, overspeed, availability, timemodel, p2h; csv dari lembar yang sama dengan xlsx, `reports/csv.ts`); `period=custom` maksimal 92 hari produksi (`limitCustomRange` di `reports/period.ts`), `to` tanpa `from`, rentang terbalik, atau lebih dari 92 hari = 400 | GET /api/reports/p2h/:sessionId (rincian P2H satu sesi operator: jawaban tiap poin template + kode bahaya, temuan, HM awal, catatan, form bugar; akses `reports`, sesi tidak ada = 404, jenis selain `p2h` = 400; kolom operator dipilih satu per satu, `sim_profile` tidak ikut; `p2hSessionDetail` di `reports/p2h-report.ts`)
           (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
+Plan      GET  /api/haul-plans | POST /api/haul-plans/preview (baca Excel) | POST /api/haul-plans (simpan), akses `settings`
 Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
-          (akses `overview`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
+          (akses `performance`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
            server dari periode itu, kunci tidak dikenal = 400; PATCH sebagian `{ title, description, pic, dueDate, status }`,
            status `done` mengisi `doneAt` sekali, status lain mengosongkannya; respon membawa `improvement`)
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
