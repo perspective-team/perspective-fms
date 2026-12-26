@@ -439,6 +439,8 @@ Sites     GET /api/sites   (global: `requireAccountSites()`; balasan `{ sites: S
            boleh dibuka pemanggil. Dibaca dari Redis tiap site saja, batas 1,5 detik per site. Umur data dari `last-delivered-id` grup `worker`
            di `tlm:raw`, bukan `KpiShift.updatedAt` (jam simulasi, tetap ditulis walau telemetri berhenti). Selama Redis satu site
            menggantung, semua permintaan menunggu bacaan yang sama, jadi antrean perintahnya tidak bertambah)
+          GET /<site>/api/site/preview   (peta kecil di kartu: `SitePreview`, jalan dan area aktif jadi path SVG oleh `site-map/preview.ts`,
+           `requireAccess()`, cache 5 menit)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

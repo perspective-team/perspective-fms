@@ -84,9 +84,10 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
     await hold
     await route.continue()
   })
-  await page.getByRole('link', { name: `Buka site ${other.name}` }).click()
+  const opening = page.getByRole('link', { name: `Buka site ${other.name}` }).click()
   await expect(page.getByRole('link', { name: `Membuka site ${other.name}` })).toBeVisible()
   answer()
+  await opening
   await expect(page).toHaveURL(new RegExp(`/${other.id}/overview$`))
 
   const back = sites[0] as { id: string; name: string }
@@ -94,8 +95,9 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
     await new Promise((go) => setTimeout(go, 1_000))
     await route.continue()
   })
-  await pickOption(page.getByRole('combobox', { name: 'Pilih site' }), back.name)
+  const switching = pickOption(page.getByRole('combobox', { name: 'Pilih site' }), back.name)
   await expect(page.getByText(`Pindah ke ${back.name}`)).toBeVisible()
+  await switching
   await expect(page).toHaveURL(new RegExp(`/${back.id}/overview$`))
   // site terakhir tidak mengubah halaman awal
   await page.goto('/')

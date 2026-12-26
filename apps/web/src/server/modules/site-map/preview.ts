@@ -7,7 +7,7 @@ type Input = {
   areas: { type: string; geometry: { coordinates: number[][][][] } }[]
 }
 
-const KINDS = ['facility', 'dumping', 'loading'] as const
+const KINDS = ['loading', 'dumping'] as const
 /** Sisi terpanjang isi peta dalam satuan SVG. Titik dibulatkan ke 1 satuan, jadi path-nya kecil. */
 const SIZE = 1000
 const PAD = 80

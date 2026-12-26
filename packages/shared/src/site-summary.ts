@@ -23,5 +23,5 @@ export type SitePreview = {
   /** letak gambar peta bawaan; null = site memakai peta dasar hasil upload */
   image: [x: number, y: number, w: number, h: number] | null
   roads: string
-  areas: { kind: 'loading' | 'dumping' | 'facility'; shape: string; dots: string }[]
+  areas: { kind: 'loading' | 'dumping'; shape: string; dots: string }[]
 }

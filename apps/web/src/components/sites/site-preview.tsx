@@ -11,7 +11,6 @@ const AREA: Record<Preview['areas'][number]['kind'], { label: string; text: stri
   localized({
     loading: { label: 'Loading', text: 'text-gf-loading', dot: 'bg-gf-loading' },
     dumping: { label: 'Dumping', text: 'text-gf-dumping', dot: 'bg-gf-dumping' },
-    facility: { label: 'Fasilitas', text: 'text-gf-infra', dot: 'bg-gf-infra' },
   })
 const FRAME = 'relative aspect-video overflow-hidden rounded-control border border-line bg-surface-2'
 
@@ -30,55 +29,69 @@ export function SitePreview({ id, name }: { id: string; name: string }) {
         {data ? tr('Site ini belum punya peta.') : tr('Peta belum bisa dimuat.')}
       </div>
     )
+  const image = `/${id}/api/map/site/basemap-${theme}.webp`
   return (
-    <div className={FRAME}>
-      <svg
-        viewBox={data.viewBox.join(' ')}
-        role="img"
-        aria-label={tr('Peta {0}', name)}
-        className="absolute inset-0 size-full"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+    <figure className="flex flex-col gap-2">
+      <div className={FRAME}>
+        {/* gambar petanya tidak selebar kartu: sisi kosongnya diisi gambar yang sama, dikaburkan */}
         {data.image ? (
-          <image
-            href={`/${id}/api/map/site/basemap-${theme}.webp`}
-            x={data.image[0]}
-            y={data.image[1]}
-            width={data.image[2]}
-            height={data.image[3]}
-            preserveAspectRatio="none"
-          />
+          <img src={image} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-md" />
         ) : null}
-        <path
-          d={data.roads}
-          className="stroke-road-casing"
-          strokeWidth={4}
-          vectorEffect="non-scaling-stroke"
-        />
-        <path d={data.roads} className="stroke-road-fill" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-        {data.areas.map((a) => (
-          <g key={a.kind} className={AREA[a.kind].text} stroke="currentColor">
-            <path
-              d={a.shape}
-              fill="currentColor"
-              fillOpacity={0.35}
-              strokeWidth={1}
-              vectorEffect="non-scaling-stroke"
+        <svg
+          viewBox={data.viewBox.join(' ')}
+          role="img"
+          aria-label={tr('Peta {0}', name)}
+          className="absolute inset-0 size-full"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {data.image ? (
+            <image
+              href={image}
+              x={data.image[0]}
+              y={data.image[1]}
+              width={data.image[2]}
+              height={data.image[3]}
+              preserveAspectRatio="none"
             />
-            <path d={a.dots} strokeWidth={7} vectorEffect="non-scaling-stroke" />
-          </g>
-        ))}
-      </svg>
-      <ul className="absolute bottom-2 left-2 flex gap-3 rounded-sign bg-surface-1/90 px-2 py-1 text-dense text-ink">
-        {data.areas.map((a) => (
-          <li key={a.kind} className="flex items-center gap-1.5">
-            <span className={`size-2 rounded-full ${AREA[a.kind].dot}`} aria-hidden />
-            {AREA[a.kind].label}
-          </li>
-        ))}
-      </ul>
-    </div>
+          ) : null}
+          <path
+            d={data.roads}
+            className="stroke-road-casing"
+            strokeWidth={4}
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={data.roads}
+            className="stroke-road-fill"
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+          />
+          {data.areas.map((a) => (
+            <g key={a.kind} className={AREA[a.kind].text} stroke="currentColor">
+              <path
+                d={a.shape}
+                fill="currentColor"
+                fillOpacity={0.35}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <path d={a.dots} strokeWidth={7} vectorEffect="non-scaling-stroke" />
+            </g>
+          ))}
+        </svg>
+      </div>
+      <figcaption>
+        <ul className="flex gap-4 text-dense text-ink-2">
+          {data.areas.map((a) => (
+            <li key={a.kind} className="flex items-center gap-1.5">
+              <span className={`size-2 rounded-full ${AREA[a.kind].dot}`} aria-hidden />
+              {AREA[a.kind].label}
+            </li>
+          ))}
+        </ul>
+      </figcaption>
+    </figure>
   )
 }
