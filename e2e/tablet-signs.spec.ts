@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { alongRoute } from '../packages/domain/src/along'
 import { LocalProjection, SITE_ORIGIN } from '../packages/domain/src/geo'
-import { purgeE2eRoads } from './db'
+import { purgeE2eRoads, truckOnRoute } from './db'
 import { BASE_URL, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './tablet-helpers'
 
@@ -38,16 +38,16 @@ test.describe('tablet rambu', () => {
           await dispatcher.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
         ).ok(),
       ).toBeTruthy()
-      // DT-201 (F2): "Cari pengganti" di fleet-setting.spec mengambil truk dari luar F2, saran SCN-05 memindah DT-208/209
-      await startTabletShift(page, 'DT-201')
+      const unit = await truckOnRoute()
+      await startTabletShift(page, unit)
       await waitTabletMain(page, 'Shift selesai')
       const state = await tabletState(page)
       const route = (state.orderRoute?.geom ?? (state.live?.ld ? state.fleet?.haul : state.fleet?.ret)) as {
         coordinates: [number, number][]
       }
-      expect(route, 'DT-201 tanpa rute').toBeTruthy()
+      expect(route, `${unit} tanpa rute`).toBeTruthy()
       const at = alongRoute(route.coordinates, state.live.lon, state.live.lat)
-      expect(at?.offM ?? 999, 'DT-201 jauh dari rutenya, tes butuh unit di rute').toBeLessThan(100)
+      expect(at?.offM ?? 999, `${unit} jauh dari rutenya, tes butuh unit di rute`).toBeLessThan(100)
       const [lon, lat] = pointAlong(route.coordinates, (at?.atM ?? 0) + 120)
       const created = await dispatcher.post(s('/api/site/road-signs'), {
         data: { signType: 'sharp_curve', label: 'E2E tikungan', direction: 'both', lon, lat },

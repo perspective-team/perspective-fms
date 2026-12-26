@@ -257,7 +257,10 @@ test('offline: pesan langsung tampil, panel bisa dipakai lagi, tidak ada yang te
   // muat ulang yang juga tidak akan sampai tidak ditunggu: panel tidak terkunci
   await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 1_500 })
   await expect(dropped).toHaveCount(1)
+  // dropdown yang masih menutup menerima Escape itu lebih dulu, dan panel tetap terbuka
+  await expect(page.getByRole('listbox')).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
 
   // dialog tambah menulis galatnya sendiri, tanpa toast kedua
   await page.getByRole('button', { name: 'Tambah pengguna' }).click()
