@@ -82,15 +82,13 @@ export function SitePreview({ id, name }: { id: string; name: string }) {
           ))}
         </svg>
       </div>
-      <figcaption>
-        <ul className="flex gap-4 text-dense text-ink-2">
-          {data.areas.map((a) => (
-            <li key={a.kind} className="flex items-center gap-1.5">
-              <span className={`size-2 rounded-full ${AREA[a.kind].dot}`} aria-hidden />
-              {AREA[a.kind].label}
-            </li>
-          ))}
-        </ul>
+      <figcaption className="flex gap-4 text-dense text-ink-2">
+        {data.areas.map((a) => (
+          <span key={a.kind} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${AREA[a.kind].dot}`} aria-hidden />
+            {AREA[a.kind].label}
+          </span>
+        ))}
       </figcaption>
     </figure>
   )
