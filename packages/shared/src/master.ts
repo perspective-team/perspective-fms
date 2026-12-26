@@ -6,7 +6,8 @@
 import { z } from 'zod'
 import { roleAccessFileSchema } from './access'
 import { profilePath, readValidated } from './config'
-import { ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
+import { HAUL_GROUPS, ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
+import { haulPlanSchema } from './haul-plan'
 
 const fuelSpec = z.looseObject({
   working_lph: z.number(),
@@ -40,6 +41,7 @@ export const unitMasterSchema = z.looseObject({
   year: z.number().int().nullable(),
   hm_start: z.number(),
   fleet_id: z.string().nullable(),
+  haul_group: z.enum(HAUL_GROUPS).nullish(),
   role: z.string().nullable(),
   initial: z.object({ node: z.string(), status: z.enum(UNIT_STATUSES), reason_code: z.string().nullable() }),
   devices: z.looseObject({
@@ -80,6 +82,7 @@ export const fleetMasterSchema = z.looseObject({
   dump_node: z.string(),
   dump_geofence: z.string(),
   active: z.boolean(),
+  haul_group: z.enum(HAUL_GROUPS).nullish(),
   note: z.string().optional(),
   haul_route: z.string(),
   return_route: z.string(),
@@ -234,6 +237,8 @@ export const masterFiles = {
     ),
   fleets: () => readValidated(m('fleets.json'), z.object({ fleets: z.array(fleetMasterSchema) })).fleets,
   users: () => readValidated(m('users.json'), usersFileSchema),
+  /** plan bulanan per kelompok hauling; kosong untuk profil tanpa pembagian internal/eksternal */
+  haulPlans: () => readValidated(m('haul-plan.json'), z.object({ plans: z.array(haulPlanSchema) })).plans,
   commodityProfiles: () =>
     readValidated(m('commodity-profiles.json'), z.record(z.string(), materialProfileSchema)),
   delayCodes: () => readValidated(m('delay-codes.json'), z.object({ codes: z.array(delayCodeSchema) })).codes,

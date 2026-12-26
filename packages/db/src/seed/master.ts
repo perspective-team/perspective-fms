@@ -9,6 +9,7 @@ import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
 import { rebuildRouteGeom } from '../repo/fleets'
+import { insertMissingHaulPlans } from '../repo/haul-plan'
 import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { upsertDestinationBox } from '../repo/site-geo'
 import { geomFromGeoJson } from '../sql-helpers'
@@ -45,6 +46,7 @@ export const ALL_TABLES = [
   'audit_log',
   'weather_log',
   'shift_target',
+  'haul_plan',
   'dispatch_order',
   'dispatch_suggestion',
   'message',
@@ -163,6 +165,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
       class: u.class,
       year: u.year,
       hmStart: u.hm_start,
+      haulGroup: u.haul_group ?? null,
       role: u.role,
       devices: sql.json(u.devices),
     })),
@@ -325,6 +328,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
       materialCode: f.material,
       loadGeofenceId: f.load_geofence,
       dumpGeofenceId: f.dump_geofence,
+      haulGroup: f.haul_group ?? null,
       haulRouteId: f.haul_route,
       returnRouteId: f.return_route,
       isActive: f.active,
@@ -356,6 +360,9 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   }
   await sql`INSERT INTO shift_target ${sql(targets)} ON CONFLICT DO NOTHING`
   counts.shift_target = targets.length
+
+  // --- plan bulanan per kelompok hauling (cuma profil yang punya)
+  counts.haul_plan = await insertMissingHaulPlans(sql, masterFiles.haulPlans())
 
   // --- percakapan per unit yang punya tablet + broadcast
   const conversations = [

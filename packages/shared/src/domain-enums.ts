@@ -109,6 +109,10 @@ export type AlertType = (typeof ALERT_TYPES)[number]
 export const ALERT_SEVERITIES = ['info', 'warning', 'critical'] as const
 export type AlertSeverity = (typeof ALERT_SEVERITIES)[number]
 
+/** Kelompok hauling site (MBMA): internal = pit ke titik antara, eksternal = titik antara ke pabrik. */
+export const HAUL_GROUPS = ['internal', 'external'] as const
+export type HaulGroup = (typeof HAUL_GROUPS)[number]
+
 export const WEATHER_CONDITIONS = ['cerah', 'berawan', 'hujan_ringan', 'hujan_lebat', 'kabut'] as const
 export type WeatherCondition = (typeof WEATHER_CONDITIONS)[number]
 

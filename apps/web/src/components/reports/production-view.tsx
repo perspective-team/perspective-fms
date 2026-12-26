@@ -15,6 +15,8 @@ import { chartColor, materialOf, useMaterials } from '@/lib/materials'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
 import { labelOf, SUSPECT_REASON } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
+import { cn } from '@/lib/utils'
+import { HaulTabs, type HaulView, useHaulAvailable } from './haul-section'
 
 type Unit = {
   unitId: string
@@ -32,6 +34,8 @@ type Unit = {
 }
 type Prod = {
   period: { label: string; preset: string }
+  /** null = site tanpa kelompok hauling */
+  haul: { view: HaulView } | null
   units: Unit[]
   daily: { day: string; materialCode: string; volume: number; ritase: number; target: number | null }[]
   fronts: { frontId: string; frontName: string; volume: number; materialCode: string; ritase: number }[]
@@ -76,12 +80,15 @@ const mnt = (s: number | null | undefined) => (s == null ? '-' : fmtNumber(s / 6
 export function ProductionView() {
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [unit, setUnit] = useState<string | null>(null)
-  const key = periodKey(period)
+  const [view, setView] = useState<HaulView>('internal')
+  const key = `${periodKey(period)}&haul=${view}`
   const q = useQuery({
     queryKey: ['production', key],
     queryFn: () => api<Prod>(`/api/production?${key}`),
   })
   const d = q.data
+  const hasHaul = useHaulAvailable(d && d.haul !== null)
+  const goal = d?.haul ? 'Plan' : 'Target'
 
   const mq = useMaterials()
   const materials = mq.data?.materials ?? []
@@ -112,7 +119,7 @@ export function ProductionView() {
       const name = mat.unit ? `${mat.name} (${mat.unit})` : mat.name
       return {
         tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} ${mat.unit}`.trim() },
-        legend: { data: [name, 'Target'] },
+        legend: { data: [name, goal] },
         xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(startOfSiteDate(r.day))) },
         yAxis: { type: 'value' },
         series: [
@@ -124,7 +131,7 @@ export function ProductionView() {
             itemStyle: { color: chartColor(c, mat.color) },
           },
           {
-            name: 'Target',
+            name: goal,
             type: 'line',
             data: rows.map((r) => r.target),
             lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
@@ -134,7 +141,7 @@ export function ProductionView() {
         ],
       }
     },
-    [d],
+    [d, goal],
   )
 
   const buildFront = useCallback(
@@ -163,6 +170,7 @@ export function ProductionView() {
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
+      {hasHaul ? <HaulTabs value={view} onChange={setView} /> : null}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || mq.isError || !d ? (
@@ -181,14 +189,18 @@ export function ProductionView() {
               description={tr('Grafik harian muncul begitu ada ritase yang tercatat.')}
             />
           ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className={cn('grid gap-4', dailyMats.length > 1 && 'xl:grid-cols-2')}>
               {dailyMats.map((m) => (
                 <section key={m.code} className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
-                    title={tr('{0} harian 30 hari vs target', m.name)}
+                    title={
+                      d.haul
+                        ? tr('{0} harian 30 hari vs plan', m.name)
+                        : tr('{0} harian 30 hari vs target', m.name)
+                    }
                     build={buildDaily(m)}
                     table={{
-                      columns: [tr('Tanggal'), 'Volume', 'Target'],
+                      columns: [tr('Tanggal'), 'Volume', goal],
                       rows: d.daily
                         .filter((r) => r.materialCode === m.code)
                         .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),

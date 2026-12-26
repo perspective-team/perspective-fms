@@ -7,11 +7,11 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-type SettingsTab = 'rules' | 'targets' | 'general' | 'demo'
+type SettingsTab = 'rules' | 'targets' | 'plan' | 'general' | 'demo'
 type TabId = SettingsTab | 'shifts' | 'access' | 'activity'
 
 /**
- * Tab menu Pengaturan: Aturan alert, Target produksi, Umum (zona waktu), Demo (/settings?tab=...), Jam shift
+ * Tab menu Pengaturan: Aturan alert, Target produksi, Plan bulanan (hauling), Umum (zona waktu), Demo (/settings?tab=...), Jam shift
  * (/shifts), Hak akses (/access), Log aktivitas (/activity, cuma developer). Tiap tab = link, jadi URL lama tetap
  * jalan dan tab bisa dibagikan. Tampil sesuai hak akses. Demo cuma kalau DEMO_PANEL_ENABLED dan role boleh menjalankan demo (hak akses Dispatch, sama dengan
  * /api/demo/*).
@@ -19,6 +19,7 @@ type TabId = SettingsTab | 'shifts' | 'access' | 'activity'
 const TABS: { id: TabId; keys: AccessKey[]; href: Route }[] = [
   { id: 'rules', keys: ['settings'], href: '/settings' },
   { id: 'targets', keys: ['settings'], href: '/settings?tab=targets' as Route },
+  { id: 'plan', keys: ['settings'], href: '/settings?tab=plan' as Route },
   { id: 'general', keys: ['settings'], href: '/settings?tab=general' as Route },
   { id: 'shifts', keys: ['shifts'], href: '/shifts' },
   { id: 'access', keys: ['access'], href: '/access' },
@@ -26,9 +27,9 @@ const TABS: { id: TabId; keys: AccessKey[]; href: Route }[] = [
   { id: 'demo', keys: ['settings', 'dispatch'], href: '/settings?tab=demo' as Route },
 ]
 
-const SETTINGS_TABS: readonly string[] = ['targets', 'general', 'demo']
+const SETTINGS_TABS: readonly string[] = ['targets', 'plan', 'general', 'demo']
 
-/** Tab yang aktif di /settings: `?tab=targets|general|demo` atau default aturan alert. */
+/** Tab yang aktif di /settings: `?tab=targets|plan|general|demo` atau default aturan alert. */
 export function useSettingsTab(): SettingsTab {
   const t = useSearchParams().get('tab') ?? ''
   return SETTINGS_TABS.includes(t) ? (t as SettingsTab) : 'rules'
@@ -40,6 +41,7 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
   const label: Record<TabId, string> = {
     rules: tr('Aturan alert'),
     targets: tr('Target produksi'),
+    plan: tr('Plan bulanan'),
     general: tr('Umum'),
     shifts: tr('Jam shift'),
     access: tr('Hak akses'),

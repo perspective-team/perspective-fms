@@ -37,7 +37,7 @@
       "id": "DTSA",
       "cls": "dump_truck",
       "brand": "Generik",
-      "model": "Dump truck saprolite 46.2 t (DTSA)",
+      "model": "Dump truck saprolite 46 t (DTSA)",
       "icon": "dump_truck_mid",
       "type_unit": "DTSA",
       "tank_l": 400,
@@ -48,9 +48,9 @@
         "return_ratio": 0.5
       },
       "fuel_basis": "perkiraan (data BBM klien per shift, tanpa flow meter)",
-      "rated_payload_t": 46.2,
+      "rated_payload_t": 46.0,
       "payload": {
-        "SAP": 46.2
+        "SAP": 46.0
       },
       "payload_unit": {
         "SAP": "TON"

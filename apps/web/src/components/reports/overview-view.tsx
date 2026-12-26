@@ -33,6 +33,17 @@ import {
   ParetoActions,
   useCorrectiveActions,
 } from './corrective-actions'
+import {
+  HaulPills,
+  type HaulReport,
+  HaulTabs,
+  type HaulView,
+  MissingPlan,
+  PlanTimeline,
+  PlanVsActualCharts,
+  TON_KM,
+  useHaulAvailable,
+} from './haul-section'
 
 type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
@@ -74,6 +85,8 @@ type Overview = {
   constraints: { label: string; key: string | null; hours: number; cumPct: number }[]
   unitModels: ({ unitId: string; cls: string } & TM)[]
   fuel: { totalL: number; units: { unitId: string; cls: string; usedL: number }[] }
+  /** null = site tanpa kelompok hauling internal/eksternal */
+  haul: HaulReport | null
 }
 
 /** Grafik per jam kalau rentangnya paling lama satu hari produksi (bisa 25 jam di hari ganti jadwal), selain itu per hari. */
@@ -133,7 +146,6 @@ function DetailDialog({ detail, onClose }: { detail: Detail | null; onClose: () 
 /** Definisi singkat kartu model waktu (03-domain bagian 3). */
 const MODEL_HINT = localized({
   PA: 'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.',
-  MA: 'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.',
   UA: 'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.',
   EU: 'EU (Effective Utilization): jam kerja dibagi total jam.',
   EWH: 'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.',
@@ -226,16 +238,59 @@ function Kpi({
   )
 }
 
-export function OverviewView() {
-  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
+/** Kartu produksi, ritase, dan fuel ratio kelompok yang dibuka (tab Semua = gabungan). */
+function HaulKpis({ groups }: { groups: HaulReport['groups'] }) {
+  const total = (f: (g: HaulReport['groups'][number]) => number) => groups.reduce((a, g) => a + f(g), 0)
+  const plans = groups.map((g) => g.production.plan.now)
+  const plan = plans.includes(null) ? null : plans.reduce<number>((a, x) => a + (x ?? 0), 0)
+  const actual = total((g) => g.production.actual)
+  const tonKm = total((g) => g.tonKm)
+  const ratio = tonKm > 0 ? total((g) => g.fuel.actual) / tonKm : null
+  const target = groups.length === 1 ? (groups[0]?.fuelRatio.plan ?? null) : null
+  return (
+    <>
+      <Kpi
+        label={tr('Produksi (ton)')}
+        value={fmtNumber(actual)}
+        sub={plan ? tr('{0} dari plan {1}', fmtPct(actual / plan), fmtNumber(plan)) : tr('Belum ada plan')}
+        good={plan ? actual >= plan : null}
+      />
+      <Kpi label={tr('Ritase')} value={fmtNumber(total((g) => g.ritase))} sub={tr('rit')} good={null} />
+      <Kpi
+        label={`Fuel ratio (${TON_KM})`}
+        value={fmtNumber(ratio, 3)}
+        sub={
+          target
+            ? tr('Plan {0}', fmtNumber(target, 3))
+            : groups.length > 1
+              ? tr('Plan per kelompok di grafik')
+              : tr('Belum ada plan')
+        }
+        good={ratio != null && target ? ratio <= target * 1.05 : null}
+      />
+    </>
+  )
+}
+
+/**
+ * Dua halaman dari data yang sama:
+ * - `shift` = Ringkasan (Monitoring): KPI shift berjalan, produksi per jam, cycle time dan ritase per fleet.
+ * - `performance` = Performance (Reporting): plan vs aktual, pencapaian per jam, pareto + tindakan perbaikan.
+ */
+export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
+  const report = mode === 'performance'
+  const [period, setPeriod] = useState<PeriodValue>({ preset: report ? 'today' : 'shift' })
   const key = periodKey(period)
+  const [haulView, setHaulView] = useState<HaulView>(report ? 'internal' : 'all')
   const q = useQuery({
-    queryKey: ['overview', key],
-    queryFn: () => api<Overview>(`/api/reports/overview?${key}`),
+    queryKey: ['overview', key, haulView],
+    queryFn: () => api<Overview>(`/api/reports/overview?${key}&haul=${haulView}`),
     // rentang tanggal tetap (akhirnya tidak bergerak) dan mahal (13 query agregat): refresh 5 menit, shift/hari ini 30 detik
     refetchInterval: period.preset === 'custom' ? 300_000 : 30_000,
   })
   const d = q.data
+  const haul = d?.haul ?? null
+  const hasHaul = useHaulAvailable(d && d.haul !== null)
 
   // per jam untuk periode pendek, per hari untuk periode panjang
   const series = useMemo(() => {
@@ -263,6 +318,13 @@ export function OverviewView() {
     }
   }, [d])
 
+  // plan EWH sampai saat ini; satu kelompok belum punya plan = tidak ditampilkan
+  const ewhPlan = haul?.groups.length
+    ? haul.groups.reduce<number | null>(
+        (a, g) => (a === null || g.ewh.plan.now === null ? null : a + g.ewh.plan.now),
+        0,
+      )
+    : null
   const waste = d ? wasteOf(d.production) : null
   const buildProduction = useCallback(
     (c: ThemeColors) => {
@@ -327,7 +389,7 @@ export function OverviewView() {
           ],
         },
         grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-        xAxis: { type: 'value', name: tr('menit') },
+        xAxis: { type: 'value', name: tr('menit'), nameLocation: 'middle', nameGap: 26 },
         yAxis: { type: 'category', data: names },
         series: [
           {
@@ -456,7 +518,7 @@ export function OverviewView() {
   )
 
   const [detail, setDetail] = useState<Detail | null>(null)
-  const actions = useCorrectiveActions()
+  const actions = useCorrectiveActions(report)
   const [actionDialog, setActionDialog] = useState<ActionDialogState | null>(null)
   const [actionFilter, setActionFilter] = useState<string | null>(null)
   const showActions = (key: string) => {
@@ -481,7 +543,7 @@ export function OverviewView() {
         })),
     })
   }
-  const openModel = (k: 'PA' | 'MA' | 'UA') => {
+  const openModel = (k: 'PA' | 'UA') => {
     if (!d) return
     const target = d.availabilityTarget[k] / 100
     setDetail({
@@ -553,24 +615,33 @@ export function OverviewView() {
   return (
     <PageBody>
       <PageHeader
-        title={tr('Ringkasan')}
+        title={report ? 'Performance' : tr('Ringkasan')}
         description={
-          d
-            ? tr('Produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
-            : tr('Produksi, ketersediaan alat, dan fuel dibanding target.')
+          report
+            ? tr('Plan vs aktual, pencapaian per jam, dan pareto kendala.')
+            : d
+              ? tr('KPI shift: produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
+              : tr('KPI shift: produksi, ketersediaan alat, dan fuel.')
         }
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
+      {/* tab ikut jawaban terakhir, jadi tidak hilang saat pindah tab */}
+      {hasHaul ? <HaulTabs value={haulView} onChange={setHaulView} /> : null}
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : q.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? tr('Ringkasan gagal dimuat')}
+          message={q.error?.message ?? tr('{0} gagal dimuat', report ? 'Performance' : tr('Ringkasan'))}
           onRetry={() => void q.refetch()}
         />
       ) : (
         <>
-          {d.production.length === 0 ? (
+          {haul ? (
+            <>
+              <HaulPills groups={haul.groups} />
+              <MissingPlan groups={haul.groups} />
+            </>
+          ) : d.production.length === 0 ? (
             <EmptyState
               title={tr('Belum ada produksi di periode ini')}
               description={tr(
@@ -592,41 +663,50 @@ export function OverviewView() {
             </div>
           )}
           <div className="grid grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-            <Kpi
-              label="Stripping ratio"
-              value={fmtNumber(d.stripRatio, 2)}
-              sub={tr(
-                'Rencana {0} {1}',
-                fmtNumber(d.stripRatioPlan, 2),
-                `${unitLabel(d.production.find((p) => p.kind === 'waste')?.unit ?? 'BCM')}/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
-              )}
-              good={null}
-            />
-            {d.production.map((p) => {
-              const fr = d.fuelRatio[p.materialCode] ?? null
-              const target = d.fuelRatioTarget[p.materialCode]
-              return (
+            {haul ? (
+              <HaulKpis groups={haul.groups} />
+            ) : (
+              <>
                 <Kpi
-                  key={p.materialCode}
-                  label={tr('Fuel ratio {0}', p.name)}
-                  value={fmtNumber(fr, 2)}
-                  sub={
-                    target != null
-                      ? tr('{0}, target {1}', fuelRatioUnit(p.unit), fmtNumber(target, 2))
-                      : tr('{0}, belum ada target', fuelRatioUnit(p.unit))
-                  }
-                  good={fr != null && target != null ? fr <= target * 1.05 : null}
+                  label="Stripping ratio"
+                  value={fmtNumber(d.stripRatio, 2)}
+                  sub={tr(
+                    'Rencana {0} {1}',
+                    fmtNumber(d.stripRatioPlan, 2),
+                    `${unitLabel(d.production.find((p) => p.kind === 'waste')?.unit ?? 'BCM')}/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
+                  )}
+                  good={null}
                 />
-              )
-            })}
+                {d.production.map((p) => {
+                  const fr = d.fuelRatio[p.materialCode] ?? null
+                  const target = d.fuelRatioTarget[p.materialCode]
+                  return (
+                    <Kpi
+                      key={p.materialCode}
+                      label={tr('Fuel ratio {0}', p.name)}
+                      value={fmtNumber(fr, 2)}
+                      sub={
+                        target != null
+                          ? tr('{0}, target {1}', fuelRatioUnit(p.unit), fmtNumber(target, 2))
+                          : tr('{0}, belum ada target', fuelRatioUnit(p.unit))
+                      }
+                      good={fr != null && target != null ? fr <= target * 1.05 : null}
+                    />
+                  )
+                })}
+              </>
+            )}
             <Kpi
               label="Fuel consumption"
               value={fmtQty(d.fuel.totalL, 'L')}
-              sub={tr('{0} unit', d.fuel.units.length)}
+              sub={tr(
+                '{0} unit',
+                d.haul ? d.fuel.units.filter((u) => u.usedL > 0).length : d.fuel.units.length,
+              )}
               good={null}
               onOpen={openFuel}
             />
-            {(['PA', 'MA', 'UA'] as const).map((k) => (
+            {(['PA', 'UA'] as const).map((k) => (
               <Kpi
                 key={k}
                 label={k}
@@ -646,136 +726,156 @@ export function OverviewView() {
             <Kpi
               label="EWH"
               value={fmtQty(d.timeModel.EWH / 3600, tr('jam'))}
-              sub={tr(
-                'Rata-rata {0} jam per unit',
-                fmtNumber(d.timeModel.EWH / 3600 / Math.max(1, d.unitModels.length), 1),
-              )}
+              sub={
+                ewhPlan != null
+                  ? tr('Plan {0}', fmtQty(ewhPlan, tr('jam')))
+                  : tr(
+                      'Rata-rata {0} jam per unit',
+                      fmtNumber(d.timeModel.EWH / 3600 / Math.max(1, d.unitModels.length), 1),
+                    )
+              }
               good={null}
               hint={MODEL_HINT.EWH}
               onOpen={openEwh}
             />
           </div>
+          {haul && report ? (
+            <>
+              <PlanVsActualCharts groups={haul.groups} />
+              <PlanTimeline report={haul} />
+            </>
+          ) : null}
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
           {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
-          <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
-            <div className="flex flex-col gap-4">
-              <section className="rounded-control border border-line bg-surface-1 p-4">
-                <Chart
-                  title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
-                  build={buildProduction}
-                  table={{
-                    columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
-                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
-                  }}
-                />
-              </section>
+          <div className={cn('grid items-start gap-4', report && 'xl:grid-cols-[2fr_1fr]')}>
+            <div className={report ? 'flex flex-col gap-4' : 'grid gap-4 xl:grid-cols-2'}>
+              {haul && report ? null : (
+                <section className="rounded-control border border-line bg-surface-1 p-4">
+                  <Chart
+                    title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
+                    build={buildProduction}
+                    table={{
+                      columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
+                      rows: series.labels.map((l, i) => [
+                        l,
+                        ...series.values.map((v) => fmtNumber(v[i] ?? 0)),
+                      ]),
+                    }}
+                  />
+                </section>
+              )}
               <section className="rounded-control border border-line bg-surface-1 p-4">
                 <Chart
                   title={tr('Distribusi waktu unit per kelas alat')}
                   build={buildTime}
-                  height={300}
+                  height={haul && report ? 460 : 260}
                   table={{
-                    columns: [tr('Kelas'), 'PA', 'MA', 'UA'],
+                    columns: [tr('Kelas'), 'PA', 'UA'],
                     rows: d.timeByClass.map((r) => [
                       CLASS_LABEL[r.cls] ?? r.cls,
                       fmtPct(r.model.PA, 1),
-                      fmtPct(r.model.MA, 1),
                       fmtPct(r.model.UA, 1),
                     ]),
                   }}
                 />
               </section>
             </div>
-            <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
-              {d.constraints.length === 0 ? (
-                <>
-                  <h2 className="text-section font-semibold text-ink">{tr('Pareto kendala')}</h2>
-                  <p className="text-dense text-ink-2">{tr('Belum ada kendala berarti di periode ini.')}</p>
-                </>
-              ) : (
+            {report ? (
+              <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
+                {d.constraints.length === 0 ? (
+                  <>
+                    <h2 className="text-section font-semibold text-ink">{tr('Pareto kendala')}</h2>
+                    <p className="text-dense text-ink-2">{tr('Belum ada kendala berarti di periode ini.')}</p>
+                  </>
+                ) : (
+                  <Chart
+                    title={tr('Pareto kendala')}
+                    build={buildPareto}
+                    table={{
+                      columns: [tr('Kendala'), tr('Jam'), tr('Kumulatif')],
+                      rows: d.constraints.map((k) => [k.label, fmtNumber(k.hours, 1), fmtPct(k.cumPct, 1)]),
+                    }}
+                  />
+                )}
+                <ParetoActions
+                  rows={d.constraints}
+                  actions={actions.data}
+                  onShow={showActions}
+                  onAdd={(row) =>
+                    row.key &&
+                    setActionDialog({
+                      mode: 'create',
+                      row: { ...row, key: row.key },
+                      period: periodParams(period),
+                      periodLabel: d.period.label,
+                    })
+                  }
+                />
+                {waste && !haul ? (
+                  <p className="mt-auto text-label text-ink-3">
+                    {tr(
+                      'Target {0} periode ini {1} {2}.',
+                      waste.name,
+                      fmtNumber(waste.target),
+                      unitLabel(waste.unit),
+                    )}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
+          {report ? (
+            <ActionsSection
+              filterKey={actionFilter}
+              onClearFilter={() => setActionFilter(null)}
+              onEdit={(action) => setActionDialog({ mode: 'edit', action })}
+            />
+          ) : null}
+          {report ? null : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <section className="rounded-control border border-line bg-surface-1 p-4">
                 <Chart
-                  title={tr('Pareto kendala')}
-                  build={buildPareto}
+                  title={tr('Cycle time per fleet')}
+                  build={buildFleetCt}
                   table={{
-                    columns: [tr('Kendala'), tr('Jam'), tr('Kumulatif')],
-                    rows: d.constraints.map((k) => [k.label, fmtNumber(k.hours, 1), fmtPct(k.cumPct, 1)]),
+                    columns: [
+                      'Fleet',
+                      tr('Queue loading'),
+                      tr('Loading'),
+                      tr('Travel load'),
+                      tr('Queue dump'),
+                      tr('Dumping'),
+                      tr('Travel empty'),
+                    ],
+                    rows: d.fleets.map((f) => [
+                      f.fleetName ?? f.fleetId,
+                      ...[f.queueLoadS, f.loadS, f.haulS, f.queueDumpS, f.dumpS, f.returnS].map((s) =>
+                        fmtNumber(s / 60, 1),
+                      ),
+                    ]),
                   }}
                 />
-              )}
-              <ParetoActions
-                rows={d.constraints}
-                actions={actions.data}
-                onShow={showActions}
-                onAdd={(row) =>
-                  row.key &&
-                  setActionDialog({
-                    mode: 'create',
-                    row: { ...row, key: row.key },
-                    period: periodParams(period),
-                    periodLabel: d.period.label,
-                  })
-                }
-              />
-              {waste ? (
-                <p className="mt-auto text-label text-ink-3">
-                  {tr(
-                    'Target {0} periode ini {1} {2}.',
-                    waste.name,
-                    fmtNumber(waste.target),
-                    unitLabel(waste.unit),
-                  )}
-                </p>
-              ) : null}
-            </section>
-          </div>
-          <ActionsSection
-            filterKey={actionFilter}
-            onClearFilter={() => setActionFilter(null)}
-            onEdit={(action) => setActionDialog({ mode: 'edit', action })}
-          />
-          <div className="grid gap-4 xl:grid-cols-2">
-            <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart
-                title={tr('Cycle time per fleet')}
-                build={buildFleetCt}
-                table={{
-                  columns: [
-                    'Fleet',
-                    tr('Queue loading'),
-                    tr('Loading'),
-                    tr('Travel load'),
-                    tr('Queue dump'),
-                    tr('Dumping'),
-                    tr('Travel empty'),
-                  ],
-                  rows: d.fleets.map((f) => [
-                    f.fleetName ?? f.fleetId,
-                    ...[f.queueLoadS, f.loadS, f.haulS, f.queueDumpS, f.dumpS, f.returnS].map((s) =>
-                      fmtNumber(s / 60, 1),
-                    ),
-                  ]),
-                }}
-              />
-            </section>
-            <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart
-                title={
-                  series.daily
-                    ? tr('Ritase per jam per fleet (rata-rata per hari)')
-                    : tr('Ritase per jam per fleet')
-                }
-                build={buildRitase}
-                table={{
-                  columns: [tr('Jam'), ...ritase.fleets.map((f) => f.name)],
-                  rows: ritase.labels.map((l, i) => [
-                    l,
-                    ...ritase.fleets.map((f) => fmtNumber(f.values[i] ?? 0, series.daily ? 1 : 0)),
-                  ]),
-                }}
-              />
-            </section>
-          </div>
+              </section>
+              <section className="rounded-control border border-line bg-surface-1 p-4">
+                <Chart
+                  title={
+                    series.daily
+                      ? tr('Ritase per jam per fleet (rata-rata per hari)')
+                      : tr('Ritase per jam per fleet')
+                  }
+                  build={buildRitase}
+                  table={{
+                    columns: [tr('Jam'), ...ritase.fleets.map((f) => f.name)],
+                    rows: ritase.labels.map((l, i) => [
+                      l,
+                      ...ritase.fleets.map((f) => fmtNumber(f.values[i] ?? 0, series.daily ? 1 : 0)),
+                    ]),
+                  }}
+                />
+              </section>
+            </div>
+          )}
         </>
       )}
     </PageBody>

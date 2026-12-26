@@ -36,6 +36,7 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   geofences: { href: '/site', short: 'Site' },
   site_editor: { href: '/site/editor', short: 'Editor' },
   maintenance: { href: '/maintenance', short: 'Breakdown' },
+  performance: { href: '/performance', short: 'Performa' },
   production: { href: '/production', short: 'Produksi' },
   fuel: { href: '/fuel', short: 'Fuel' },
   safety: { href: '/safety', short: 'Safety' },

@@ -5,6 +5,108 @@ import { P2H_SECTIONS } from '../p2h'
  * Istilah lapangan & alasan pilihan kata: docs/06-design-system.md bagian 9.
  */
 export const EN: Record<string, string> = {
+  // laporan hauling internal/eksternal + plan bulanan
+  '{0}, plan {1}': '{0}, plan {1}',
+  Performance: 'Performance',
+  Performa: 'Performance',
+  'Plan vs aktual, pencapaian per jam, dan pareto kendala':
+    'Plan vs actual, hourly achievement, and constraint Pareto',
+  'KPI shift berjalan: produksi, ketersediaan alat, dan fuel':
+    'Current shift KPIs: production, equipment availability, and fuel',
+  'Plan vs aktual, pencapaian per jam, dan pareto kendala.':
+    'Plan vs actual, hourly achievement, and constraint Pareto.',
+  'KPI shift: produksi, ketersediaan alat, dan fuel. {0}.':
+    'Shift KPIs: production, equipment availability, and fuel. {0}.',
+  'KPI shift: produksi, ketersediaan alat, dan fuel.':
+    'Shift KPIs: production, equipment availability, and fuel.',
+  '{0} gagal dimuat': '{0} failed to load',
+  '{0} harian 30 hari vs plan': '{0} daily, 30 days vs plan',
+  'Truk yang mengangkut internal dan eksternal: liter dan jamnya dibagi menurut jarak angkut.':
+    'Trucks hauling both internal and external: litres and hours are split by haul distance.',
+  'Pilih jenis laporan dan periode. Angka sama dengan halaman Performance untuk periode yang sama.':
+    'Choose a report type and period. Figures match the Performance page for the same period.',
+  'Plan vs aktual': 'Plan vs actual',
+  'Capaian dihitung terhadap plan sampai saat ini.': 'Achievement is measured against the plan up to now.',
+  'Aktual (ton)': 'Actual (tonnes)',
+  'Plan sampai saat ini': 'Plan up to now',
+  'Plan penuh': 'Full plan',
+  'Pencapaian per hari': 'Daily achievement',
+  'Pencapaian per jam': 'Hourly achievement',
+  'Plan fuel ratio': 'Plan fuel ratio',
+  'Plan bulanan klien dibagi ke fleet menurut kapasitasnya':
+    "The client's monthly plan is split across fleets by capacity",
+  'Kelompok hauling': 'Hauling group',
+  'Hauling internal': 'Internal hauling',
+  'Hauling eksternal': 'External hauling',
+  'Rata-rata jumlah truk di status ini selama periode (jam unit dibagi panjang periode).':
+    'Average number of trucks in this status over the period (unit hours divided by period length).',
+  'Rata-rata unit {0}': 'Average units, {0}',
+  Kelompok: 'Group',
+  'dari plan': 'of plan',
+  'Plan dihitung sampai saat ini. Plan penuh: {0}.': 'Plan is counted up to now. Full plan: {0}.',
+  'Produksi, plan vs aktual': 'Production, plan vs actual',
+  'Fuel consumption, plan vs aktual': 'Fuel consumption, plan vs actual',
+  'Fuel ratio, plan vs aktual': 'Fuel ratio, plan vs actual',
+  'Liter truk hauling dibagi ton x jarak angkut. Makin kecil makin hemat.':
+    'Hauling truck litres divided by tonnes x haul distance. Lower is better.',
+  'Plan kumulatif': 'Cumulative plan',
+  'Aktual kumulatif': 'Cumulative actual',
+  kumulatif: 'cumulative',
+  'Pencapaian produksi per hari': 'Production achievement per day',
+  'Pencapaian produksi per jam': 'Production achievement per hour',
+  'Plan bulan dibagi rata ke hari dan jam kerja. Jam istirahat plannya nol.':
+    'The monthly plan is spread evenly over days and working hours. Break hours have zero plan.',
+  'Plan {0} untuk periode ini belum diisi, jadi capaian belum bisa dihitung. Import di Pengaturan, tab Plan bulanan.':
+    'The {0} plan for this period is missing, so achievement cannot be calculated yet. Import it in Settings, Monthly plan tab.',
+  'Produksi (ton)': 'Production (tonnes)',
+  '{0} dari plan {1}': '{0} of plan {1}',
+  'Belum ada plan': 'No plan yet',
+  'Plan {0}': 'Plan {0}',
+  'Plan per kelompok di grafik': 'Plan per group in the chart',
+  Menimpa: 'Overwrites',
+  'Tidak berubah': 'Unchanged',
+  Salah: 'Invalid',
+  'Plan {0} bulan disimpan': 'Plan saved for {0} months',
+  'Plan belum tersimpan. Coba lagi.': 'Plan was not saved. Try again.',
+  'Import plan bulanan': 'Import monthly plan',
+  'Satu file untuk satu kelompok, satu baris per bulan. Yang dibaca cuma kolom Plan. Baris Q1 sampai Q4 dan YTD dilewati.':
+    'One file per group, one row per month. Only the Plan columns are read. Q1 to Q4 and YTD rows are skipped.',
+  'Pilih kelompok': 'Choose a group',
+  'Pilih file dan kelompoknya, lalu tekan Pratinjau.': 'Choose a file and its group, then press Preview.',
+  '{0} bulan akan disimpan ke {1}.': '{0} months will be saved to {1}.',
+  '{0} baris salah tidak ikut disimpan.': '{0} invalid rows will not be saved.',
+  'Dilewati: {0}.': 'Skipped: {0}.',
+  Bulan: 'Month',
+  'Simpan {0} bulan': 'Save {0} months',
+  'Jarak (km)': 'Distance (km)',
+  'EWH (jam)': 'EWH (hours)',
+  'Plan bulanan': 'Monthly plan',
+  'Plan hauling internal dan eksternal untuk Performance dan laporan. Import ulang menimpa bulan yang sama.':
+    'Internal and external hauling plans for Performance and reports. Importing again overwrites the same month.',
+  'Import Excel plan internal dan eksternal, satu file per kelompok.':
+    'Import the internal and external plan Excel files, one file per group.',
+  'Data awal site': 'Initial site data',
+  'Tidak masuk kelompok': 'Not in a group',
+  'Produksi fleet ini masuk ke tab kelompok ini di Performance dan laporan.':
+    "This fleet's production goes to this group's tab in Performance and reports.",
+  'Dipakai laporan saat truk belum punya ritase atau fleet. Kosongkan kalau site tidak membagi.':
+    'Used by reports when a truck has no trips or fleet yet. Leave empty if the site is not split.',
+  'File bukan Excel (.xlsx) yang valid. Simpan ulang sebagai .xlsx lalu coba lagi.':
+    'Not a valid Excel (.xlsx) file. Save it again as .xlsx and retry.',
+  'File Excel kosong. Pilih file lain.': 'The Excel file is empty. Choose another file.',
+  'Kolom Month dan Plan Prod tidak ditemukan. Pakai file plan dengan judul kolom itu.':
+    'Columns Month and Plan Prod were not found. Use a plan file with those column headers.',
+  'Belum ada baris bulan di file ini.': 'This file has no month rows yet.',
+  'Maksimal {0} baris per file.': 'At most {0} rows per file.',
+  'Bulan {0} tidak dikenal. Tulis seperti Jan-26.': 'Month {0} is not recognised. Write it like Jan-26.',
+  'Bulan ini sudah ada di baris {0}. Sisakan satu.': 'This month is already in row {0}. Keep only one.',
+  'Kolom {0} bukan angka.': 'Column {0} is not a number.',
+  'Kolom {0} tidak boleh minus.': 'Column {0} cannot be negative.',
+  'Kolom {0} kosong.': 'Column {0} is empty.',
+  'Plan FR {0}, bulan lain sekitar {1}. Cek lagi file klien.':
+    'Plan FR {0}, other months are around {1}. Check the client file.',
+  'Tidak ada plan untuk diimport.': 'There is no plan to import.',
+  'Ada bulan yang dobel.': 'A month appears twice.',
   // menu & kerangka
   Kamera: 'Cameras',
   Komunikasi: 'Communication',
@@ -3014,8 +3116,8 @@ export const EN: Record<string, string> = {
   Deskripsi: 'Description',
   'Nama penanggung jawab': 'Name of the person in charge',
   'Tindakan perbaikan #{0}': 'Corrective action #{0}',
-  'Kendala tidak dikenal. Muat ulang Ringkasan lalu pilih kendala dari pareto.':
-    'Unknown problem. Reload Overview, then pick a problem from the pareto.',
+  'Kendala tidak dikenal. Muat ulang Performance lalu pilih kendala dari pareto.':
+    'Unknown problem. Reload Performance, then pick a problem from the pareto.',
   'Kendala tidak dikenal': 'Unknown problem',
   'Judul minimal 3 huruf': 'Title needs at least 3 characters',
   'Judul maksimal 120 huruf': 'Title can have at most 120 characters',

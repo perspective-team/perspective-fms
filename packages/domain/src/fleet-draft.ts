@@ -1,7 +1,7 @@
 /**
  * Validasi editor Setting fleet. Dipakai klien (pesan langsung per field) dan server (sebelum simpan).
  */
-import type { UnitStatus } from '@fms/shared'
+import type { HaulGroup, UnitStatus } from '@fms/shared'
 
 export type FleetDraft = {
   name: string
@@ -11,6 +11,8 @@ export type FleetDraft = {
   dumpGeofenceId: string | null
   truckIds: string[]
   isActive: boolean
+  /** kelompok laporan hauling, null = site tidak membagi */
+  haulGroup?: HaulGroup | null
 }
 
 export type FleetDraftContext = {

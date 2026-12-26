@@ -1,9 +1,10 @@
 import 'server-only'
-import { unitLabel } from '@fms/domain'
+import { fmtDateShort, fmtTime, unitLabel } from '@fms/domain'
 import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { HAUL_LABEL } from '@/lib/haul-plan'
 import { localized, tr, trData } from '@/lib/i18n'
 import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, SUSPECT_REASON } from '@/lib/status'
 import { requireAccess } from '../../auth/guard'
@@ -22,21 +23,29 @@ async function period(req: Request) {
 const unitParam = (req: Request) =>
   z.string().regex(UNIT_ID_RE, tr('Kode unit tidak valid')).parse(new URL(req.url).searchParams.get('unit'))
 
+/** Tab kelompok hauling (`haul=internal|external|all`). Kosong = semua; site tanpa kelompok mengabaikannya. */
+const haulView = (req: Request) =>
+  z
+    .enum(service.HAUL_VIEWS)
+    .default('all')
+    .catch('all')
+    .parse(new URL(req.url).searchParams.get('haul') ?? undefined)
+
 export async function overviewController(req: Request) {
-  await requireAccess('overview', 'reports')
-  return ok(await service.overview(await period(req)))
+  await requireAccess('overview', 'performance', 'reports')
+  return ok(await service.overview(await period(req), haulView(req)))
 }
 export async function productionController(req: Request) {
   await requireAccess('production', 'reports')
-  return ok(await service.production(await period(req)))
+  return ok(await service.production(await period(req), haulView(req)))
 }
 export async function unitCyclesController(req: Request) {
   await requireAccess('production', 'reports')
-  return ok(await service.unitCycles(unitParam(req), await period(req)))
+  return ok(await service.unitCycles(unitParam(req), await period(req), haulView(req)))
 }
 export async function fuelController(req: Request) {
   await requireAccess('fuel', 'reports')
-  return ok(await service.fuel(await period(req)))
+  return ok(await service.fuel(await period(req), haulView(req)))
 }
 export async function fuelHourlyController(req: Request, rawId: string) {
   await requireAccess('fuel', 'reports')
@@ -94,25 +103,116 @@ const REPORT_TITLE: Record<ReportType, string> = localized(
 
 const hours = (s: number | undefined) => Math.round(((s ?? 0) / 3600) * 10) / 10
 
+/** Laporan yang dipisah internal/eksternal. */
+const SPLIT_TYPES: ReadonlySet<ReportType> = new Set([
+  'production',
+  'ritase',
+  'fuel',
+  'availability',
+  'timemodel',
+])
+
+type HaulReport = NonNullable<Awaited<ReturnType<typeof service.overview>>['haul']>
+const share = (actual: number | null, plan: number | null) => (actual !== null && plan ? actual / plan : null)
+
+/** Plan vs aktual per kelompok + pencapaian per jam (atau per hari), sama dengan halaman Performance. */
+function haulSheets(h: HaulReport): SheetSpec[] {
+  let planSum: number | null = 0
+  let actualSum: number | null = 0
+  return [
+    {
+      name: tr('Plan vs aktual'),
+      note: tr('Capaian dihitung terhadap plan sampai saat ini.'),
+      summary: true,
+      columns: [
+        { header: tr('Kelompok'), key: 'group', width: 20 },
+        { header: tr('Aktual (ton)'), key: 'actual', numFmt: FMT.int, width: 14 },
+        { header: tr('Plan sampai saat ini'), key: 'plan', numFmt: FMT.int, width: 20 },
+        { header: tr('Capaian'), key: 'pct', numFmt: FMT.pct, width: 12 },
+        { header: tr('Plan penuh'), key: 'full', numFmt: FMT.int, width: 14 },
+        { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int, width: 10 },
+      ],
+      rows: h.groups.map((g) => ({
+        group: HAUL_LABEL[g.group],
+        actual: g.production.actual,
+        plan: g.production.plan.now,
+        pct: share(g.production.actual, g.production.plan.now),
+        full: g.production.plan.full,
+        ritase: g.ritase,
+      })),
+    },
+    {
+      name: h.daily ? tr('Pencapaian per hari') : tr('Pencapaian per jam'),
+      columns: [
+        { header: h.daily ? tr('Tanggal') : tr('Jam'), key: 't', width: 12 },
+        { header: tr('Aktual (ton)'), key: 'actual', numFmt: FMT.int, width: 14, planKey: 'plan' },
+        { header: 'Plan', key: 'plan', numFmt: FMT.int, width: 12 },
+        { header: tr('Aktual kumulatif'), key: 'actualSum', numFmt: FMT.int, width: 17 },
+        { header: tr('Plan kumulatif'), key: 'planSum', numFmt: FMT.int, width: 16 },
+      ],
+      rows: h.points.map((x) => {
+        planSum = planSum === null || x.plan === null ? null : planSum + x.plan
+        actualSum = actualSum === null || x.actual === null ? null : actualSum + x.actual
+        return {
+          t: h.daily ? fmtDateShort(x.t) : fmtTime(x.t),
+          actual: x.actual,
+          plan: x.plan,
+          actualSum,
+          planSum,
+        }
+      }),
+    },
+  ]
+}
+
+function haulFuelSheet(groups: HaulReport['groups']): SheetSpec {
+  return {
+    name: tr('Plan vs aktual'),
+    note: tr('Capaian dihitung terhadap plan sampai saat ini.'),
+    summary: true,
+    columns: [
+      { header: tr('Kelompok'), key: 'group', width: 20 },
+      { header: 'Fuel (L)', key: 'fuel', numFmt: FMT.int, width: 12 },
+      { header: tr('Plan sampai saat ini'), key: 'plan', numFmt: FMT.int, width: 20 },
+      { header: tr('Capaian'), key: 'pct', numFmt: FMT.pct, width: 12 },
+      { header: 'Fuel ratio (L/ton km)', key: 'ratio', numFmt: FMT.dec3, width: 20 },
+      { header: tr('Plan fuel ratio'), key: 'ratioPlan', numFmt: FMT.dec3, width: 16 },
+    ],
+    rows: groups.map((g) => ({
+      group: HAUL_LABEL[g.group],
+      fuel: g.fuel.actual,
+      plan: g.fuel.plan.now,
+      pct: share(g.fuel.actual, g.fuel.plan.now),
+      ratio: g.fuelRatio.actual,
+      ratioPlan: g.fuelRatio.plan,
+    })),
+  }
+}
+
 /** Bangun lembar laporan (dipakai pratinjau JSON & export Excel, jadi angkanya sama). */
 async function buildReport(
   type: ReportType,
   req: Request,
-): Promise<{ title: string; periodLabel: string; sheets: SheetSpec[] }> {
+): Promise<{ title: string; periodLabel: string; haul: service.HaulView | null; sheets: SheetSpec[] }> {
   const p = await period(req)
-  const title = REPORT_TITLE[type]
+  // P2H dan overspeed selalu semua unit
+  const haul = SPLIT_TYPES.has(type) && (await service.hasHaulGroups()) ? haulView(req) : null
+  const view = haul ?? 'all'
+  const title = haul && haul !== 'all' ? `${REPORT_TITLE[type]}, ${HAUL_LABEL[haul]}` : REPORT_TITLE[type]
   switch (type) {
     case 'production': {
       const [d, o, fh] = await Promise.all([
-        service.production(p),
-        service.overview(p),
-        service.fleetHourlyReport(p),
+        service.production(p, view),
+        service.overview(p, view),
+        service.fleetHourlyReport(p, undefined, view),
       ])
       // satu tabel per material (OB dan Coal dipisah), kolom jam ikut shift terakhir periode
       const perFleet: SheetSpec[] = fh.materials.map((m) => ({
         name: tr('Per fleet {0}', trData(m.name)),
         note: fh.shift
-          ? tr('Actual per jam: {0}, rata-rata per shift di periode ini', trData(fh.shift.name))
+          ? `${tr('Actual per jam: {0}, rata-rata per shift di periode ini', trData(fh.shift.name))}${
+              haul ? `. ${tr('Plan bulanan klien dibagi ke fleet menurut kapasitasnya')}` : ''
+            }`
           : undefined,
         columns: [
           { header: 'Fleet', key: 'fleetId', width: 7 },
@@ -140,25 +240,31 @@ async function buildReport(
       return {
         title,
         periodLabel: p.label,
+        haul,
         sheets: [
-          {
-            name: tr('Ringkasan'),
-            summary: true,
-            columns: [
-              { header: 'Material', key: 'm', width: 14 },
-              { header: tr('Aktual'), key: 'a', numFmt: FMT.int, width: 14 },
-              { header: 'Target', key: 't', numFmt: FMT.int, width: 14 },
-              { header: tr('Capaian'), key: 'p', numFmt: FMT.pct, width: 12 },
-              { header: tr('Ritase'), key: 'r', numFmt: FMT.int, width: 10 },
-            ],
-            rows: o.production.map((x) => ({
-              m: `${trData(x.name)} (${unitLabel(x.unit)})`,
-              a: x.actual,
-              t: x.target,
-              p: x.target ? x.actual / x.target : null,
-              r: x.ritase,
-            })),
-          },
+          ...(o.haul ? haulSheets(o.haul) : []),
+          ...(o.haul
+            ? []
+            : [
+                {
+                  name: tr('Ringkasan'),
+                  summary: true,
+                  columns: [
+                    { header: 'Material', key: 'm', width: 14 },
+                    { header: tr('Aktual'), key: 'a', numFmt: FMT.int, width: 14 },
+                    { header: 'Target', key: 't', numFmt: FMT.int, width: 14 },
+                    { header: tr('Capaian'), key: 'p', numFmt: FMT.pct, width: 12 },
+                    { header: tr('Ritase'), key: 'r', numFmt: FMT.int, width: 10 },
+                  ],
+                  rows: o.production.map((x) => ({
+                    m: `${trData(x.name)} (${unitLabel(x.unit)})`,
+                    a: x.actual,
+                    t: x.target,
+                    p: x.target ? x.actual / x.target : null,
+                    r: x.ritase,
+                  })),
+                },
+              ]),
           ...perFleet,
           {
             name: tr('Harian 30 hari'),
@@ -166,7 +272,7 @@ async function buildReport(
               { header: tr('Tanggal'), key: 'day', width: 12 },
               { header: 'Material', key: 'material', width: 12 },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 12 },
-              { header: 'Target', key: 'target', numFmt: FMT.int, width: 12 },
+              { header: d.haul ? 'Plan' : 'Target', key: 'target', numFmt: FMT.int, width: 12 },
               { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
             ],
             rows: d.daily.map((x) => ({ ...x, material: trData(x.materialName) })),
@@ -175,10 +281,11 @@ async function buildReport(
       }
     }
     case 'ritase': {
-      const d = await service.production(p)
+      const d = await service.production(p, view)
       return {
         title,
         periodLabel: p.label,
+        haul,
         sheets: [
           {
             name: tr('Ritase per unit'),
@@ -213,11 +320,13 @@ async function buildReport(
       }
     }
     case 'fuel': {
-      const d = await service.fuel(p)
+      const d = await service.fuel(p, view)
       return {
         title,
         periodLabel: p.label,
+        haul,
         sheets: [
+          ...(d.haul ? [haulFuelSheet(d.haul.groups)] : []),
           {
             name: tr('Per unit'),
             columns: [
@@ -240,8 +349,13 @@ async function buildReport(
               { header: 'Material', key: 'material', width: 12 },
               { header: tr('Produksi'), key: 'volume', numFmt: FMT.int, width: 12 },
               { header: 'Fuel (L)', key: 'liter', numFmt: FMT.int, width: 12 },
-              { header: 'Fuel ratio', key: 'ratio', numFmt: FMT.dec2, width: 11 },
-              { header: 'Target', key: 'target', numFmt: FMT.dec2 },
+              {
+                header: d.haul ? 'Fuel ratio (L/ton km)' : 'Fuel ratio',
+                key: 'ratio',
+                numFmt: d.haul ? FMT.dec3 : FMT.dec2,
+                width: d.haul ? 20 : 11,
+              },
+              { header: d.haul ? 'Plan' : 'Target', key: 'target', numFmt: d.haul ? FMT.dec3 : FMT.dec2 },
             ],
             rows: d.fleets.map((f) => ({ ...f, material: trData(f.materialName) })),
           },
@@ -270,6 +384,7 @@ async function buildReport(
       return {
         title,
         periodLabel: p.label,
+        haul,
         sheets: [
           {
             name: tr('Kejadian overspeed'),
@@ -309,8 +424,8 @@ async function buildReport(
     }
     case 'availability':
     case 'timemodel': {
-      const d = await service.breakdownStats(p)
-      const o = await service.overview(p)
+      const d = await service.breakdownStats(p, view)
+      const o = await service.overview(p, view)
       const sheets: SheetSpec[] = [
         {
           name: tr('PA per unit'),
@@ -318,7 +433,6 @@ async function buildReport(
             { header: 'Unit', key: 'unitId', width: 9 },
             { header: tr('Kelas'), key: 'cls', width: 12 },
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
-            { header: 'MA', key: 'ma', numFmt: FMT.pct },
             { header: tr('Breakdown (jam)'), key: 'breakdownH', numFmt: FMT.dec1, width: 15 },
           ],
           rows: d.perUnit.map((u) => ({ ...u, cls: labelOf(CLASS_LABEL, u.cls) })),
@@ -332,7 +446,6 @@ async function buildReport(
             { header: tr('Standby (jam)'), key: 'sb', numFmt: FMT.dec1, width: 13 },
             { header: tr('Breakdown (jam)'), key: 'bd', numFmt: FMT.dec1, width: 15 },
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
-            { header: 'MA', key: 'ma', numFmt: FMT.pct },
             { header: 'UA', key: 'ua', numFmt: FMT.pct },
             { header: 'EU', key: 'eu', numFmt: FMT.pct },
           ],
@@ -343,7 +456,6 @@ async function buildReport(
             sb: hours(c.seconds.standby),
             bd: hours((c.seconds.breakdown ?? 0) + (c.seconds.maintenance ?? 0)),
             pa: c.model.PA,
-            ma: c.model.MA,
             ua: c.model.UA,
             eu: c.model.EU,
           })),
@@ -360,10 +472,10 @@ async function buildReport(
           rows: d.categories,
         })
       }
-      return { title, periodLabel: p.label, sheets }
+      return { title, periodLabel: p.label, haul, sheets }
     }
     case 'p2h':
-      return { title, periodLabel: p.label, sheets: p2hSheets(await service.p2h(p)) }
+      return { title, periodLabel: p.label, haul, sheets: p2hSheets(await service.p2h(p)) }
   }
 }
 
