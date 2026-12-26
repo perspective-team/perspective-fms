@@ -11,8 +11,10 @@
 import { siteTimeZone } from '@fms/domain'
 import { KEYS, STREAMS } from '@fms/shared'
 import { loadRootEnv, loadSiteConfig } from '@fms/shared/config'
+import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
+import { fillHaulData } from '../repo/haul-plan'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { refreshStateDaily } from '../repo/state-daily'
 import { seedActivity } from './activity'
@@ -39,6 +41,19 @@ async function main() {
     })
     const id = command.username.trim().toLowerCase()
     console.info(`Akun ${id} (${command.role}) ${result === 'created' ? 'dibuat' : 'diperbarui'}`)
+    return
+  }
+  if (command.cmd === 'haul') {
+    const sql = getDb({ max: 1, applicationName: 'fms-haul-fill' })
+    await activateSiteProfile(sql, process.env.FMS_SITE?.trim())
+    const r = await sql.begin((tx) =>
+      fillHaulData(tx as never, {
+        units: masterFiles.units(),
+        fleets: masterFiles.fleets(),
+        plans: masterFiles.haulPlans(),
+      }),
+    )
+    console.info(`Kelompok hauling diisi: unit=${r.units} fleet=${r.fleets}, plan bulanan baru=${r.plans}`)
     return
   }
   const only = command.only

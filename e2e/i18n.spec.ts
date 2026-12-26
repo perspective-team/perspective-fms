@@ -11,6 +11,7 @@ const PAGES = [
   '/units',
   '/units/DT-103',
   '/overview',
+  '/performance',
   '/dispatch',
   '/dispatch?tab=setting',
   '/shifts',

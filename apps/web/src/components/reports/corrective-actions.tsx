@@ -50,10 +50,11 @@ const dateOf = (d: string) => fmtDate(startOfSiteDate(d))
 const today = () => siteDate(new Date())
 const overdue = (a: CorrectiveActionDto) => a.status !== 'done' && a.dueDate < today()
 
-export function useCorrectiveActions() {
+export function useCorrectiveActions(enabled = true) {
   return useQuery({
     queryKey: KEY,
     queryFn: () => api<CorrectiveActionDto[]>('/api/corrective-actions'),
+    enabled,
     refetchInterval: 60_000,
   })
 }

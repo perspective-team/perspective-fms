@@ -11,14 +11,26 @@ import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
+import { HAUL_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
+import {
+  type HaulGroupReport,
+  HaulTabs,
+  type HaulView,
+  MissingPlan,
+  PlanVsActualCharts,
+  TON_KM,
+  useHaulAvailable,
+} from './haul-section'
 
 type FuelData = {
   period: { label: string }
   threshold: number
+  /** null = site tanpa kelompok hauling */
+  haul: { view: HaulView; groups: HaulGroupReport[] } | null
   units: {
     unitId: string
     cls: string
@@ -40,6 +52,8 @@ type FuelData = {
     materialUnit: MaterialUnit
     volume: number
     liter: number
+    /** ton km, cuma di site dengan kelompok hauling (fuel ratio L/ton km) */
+    tonKm: number | null
     ratio: number | null
     target: number | null
   }[]
@@ -59,13 +73,16 @@ type FuelData = {
 export function FuelView() {
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [unit, setUnit] = useState<string | null>(null)
+  const [view, setView] = useState<HaulView>('internal')
   const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['fuel', key],
-    queryFn: () => api<FuelData>(`/api/fuel?${key}`),
+    queryKey: ['fuel', key, view],
+    queryFn: () => api<FuelData>(`/api/fuel?${key}&haul=${view}`),
   })
   const d = q.data
-  const selected = unit ?? d?.units[0]?.unitId ?? null
+  const hasHaul = useHaulAvailable(d && d.haul !== null)
+  // unit terpilih tidak ada di tab ini: pindah ke unit pertama tab itu
+  const selected = (d?.units.some((u) => u.unitId === unit) ? unit : d?.units[0]?.unitId) ?? null
   // grafik per jam cuma masuk akal sampai satu hari produksi; rentang lebih panjang tetap menampilkan hari ini
   const hourlyLong =
     period.preset === 'custom' && period.to.getTime() - period.from.getTime() > 26 * 3_600_000
@@ -119,6 +136,7 @@ export function FuelView() {
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
+      {hasHaul ? <HaulTabs value={view} onChange={setView} /> : null}
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
@@ -135,10 +153,18 @@ export function FuelView() {
               description={tr('Fuel ratio muncul begitu fleet punya ritase dan data fuel.')}
             />
           ) : null}
+          {d.haul ? (
+            <>
+              <MissingPlan groups={d.haul.groups} />
+              <PlanVsActualCharts groups={d.haul.groups} production={false} />
+            </>
+          ) : null}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <h2 className="text-dense text-ink-2">Fuel consumption</h2>
-              <p className="truncate text-label text-ink-3">{tr('Semua unit')}</p>
+              <p className="truncate text-label text-ink-3">
+                {d.haul && d.haul.view !== 'all' ? HAUL_LABEL[d.haul.view] : tr('Semua unit')}
+              </p>
               <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
                 {fmtQty(
                   d.units.reduce((a, u) => a + u.usedL, 0),
@@ -146,17 +172,22 @@ export function FuelView() {
                 )}
               </p>
               <p className="tabular text-label text-ink-3">
-                {tr('{0} unit, rincian di tabel per unit', d.units.length)}
+                {tr(
+                  '{0} unit, rincian di tabel per unit',
+                  d.haul ? d.units.filter((u) => u.usedL > 0).length : d.units.length,
+                )}
               </p>
             </section>
             {d.fleets.map((f) => {
+              const tkm = f.tonKm != null
+              const ratioUnit = tkm ? TON_KM : fuelRatioUnit(f.materialUnit)
               const bad = f.ratio != null && f.target != null && f.ratio > f.target * 1.05
               return (
                 <section key={f.fleetId} className="rounded-control border border-line bg-surface-1 p-4">
                   <h2 className="text-dense text-ink-2">Fuel ratio {f.fleetId}</h2>
                   <p className="truncate text-label text-ink-3">{f.materialName}</p>
                   <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
-                    {fmtNumber(f.ratio, 2)}
+                    {fmtNumber(f.ratio, tkm ? 3 : 2)}
                   </p>
                   <p
                     className={cn(
@@ -165,15 +196,17 @@ export function FuelView() {
                     )}
                   >
                     {f.target != null
-                      ? tr('{0}, target {1}', fuelRatioUnit(f.materialUnit), fmtNumber(f.target, 2))
-                      : tr('{0}, belum ada target', fuelRatioUnit(f.materialUnit))}
+                      ? tkm
+                        ? tr('{0}, plan {1}', ratioUnit, fmtNumber(f.target, 3))
+                        : tr('{0}, target {1}', ratioUnit, fmtNumber(f.target, 2))
+                      : tr('{0}, belum ada target', ratioUnit)}
                   </p>
                   <p className="tabular text-label text-ink-3">
                     {tr(
                       '{0} L untuk {1} {2}',
                       fmtNumber(f.liter),
-                      fmtNumber(f.volume),
-                      unitLabel(f.materialUnit),
+                      fmtNumber(f.tonKm ?? f.volume),
+                      tkm ? 'ton km' : unitLabel(f.materialUnit),
                     )}
                   </p>
                 </section>
@@ -284,7 +317,8 @@ export function FuelView() {
                             r.flagged ? 'text-st-breakdown' : 'text-ink-2',
                           )}
                         >
-                          {fmtNumber(r.deviationPct, 1)}%{r.flagged ? tr(' Perlu dicek') : ''}
+                          {r.deviationPct == null ? '-' : `${fmtNumber(r.deviationPct, 1)}%`}
+                          {r.flagged ? tr(' Perlu dicek') : ''}
                         </td>
                       </tr>
                     ))}
@@ -297,6 +331,13 @@ export function FuelView() {
           <section className="rounded-control border border-line bg-surface-1">
             <header className="border-b border-line px-4 py-3">
               <h2 className="text-section font-semibold text-ink">{tr('Fuel consumption per unit')}</h2>
+              {d.haul && d.haul.view !== 'all' ? (
+                <p className="text-label text-ink-2">
+                  {tr(
+                    'Truk yang mengangkut internal dan eksternal: liter dan jamnya dibagi menurut jarak angkut.',
+                  )}
+                </p>
+              ) : null}
             </header>
             <div className="max-h-[480px] overflow-auto">
               <table className="w-full text-dense">

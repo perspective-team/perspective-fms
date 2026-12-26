@@ -7,6 +7,12 @@ Profil ketiga setelah `bka` (fiktif) dan `wbn`. Dibuat `tools/mbma/build_mbma.py
 python3 tools/mbma/build_mbma.py data/source/mbma/Daily_Report_STM_Site_MBMA_Update_20_Desember_2026_Rev00.xlsx
 ```
 
+Cuma peta, jarak, rute, dan fleet (dari JSON yang sudah ada, tanpa Excel):
+
+```
+python3 tools/mbma/build_mbma.py --peta
+```
+
 Butuh `numpy scipy shapely contourpy networkx pillow openpyxl`. Hasil build tercatat di `report.md`.
 
 ## Isi (keputusan Abel 21 Des 2026)
@@ -32,6 +38,10 @@ Butuh `numpy scipy shapely contourpy networkx pillow openpyxl`. Hasil build terc
 - Jalan disederhanakan dari jalan yang kelihatan di screenshot: jalan utama Simpang BR1 ke TSP 15K ke gerbang
   IMIP, cabang Pit DS, front BR1, akses Pit BR 23, mess/workshop/fuel/parkir dekat TSP. Node wajib `PARK`, `WS`,
   `FS`, `OFF` ada.
+- Panjang jalan disamakan dengan **jarak plan klien** (keputusan Abel 25 Des 2026): rata-rata per ritase internal
+  28,0 km (EXC 209 23,9 km, EXC 213 32,6 km karena Pit DS lebih jauh) dan eksternal 33,0 km. Garis dari screenshot
+  terlalu halus, jadi HR-01, HR-02, dan HR-03 diliuk (`wind_to`, `TARGET_KM` di script). Posisi pit, TSP, IMIP, dan semua
+  simpul tidak bergeser. Bentuk belokannya karangan, ganti dengan garis survey kalau sudah ada.
 - Basemap `basemap-{dark,light}[@2x].webp` gaya sama dengan peta bka (hillshade + kanopi), tapi medan dan blok
   bangunan IMIP dikarang. Untuk gambar asli: upload GeoTIFF/KMZ di Pengaturan > Peta dasar.
 - Jalan, geofence, dan rute bisa diperbaiki di Site Editor setelah `make site SITE=mbma`. Kalau mau dibangun

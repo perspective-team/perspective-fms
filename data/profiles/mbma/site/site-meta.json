@@ -60,12 +60,12 @@
     "max_rl": 400.0,
     "unit": "m (RL)"
   },
-  "hr01_length_m": 37280.4,
+  "hr01_length_m": 51194.8,
   "hr01_node_km": {
     "J_BR1": 0.0,
-    "J_TSP": 14.81,
-    "J_IMIP": 37.28,
-    "J_FAC": 14.07
+    "J_TSP": 20.66,
+    "J_IMIP": 51.19,
+    "J_FAC": 19.92
   },
   "source": "Kerangka dari screenshot Google Earth (Abel 21 Des 2026) + KMZ PIT_BR23_180126; ganti dengan garis survey."
 }

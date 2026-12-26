@@ -11,7 +11,7 @@ import {
   unitLabel,
   validateFleetDraft,
 } from '@fms/domain'
-import type { MaterialUnit } from '@fms/shared'
+import { HAUL_GROUPS, type HaulGroup, type MaterialUnit } from '@fms/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info, MapPin, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -39,6 +39,7 @@ import {
   type FleetSetting,
   fleetIssueText,
 } from '@/lib/fleet-setting'
+import { HAUL_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { useUnitsField } from '@/lib/live/store'
 import { STATUS_LABEL } from '@/lib/status'
@@ -55,6 +56,7 @@ const EMPTY_DRAFT: FleetDraft = {
   dumpGeofenceId: null,
   truckIds: [],
   isActive: true,
+  haulGroup: null,
 }
 
 const draftOf = (f: FleetCard): FleetDraft => ({
@@ -64,6 +66,7 @@ const draftOf = (f: FleetCard): FleetDraft => ({
   dumpGeofenceId: f.dumpGeofenceId,
   truckIds: [...f.truckIds],
   isActive: f.isActive,
+  haulGroup: f.haulGroup,
 })
 
 const sectionCls = 'flex flex-col gap-2'
@@ -395,6 +398,26 @@ export function FleetEditor({
               ) : null}
               {issueOf('material') ? <FieldError>{text(issueOf('material'))}</FieldError> : null}
             </fieldset>
+
+            {/* kelompok laporan hauling: cuma di site yang membagi internal/eksternal */}
+            {data.fleets.some((f) => f.haulGroup) ? (
+              <label className={cn(sectionCls, 'max-w-xs')} htmlFor="fleet-haul-group">
+                <span className={legendCls}>{tr('Kelompok hauling')}</span>
+                <SearchSelect
+                  id="fleet-haul-group"
+                  aria-label={tr('Kelompok hauling')}
+                  value={draft.haulGroup ?? ''}
+                  onChange={(v) => set('haulGroup', (v || null) as HaulGroup | null)}
+                  options={[
+                    { value: '', label: tr('Tidak masuk kelompok') },
+                    ...HAUL_GROUPS.map((g) => ({ value: g, label: HAUL_LABEL[g] })),
+                  ]}
+                />
+                <span className="text-label text-ink-3">
+                  {tr('Produksi fleet ini masuk ke tab kelompok ini di Performance dan laporan.')}
+                </span>
+              </label>
+            ) : null}
 
             {/* titik buang */}
             <fieldset className={sectionCls}>

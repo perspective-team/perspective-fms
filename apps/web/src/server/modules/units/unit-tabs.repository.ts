@@ -1,5 +1,6 @@
 import 'server-only'
 import type { MaterialUnit } from '@fms/shared'
+import { loadSiteConfig } from '@fms/shared/config'
 import { db } from '../../db'
 import type { RawP2h } from '../attendance/attendance.rows'
 
@@ -26,7 +27,7 @@ export async function unitProduction(
   const sql = db()
   const [r] = await sql<UnitProduction[]>`
     SELECT count(*)::int AS ritase, coalesce(sum(c.payload), 0)::float8 AS volume, max(m.unit) AS material_unit,
-           avg(c.total_s) FILTER (WHERE c.total_s < 7200)::float8 AS avg_cycle_s,
+           avg(c.total_s) FILTER (WHERE c.total_s < ${loadSiteConfig().rules.ritase.max_cycle_min * 60})::float8 AS avg_cycle_s,
            avg(c.queue_load_s)::float8 AS queue_load_s, avg(c.load_s)::float8 AS load_s,
            avg(c.haul_s)::float8 AS haul_s, avg(c.queue_dump_s)::float8 AS queue_dump_s,
            avg(c.dump_s)::float8 AS dump_s, avg(c.return_s)::float8 AS return_s
