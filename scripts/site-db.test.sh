@@ -28,6 +28,10 @@ trap bersih EXIT
 N=0
 ok() { N=$((N + 1)); echo "ok   $1"; }
 gagal() { echo "GAGAL $1"; exit 1; }
+# sisa tes yang terputus: container yang tertinggal menahan volumenya, isinya terbaca sebagai peta site
+if docker volume inspect fms-dbtest_site_maps >/dev/null 2>&1; then
+  gagal "volume fms-dbtest_site_maps masih ada. Pemegangnya: docker ps -a --filter volume=fms-dbtest_site_maps"
+fi
 eq() { [ "$2" = "$3" ] || gagal "$1: harap '$2', hasil '$3'"; ok "$1"; }
 # semua keluaran skrip dikumpulkan di LOG: di akhir dicek tidak memuat password
 sdb() {
