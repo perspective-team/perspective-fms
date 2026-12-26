@@ -1,7 +1,6 @@
 'use client'
 
-import { Loader2 } from 'lucide-react'
-import { createPortal } from 'react-dom'
+import { SiteLoading } from '@/components/shell/site-loading'
 import { SearchSelect } from '@/components/ui/search-select'
 import { tr } from '@/lib/i18n'
 import { switchTarget } from '@/lib/site-switch'
@@ -29,22 +28,7 @@ export function SiteSwitcher({ siteId, sites }: { siteId: string; sites: { id: s
         }}
         className="h-8 w-auto min-w-28 max-w-64"
       />
-      {leaving
-        ? createPortal(
-            <div
-              role="status"
-              className="fixed inset-0 z-[1100] flex flex-col items-center justify-center gap-4 bg-bg px-6 text-center"
-            >
-              <Loader2
-                className="size-8 animate-spin text-accent-text motion-reduce:animate-none"
-                aria-hidden
-              />
-              <p className="text-section font-semibold text-ink">{tr('Pindah ke {0}', leaving)}</p>
-              <p className="text-ui text-ink-2">{tr('Menyiapkan data site ini.')}</p>
-            </div>,
-            document.body,
-          )
-        : null}
+      {leaving ? <SiteLoading title={tr('Pindah ke {0}', leaving)} /> : null}
     </>
   )
 }

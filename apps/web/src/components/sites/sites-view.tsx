@@ -3,11 +3,12 @@
 import { fmtNumber } from '@fms/domain'
 import type { SiteSummary } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, MapPinned } from 'lucide-react'
+import { MapPinned } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Badge, StatusDot } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SiteLoading } from '@/components/shell/site-loading'
 import { SitePreview } from '@/components/sites/site-preview'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -102,18 +103,16 @@ function SiteCard({ site }: { site: SiteSummary }) {
       <SitePreview id={site.id} name={site.name} />
       <SiteFigures site={site} />
       {site.href ? (
-        <Button asChild variant="secondary" className="mt-auto self-start">
+        <Button asChild className="mt-auto w-full">
           {/* muat ulang penuh: data site mulai dari kosong */}
           <a
             href={site.href}
-            aria-busy={leaving !== null}
             onClick={(e) => {
               // tab atau jendela baru: halaman ini tidak ditinggal
-              if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setLeaving(site.id)
+              if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setLeaving(site.name)
             }}
           >
-            {leaving ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}
-            {leaving ? tr('Membuka site') : tr('Buka site')} <span className="sr-only">{site.name}</span>
+            {tr('Buka site')} <span className="sr-only">{site.name}</span>
           </a>
         </Button>
       ) : (
@@ -121,6 +120,7 @@ function SiteCard({ site }: { site: SiteSummary }) {
           {tr('Role kamu di site ini belum punya menu. Minta admin menambah akses.')}
         </p>
       )}
+      {leaving ? <SiteLoading title={tr('Membuka {0}', leaving)} /> : null}
     </li>
   )
 }

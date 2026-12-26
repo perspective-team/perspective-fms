@@ -88,7 +88,7 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
     await route.continue()
   })
   const opening = page.getByRole('link', { name: `Buka site ${other.name}` }).click()
-  await expect(page.getByRole('link', { name: `Membuka site ${other.name}` })).toBeVisible()
+  await expect(page.getByText(`Membuka ${other.name}`)).toBeVisible()
   answer()
   await opening
   await expect(page).toHaveURL(new RegExp(`/${other.id}/overview$`))

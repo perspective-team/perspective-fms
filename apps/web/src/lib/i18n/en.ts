@@ -3152,7 +3152,7 @@ export const EN: Record<string, string> = {
   'Minta admin memberi akses.': 'Ask an admin to give access.',
   'Total unit': 'Total units',
   'Buka site': 'Open site',
-  'Membuka site': 'Opening site',
+  'Membuka {0}': 'Opening {0}',
   'Cari site': 'Search sites',
   'Tidak ada site yang cocok': 'No matching site',
   '({0} offline)': '({0} offline)',
