@@ -25,6 +25,7 @@ vi.mock('@/server/db', () => ({
 }))
 
 const { close, correct, overview, reopen, unitStates } = await import('./cutover.service')
+const { correctionSchema } = await import('./cutover.schema')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -89,6 +90,18 @@ describe.skipIf(skip)('Cutover shift (DB sungguhan)', () => {
         },
       ])
       expect(publishOps).toHaveBeenCalledWith(expect.objectContaining({ type: 'cycles_corrected' }))
+    })
+  })
+
+  it('alasan opsional: tidak dikirim atau dikosongkan tersimpan null', async () => {
+    await run(async (sql) => {
+      const id = await trip(sql)
+      for (const [type, extra] of [
+        ['cycle_void', {}],
+        ['cycle_accept', { reason: '  ' }],
+      ] as const)
+        await correct(correctionSchema.parse({ ...SHIFT, ...extra, type, id }), 'dispatcher')
+      expect((await audits(sql)).map((a) => a.data.reason)).toEqual([null, null])
     })
   })
 

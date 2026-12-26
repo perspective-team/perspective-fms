@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-/** Alasan bebas yang wajib diisi untuk setiap perubahan dari control room. */
-export const reasonText = z.string().trim().min(3, 'Tulis alasannya, minimal 3 huruf').max(200)
+/** Alasan bebas untuk perubahan dari control room: opsional, kosong disimpan sebagai null. */
+export const reasonText = z.string().trim().max(200).optional()
 
 /** Breakdown tidak di sini: lewat laporan breakdown (`POST /api/breakdowns`). */
 export const setStatusSchema = z.discriminatedUnion('status', [
@@ -9,7 +9,7 @@ export const setStatusSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.enum(['standby', 'delay']),
     reasonCode: z.string().regex(/^[A-Z]\d{2}$/, 'Pilih alasannya dulu'),
-    note: z.string().trim().max(200).optional(),
+    note: reasonText,
   }),
 ])
 export type SetStatusInput = z.infer<typeof setStatusSchema>

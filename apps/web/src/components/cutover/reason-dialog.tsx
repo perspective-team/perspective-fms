@@ -41,7 +41,7 @@ export function Field({
 }
 
 /**
- * Dialog perubahan data dari control room: isian (`children`), alasan yang wajib, lalu simpan. Gagal = dialog tetap
+ * Dialog perubahan data dari control room: isian (`children`), alasan opsional, lalu simpan. Gagal = dialog tetap
  * terbuka dengan isiannya. Pasang hanya selama terbuka, jadi isian selalu mulai dari nilai terbaru.
  */
 export function ReasonDialog({
@@ -49,7 +49,6 @@ export function ReasonDialog({
   description,
   submitLabel,
   valid = true,
-  reasonRequired = true,
   reasonLabel,
   destructive,
   onSubmit,
@@ -60,7 +59,6 @@ export function ReasonDialog({
   description?: string
   submitLabel: string
   valid?: boolean
-  reasonRequired?: boolean
   reasonLabel?: string
   destructive?: boolean
   /** pesan sukses untuk toast */
@@ -71,14 +69,14 @@ export function ReasonDialog({
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const id = useId()
-  const text = reason.trim()
-  const ready = valid && !busy && (text.length >= 3 || (!reasonRequired && text === ''))
+  const label = reasonLabel ?? tr('Alasan perubahan (opsional)')
+  const ready = valid && !busy
 
   const submit = async () => {
     if (!ready) return
     setBusy(true)
     try {
-      toast.success(await onSubmit(text))
+      toast.success(await onSubmit(reason.trim()))
       onClose()
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Belum tersimpan. Periksa koneksi lalu coba lagi.'))
@@ -105,10 +103,10 @@ export function ReasonDialog({
             </DialogDescription>
           </DialogHeader>
           {children}
-          <Field label={reasonLabel ?? tr('Alasan perubahan')} required={reasonRequired}>
+          <Field label={label}>
             <input
               id={id}
-              aria-label={reasonLabel ?? tr('Alasan perubahan')}
+              aria-label={label}
               value={reason}
               maxLength={200}
               onChange={(e) => setReason(e.target.value)}

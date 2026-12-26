@@ -60,7 +60,7 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
   await audit(db(), actor, 'unit_status_set', 'unit', unitId, {
     from: { status: now?.st ?? null, reasonCode: now?.rs ?? null },
     to: { status: input.status, reasonCode },
-    reason: input.note ?? null,
+    reason: input.note || null,
   })
   await publishOps({
     type: 'status_set',
@@ -116,7 +116,7 @@ export async function setOperator(unitId: string, input: SetOperatorInput, actor
     await audit(tx, actor, 'unit_operator_set', 'unit', unitId, {
       from: open[0]?.operatorId ?? null,
       to: op.id,
-      reason: input.reason,
+      reason: input.reason || null,
     })
     return { sim, closed: !!tablet }
   })
@@ -169,7 +169,7 @@ export async function setHm(unitId: string, input: SetHmInput, actor: string) {
     await audit(tx, actor, 'unit_hm_set', 'unit', unitId, {
       from: current,
       to: input.hm,
-      reason: input.reason,
+      reason: input.reason || null,
     })
   })
   await publishOps({ type: 'units_changed', ts: at.toISOString(), actor, unitId })

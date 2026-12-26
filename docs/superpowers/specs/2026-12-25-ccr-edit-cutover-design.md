@@ -20,7 +20,7 @@ login operator. Arti ini masih perlu dikonfirmasi Abel ke klien (`questions.md`)
 
 | Baris                  | Hak akses  | Yang terjadi                                                                                                                                                                                                               |
 | ---------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status                 | `dispatch` | Operasi (alasan ditulis), Standby dan Delay (kode alasan), Breakdown lewat laporan breakdown biasa. Langsung berlaku, tercatat di `audit_log`, dan masuk ke tablet sebagai pesan                                           |
+| Status                 | `dispatch` | Operasi (alasan opsional), Standby dan Delay (kode alasan), Breakdown lewat laporan breakdown biasa. Langsung berlaku, tercatat di `audit_log`, dan masuk ke tablet sebagai pesan                                           |
 | Operator               | `dispatch` | Unit bertablet: sesi lama ditutup, unit ditahan, tablet menampilkan nama yang dipilih. PIN dan P2H tetap wajib. Unit simulasi: operator tiruan langsung berganti, ditolak kalau operator pilihan sedang login di unit lain |
 | Front loading, dumping | `dispatch` | Dialog Assign yang sudah ada                                                                                                                                                                                               |
 | Ritase dan payload     | `cutover`  | Daftar ritase unit shift ini: ubah, tambah, batalkan, pulihkan                                                                                                                                                             |
@@ -36,7 +36,7 @@ bergerak di atas 5 km/jam selama 60 detik, muncul alert `standby_moving` satu ka
 ## Cutover shift
 
 - Pilih tanggal dan shift. Tab: Per unit, Ritase per login, Ritase, Status, Riwayat koreksi.
-- Setiap koreksi wajib beralasan. Nilai lama, nilai baru, orang, waktu, dan alasan masuk `audit_log` (`action` =
+- Alasan koreksi opsional (awalnya wajib, diubah Abel 26 Des). Nilai lama, nilai baru, orang, waktu, dan alasan masuk `audit_log` (`action` =
   `cutover_*`, `entity` = `shift`, `entity_id` = `<tanggal>:<kode>`). Tidak ada tabel riwayat baru.
 - Ritase yang diubah, ditambah, atau diterima berstatus `manual` dan tetap dihitung. Ritase yang dibatalkan berstatus
   `suspect` dengan alasan `voided` dan tidak dihitung. Semua hitungan memakai `status <> 'suspect'`.

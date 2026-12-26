@@ -14,7 +14,7 @@ test.use({ actionTimeout: 40_000 })
 const UNIT = 'DT-107'
 const REASON = 'tes e2e'
 
-const reason = (page: Page) => page.getByRole('textbox', { name: 'Alasan perubahan' })
+const reason = (page: Page) => page.getByRole('textbox', { name: 'Alasan perubahan (opsional)' })
 async function oldestShift(page: Page): Promise<void> {
   await page.getByRole('combobox', { name: 'Shift' }).click()
   await page.getByRole('option').last().click()
@@ -69,9 +69,7 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
     await dialog.getByRole('combobox', { name: 'Dumping' }).click()
     await page.getByRole('option').first().click()
     const save = dialog.getByRole('button', { name: 'Tambah ritase' })
-    await expect(save).toBeDisabled() // alasan wajib
-    await reason(page).fill(REASON)
-    await save.click()
+    await save.click() // tanpa alasan: opsional
     await expect(page.getByText(`Ritase ${UNIT} ditambah`)).toBeVisible()
   })
 
@@ -110,7 +108,7 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
     await expect(page.getByRole('button', { name: /^Ubah ritase/ })).toHaveCount(0)
   })
 
-  await test.step('admin membuka lagi dengan alasan', async () => {
+  await test.step('admin membuka lagi', async () => {
     const ctx = await browser.newContext()
     const admin = await ctx.newPage()
     await login(admin, 'admin')
@@ -133,12 +131,11 @@ test('Site Monitor: ubah status dan HM dari panel unit', async ({ page }) => {
   const panel = page.getByRole('region', { name: `Detail ${UNIT}` })
   await expect(panel.getByRole('button', { name: 'Ubah HM' })).toBeVisible({ timeout: 90_000 })
 
-  await test.step('Standby wajib beralasan dan langsung tampil, lalu kembali Operasi', async () => {
+  await test.step('Standby wajib pilih alasan dari daftar dan langsung tampil, lalu kembali Operasi', async () => {
     const dialog = page.getByRole('dialog', { name: `Ubah status ${UNIT}` })
     const toOperating = async () => {
       await panel.getByRole('button', { name: 'Ubah Status' }).click()
       await pickOption(dialog.getByRole('combobox', { name: 'Status' }), 'Operasi')
-      await reason(page).fill(REASON)
       await dialog.getByRole('button', { name: 'Ubah status' }).click()
       await expect(panel.getByText('Operasi').first()).toBeVisible()
     }

@@ -3837,7 +3837,7 @@ export const EN: Record<string, string> = {
     'Every change to shift data is recorded here, with its old value.',
   'Ubah kata cari atau filter.': 'Change the search or filter.',
   'Belum tersimpan. Periksa koneksi lalu coba lagi.': 'Not saved. Check the connection and try again.',
-  'Alasan perubahan': 'Reason for the change',
+  'Alasan perubahan (opsional)': 'Reason for the change (optional)',
   'Contoh: dicek lewat radio': 'Example: checked by radio',
   'Dihitung, dikoreksi': 'Counted, corrected',
   Dihitung: 'Counted',

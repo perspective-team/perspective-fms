@@ -274,7 +274,7 @@ export async function correct(c: Correction, actor: string) {
         unitId: r.unitId,
         from: r.from,
         to: r.to,
-        reason: c.reason,
+        reason: c.reason || null,
       })
       return r
     })
@@ -322,12 +322,12 @@ export async function close(key: ShiftKey, actor: string) {
   return { closed: true }
 }
 
-export async function reopen(key: ShiftKey & { reason: string }, user: { userId: string; role: RoleId }) {
+export async function reopen(key: ShiftKey & { reason?: string }, user: { userId: string; role: RoleId }) {
   if (!canReopen(user.role)) throw Errors.forbidden()
   await db().begin(async (tx) => {
     await lockShift(asDb(tx), key)
     if (!(await repo.deleteClose(tx, key))) throw Errors.conflict(tr('Shift ini belum ditutup.'))
-    await audit(tx, user.userId, 'cutover_reopen', 'shift', entityId(key), { reason: key.reason })
+    await audit(tx, user.userId, 'cutover_reopen', 'shift', entityId(key), { reason: key.reason || null })
   })
   await publishUi({ type: 'site_changed', data: { kind: 'cutover' } })
   return { closed: false }

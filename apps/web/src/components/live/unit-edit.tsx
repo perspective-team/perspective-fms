@@ -77,7 +77,6 @@ function StatusDialog({ unitId, current, onClose }: Props & { current: UnitStatu
       submitLabel={tr('Ubah status')}
       valid={status !== '' && (!coded || reasonCode !== '')}
       // standby dan delay sudah punya alasan dari daftar
-      reasonRequired={!coded}
       reasonLabel={coded ? tr('Catatan (opsional)') : undefined}
       onClose={onClose}
       onSubmit={async (note) => {
