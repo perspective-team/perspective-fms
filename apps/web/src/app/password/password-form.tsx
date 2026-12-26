@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useMounted } from '@/lib/use-mounted'
 
 /** Alasan isian belum bisa dikirim, supaya salah ketik tidak menghabiskan jatah percobaan. */
 function inputProblem(current: string, next: string, repeat: string): string | null {
@@ -19,6 +20,8 @@ function inputProblem(current: string, next: string, repeat: string): string | n
 
 export function PasswordForm({ username }: { username: string }) {
   const [error, setError] = useState<string | null>(null)
+  // sebelum JavaScript siap, browser mengirim form sendiri: tombol mati dan POST menjaga password tidak masuk alamat
+  const mounted = useMounted()
   const [busy, setBusy] = useState(false)
 
   async function submit(currentPassword: string, newPassword: string, repeat: string) {
@@ -45,6 +48,7 @@ export function PasswordForm({ username }: { username: string }) {
 
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(e) => {
@@ -99,7 +103,7 @@ export function PasswordForm({ username }: { username: string }) {
           {error}
         </p>
       ) : null}
-      <Button type="submit" size="lg" disabled={busy}>
+      <Button type="submit" size="lg" disabled={!mounted || busy}>
         {busy ? tr('Menyimpan') : tr('Simpan password')}
       </Button>
       <Button type="button" variant="ghost" disabled={busy} onClick={() => void logout()}>

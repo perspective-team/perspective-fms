@@ -252,7 +252,7 @@ function HaulKpis({ groups }: { groups: HaulReport['groups'] }) {
   return (
     <>
       <Kpi
-        label={tr('Produksi (ton)')}
+        label={groups.length > 1 ? tr('Total diangkut (ton)') : tr('Produksi (ton)')}
         value={fmtNumber(actual)}
         sub={plan ? tr('{0} dari plan {1}', fmtPct(actual / plan), fmtNumber(plan)) : tr('Belum ada plan')}
         good={plan ? actual >= plan : null}
@@ -628,7 +628,7 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {/* tab ikut jawaban terakhir, jadi tidak hilang saat pindah tab */}
-      {hasHaul ? <HaulTabs value={haulView} onChange={setHaulView} /> : null}
+      {hasHaul ? <HaulTabs total value={haulView} onChange={setHaulView} /> : null}
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : failed(q) || !d ? (
@@ -756,7 +756,15 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
               {haul && report ? null : (
                 <section className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
-                    title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
+                    title={
+                      haul?.view === 'all'
+                        ? series.daily
+                          ? tr('Total diangkut per hari')
+                          : tr('Total diangkut per jam')
+                        : series.daily
+                          ? tr('Produksi per hari')
+                          : tr('Produksi per jam')
+                    }
                     build={buildProduction}
                     table={{
                       columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],

@@ -1,11 +1,17 @@
 /** Teks dan DTO plan bulanan hauling (dipakai server dan klien). */
 import type { HaulGroup, HaulPlan } from '@fms/shared'
-import { localized } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 
 export const HAUL_LABEL: Record<HaulGroup, string> = localized({
   internal: 'Hauling internal',
   external: 'Hauling eksternal',
 })
+
+/** Keterangan tab Semua: eksternal mengangkut lagi material hasil internal, jadi jumlahnya bukan produksi. */
+export const totalHauledNote = () =>
+  tr(
+    'Total diangkut menjumlahkan internal dan eksternal. Material yang sama bisa terhitung dua kali, jadi ini bukan angka produksi.',
+  )
 
 export type HaulPlanDto = HaulPlan & { updatedAt: string; updatedBy: string | null }
 

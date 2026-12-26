@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { Badge } from '@/components/live/status-badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { HAUL_LABEL } from '@/lib/haul-plan'
+import { HAUL_LABEL, totalHauledNote } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -34,7 +34,16 @@ export type HaulReport = {
 
 export const TON_KM = 'L/ton km'
 
-export function HaulTabs({ value, onChange }: { value: HaulView; onChange: (v: HaulView) => void }) {
+/** `total` = halaman ini menampilkan jumlah ton kedua kelompok, jadi tab Semua diberi keterangan. */
+export function HaulTabs({
+  value,
+  onChange,
+  total,
+}: {
+  value: HaulView
+  onChange: (v: HaulView) => void
+  total?: boolean
+}) {
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as HaulView)}>
       <TabsList aria-label={tr('Kelompok hauling')}>
@@ -42,6 +51,7 @@ export function HaulTabs({ value, onChange }: { value: HaulView; onChange: (v: H
         <TabsTrigger value="external">{HAUL_LABEL.external}</TabsTrigger>
         <TabsTrigger value="all">{tr('Semua')}</TabsTrigger>
       </TabsList>
+      {total && value === 'all' ? <p className="text-dense text-ink-2">{totalHauledNote()}</p> : null}
     </Tabs>
   )
 }
@@ -242,7 +252,7 @@ function cumulative(xs: (number | null)[]): (number | null)[] {
 
 /** Pencapaian per jam (atau per hari): batang aktual di dalam kotak plan, garis plan dan aktual kumulatif, tabel angka. */
 export function PlanTimeline({ report }: { report: HaulReport }) {
-  const { points, daily } = report
+  const { points, daily, view } = report
   const s = useMemo(() => {
     const plan = points.map((p) => p.plan)
     const actual = points.map((p) => p.actual)
@@ -315,7 +325,15 @@ export function PlanTimeline({ report }: { report: HaulReport }) {
   return (
     <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
       <Chart
-        title={daily ? tr('Pencapaian produksi per hari') : tr('Pencapaian produksi per jam')}
+        title={
+          view === 'all'
+            ? daily
+              ? tr('Total diangkut per hari, plan vs aktual')
+              : tr('Total diangkut per jam, plan vs aktual')
+            : daily
+              ? tr('Pencapaian produksi per hari')
+              : tr('Pencapaian produksi per jam')
+        }
         build={build}
         height={300}
       />

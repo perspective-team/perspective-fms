@@ -17,7 +17,11 @@ test('mbma: tab kelompok, tabel 12 bulan, dan muat di layar HP', async ({ page }
 
   await page.getByRole('tab', { name: 'Hauling eksternal' }).click()
   await expect(months.getByText(year('Hauling eksternal'))).toBeVisible()
+  await expect(page.getByText('Produksi (ton)', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Semua' }).click()
+  // Semua menjumlahkan dua kelompok: total diangkut, bukan produksi
+  await expect(page.getByText('Total diangkut (ton)', { exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Produksi (ton)', { exact: true })).toHaveCount(0)
   await expect(months.locator('tbody tr')).toHaveCount(24)
 
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

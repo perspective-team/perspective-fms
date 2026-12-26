@@ -171,7 +171,7 @@ export function ProductionView() {
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
-      {hasHaul ? <HaulTabs value={view} onChange={setView} /> : null}
+      {hasHaul ? <HaulTabs total value={view} onChange={setView} /> : null}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
       ) : failed(q) || failed(mq) || !d ? (
@@ -196,7 +196,9 @@ export function ProductionView() {
                   <Chart
                     title={
                       d.haul
-                        ? tr('{0} harian 30 hari vs plan', m.name)
+                        ? view === 'all'
+                          ? tr('Total diangkut {0} harian 30 hari vs plan', m.name)
+                          : tr('{0} harian 30 hari vs plan', m.name)
                         : tr('{0} harian 30 hari vs target', m.name)
                     }
                     build={buildDaily(m)}

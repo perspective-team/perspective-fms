@@ -4,6 +4,7 @@ import { localized } from '@/lib/i18n'
 import { currentKeys } from '@/server/auth/access'
 import { enterSite } from '@/server/auth/session'
 import { pageTitle } from '@/server/i18n'
+import { hasHaulGroups } from '@/server/modules/reports/reports.service'
 
 export const generateMetadata = localized(localized(pageTitle('Site Monitor')))
 
@@ -14,6 +15,7 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
   return (
     <LiveView
       initialUnit={unit && UNIT_ID.test(unit) ? unit : null}
+      split={await hasHaulGroups()}
       canUnits={keys.includes('units')}
       access={{
         dispatch: keys.includes('dispatch'),

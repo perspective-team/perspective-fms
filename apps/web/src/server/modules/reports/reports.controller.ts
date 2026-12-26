@@ -4,7 +4,7 @@ import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { HAUL_LABEL } from '@/lib/haul-plan'
+import { HAUL_LABEL, totalHauledNote } from '@/lib/haul-plan'
 import { localized, tr, trData } from '@/lib/i18n'
 import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, SUSPECT_REASON } from '@/lib/status'
 import { requireAccess } from '../../auth/guard'
@@ -143,6 +143,7 @@ function haulSheets(h: HaulReport): SheetSpec[] {
     },
     {
       name: h.daily ? tr('Pencapaian per hari') : tr('Pencapaian per jam'),
+      note: h.view === 'all' ? totalHauledNote() : undefined,
       columns: [
         { header: h.daily ? tr('Tanggal') : tr('Jam'), key: 't', width: 12 },
         { header: tr('Aktual (ton)'), key: 'actual', numFmt: FMT.int, width: 14, planKey: 'plan' },
@@ -268,6 +269,7 @@ async function buildReport(
           ...perFleet,
           {
             name: tr('Harian 30 hari'),
+            note: haul === 'all' ? totalHauledNote() : undefined,
             columns: [
               { header: tr('Tanggal'), key: 'day', width: 12 },
               { header: 'Material', key: 'material', width: 12 },

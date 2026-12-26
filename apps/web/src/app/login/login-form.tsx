@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useMounted } from '@/lib/use-mounted'
 
 type QuickUser = { id: string; fullName: string; title: string | null }
 type LoginResult = { redirectTo: string }
@@ -20,6 +21,8 @@ export function LoginForm({
   demoPassword: string | null
 }) {
   const [error, setError] = useState<string | null>(null)
+  // sebelum JavaScript siap, browser mengirim form sendiri: tombol mati dan POST menjaga password tidak masuk alamat
+  const mounted = useMounted()
   const [busyUser, setBusyUser] = useState<string | null>(null)
 
   async function submit(username: string, password: string) {
@@ -40,6 +43,7 @@ export function LoginForm({
   return (
     <div className="flex flex-col gap-8">
       <form
+        method="post"
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
@@ -68,7 +72,7 @@ export function LoginForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" disabled={busyUser !== null}>
+        <Button type="submit" size="lg" disabled={!mounted || busyUser !== null}>
           {busyUser === 'form' ? tr('Memeriksa...') : tr('Masuk')}
         </Button>
       </form>

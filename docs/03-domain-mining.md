@@ -348,6 +348,7 @@ Permintaan klien MBMA (24 Des 2026). Berlaku di site yang fleet atau unitnya pun
 - **Plan** diisi per bulan per kelompok (import Excel). Plan hari = plan bulan / jumlah hari. Plan jam = plan hari / jam kerja; satu jam di tengah jendela ISHOMA tiap shift plannya nol (default jam 12 dan 00). Bulan tanpa plan = capaian kosong, tidak ditebak.
 - Hari berjalan: persen capaian dibandingkan dengan plan **sampai saat ini**, plan penuh ditulis terpisah.
 - **12 bulan** (Performance): capaian = aktual / plan, selisih = aktual - plan. Aktual bulanan = `haul_plan.reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
+- **Tab Semua** menjumlahkan internal dan eksternal. Eksternal mengangkut lagi material hasil internal, jadi angkanya ditulis **Total diangkut**, bukan produksi, dengan keterangan di layar dan export. KPI Site Monitor di site yang membagi hauling juga ditulis begitu (keputusan Abel 27 Des).
 - Export per fleet di tab Semua tetap memuat fleet tanpa kelompok, tanpa plan.
 - Ritase yang ditambah manual di Cutover shift memakai jarak rute hauling fleet-nya, supaya ton km dan fuel ratio ikut benar.
 - Kolom `Plan PA` dan `Plan UA` di file klien berisi **jumlah unit**, bukan persen (Plan UA x Plan EWH / Unit = Plan EWH di semua bulan). Disimpan, tapi target PA/UA persen di layar tetap dari `site.json`.

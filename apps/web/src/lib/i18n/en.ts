@@ -70,6 +70,15 @@ export const EN: Record<string, string> = {
   'Plan {0} untuk periode ini belum diisi, jadi capaian belum bisa dihitung. Import di Pengaturan, tab Plan bulanan.':
     'The {0} plan for this period is missing, so achievement cannot be calculated yet. Import it in Settings, Monthly plan tab.',
   'Produksi (ton)': 'Production (tonnes)',
+  'Total diangkut (ton)': 'Total hauled (tonnes)',
+  'Total diangkut per jam': 'Total hauled per hour',
+  'Total diangkut per hari': 'Total hauled per day',
+  'Total diangkut per jam, plan vs aktual': 'Total hauled per hour, plan vs actual',
+  'Total diangkut per hari, plan vs aktual': 'Total hauled per day, plan vs actual',
+  'Total diangkut {0} harian 30 hari vs plan': 'Total hauled {0} daily, 30 days vs plan',
+  'Total diangkut {0} / target': 'Total hauled {0} / target',
+  'Total diangkut menjumlahkan internal dan eksternal. Material yang sama bisa terhitung dua kali, jadi ini bukan angka produksi.':
+    'Total hauled adds up internal and external. The same material can be counted twice, so this is not a production figure.',
   '{0} dari plan {1}': '{0} of plan {1}',
   'Belum ada plan': 'No plan yet',
   'Plan {0}': 'Plan {0}',

@@ -64,7 +64,10 @@ export function LiveView({
   initialUnit,
   canUnits,
   access,
+  split,
 }: {
+  /** site membagi hauling internal/eksternal: KPI ditulis total diangkut */
+  split: boolean
   initialUnit: string | null
   canUnits: boolean
   access: EditAccess
@@ -268,7 +271,7 @@ export function LiveView({
 
       {/* strip KPI */}
       <div className="absolute right-3 bottom-3 left-3">
-        <KpiStrip />
+        <KpiStrip split={split} />
       </div>
     </div>
   )

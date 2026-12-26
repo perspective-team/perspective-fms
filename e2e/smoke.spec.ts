@@ -30,6 +30,15 @@ test.afterAll(async ({ request }) => {
   expect((await request.post(s('/api/demo/reset'))).ok()).toBe(true)
 })
 
+test('login sebelum JavaScript siap: tombol mati, password tidak masuk alamat', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false })
+  const page = await ctx.newPage()
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeDisabled()
+  await expect(page.locator('form')).toHaveAttribute('method', 'post')
+  await ctx.close()
+})
+
 test('login dengan password salah ditolak', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Username').fill('dispatcher')
