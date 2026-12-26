@@ -78,29 +78,27 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
   await search.fill(other.name.toLowerCase())
   await expect(cards(page)).toHaveCount(1)
 
-  // jawaban ditahan supaya tanda memuatnya pasti sempat terlihat
-  let answer = () => {}
-  const hold = new Promise<void>((go) => {
-    answer = go
-  })
-  await page.route(`**/${other.id}/overview`, async (route) => {
-    await hold
-    await route.continue()
-  })
-  const opening = page.getByRole('link', { name: `Buka site ${other.name}` }).click()
+  // perpindahan dibatalkan dulu: halaman lama tetap ada, jadi layar memuatnya bisa dicek. Navigasi yang ditahan membuat
+  // Playwright menunggu navigasi itu, bukan membaca layarnya
+  const stay = `**/{${sites[0]?.id},${other.id}}/overview`
+  const open = page.getByRole('link', { name: `Buka site ${other.name}` })
+  await page.route(stay, (route) => route.abort('aborted'))
+  await open.click()
   await expect(page.getByText(`Membuka ${other.name}`)).toBeVisible()
-  answer()
-  await opening
+  await page.unroute(stay)
+  await page.reload()
+  await open.click()
   await expect(page).toHaveURL(new RegExp(`/${other.id}/overview$`))
 
   const back = sites[0] as { id: string; name: string }
-  await page.route(`**/${back.id}/overview`, async (route) => {
-    await new Promise((go) => setTimeout(go, 1_000))
-    await route.continue()
-  })
-  const switching = pickOption(page.getByRole('combobox', { name: 'Pilih site' }), back.name)
+  const picker = page.getByRole('combobox', { name: 'Pilih site' })
+  await expect(picker).toBeVisible()
+  await page.route(stay, (route) => route.abort('aborted'))
+  await pickOption(picker, back.name)
   await expect(page.getByText(`Pindah ke ${back.name}`)).toBeVisible()
-  await switching
+  await page.unroute(stay)
+  await page.reload()
+  await pickOption(picker, back.name)
   await expect(page).toHaveURL(new RegExp(`/${back.id}/overview$`))
   await pickOption(page.getByRole('combobox', { name: 'Pilih site' }), 'Semua site')
   await expect(page).toHaveURL(/\/sites$/)
