@@ -119,7 +119,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Material ketiga dengan target di Pengaturan > Target produksi: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
 - [ ] Jam shift (`/shifts`, admin + developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.
 - [ ] Hak akses (developer atau Admin pusat): beri/cabut menu untuk satu role, berlaku tanpa muat ulang di tab role itu. Login `admin`: halaman terbuka tapi cuma melihat, centang terkunci, ada keterangan alasannya. Role tanpa akses Chat tidak menerima pesan chat.
-- [ ] Menu Unit (`/units`): 4 kotak hitungan (klik menyaring, klik lagi melepas; Maintenance ikut Breakdown), cari kode atau nama operator, chip Hauler / Excavator / Support, pilihan fleet. Baris lega dengan belang tipis, tidak berdempet, hover terang, kepala tabel tetap saat digulir.
+- [ ] Menu Unit (`/units`): 4 kotak hitungan (klik menyaring, klik lagi melepas; Maintenance ikut Breakdown), cari kode atau nama operator, chip Hauler / Excavator / Support, pilihan fleet. Baris lega dengan belang tipis, tidak berdempet, hover terang, kepala tabel tetap saat digulir (lebar mulai 1536 px; di bawahnya tabel digulir mendatar).
 - [ ] Menu Unit, urutan beku: klik header Rit lalu tunggu status unit berubah, baris tidak loncat, cuma isi sel yang berubah. Ganti saringan atau klik header lagi = urutan dihitung ulang.
 - [ ] Menu Unit > Export Excel: isi file sama dengan tabel (urutan dan saringan). Login `manager` atau role tanpa Produksi / Fuel: kolom itu hilang di tabel dan di Excel.
 - [ ] Detail unit (klik DT-103): kolom kiri live (status, operator + jam login, speed, fuel), peta mini; klik peta mini membuka Site Monitor dengan DT-103 terpilih dan diikuti (`/live?unit=DT-103`). Tombol Kembali browser normal, `/units/XX-999` = halaman tidak ditemukan dengan link balik.
@@ -264,7 +264,7 @@ Butuh migration `20261206000000_unit_assign.sql` (`make migrate` atau `make rese
 
 Otomatis: `pnpm e2e e2e/quick-search.spec.ts`.
 
-- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama (layar >= 1280 px: tombol lebar bertuliskan "Cari menu, unit, operator, fleet, area"), petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
+- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama (layar >= 1536 px: tombol lebar bertuliskan "Cari menu, unit, operator, fleet, area"), petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
 - [ ] Ketik `dt103` lalu `dt-103`: DT-103 paling atas di grup Unit, dengan kelas dan model. Enter: pindah ke `/units/DT-103`, dialog tertutup. Panah bawah/atas memindah sorotan, klik juga membuka.
 - [ ] Ketik nama atau NIK operator: grup Operator, Enter membuka Operator dengan kotak cari terisi id operator itu (satu kartu).
 - [ ] Ketik nama fleet atau kode fleet atau nama front (mis. `F1`): grup Fleet, Enter membuka Dispatch > Setting fleet terfilter fleet itu (kotak "Cari fleet, unit, atau operator" terisi nama fleet), juga kalau Dispatch sudah terbuka; hapus isi kotak: semua fleet tampil lagi.
