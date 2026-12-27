@@ -57,7 +57,7 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         const state = await waitLive(page, 'standby', 'S06')
         expect(state.assignment.kind).toBe('fleet')
-        const card = page.getByRole('region', { name: 'Penugasan' })
+        const card = page.getByRole('region', { name: 'Penugasan', exact: true })
         await expect(card).toBeVisible()
         await expect(card).toContainText('Fleet EX-01')
         await expect(card).toContainText('EX-01')
@@ -67,11 +67,11 @@ for (const vp of VIEWPORTS) {
         // tombol Laporan Event tidak lagi menulis status (feedback 12 Nov), status cukup di panel kanan
         await expect(page.getByRole('button', { name: 'Laporan Event', exact: true })).toBeVisible()
         // meeting 11 Des: arahan yang belum diputuskan = popup besar di tengah yang mengunci layar, bukan di panel kanan
-        const modal = page.getByRole('alertdialog', { name: 'Penugasan' })
+        const modal = page.getByRole('alertdialog', { name: 'Penugasan', exact: true })
         await expect(modal).toBeVisible()
-        await expect(page.getByRole('complementary').getByRole('region', { name: 'Penugasan' })).toHaveCount(
-          0,
-        )
+        await expect(
+          page.getByRole('complementary').getByRole('region', { name: 'Penugasan', exact: true }),
+        ).toHaveCount(0)
         const box = await modal.boundingBox()
         const vw = page.viewportSize()?.width ?? 0
         expect(box?.width ?? 0, 'popup selebar layar (maks 960)').toBeGreaterThanOrEqual(
@@ -168,7 +168,7 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         const state = await waitLive(page, 'standby', 'S06')
         expect(state.assignment.kind).toBe('none')
-        const card = page.getByRole('region', { name: 'Penugasan' })
+        const card = page.getByRole('region', { name: 'Penugasan', exact: true })
         await expect(card).toContainText('Menunggu penugasan dari dispatcher')
         await expect(card.getByRole('button', { name: 'Mulai kerja' })).toHaveCount(0)
         await expect(card.getByRole('button', { name: 'Lapor kendala' })).toBeVisible()

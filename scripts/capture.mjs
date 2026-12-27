@@ -209,7 +209,7 @@ try {
         }
       }
       // P2H lolos = Standby S06: kartu Penugasan, lalu Mulai kerja
-      await t.getByRole('region', { name: 'Penugasan' }).waitFor({ timeout: 30_000 })
+      await t.getByRole('region', { name: 'Penugasan', exact: true }).waitFor({ timeout: 30_000 })
       await settle(t, 4000)
       await dismiss()
       await step('17', () => shot(t, '17', 'tablet-assignment'))
