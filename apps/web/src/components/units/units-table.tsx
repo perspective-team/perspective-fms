@@ -59,7 +59,8 @@ export function UnitsTable({
 
   return (
     <>
-      <div className="overflow-x-auto rounded-control border border-line bg-surface-1 lg:overflow-x-clip">
+      {/* clip: kepala tabel menempel saat halaman digulir. Di bawah 2xl kolom MBMA tidak muat, jadi digulir mendatar */}
+      <div className="overflow-x-auto rounded-control border border-line bg-surface-1 2xl:overflow-x-clip">
         <table aria-label={tr('Daftar unit')} className="w-full border-separate border-spacing-0 text-ui">
           <thead className="text-left text-label text-ink-2">
             <tr>

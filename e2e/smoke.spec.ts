@@ -143,3 +143,18 @@ test('pengaturan: zona waktu site tampil baca saja, tab Demo membuka Demo Panel'
   await page.getByRole('button', { name: 'Buka Demo Panel' }).click()
   await expect(page.getByRole('complementary', { name: 'Demo Panel' })).toBeVisible()
 })
+
+test('bar atas tidak terpotong di layar laptop, tablet, dan HP', async ({ page }) => {
+  await login(page)
+  const header = page.locator('header').first()
+  for (const width of [1920, 1400, 1280, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    // 12 px = `pr-3` bar atas: tombol akun (paling kanan) tidak boleh masuk ke situ
+    await expect
+      .poll(async () => {
+        const last = await header.getByRole('button').last().boundingBox()
+        return last ? Math.round(last.x + last.width) : null
+      }, `lebar ${width}`)
+      .toBeLessThanOrEqual(width - 12)
+  }
+})

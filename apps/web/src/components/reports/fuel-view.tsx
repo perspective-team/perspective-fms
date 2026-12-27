@@ -215,7 +215,7 @@ export function FuelView() {
             })}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <div className="flex items-center gap-2 text-dense text-ink-2">

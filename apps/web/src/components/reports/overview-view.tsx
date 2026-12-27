@@ -751,7 +751,12 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
           {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
-          <div className={cn('grid grid-cols-1 items-start gap-4', report && 'xl:grid-cols-[2fr_1fr]')}>
+          <div
+            className={cn(
+              'grid grid-cols-1 items-start gap-4',
+              report && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+            )}
+          >
             <div className={report ? 'flex flex-col gap-4' : 'grid grid-cols-1 gap-4 xl:grid-cols-2'}>
               {haul && report ? null : (
                 <section className="rounded-control border border-line bg-surface-1 p-4">

@@ -246,7 +246,7 @@ export function SafetyView() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-section font-semibold text-ink">{tr('Titik rawan overspeed')}</h2>

@@ -55,13 +55,13 @@ function useTicker(ms: number) {
 function ShiftClock() {
   useTicker(1000)
   useLive((s) => s.clock)
-  if (!useMounted()) return <div className="h-8 w-64 shrink-0" aria-hidden />
+  if (!useMounted()) return <div className="h-8 w-64 shrink-0 max-xl:hidden" aria-hidden />
 
   const now = siteNow()
   const shift = shiftAt(now)
   const progress = shiftProgress(shift, now)
   return (
-    <div className="flex shrink-0 items-center gap-4 whitespace-nowrap">
+    <div className="flex shrink-0 items-center gap-4 whitespace-nowrap max-xl:hidden">
       <div className="flex items-center gap-3">
         <span className="text-ui text-ink">{trData(shift.name)}</span>
         <div
@@ -70,7 +70,7 @@ function ShiftClock() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-3"
+          className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-surface-3 min-[1400px]:block"
         >
           <div className="h-full bg-ink-2" style={{ width: `${progress * 100}%` }} />
         </div>
@@ -148,7 +148,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
 }
 
 function Divider() {
-  return <span aria-hidden className="h-5 w-px shrink-0 bg-line" />
+  return <span aria-hidden className="h-5 w-px shrink-0 bg-line max-xl:hidden" />
 }
 
 export function TopBar({
@@ -182,7 +182,7 @@ export function TopBar({
   const C = CONNECTION[connection]
 
   return (
-    <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
+    <header className="flex h-[52px] shrink-0 print:hidden items-center gap-2 border-b border-line bg-surface-1 pr-3 pl-4 md:gap-4">
       <Link
         href="/"
         className="shrink-0 rounded-control"
@@ -196,14 +196,17 @@ export function TopBar({
       <ShiftClock />
 
       <div className="ml-auto flex items-center gap-1">
-        <QuickSearch menuKeys={menuKeys} />
-        <WeatherControl canEdit={canSetWeather} />
+        {/* HP cuma memuat yang penting: site, koneksi, suara, alert, akun */}
+        <div className="flex items-center gap-1 max-md:hidden">
+          <QuickSearch menuKeys={menuKeys} />
+          <WeatherControl canEdit={canSetWeather} />
+        </div>
         <span className="flex items-center gap-2 px-2 text-ui text-ink-2" aria-live="polite">
           <span
             aria-hidden
             className={cn('size-2 rounded-full', C.dot, connection === 'live' && 'animate-pulse')}
           />
-          {C.label}
+          <span className="max-xl:sr-only">{C.label}</span>
         </span>
         {unlocked ? (
           <button
@@ -222,12 +225,13 @@ export function TopBar({
             onClick={() => void unlock().then((ok) => ok && play('message'))}
             className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-accent-line/50 whitespace-nowrap px-2.5 text-dense text-ink hover:bg-surface-2"
           >
-            <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
+            <Volume2 className="size-4 text-accent-text" aria-hidden />
+            <span className="max-xl:sr-only">{tr('Aktifkan suara')}</span>
           </button>
         )}
         <AlertBell openAlerts={openAlerts} />
-        <ThemeSwitch />
-        <LanguageSwitch className="hidden md:inline-flex" />
+        <ThemeSwitch className="max-md:hidden" />
+        <LanguageSwitch className="hidden lg:inline-flex" />
         <AccountMenu name={user.name} detail={user.roleName} links={links} />
       </div>
     </header>

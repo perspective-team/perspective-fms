@@ -306,7 +306,8 @@ export async function seedActivity(
     }
   }
   // zona terlarang (3x) dan operator belum fit (5x)
-  for (const d of [3, 11, 22]) {
+  // mbma tidak punya area terlarang: tanpa alert, bukan "masuk undefined"
+  for (const d of restricted.length > 0 ? [3, 11, 22] : []) {
     const u = rng.pick(trucks)
     const zone = rng.pick(restricted)
     const at = cutoff - d * DAY + rng.range(1, 10) * H
