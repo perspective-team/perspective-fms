@@ -17,10 +17,10 @@ export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
       // istilah Site Editor (spek 8 Des): area kerja + kotak antrian satu grup
-      loading: 'Loading point',
+      loading: 'Front loading',
       dumping: 'Dumping point',
-      destination: 'Kotak antrian',
-      speed_zone: 'Zona speed',
+      destination: 'Kotak antrean',
+      speed_zone: 'Zona batas kecepatan',
       restricted: 'Area terlarang',
       checkpoint: 'Checkpoint',
       facility: 'Fasilitas',
@@ -58,7 +58,7 @@ export const GF_TYPE_DOT: Record<GfType, string> = {
 
 /** Nama jenis rambu (urutan = `SIGN_TYPES`). */
 export const SIGN_LABEL: Record<SignType, string> = localized({
-  speed_limit: 'Batas speed',
+  speed_limit: 'Batas kecepatan',
   uphill: 'Tanjakan',
   downhill: 'Turunan',
   sharp_curve: 'Tikungan tajam',

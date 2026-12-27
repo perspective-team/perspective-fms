@@ -9,10 +9,12 @@ import {
   p2hSchema,
   shiftEndSchema,
   statusSchema,
+  syncSchema,
   tabletBreakdownSchema,
   tabletUnitIdSchema,
 } from './tablet.schema'
 import * as service from './tablet.service'
+import { cookieOwner, reportBreakdownOnce, setStatusOnce, sync } from './tablet-sync'
 
 export async function unitsController() {
   return ok(await service.units())
@@ -81,7 +83,14 @@ export async function shiftEndController(req: Request) {
 export async function statusController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, statusSchema)
-  return ok(await service.setStatus(t, b.status, b.reasonCode))
+  return ok(await setStatusOnce(t, b))
+}
+
+/** POST /api/tablet/sync: kiriman tertunda. Tidak lewat `requireTablet`: sesi yang sudah ditutup tetap boleh mencatat. */
+export async function syncController(req: Request) {
+  const t = await cookieOwner()
+  const b = await parseJson(req, syncSchema)
+  return ok(await sync(t, b.items))
 }
 
 export async function startWorkController() {
@@ -91,7 +100,7 @@ export async function startWorkController() {
 export async function breakdownController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, tabletBreakdownSchema)
-  return ok(await service.reportBreakdown(t, b.categoryCode, b.note), 201)
+  return ok(await reportBreakdownOnce(t, b), 201)
 }
 
 export async function messageController(req: Request) {

@@ -8,6 +8,7 @@ const rowOf = (p: HaulPlan) => ({
   haulGroup: p.group,
   month: `${p.month}-01`,
   productionTon: p.productionTon,
+  reportedTon: p.reportedTon,
   distanceM: p.distanceM,
   fuelL: p.fuelL,
   fuelRatio: p.fuelRatio,
@@ -24,7 +25,7 @@ export type HaulPlanRow = HaulPlan & { updatedAt: Date; updatedBy: string | null
 /** Plan urut kelompok lalu bulan. */
 export async function haulPlans(sql: Sql): Promise<HaulPlanRow[]> {
   return sql<HaulPlanRow[]>`
-    SELECT p.haul_group AS "group", to_char(p.month, 'YYYY-MM') AS month, p.production_ton, p.distance_m, p.fuel_l,
+    SELECT p.haul_group AS "group", to_char(p.month, 'YYYY-MM') AS month, p.production_ton, p.reported_ton, p.distance_m, p.fuel_l,
            p.fuel_ratio, p.ewh_h, p.pa_units, p.ua_units, p.rain_h, p.fog_h, p.slippery_h,
            p.updated_at, u.full_name AS updated_by
     FROM haul_plan p LEFT JOIN app_user u ON u.id = p.updated_by
@@ -39,7 +40,7 @@ export async function insertMissingHaulPlans(sql: Sql, plans: readonly HaulPlan[
   return rows.length
 }
 
-/** Simpan plan hasil import: bulan yang sama ditimpa seluruhnya. */
+/** Simpan plan hasil import: bulan yang sama ditimpa. Aktual yang kosong di file tidak menghapus aktual lama. */
 export async function upsertHaulPlans(
   sql: Sql,
   plans: readonly HaulPlan[],
@@ -49,7 +50,8 @@ export async function upsertHaulPlans(
   await sql`
     INSERT INTO haul_plan ${sql(rows)}
     ON CONFLICT (haul_group, month) DO UPDATE SET
-      production_ton = EXCLUDED.production_ton, distance_m = EXCLUDED.distance_m, fuel_l = EXCLUDED.fuel_l,
+      production_ton = EXCLUDED.production_ton,
+      reported_ton = coalesce(EXCLUDED.reported_ton, haul_plan.reported_ton), distance_m = EXCLUDED.distance_m, fuel_l = EXCLUDED.fuel_l,
       fuel_ratio = EXCLUDED.fuel_ratio, ewh_h = EXCLUDED.ewh_h, pa_units = EXCLUDED.pa_units,
       ua_units = EXCLUDED.ua_units, rain_h = EXCLUDED.rain_h, fog_h = EXCLUDED.fog_h,
       slippery_h = EXCLUDED.slippery_h, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`

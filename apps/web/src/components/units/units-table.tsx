@@ -2,12 +2,13 @@
 
 import { fmtDuration, fmtNumber, fmtQty } from '@fms/domain'
 import { isLoader } from '@fms/shared'
-import { ArrowDown, ArrowUp, ArrowUpDown, Timer } from 'lucide-react'
+import { Timer } from 'lucide-react'
 import type { Route } from 'next'
-import Link from 'next/link'
 import { useShallow } from 'zustand/react/shallow'
 import { StatusBadge } from '@/components/live/status-badge'
+import { SiteLink as Link } from '@/components/site-link'
 import { useShowAll } from '@/components/ui/show-all'
+import { SortHeader } from '@/components/ui/sort-header'
 import { tr } from '@/lib/i18n'
 import { siteNow, stopStarts, useUnits } from '@/lib/live/store'
 import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
@@ -58,38 +59,20 @@ export function UnitsTable({
 
   return (
     <>
-      <div className="overflow-x-auto rounded-control border border-line bg-surface-1 lg:overflow-x-clip">
+      {/* clip: kepala tabel menempel saat halaman digulir. Di bawah 2xl kolom MBMA tidak muat, jadi digulir mendatar */}
+      <div className="overflow-x-auto rounded-control border border-line bg-surface-1 2xl:overflow-x-clip">
         <table aria-label={tr('Daftar unit')} className="w-full border-separate border-spacing-0 text-ui">
           <thead className="text-left text-label text-ink-2">
             <tr>
-              {cols.map((c) => {
-                const active = sort.key === c.key
-                const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
-                return (
-                  <th
-                    key={c.key}
-                    scope="col"
-                    aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                    className="sticky top-0 z-10 h-11 border-b border-line bg-surface-1 px-4 font-medium whitespace-nowrap"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSort(c.key)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line',
-                        c.num && 'flex w-full justify-end',
-                        active && 'text-ink',
-                      )}
-                    >
-                      {c.label}
-                      <Icon
-                        className={cn('size-3.5', active ? 'text-accent-text' : 'text-ink-3')}
-                        aria-hidden
-                      />
-                    </button>
-                  </th>
-                )
-              })}
+              {cols.map((c) => (
+                <SortHeader
+                  key={c.key}
+                  label={c.label}
+                  num={c.num}
+                  dir={sort.key === c.key ? sort.dir : null}
+                  onSort={() => onSort(c.key)}
+                />
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -121,9 +104,9 @@ function StopNote({ reason, minutes }: { reason: StopReason; minutes: number | n
     <span data-stop={reason} className="ml-2 inline-flex items-center gap-1.5 text-dense text-ink-2">
       {label ? <span className={cn(reason === 'unknown' && 'text-st-delay')}>{label}</span> : null}
       {dur ? (
-        <span className="tabular inline-flex items-center gap-1 text-ink-3" title={tr('Lama diam')}>
+        <span className="tabular inline-flex items-center gap-1 text-ink-3" title={tr('Lama berhenti')}>
           <Timer className="size-3.5" aria-hidden />
-          <span className="sr-only">{tr('Lama diam')}</span>
+          <span className="sr-only">{tr('Lama berhenti')}</span>
           {dur}
         </span>
       ) : null}

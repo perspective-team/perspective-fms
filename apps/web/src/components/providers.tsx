@@ -1,16 +1,16 @@
 'use client'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
-import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Toaster, toast, useSonner } from 'sonner'
 import { BrandProvider } from '@/components/brand/brand-context'
 import { BrandIntro } from '@/components/brand/intro'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { shouldRetry } from '@/lib/api'
 import type { BrandLite } from '@/lib/brand'
 import { type Locale, setActiveLocale, tr } from '@/lib/i18n'
+import { createQueryClient } from '@/lib/query-client'
+import { useSiteId, useSitePathname } from '@/lib/site-router'
 
 const CAPTURE_KEY = 'fms.capture'
 
@@ -32,11 +32,26 @@ function useCaptureMode() {
   }, [])
 }
 
+/**
+ * Penjaga data antar site: cache React Query dan store Zustand milik satu site selama halaman hidup. Pindah site
+ * tanpa muat ulang (tautan atau router ke awalan lain) = muat ulang penuh. true = isi halaman jangan dirender.
+ */
+function useSiteReload(): boolean {
+  const site = useSiteId()
+  const [first, setFirst] = useState(site)
+  if (first === null && site !== null) setFirst(site)
+  const moved = first !== null && site !== null && site !== first
+  useEffect(() => {
+    if (moved) window.location.reload()
+  }, [moved])
+  return moved
+}
+
 /** Tombol tutup semua toast, muncul kalau ada 2 toast atau lebih (alert & kejadian bisa menumpuk saat ramai). */
 function DismissAllToasts() {
   const { toasts } = useSonner()
   // tablet punya tata letak & toast sendiri: tombol ini cuma untuk control room
-  const tablet = usePathname()?.startsWith('/tablet')
+  const tablet = useSitePathname().startsWith('/tablet')
   const open = toasts.filter((t) => !t.delete).length
   if (tablet || open < 2) return null
   return (
@@ -63,23 +78,13 @@ export function Providers({
   // Harus sebelum anak-anak dirender: semua `tr()` dan format angka membaca bahasa aktif ini.
   setActiveLocale(locale)
   useCaptureMode()
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 15_000,
-            refetchOnWindowFocus: false,
-            retry: shouldRetry,
-          },
-        },
-      }),
-  )
+  const moved = useSiteReload()
+  const [client] = useState(createQueryClient)
   return (
     <BrandProvider brand={brand}>
       <QueryClientProvider client={client}>
         <TooltipProvider delayDuration={300}>
-          {children}
+          {moved ? null : children}
           <BrandIntro />
           <DismissAllToasts />
           <Toaster

@@ -10,7 +10,7 @@ const unit = (id: string, model = 'HD785'): QuickItem => ({
 })
 
 const items: QuickItem[] = [
-  { id: 'menu:live', group: 'menu', title: 'Peta Live', href: '/live' },
+  { id: 'menu:live', group: 'menu', title: 'Site Monitor', href: '/live' },
   { id: 'menu:units', group: 'menu', title: 'Unit', href: '/units' },
   unit('DT-103'),
   unit('DT-1030'),
@@ -53,7 +53,7 @@ describe('search', () => {
   it('kosong: semua menu urutan asli', () => {
     const r = search('', items)
     expect(r).toHaveLength(1)
-    expect(r[0]?.items.map((i) => i.title)).toEqual(['Peta Live', 'Unit'])
+    expect(r[0]?.items.map((i) => i.title)).toEqual(['Site Monitor', 'Unit'])
   })
   it('cocok persis paling atas, grup berurutan', () => {
     const r = search('dt103', items)

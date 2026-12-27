@@ -3,10 +3,10 @@
  * menu berubah, menu yang dicabut, dan jenis pesan saat halaman ditolak (`?denied=`).
  */
 
-/** Kunci sessionStorage: menu terakhir yang dilihat pengguna ini. */
-export const ACCESS_SEEN_KEY = (userId: string) => `fms.access.${userId}`
+/** Kunci sessionStorage: menu terakhir yang dilihat pengguna ini di site ini. */
+export const ACCESS_SEEN_KEY = (siteId: string, userId: string) => `fms.access.${siteId}.${userId}`
 /** Kunci sessionStorage: menu yang pernah dicabut selama sesi tab ini. */
-export const ACCESS_REVOKED_KEY = (userId: string) => `fms.access.revoked.${userId}`
+export const ACCESS_REVOKED_KEY = (siteId: string, userId: string) => `fms.access.revoked.${siteId}.${userId}`
 
 /** Bandingkan menu lama dan baru (urutan diabaikan). `prev` null = belum pernah dilihat, tidak dianggap berubah. */
 export function compareMenuKeys(

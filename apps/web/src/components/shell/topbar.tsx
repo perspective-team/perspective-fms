@@ -1,19 +1,20 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
-import type { AccessKey, AlertLite, Role } from '@fms/shared'
+import { fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
+import type { AccessKey, AlertLite } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { Bell, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
 import { useBrand } from '@/components/brand/brand-context'
 import { Wordmark } from '@/components/brand/logo'
+import { AccountMenu } from '@/components/shell/account-menu'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { QuickSearch } from '@/components/shell/quick-search'
+import { SiteSwitcher } from '@/components/shell/site-switcher'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { WeatherControl } from '@/components/shell/weather-control'
+import { SiteLink as Link } from '@/components/site-link'
 import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
@@ -26,9 +27,11 @@ import {
 import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
-import { ROLE_LABEL } from '@/lib/nav'
+import { failed, useRequestsFailing } from '@/lib/query-client'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
+import type { AccountLinks } from '@/server/auth/session'
 
 const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = localized(
   localized(
@@ -52,15 +55,13 @@ function useTicker(ms: number) {
 function ShiftClock() {
   useTicker(1000)
   useLive((s) => s.clock)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="h-8 w-64" aria-hidden />
+  if (!useMounted()) return <div className="h-8 w-64 shrink-0 max-xl:hidden" aria-hidden />
 
   const now = siteNow()
   const shift = shiftAt(now)
   const progress = shiftProgress(shift, now)
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex shrink-0 items-center gap-4 whitespace-nowrap max-xl:hidden">
       <div className="flex items-center gap-3">
         <span className="text-ui text-ink">{trData(shift.name)}</span>
         <div
@@ -69,7 +70,7 @@ function ShiftClock() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-3"
+          className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-surface-3 min-[1400px]:block"
         >
           <div className="h-full bg-ink-2" style={{ width: `${progress * 100}%` }} />
         </div>
@@ -81,7 +82,7 @@ function ShiftClock() {
   )
 }
 
-/** Lonceng navbar: 5 alert terbuka terbaru, tiap baris membuka detailnya di Alert Center. */
+/** Lonceng navbar: 5 alert terbuka terbaru, tiap baris membuka detailnya di Fleet Update. */
 function AlertBell({ openAlerts }: { openAlerts: number }) {
   const [open, setOpen] = useState(false)
   const list = useQuery({
@@ -111,9 +112,9 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
-        ) : list.isError ? (
+        ) : failed(list) ? (
           <p className="px-2 py-3 text-dense text-ink-2">
-            {tr('Gagal memuat alert. Buka Alert Center untuk mencoba lagi.')}
+            {tr('Gagal memuat alert. Buka Fleet Update untuk mencoba lagi.')}
           </p>
         ) : list.data.items.length === 0 ? (
           <p className="px-2 py-3 text-dense text-ink-2">{tr('Tidak ada alert terbuka')}</p>
@@ -138,7 +139,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/alerts" className="justify-center text-dense font-medium">
-            {tr('Buka Alert Center')}
+            {tr('Buka Fleet Update')}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -147,24 +148,29 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
 }
 
 function Divider() {
-  return <span aria-hidden className="h-5 w-px bg-line" />
+  return <span aria-hidden className="h-5 w-px shrink-0 bg-line max-xl:hidden" />
 }
 
 export function TopBar({
   user,
-  siteName,
+  siteId,
+  sites,
+  links,
   canSetWeather,
   menuKeys,
 }: {
-  user: { name: string; role: Role }
-  siteName: string
+  user: { name: string; roleName: string }
+  siteId: string
+  /** site yang boleh dibuka akun ini */
+  sites: { id: string; name: string }[]
+  links: AccountLinks
   canSetWeather: boolean
   /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
   menuKeys: AccessKey[]
 }) {
-  const router = useRouter()
   const brand = useBrand()
-  const connection = useLive((s) => s.connection)
+  const stream = useLive((s) => s.connection)
+  const connection = useRequestsFailing() ? 'offline' : stream
   const openAlerts = useLive((s) => s.openAlerts)
   const muted = useLive((s) => s.muted)
   const setMuted = useLive((s) => s.setMuted)
@@ -175,31 +181,32 @@ export function TopBar({
   }, [])
   const C = CONNECTION[connection]
 
-  async function logout() {
-    await api('/api/auth/logout', { method: 'POST' }).catch(() => null)
-    router.replace('/login')
-    router.refresh()
-  }
-
   return (
-    <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
-      <Link href="/" className="rounded-control" aria-label={tr('{0}, ke halaman utama', brand.name)}>
+    <header className="flex h-[52px] shrink-0 print:hidden items-center gap-2 border-b border-line bg-surface-1 pr-3 pl-4 md:gap-4">
+      <Link
+        href="/"
+        className="shrink-0 rounded-control"
+        aria-label={tr('{0}, ke halaman utama', brand.name)}
+      >
         <Wordmark />
       </Link>
       <Divider />
-      <span className="text-ui text-ink-2">{siteName}</span>
+      <SiteSwitcher siteId={siteId} sites={sites} />
       <Divider />
       <ShiftClock />
 
       <div className="ml-auto flex items-center gap-1">
-        <QuickSearch menuKeys={menuKeys} />
-        <WeatherControl canEdit={canSetWeather} />
+        {/* HP cuma memuat yang penting: site, koneksi, suara, alert, akun */}
+        <div className="flex items-center gap-1 max-md:hidden">
+          <QuickSearch menuKeys={menuKeys} />
+          <WeatherControl canEdit={canSetWeather} />
+        </div>
         <span className="flex items-center gap-2 px-2 text-ui text-ink-2" aria-live="polite">
           <span
             aria-hidden
             className={cn('size-2 rounded-full', C.dot, connection === 'live' && 'animate-pulse')}
           />
-          {C.label}
+          <span className="max-xl:sr-only">{C.label}</span>
         </span>
         {unlocked ? (
           <button
@@ -216,54 +223,17 @@ export function TopBar({
             type="button"
             // bunyi pendek sebagai tanda suara sudah aktif
             onClick={() => void unlock().then((ok) => ok && play('message'))}
-            className="flex h-8 items-center gap-1.5 rounded-control border border-accent-line/50 px-2.5 text-dense text-ink hover:bg-surface-2"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-accent-line/50 whitespace-nowrap px-2.5 text-dense text-ink hover:bg-surface-2"
           >
-            <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
+            <Volume2 className="size-4 text-accent-text" aria-hidden />
+            <span className="max-xl:sr-only">{tr('Aktifkan suara')}</span>
           </button>
         )}
         <AlertBell openAlerts={openAlerts} />
-        <ThemeSwitch />
-        <LanguageSwitch className="hidden md:inline-flex" />
-        <DropdownMenu>
-          <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">
-            <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-label font-semibold">
-              {user.name
-                .split(' ')
-                .slice(0, 2)
-                .map((p) => p[0])
-                .join('')}
-            </span>
-            <span className="hidden xl:inline">{user.name.split(' ')[0]}</span>
-            <ChevronDown className="size-4 text-ink-3" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel className="flex flex-col gap-0.5">
-              <span className="text-ui text-ink">{user.name}</span>
-              <span className="text-label font-normal text-ink-2">{ROLE_LABEL[user.role]}</span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void logout()}>
-              <LogOut className="size-4" aria-hidden />
-              {tr('Keluar')}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <AppVersion />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ThemeSwitch className="max-md:hidden" />
+        <LanguageSwitch className="hidden lg:inline-flex" />
+        <AccountMenu name={user.name} detail={user.roleName} links={links} />
       </div>
     </header>
-  )
-}
-
-/** Versi build (commit pendek + waktu build), supaya bisa dicek apakah server sudah memakai versi terbaru. */
-function AppVersion() {
-  const v = process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev'
-  const at = process.env.NEXT_PUBLIC_BUILD_TIME
-  const built = at && !Number.isNaN(Date.parse(at)) ? fmtDateTime(at) : null
-  return (
-    <p className="tabular flex flex-col gap-0.5 px-2 py-1.5 text-label text-ink-3">
-      <span>{tr('Versi {0}', v.slice(0, 7))}</span>
-      {built ? <span>{tr('Build {0}', built)}</span> : null}
-    </p>
   )
 }

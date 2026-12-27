@@ -33,7 +33,7 @@ export function rangeError(
   if (!from || !to || Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()))
     return tr('Isi tanggal dan jam')
   if (from.getTime() >= now.getTime()) return tr('Waktu awal tidak boleh di masa depan')
-  if (to.getTime() <= from.getTime()) return tr('Waktu akhir harus sesudah waktu awal')
+  if (to.getTime() <= from.getTime()) return tr('Waktu akhir harus setelah waktu awal')
   if (Math.min(to.getTime(), now.getTime()) - from.getTime() > maxMs)
     return tr('Rentang maksimal {0}', spanLabel(maxMs))
   return null

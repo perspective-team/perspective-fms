@@ -14,10 +14,10 @@ import {
 } from '@fms/db'
 import {
   type BasemapErrorCode,
-  CHANNELS,
   CONSUMER_GROUPS,
   type MapconvJob,
   mapconvJobSchema,
+  type SiteChannels,
   STREAM_DATA_FIELD,
   STREAMS,
   type UiEvent,
@@ -28,7 +28,7 @@ import { convert } from './convert'
 import { MapconvError } from './gdal'
 
 type Log = { info: (obj: object, msg: string) => void; warn: (obj: object, msg: string) => void }
-export type JobCtx = { dir: string; redis: Redis; log: Log }
+export type JobCtx = { dir: string; redis: Redis; channels: SiteChannels; log: Log }
 
 /** File sumber yang gagal disimpan sekian lama untuk diagnosa. */
 const FAILED_SOURCE_KEEP_MS = 7 * 24 * 3600_000
@@ -50,7 +50,7 @@ function errorCode(err: unknown): BasemapErrorCode {
 /** Status konversi berubah; peta aktif tidak (cuma baris `ready` yang bisa aktif), jadi `basemap_status`. */
 async function publishChanged(ctx: JobCtx, id: string): Promise<void> {
   const ev: UiEvent = { type: 'site_changed', data: { kind: 'basemap_status', id } }
-  await ctx.redis.publish(CHANNELS.uiEvents, JSON.stringify(ev)).catch((err: unknown) => {
+  await ctx.redis.publish(ctx.channels.uiEvents, JSON.stringify(ev)).catch((err: unknown) => {
     ctx.log.warn({ err, id }, 'gagal kabari UI')
   })
 }

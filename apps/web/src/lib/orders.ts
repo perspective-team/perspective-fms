@@ -52,7 +52,7 @@ export const ORDER_TONE: Record<string, Tone> = {
   expired: 'serious',
 }
 
-/** Baris "Menunggu ..." untuk Next to dump/load yang belum berlaku (detail unit, Live Map, tablet). */
+/** Baris "Menunggu ..." untuk Next to dump/load yang belum berlaku (detail unit, Site Monitor, tablet). */
 export function pendingAssignText(
   p: Pick<PendingAssign, 'kind' | 'dumpName' | 'loaderUnitId' | 'fleetName'>,
 ) {
@@ -96,7 +96,7 @@ export function orderText(
     case 'go_to_workshop':
       return tr('Merapat ke Workshop.')
     case 'refuel':
-      return tr('Isi BBM sekarang di Fuel Station.')
+      return tr('Isi fuel sekarang di Fuel Station.')
     case 'follow_route':
       return tr('Ikuti rute {0}. Garis rute sudah di peta.', o.target?.label ?? tr('dari control room'))
     case 'go_to':

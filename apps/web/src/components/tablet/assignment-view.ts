@@ -24,7 +24,7 @@ export function assignmentKey(a: TabletAssignment): string {
 export function assignmentToast(prev: TabletAssignment | undefined, next: TabletAssignment): string | null {
   if (!prev || assignmentKey(prev) === assignmentKey(next)) return null
   if (next.kind === 'none') {
-    return prev.kind === 'none' ? null : tr('Penugasan selesai. Tunggu arahan dispatcher.')
+    return prev.kind === 'none' ? null : tr('Penugasan selesai. Tunggu penugasan berikutnya.')
   }
   return tr('Penugasan baru: {0}', next.fleetName ?? next.task ?? '')
 }

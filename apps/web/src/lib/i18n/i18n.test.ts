@@ -64,6 +64,7 @@ describe('kamus', () => {
     expect(translateData('HR-01 KM 5,0 (dekat J2)')).toBe('HR-01 KM 5.0 (near J2)')
     expect(translateData('1,2 km dari Pit Utara')).toBe('1.2 km from Pit Utara')
     expect(translateData('Selisih BBM DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
+    expect(translateData('Selisih fuel DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
     expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
     expect(translateData('Pit Utara')).toBe('Pit Utara')
     expect(
@@ -77,6 +78,23 @@ describe('kamus', () => {
       `P2H failed (2 items): ${EN['Drain compressor tank (tangki udara)']} (macet); ${EN['Fungsi AC']} (tidak dingin)`,
     )
     expect(translateData('tolong cek ban')).toBe('tolong cek ban')
+    expect(
+      translateData('Status unit diubah control room menjadi Standby, Hujan. Catatan: tunggu info'),
+    ).toBe('The control room changed the unit status to Standby, Rain. Note: tunggu info')
+    expect(translateData('Status unit diubah control room menjadi Operasi.')).toBe(
+      'The control room changed the unit status to Operating.',
+    )
+    expect(
+      translateData('Control room memilih Budi Santoso untuk unit ini. Masuk dengan PIN lalu isi P2H.'),
+    ).toBe('The control room chose Budi Santoso for this unit. Log in with your PIN, then fill in the P2H.')
+    expect(translateData('DT-103 bergerak saat Standby')).toBe('DT-103 is moving while on Standby')
+    expect(
+      translateData(
+        'Pindahkan DT-208 & DT-209 dari Fleet EX-02 ke Fleet EX-04. Antri Fleet EX-02 6,5 jadi 0,9 mnt/rit, produksi naik ~99 BCM/jam.',
+      ),
+    ).toBe(
+      'Move DT-208 & DT-209 from Fleet EX-02 to Fleet EX-04. Queue at Fleet EX-02 6.5 to 0.9 min/trip, production up about 99 BCM/h.',
+    )
   })
 
   it('keterangan P2H tidak lolos tidak pernah mencetak "undefined", semua label punya terjemahan', () => {

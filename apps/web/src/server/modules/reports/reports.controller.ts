@@ -4,7 +4,7 @@ import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { HAUL_LABEL } from '@/lib/haul-plan'
+import { HAUL_LABEL, totalHauledNote } from '@/lib/haul-plan'
 import { localized, tr, trData } from '@/lib/i18n'
 import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, SUSPECT_REASON } from '@/lib/status'
 import { requireAccess } from '../../auth/guard'
@@ -143,6 +143,7 @@ function haulSheets(h: HaulReport): SheetSpec[] {
     },
     {
       name: h.daily ? tr('Pencapaian per hari') : tr('Pencapaian per jam'),
+      note: h.view === 'all' ? totalHauledNote() : undefined,
       columns: [
         { header: h.daily ? tr('Tanggal') : tr('Jam'), key: 't', width: 12 },
         { header: tr('Aktual (ton)'), key: 'actual', numFmt: FMT.int, width: 14, planKey: 'plan' },
@@ -268,6 +269,7 @@ async function buildReport(
           ...perFleet,
           {
             name: tr('Harian 30 hari'),
+            note: haul === 'all' ? totalHauledNote() : undefined,
             columns: [
               { header: tr('Tanggal'), key: 'day', width: 12 },
               { header: 'Material', key: 'material', width: 12 },
@@ -393,7 +395,7 @@ async function buildReport(
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Operator', key: 'operatorName', width: 22 },
               { header: tr('Lokasi'), key: 'locationLabel', width: 34 },
-              { header: tr('Speed tertinggi'), key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
+              { header: tr('Kecepatan tertinggi'), key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
               { header: tr('Batas'), key: 'speedLimitKmh', numFmt: FMT.int },
               { header: tr('Durasi (dtk)'), key: 'durationS', numFmt: FMT.int, width: 12 },
               { header: tr('Tingkat'), key: 'sev', width: 10 },
@@ -433,6 +435,8 @@ async function buildReport(
             { header: 'Unit', key: 'unitId', width: 9 },
             { header: tr('Kelas'), key: 'cls', width: 12 },
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
+            { header: 'UA', key: 'ua', numFmt: FMT.pct },
+            { header: tr('EWH (jam)'), key: 'ewhH', numFmt: FMT.dec1, width: 11 },
             { header: tr('Breakdown (jam)'), key: 'breakdownH', numFmt: FMT.dec1, width: 15 },
           ],
           rows: d.perUnit.map((u) => ({ ...u, cls: labelOf(CLASS_LABEL, u.cls) })),
@@ -448,6 +452,7 @@ async function buildReport(
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
             { header: 'UA', key: 'ua', numFmt: FMT.pct },
             { header: 'EU', key: 'eu', numFmt: FMT.pct },
+            { header: tr('EWH (jam)'), key: 'ewh', numFmt: FMT.dec1, width: 11 },
           ],
           rows: o.timeByClass.map((c) => ({
             cls: labelOf(CLASS_LABEL, c.cls),
@@ -458,6 +463,7 @@ async function buildReport(
             pa: c.model.PA,
             ua: c.model.UA,
             eu: c.model.EU,
+            ewh: hours(c.model.EWH),
           })),
         },
       ]

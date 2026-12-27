@@ -10,8 +10,8 @@ describe('rangeError', () => {
     expect(rangeError(h(-1), new Date(Number.NaN), now)).toBe('Isi tanggal dan jam')
   })
   it('rejects an end before or equal to the start', () => {
-    expect(rangeError(h(-2), h(-3), now)).toBe('Waktu akhir harus sesudah waktu awal')
-    expect(rangeError(h(-2), h(-2), now)).toBe('Waktu akhir harus sesudah waktu awal')
+    expect(rangeError(h(-2), h(-3), now)).toBe('Waktu akhir harus setelah waktu awal')
+    expect(rangeError(h(-2), h(-2), now)).toBe('Waktu akhir harus setelah waktu awal')
   })
   it('rejects a start in the future', () => {
     expect(rangeError(h(1), h(2), now)).toBe('Waktu awal tidak boleh di masa depan')

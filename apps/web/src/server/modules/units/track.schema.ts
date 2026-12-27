@@ -23,7 +23,7 @@ export const trackQuery = periodFields
       const ms = Date.parse(q.toAt) - Date.parse(q.fromAt)
       return ms > 0 && ms <= MAX_TRACK_MS
     },
-    { message: 'Rentang playback harus diisi, akhir sesudah awal, maksimal 24 jam', path: ['toAt'] },
+    { message: 'Rentang playback harus diisi, akhir setelah awal, maksimal 24 jam', path: ['toAt'] },
   )
 
 /** Jendela waktu jejak dari query yang sudah lolos `trackQuery`. */

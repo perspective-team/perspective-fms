@@ -25,7 +25,7 @@ export function setTheme(t: Theme) {
  * Dipasang di <head> sebelum render supaya tidak berkedip gelap dulu. `/tablet` dilewati (tema dari shift).
  * String, bukan fungsi, karena dijalankan sebagai inline script.
  */
-export const THEME_BOOT_SCRIPT = `try{if(!location.pathname.startsWith('/tablet')&&localStorage.getItem('${THEME_KEY}')==='light')document.documentElement.dataset.theme='light'}catch(e){}`
+export const THEME_BOOT_SCRIPT = `try{if(!/^\\/(?:[a-z][a-z0-9]{1,15}\\/)?tablet(?:\\/|$)/.test(location.pathname)&&localStorage.getItem('${THEME_KEY}')==='light')document.documentElement.dataset.theme='light'}catch(e){}`
 
 function subscribe(cb: () => void) {
   const mo = new MutationObserver(cb)

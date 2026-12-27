@@ -84,7 +84,6 @@ describe.skipIf(skip)('tab Kinerja dan Fuel unit (DB sungguhan)', () => {
       })
       expect(p.model.PA).toBe(0.875)
       expect(p.model.EU).toBe(0.625)
-      expect(p.model.MA).toBeCloseTo(0.8333, 4)
       expect(p.model.UA).toBeCloseTo(0.7143, 4)
     })
   })

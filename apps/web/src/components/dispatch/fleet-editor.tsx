@@ -105,6 +105,8 @@ export function FleetEditor({
   const ctx: FleetDraftContext = useMemo(
     () => ({
       editingId: card?.id ?? null,
+      maxTrucks: data.maxTrucks,
+      moves: data.moves,
       fleets: data.fleets.map((f) => ({
         id: f.id,
         name: f.name,
@@ -260,6 +262,7 @@ export function FleetEditor({
                 <LabelText required>{tr('Nama fleet')}</LabelText>
                 <Input
                   id="fleet-name"
+                  placeholder={tr('Contoh: Fleet EX-01')}
                   aria-required
                   value={draft.name}
                   maxLength={60}
@@ -304,7 +307,7 @@ export function FleetEditor({
                 </div>
               ) : fronts.length === 0 ? (
                 <p className="text-label text-ink-2">
-                  {tr('Belum ada area front. Gambar area front di Site Editor dulu.')}
+                  {tr('Belum ada front loading. Gambar front loading di Site Editor dulu.')}
                 </p>
               ) : (
                 <div
@@ -358,7 +361,7 @@ export function FleetEditor({
               {front ? (
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <MapPin className="size-3.5 shrink-0" aria-hidden />
-                  {tr('Titik muat di {0}. Waktu muat diatur di Site Editor.', front.name)}
+                  {tr('Front loading di {0}. Waktu muat diatur di Site Editor.', front.name)}
                 </p>
               ) : null}
               {issueOf('front') ? <FieldError>{text(issueOf('front'))}</FieldError> : null}
@@ -390,7 +393,7 @@ export function FleetEditor({
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <Info className="size-3.5 shrink-0" aria-hidden />
                   {tr(
-                    'Material area front {0} ikut diganti jadi {1} saat disimpan.',
+                    'Material front loading {0} ikut diganti jadi {1} saat disimpan.',
                     front.name,
                     material.name,
                   )}
@@ -584,7 +587,7 @@ export function FleetEditor({
               <h3 className={legendCls}>{tr('Rute')}</h3>
               {!previewReady ? (
                 <p className="text-label text-ink-3">
-                  {tr('Pilih alat muat, material, dan titik buang untuk melihat rute.')}
+                  {tr('Pilih alat muat, material, dan dumping point untuk melihat rute.')}
                 </p>
               ) : (
                 <>
@@ -618,7 +621,7 @@ export function FleetEditor({
                   <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 text-dense sm:grid-cols-4">
                     <Fig label={tr('Waktu muat')} value={tr('{0} mnt', fmtNumber(p.base.loadMin, 1))} />
                     <Fig
-                      label={tr('Cycle time tanpa antri')}
+                      label={tr('Cycle time tanpa antre')}
                       value={tr('{0} mnt', fmtNumber(p.base.cycleMinNoQueue, 1))}
                     />
                     <Fig
@@ -707,11 +710,11 @@ export function FleetEditor({
             <DialogTitle>{tr('Ubah rute {0}?', card?.name ?? '')}</DialogTitle>
             <DialogDescription>
               {tr(
-                '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
+                'Sampai {0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
                 card?.truckIds.length ?? 0,
               )}
               {areaMaterialChanges && front && material
-                ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', front.name, material.name)}`
+                ? ` ${tr('Material front loading {0} ikut diganti jadi {1} saat disimpan.', front.name, material.name)}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

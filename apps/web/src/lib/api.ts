@@ -1,4 +1,5 @@
 import { localizeData, tr } from '@/lib/i18n'
+import { sitePath } from '@/lib/site-path'
 /** Fetch JSON ke API sendiri dengan format `{ data } | { error }`. Dipakai di klien. */
 export class ApiError extends Error {
   constructor(
@@ -25,7 +26,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const { json, headers, ...rest } = init
   let res: Response
   try {
-    res = await fetch(path, {
+    res = await fetch(sitePath(path), {
       ...rest,
       headers: { ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: json !== undefined ? JSON.stringify(json) : rest.body,

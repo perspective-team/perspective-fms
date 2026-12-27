@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Printer } from 'lucide-react'
+import { FileSpreadsheet, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { useBrand } from '@/components/brand/brand-context'
 import { PerspectiveMark } from '@/components/brand/logo'
@@ -11,9 +11,11 @@ import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SCREEN_ROWS } from '@/components/ui/show-all'
+import { SortHeader } from '@/components/ui/sort-header'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import {
   nextSort,
   type ReportColumn,
@@ -22,6 +24,7 @@ import {
   type SortState,
   sortRows,
 } from '@/lib/report-table'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { HaulTabs, type HaulView } from './haul-section'
 import { P2hSessionSheet } from './p2h-session-sheet'
@@ -62,6 +65,7 @@ const isNumCol = (c: ReportColumn) => Boolean(c.numFmt && c.numFmt !== 'dd mmm y
 
 export function ReportsView({ siteName }: { siteName: string }) {
   const brand = useBrand()
+  const path = useSitePath()
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [query, setQuery] = useState('')
@@ -90,12 +94,12 @@ export function ReportsView({ siteName }: { siteName: string }) {
                 <Printer /> {tr('Cetak / Simpan PDF')}
               </Button>
               <Button asChild>
-                <a href={`/api/reports/${type}?${key}&format=xlsx`} download>
+                <a href={path(`/api/reports/${type}?${key}&format=xlsx`)} download>
                   <FileSpreadsheet /> Export Excel
                 </a>
               </Button>
               <Button asChild variant="secondary">
-                <a href={`/api/reports/${type}?${key}&format=csv`} download>
+                <a href={path(`/api/reports/${type}?${key}&format=csv`)} download>
                   <FileText /> Export CSV
                 </a>
               </Button>
@@ -133,13 +137,13 @@ export function ReportsView({ siteName }: { siteName: string }) {
       ) : null}
       {query.trim() ? (
         <p className="-mt-2 text-label text-ink-2 print:hidden">
-          {tr('Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.')}
+          {tr('Pencarian dan urutan hanya di layar. Export dan cetak tetap berisi semua baris.')}
         </p>
       ) : null}
 
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : (
         <article className="flex flex-col gap-6 font-medium">
@@ -233,48 +237,16 @@ function ReportSheet({
             <table className="w-full text-dense">
               <thead className="bg-surface-1 text-label text-ink">
                 <tr className="border-b border-line">
-                  {s.columns.map((c) => {
-                    const dir = sort?.key === c.key ? sort.dir : null
-                    const Icon = dir === 'asc' ? ArrowUp : dir === 'desc' ? ArrowDown : ArrowUpDown
-                    return (
-                      <th
-                        key={c.key}
-                        scope="col"
-                        aria-sort={
-                          fixed
-                            ? undefined
-                            : dir === 'asc'
-                              ? 'ascending'
-                              : dir === 'desc'
-                                ? 'descending'
-                                : 'none'
-                        }
-                        className={cn('px-3 py-2 font-semibold', isNumCol(c) ? 'text-right' : 'text-left')}
-                      >
-                        {fixed ? (
-                          c.header
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setSort((cur) => nextSort(cur, c.key))}
-                            className={cn(
-                              'inline-flex items-center gap-1 rounded-sign hover:text-accent-text focus-visible:outline-2 focus-visible:outline-accent-line',
-                              isNumCol(c) && 'flex-row-reverse',
-                            )}
-                          >
-                            {c.header}
-                            <Icon
-                              aria-hidden
-                              className={cn(
-                                'size-3.5 shrink-0 print:hidden',
-                                dir ? 'text-ink' : 'text-ink-3',
-                              )}
-                            />
-                          </button>
-                        )}
-                      </th>
-                    )
-                  })}
+                  {s.columns.map((c) => (
+                    <SortHeader
+                      key={c.key}
+                      look="report"
+                      label={c.header}
+                      num={isNumCol(c)}
+                      dir={sort?.key === c.key ? sort.dir : null}
+                      onSort={fixed ? undefined : () => setSort((cur) => nextSort(cur, c.key))}
+                    />
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-subtle">

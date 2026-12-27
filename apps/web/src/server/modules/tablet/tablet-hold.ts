@@ -15,6 +15,8 @@ export async function publishTabletStatus(p: {
   at: Date
   status: UnitStatus
   reasonCode: string | null
+  /** kiriman tertunda (`/api/tablet/sync`): worker membuangnya kalau control room sudah mengubah status sesudah `at` */
+  queued?: boolean
 }): Promise<void> {
   await publishOps({
     type: 'status_set',
@@ -24,6 +26,7 @@ export async function publishTabletStatus(p: {
     status: p.status,
     reasonCode: p.reasonCode,
     source: 'tablet',
+    ...(p.queued ? { queued: true } : {}),
   })
   await sendSim({ cmd: 'set_status', unitId: p.unitId, status: p.status, reasonCode: p.reasonCode })
 }

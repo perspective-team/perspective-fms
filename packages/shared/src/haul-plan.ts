@@ -9,6 +9,8 @@ export const haulPlanValuesSchema = z.object({
   /** `YYYY-MM` */
   month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),
   productionTon: n,
+  /** aktual sebulan menurut Excel klien, bukan hitungan FMS */
+  reportedTon: opt.default(null),
   distanceM: opt,
   fuelL: opt,
   /** liter per ton km */

@@ -59,7 +59,7 @@ describe('assignmentToast', () => {
   })
   it('fleet dicabut: penugasan selesai', () => {
     expect(assignmentToast(fleet('F1', 'Fleet EX-01'), base)).toBe(
-      'Penugasan selesai. Tunggu arahan dispatcher.',
+      'Penugasan selesai. Tunggu penugasan berikutnya.',
     )
   })
   it('kunci memakai jenis, fleet, dan tugas', () => {

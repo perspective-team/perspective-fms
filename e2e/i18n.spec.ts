@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { BASE_URL, INDONESIAN, PASSWORD } from './helpers'
+import { BASE_URL, INDONESIAN, PASSWORD, s } from './helpers'
 import { submitFitCheck, waitTabletMain } from './tablet-helpers'
 
 // Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
@@ -90,12 +90,12 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
   await page.goto('/cameras')
   await expect(page.getByRole('heading', { name: 'Unit dashcams' })).toBeVisible()
   // judul & keterangan Tindakan perbaikan diketik orang (data), tidak diterjemahkan
-  const actions = (await (await page.request.get('/api/corrective-actions')).json()).data as {
+  const actions = (await (await page.request.get(s('/api/corrective-actions'))).json()).data as {
     title: string
     description: string | null
   }[]
   // isi chat juga teks bebas yang tampil apa adanya (seed demo punya balasan dispatcher berbahasa Indonesia)
-  const convs = (await (await page.request.get('/api/conversations')).json()).data as {
+  const convs = (await (await page.request.get(s('/api/conversations'))).json()).data as {
     lastBody: string | null
   }[]
   const userText = [
@@ -127,7 +127,7 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
 
 test('Excel laporan berbahasa Inggris', async ({ page }) => {
   await loginEnglish(page)
-  const res = await page.request.get('/api/reports/production?format=xlsx&period=30d')
+  const res = await page.request.get(s('/api/reports/production?format=xlsx&period=30d'))
   expect(res.ok()).toBeTruthy()
   const name = res.headers()['content-disposition'] ?? ''
   expect(name).toMatch(/daily-production-report/)
@@ -137,7 +137,7 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
 test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 })
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
-  await page.goto('/tablet')
+  await page.goto(s('/tablet'))
   await expect(page.getByText('Pair tablet with unit')).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: /DZ-02/ }).click()
   await page.locator('button[aria-pressed]').first().click()
@@ -164,7 +164,7 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
   }
   try {
-    await page.goto('/tablet')
+    await page.goto(s('/tablet'))
     await expect(page.getByText('Pair tablet with unit')).toBeVisible()
     await page.screenshot({ path: 'output/e2e/i18n/tablet-pair.png' })
     await page.getByRole('button', { name: /DT-305/ }).click()
@@ -180,10 +180,10 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
     await page.getByRole('button', { name: 'All safe' }).click()
     // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
-    const lastHm = await page.evaluate(async () => {
-      const r = await fetch('/api/tablet/state')
+    const lastHm = await page.evaluate(async (url) => {
+      const r = await fetch(url)
       return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
-    })
+    }, s('/api/tablet/state'))
     const start = Math.ceil(lastHm)
     await page.locator('#p2h-hm').fill(String(start))
     await page.getByRole('button', { name: 'Send P2H', exact: true }).click()
@@ -228,7 +228,7 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
   } finally {
     await page
       .context()
-      .request.post('/api/tablet/logout')
+      .request.post(s('/api/tablet/logout'))
       .catch(() => {})
   }
 })

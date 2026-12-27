@@ -10,6 +10,7 @@ const plan = (month: string, productionTon: number): HaulPlan => ({
   group: 'internal',
   month,
   productionTon,
+  reportedTon: null,
   distanceM: 28_000,
   fuelL: 1000,
   fuelRatio: 0.070486,
@@ -30,12 +31,13 @@ describe.skipIf(skip)('haul_plan', () => {
     await withRollback(async (sql) => {
       const [u] = await sql<{ id: string }[]>`SELECT id FROM app_user LIMIT 1`
       const by = { actor: u?.id as string, at: new Date('2026-12-25T00:00:00Z') }
-      await upsertHaulPlans(sql, [plan('2020-01', 10), plan('2020-02', 20)], by)
+      await upsertHaulPlans(sql, [plan('2020-01', 10), { ...plan('2020-02', 20), reportedTon: 19 }], by)
       await upsertHaulPlans(sql, [plan('2020-02', 25)], by)
       const rows = (await haulPlans(sql)).filter((p) => p.month.startsWith('2020'))
-      expect(rows.map((r) => [r.month, r.productionTon])).toEqual([
-        ['2020-01', 10],
-        ['2020-02', 25],
+      expect(rows.map((r) => [r.month, r.productionTon, r.reportedTon])).toEqual([
+        ['2020-01', 10, null],
+        // aktual kosong di import kedua: aktual lama tetap
+        ['2020-02', 25, 19],
       ])
       expect(rows[0]).toMatchObject(plan('2020-01', 10))
     })

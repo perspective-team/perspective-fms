@@ -1,15 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { activeSiteProfile, loadSiteConfig, profilePath, setActiveSiteProfile } from './config'
-import { masterFiles, siteFiles } from './master'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  resolveSiteProfileId,
-  type SiteProfileJob,
-  siteProfileJobBusy,
-  siteProfileSettingSchema,
-  workerCommandSchema,
-} from './site-profile'
+  activeSiteProfile,
+  fallbackSiteProfile,
+  loadSiteConfig,
+  profilePath,
+  setActiveSiteProfile,
+} from './config'
+import { demoPassword, masterFiles, siteFiles } from './master'
+import { resolveSiteProfileId, siteProfileSettingSchema } from './site-profile'
 
-afterEach(() => setActiveSiteProfile('bka'))
+afterEach(() => {
+  setActiveSiteProfile('bka')
+  vi.unstubAllEnvs()
+})
 
 describe('resolveSiteProfileId', () => {
   it('env menang, lalu DB, lalu bka', () => {
@@ -23,12 +26,20 @@ describe('resolveSiteProfileId', () => {
     expect(() => resolveSiteProfileId('nikel', 'bka')).toThrow(/SITE_PROFILE "nikel" tidak dikenal/)
   })
 
-  it('isi site_setting dan perintah worker divalidasi', () => {
+  it('isi site_setting divalidasi', () => {
     expect(siteProfileSettingSchema.safeParse({ id: 'wbn' }).success).toBe(true)
     expect(siteProfileSettingSchema.safeParse({ id: 'xyz' }).success).toBe(false)
-    expect(
-      workerCommandSchema.safeParse({ cmd: 'site_profile_switch', profile: 'wbn', actor: 'dev' }).success,
-    ).toBe(true)
+  })
+})
+
+describe('fallbackSiteProfile', () => {
+  it.each([
+    ['mbma', 'mbma'],
+    ['', 'bka'],
+    ['xyz', 'bka'],
+  ])('FMS_SITE "%s" = %s', (site, want) => {
+    vi.stubEnv('FMS_SITE', site)
+    expect(fallbackSiteProfile()).toBe(want)
   })
 })
 
@@ -55,32 +66,7 @@ describe('profilePath dan loader profil', () => {
     expect(cfg.commodity_profile).toBe('nickel_wbn')
     expect(masterFiles.commodityProfiles()[cfg.commodity_profile]?.waste_material).toBe('WASTE')
     expect(masterFiles.users().users.length).toBeGreaterThan(0)
+    expect(demoPassword()).toBe(masterFiles.users().password_demo)
     expect(siteFiles.routes().length).toBeGreaterThan(0)
-  })
-})
-
-describe('siteProfileJobBusy', () => {
-  const job = (state: SiteProfileJob['state'], requestedAt: string): SiteProfileJob => ({
-    state,
-    profile: 'wbn',
-    from: 'bka',
-    actor: 'dev',
-    step: 'master',
-    message: null,
-    requestedAt,
-    finishedAt: null,
-  })
-  const now = Date.parse('2026-12-01T10:00:00Z')
-
-  it('antri/proses = sibuk, selesai/gagal/tidak ada = tidak', () => {
-    expect(siteProfileJobBusy(job('running', '2026-12-01T09:55:00Z'), now)).toBe(true)
-    expect(siteProfileJobBusy(job('queued', '2026-12-01T09:59:00Z'), now)).toBe(true)
-    expect(siteProfileJobBusy(job('done', '2026-12-01T09:59:00Z'), now)).toBe(false)
-    expect(siteProfileJobBusy(job('error', '2026-12-01T09:59:00Z'), now)).toBe(false)
-    expect(siteProfileJobBusy(null, now)).toBe(false)
-  })
-
-  it('macet lebih dari 30 menit (worker mati di tengah seed) boleh diminta lagi', () => {
-    expect(siteProfileJobBusy(job('running', '2026-12-01T09:00:00Z'), now)).toBe(false)
   })
 })

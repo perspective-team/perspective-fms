@@ -1,4 +1,4 @@
-Tolong review desain halaman: **[isi nama halaman, contoh: Peta Live / Dispatch / Tablet layar utama]**.
+Tolong review desain halaman: **[isi nama halaman, contoh: Site Monitor / Dispatch / Tablet layar utama]**.
 
 1. Jalankan app, buka halaman itu di viewport yang benar (control room 1920 x 1080, tablet 1280 x 800), ambil screenshot.
 2. Nilai terhadap `docs/06-design-system.md` dan kriteria di `docs/02-features.md`. Tulis temuan dalam tabel: masalah, kenapa penting, usulan perbaikan. Urutkan dari yang paling ngaruh ke kesan profesional di mata orang tambang.

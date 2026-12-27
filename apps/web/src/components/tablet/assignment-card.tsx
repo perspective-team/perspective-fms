@@ -80,10 +80,10 @@ function loaderText(a: TabletAssignment): string | null {
 function rowsFor(a: TabletAssignment, now: string): Row[] {
   const from = { key: 'from', label: tr('Dari'), value: assignedByText(a, now) }
   const place = [
-    { key: 'load', label: tr('Titik muat'), value: a.load?.name ?? null },
+    { key: 'load', label: tr('Front loading'), value: a.load?.name ?? null },
     {
       key: 'dump',
-      label: tr('Titik buang'),
+      label: tr('Dumping point'),
       value: a.dump ? (a.dumpOverridden ? `${a.dump.name} ${tr('(diubah)')}` : a.dump.name) : null,
     },
     { key: 'material', label: tr('Material'), value: materialText(a) },
@@ -114,7 +114,7 @@ function rowsFor(a: TabletAssignment, now: string): Row[] {
 
 function headline(a: TabletAssignment): string {
   if (a.kind === 'support') return a.task ?? tr('Tugas')
-  if (a.kind === 'none') return tr('Menunggu arahan dispatcher')
+  if (a.kind === 'none') return tr('Menunggu penugasan dari dispatcher')
   return a.fleetName ?? a.fleetId ?? ''
 }
 
@@ -143,12 +143,7 @@ export function AssignmentModal({
         className,
       )}
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={tr('Arahan penugasan')}
-        className="w-full max-w-[960px]"
-      >
+      <div role="alertdialog" aria-modal="true" aria-label={tr('Penugasan')} className="w-full max-w-[960px]">
         <AssignmentPanel
           assignment={assignment}
           now={now}
@@ -185,7 +180,7 @@ export function AssignmentPanel({
   const pre = start !== undefined
   const rows = rowsFor(a, now).filter((r) => pre || r.key !== 'from')
   const canStart = a.kind !== 'none'
-  const label = pre ? tr('Arahan penugasan') : tr('Penugasan aktif')
+  const label = pre ? tr('Penugasan') : tr('Penugasan aktif')
   return (
     <section
       aria-label={label}

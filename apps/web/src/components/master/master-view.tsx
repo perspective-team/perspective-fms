@@ -14,6 +14,8 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
@@ -79,11 +81,11 @@ type CrudTab = 'units' | 'operators' | 'codes' | 'quick'
 const GF_TYPE: Record<string, string> = localized(
   localized(
     localized({
-      loading: 'Area front',
-      dumping: 'Processor',
-      destination: 'Kotak antrian',
+      loading: 'Front loading',
+      dumping: 'Dumping point',
+      destination: 'Kotak antrean',
       checkpoint: 'Checkpoint',
-      speed_zone: 'Zona speed',
+      speed_zone: 'Zona batas kecepatan',
       restricted: 'Terlarang',
       facility: 'Fasilitas',
     }),
@@ -155,6 +157,7 @@ type Deleting = {
 }
 
 export function MasterView() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const [tab, setTab] = useState<TabKey>('units')
   const [q, setQ] = useState('')
@@ -190,20 +193,22 @@ export function MasterView() {
     isActive: boolean,
   ) => (
     <td className="px-4 py-1.5">
-      <div className="flex items-center justify-end gap-1">
-        <Button variant="edit" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
-          <Pencil aria-hidden />
-          {tr('Ubah')}
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
-        >
-          <Trash2 aria-hidden />
-          {tr('Hapus')}
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="edit" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
+            <Pencil aria-hidden />
+            {tr('Ubah')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
+          >
+            <Trash2 aria-hidden />
+            {tr('Hapus')}
+          </Button>
+        </div>
+      )}
     </td>
   )
   const status = (active: boolean) => (
@@ -260,7 +265,7 @@ export function MasterView() {
           ))}
         </div>
         <SearchInput value={q} onChange={setQ} placeholder={SEARCH_HINT[tab]} className="ml-auto" />
-        {isCrud(tab) ? (
+        {isCrud(tab) && !readOnly ? (
           <Button onClick={() => openNew(tab)} disabled={!d}>
             <Plus aria-hidden />
             {d ? crudOf(tab, d, 'create').add : tr('Tambah')}
@@ -271,7 +276,7 @@ export function MasterView() {
         <MaterialTab search={q} />
       ) : query.isPending ? (
         <LoadingRows rows={10} />
-      ) : query.isError || !d ? (
+      ) : failed(query) || !d ? (
         <ErrorState
           message={query.error?.message ?? tr('Master data gagal dimuat')}
           onRetry={() => void query.refetch()}
@@ -378,7 +383,7 @@ export function MasterView() {
                     <Th>{tr('Nama')}</Th>
                     <Th>{tr('Tipe')}</Th>
                     <Th>Material</Th>
-                    <Th right>{tr('Batas speed (km/jam)')}</Th>
+                    <Th right>{tr('Batas kecepatan (km/jam)')}</Th>
                     <Th>{tr('Aktif')}</Th>
                   </tr>
                 </thead>
@@ -393,10 +398,11 @@ export function MasterView() {
                         {g.speedLimitKmh != null ? (
                           <input
                             type="number"
+                            disabled={readOnly}
                             min={5}
                             max={80}
                             defaultValue={g.speedLimitKmh}
-                            aria-label={tr('Batas speed {0}', g.name)}
+                            aria-label={tr('Batas kecepatan {0}', g.name)}
                             onBlur={(e) => {
                               const v = Number(e.target.value)
                               if (v && v !== g.speedLimitKmh)
@@ -411,6 +417,7 @@ export function MasterView() {
                       <td className="px-4 py-1.5">
                         <Switch
                           checked={g.isActive}
+                          disabled={readOnly}
                           aria-label={tr('Aktifkan {0}', g.name)}
                           onCheckedChange={(v) => gf.mutate({ id: g.id, body: { isActive: v } })}
                         />
@@ -430,7 +437,7 @@ export function MasterView() {
                     <Th right>{tr('Panjang')}</Th>
                     <Th right>{tr('Lebar')}</Th>
                     <Th right>Grade</Th>
-                    <Th right>{tr('Batas speed')}</Th>
+                    <Th right>{tr('Batas kecepatan')}</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">

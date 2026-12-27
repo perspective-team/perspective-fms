@@ -4,12 +4,20 @@ import {
   type AccessMap,
   type AccessRoleInput,
   accessMapFromSeed,
-  ROLES,
+  BUILTIN_ROLES,
 } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { accessKeysOf, canAccess, nextHomeKey, seesAllAlerts, validateAccessSave } from './access'
+import {
+  accessKeysOf,
+  canAccess,
+  canManageRoles,
+  isReadOnlyRole,
+  nextHomeKey,
+  seesAllAlerts,
+  validateAccessSave,
+} from './access'
 
-const MAP: AccessMap = accessMapFromSeed({
+const MAP = accessMapFromSeed({
   dispatcher: {
     home: 'live',
     keys: [
@@ -36,7 +44,9 @@ const MAP: AccessMap = accessMapFromSeed({
   },
   maintenance: { home: 'maintenance', keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'] },
   admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
+  central_admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   developer: { full_access: true, home: 'live' },
+  owner: { home: 'overview', keys: ['live', 'overview', 'alerts'] },
 })
 
 const PAGE: AccessKey[] = ACCESS_KEYS.filter((k) => k !== 'shifts')
@@ -44,7 +54,7 @@ const PAGE: AccessKey[] = ACCESS_KEYS.filter((k) => k !== 'shifts')
 const SAFETY_KEYS: AccessKey[] = ['live', 'alerts', 'cameras', 'chat', 'safety', 'playback', 'reports']
 
 function sameAsMap(): AccessRoleInput[] {
-  return ROLES.filter((r) => r !== 'developer').map((r) => ({
+  return BUILTIN_ROLES.filter((r) => r !== 'developer').map((r) => ({
     id: r,
     keys: MAP[r].keys,
     homeKey: MAP[r].homeKey,
@@ -75,6 +85,49 @@ describe('canAccess', () => {
     const fake: AccessMap = { ...MAP, admin: { ...MAP.admin, keys: [...MAP.admin.keys, 'activity'] } }
     expect(canAccess(fake, 'admin', 'activity')).toBe(false)
     expect(canAccess(MAP, 'developer', 'activity')).toBe(true)
+  })
+})
+
+describe('role buatan sendiri', () => {
+  const C = {
+    ...MAP,
+    c_1: { fullAccess: false, homeKey: 'live', keys: ['live', 'access', 'activity'] },
+    c_2: { fullAccess: true, homeKey: 'live', keys: [] },
+  } satisfies AccessMap
+
+  it('menu terkunci tetap ditolak walau tertulis di database', () => {
+    expect(canAccess(C, 'c_1', 'live')).toBe(true)
+    expect(accessKeysOf(C, 'c_1')).toEqual(['live'])
+    for (const role of ['c_1', 'c_2']) {
+      expect(canAccess(C, role, 'access'), role).toBe(false)
+      expect(canAccess(C, role, 'activity'), role).toBe(false)
+    }
+  })
+
+  it('role yang tidak ada di map tidak punya akses', () => {
+    expect(accessKeysOf(C, 'c_x')).toEqual([])
+    expect(canAccess(C, 'c_x', 'live')).toBe(false)
+  })
+
+  it('simpan role yang tidak ada ditolak, juga nama bawaan objek', () => {
+    for (const id of ['c_x', 'constructor'])
+      expect(validateAccessSave(C, [{ id, keys: ['live'], homeKey: 'live' }], PAGE)).toEqual({
+        ok: false,
+        issues: [{ roleId: id, code: 'unknown_role' }],
+      })
+  })
+
+  it('perubahan urut input', () => {
+    const r = validateAccessSave(
+      C,
+      [
+        { id: 'c_1', keys: ['live', 'fuel'], homeKey: 'live' },
+        { id: 'safety', keys: ['live'], homeKey: 'live' },
+      ],
+      PAGE,
+    )
+    expect(r.ok && r.changes.map((c) => c.roleId)).toEqual(['c_1', 'safety'])
+    expect(r.ok && r.changes[0]).toMatchObject({ added: ['fuel'], removed: ['access', 'activity'] })
   })
 })
 
@@ -157,9 +210,24 @@ describe('validateAccessSave', () => {
 })
 
 describe('seesAllAlerts', () => {
-  it('admin dan developer', () => {
+  it('admin, admin pusat, developer, dan owner', () => {
     expect(seesAllAlerts('admin')).toBe(true)
+    expect(seesAllAlerts('central_admin')).toBe(true)
     expect(seesAllAlerts('developer')).toBe(true)
+    expect(seesAllAlerts('owner')).toBe(true)
     expect(seesAllAlerts('dispatcher')).toBe(false)
+  })
+})
+
+describe('isReadOnlyRole', () => {
+  it('cuma owner', () => {
+    expect(BUILTIN_ROLES.filter(isReadOnlyRole)).toEqual(['owner'])
+    expect(isReadOnlyRole('c_1')).toBe(false)
+  })
+})
+
+describe('canManageRoles', () => {
+  it('cuma admin pusat dan developer', () => {
+    expect(BUILTIN_ROLES.filter(canManageRoles)).toEqual(['central_admin', 'developer'])
   })
 })

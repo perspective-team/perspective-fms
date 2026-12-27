@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { BASE_URL, PASSWORD } from './helpers'
+import { BASE_URL, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitLive, waitTabletMain } from './tablet-helpers'
 
 // Feedback meeting 8 Nov (docs/14 T-1..T-7): tombol merah Laporan Event (Breakdown tanpa kategori + Standby/Delay/
@@ -53,7 +53,7 @@ for (const vp of VIEWPORTS) {
         const sheet = page.getByRole('dialog', { name: 'Laporan Event' })
         // Lapor breakdown sebaris dengan Lanjut operasi: kelihatan tanpa gulir (feedback 14 Nov)
         await expect(sheet.getByRole('button', { name: 'Lapor breakdown' })).toBeInViewport()
-        await expect(sheet.getByRole('button', { name: /Standby due to Ready/ })).toBeVisible()
+        await expect(sheet.getByRole('button', { name: /Standby, unit siap/ })).toBeVisible()
         // S01 Hujan disematkan: tombol pertama di bagian Standby
         await expect(sheet.getByRole('button', { name: /Hujan/ }).first()).toContainText('Disematkan')
         await noHorizontalOverflow(page)
@@ -85,13 +85,13 @@ for (const vp of VIEWPORTS) {
 
         // perbaikan selesai dari control room: tablet langsung logout ke layar login (tanpa layar perantara)
         expect(
-          (await dispatcher.patch(`/api/breakdowns/${bd.id}`, { data: { action: 'resolve' } })).ok(),
+          (await dispatcher.patch(s(`/api/breakdowns/${bd.id}`), { data: { action: 'resolve' } })).ok(),
         ).toBeTruthy()
         await expect(page.getByText('Siapa yang mengoperasikan unit ini?')).toBeVisible({ timeout: 30_000 })
         await expect(page.getByText(`Perbaikan ${unit} selesai. Silakan login lagi.`)).toBeVisible()
         await noHorizontalOverflow(page)
         await shot(page, unit, '5-selesai', vp.name)
-        expect((await page.context().request.get('/api/tablet/state')).status()).toBe(401)
+        expect((await page.context().request.get(s('/api/tablet/state'))).status()).toBe(401)
       } finally {
         await releaseTablet(page)
         await dispatcher.dispose()

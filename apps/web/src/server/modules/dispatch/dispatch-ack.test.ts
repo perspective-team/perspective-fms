@@ -58,9 +58,10 @@ vi.mock('./dispatch.repository', () => ({
   setFleetActive: (id: string, active: boolean, p: unknown) => setFleetActive(id, active, p),
   fleets: () => fleetsMock(),
   trucks: () => trucksMock(),
-  fleetTruckCount: async () => 0,
+  fleetTruckIds: async () => [],
   activeFleetConflict: async () => null,
   recentOrders: async () => [],
+  openMoves: async () => [{ unitId: 'DT-102', fleetId: 'F5' }],
   suggestions: async () => [],
   openOrdersForUnit: async () => [],
   openSuggestion: async () => suggestion,
@@ -93,13 +94,14 @@ const openTruckSessions = vi.fn(async (_sql: unknown) => [
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   openTruckSessions: (sql: unknown) => openTruckSessions(sql),
+  loadFleetLimit: async () => 60,
 }))
 
 const { ackFromTablet, setFleet, board, announceOrder, approveSuggestion } = await import(
   './dispatch.service'
 )
 
-const T = { unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
+const T = { siteId: 'bka', unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
 
 function give(kind: string, p: Partial<Order> = {}) {
   order = { id: 7, unitId: 'DT-103', kind, fleetId: null, status: 'sent', target: {}, ...p }
@@ -160,6 +162,7 @@ describe('ackFromTablet: status saat Terima', () => {
     expect(recordAssignmentAck).toHaveBeenCalledWith({
       unitId: 'DT-103',
       operatorId: 'OPR-1001',
+      siteId: 'bka',
       sessionId: 42,
       at: new Date(SIM_TIME),
     })
@@ -252,6 +255,10 @@ describe('approveSuggestion: semua atau tidak sama sekali', () => {
     await expect(approveSuggestion(3, 'dispatcher')).rejects.toMatchObject({ status: 409 })
     expect(insertOrderMock).not.toHaveBeenCalled()
   })
+})
+
+it('board: truk yang sedang menuju fleet ikut dikirim untuk hitungan batas di dialog Aktifkan fleet', async () => {
+  expect((await board()).moves).toEqual([{ unitId: 'DT-102', fleetId: 'F5' }])
 })
 
 describe('board: sesi truk', () => {

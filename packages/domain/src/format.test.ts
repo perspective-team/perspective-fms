@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fmtClock,
   fmtDate,
@@ -22,6 +22,7 @@ import {
   DEFAULT_SITE_TZ as SITE_TZ,
   setLocaleResolver,
   setSiteTimeZone,
+  setSiteTimeZoneResolver,
   siteTimeZone,
   staOffsets,
   tzLabel,
@@ -159,5 +160,27 @@ describe('fmtList', () => {
     expect(fmtList(['BBM'])).toBe('BBM')
     expect(fmtList(['BBM', 'Kamera'])).toBe('BBM dan Kamera')
     expect(fmtList(['BBM', 'Kamera', 'Playback'])).toBe('BBM, Kamera, dan Playback')
+  })
+})
+
+describe('resolver zona waktu', () => {
+  afterEach(() => setSiteTimeZoneResolver(null))
+
+  it('resolver zona waktu menang atas setSiteTimeZone, null mengembalikan', () => {
+    setSiteTimeZone('Asia/Makassar')
+    setSiteTimeZoneResolver(() => 'Asia/Jayapura')
+    expect(fmtTime('2026-12-23T00:00:00Z')).toBe('09.00')
+    setSiteTimeZoneResolver(null)
+    expect(fmtTime('2026-12-23T00:00:00Z')).toBe('08.00')
+  })
+
+  it('salinan modul lain (komponen klien saat SSR) tidak kena resolver, tetap memakai setSiteTimeZone', async () => {
+    setSiteTimeZone('Asia/Makassar')
+    setSiteTimeZoneResolver(() => {
+      throw new Error('konteks site kosong')
+    })
+    vi.resetModules()
+    const ssr = await import('./format')
+    expect(ssr.siteTimeZone()).toBe('Asia/Makassar')
   })
 })

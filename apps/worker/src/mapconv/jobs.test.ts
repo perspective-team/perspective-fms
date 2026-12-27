@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { claimBasemap, type Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import { STREAM_DATA_FIELD } from '@fms/shared'
+import { channelsFor, STREAM_DATA_FIELD } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis, type Redis } from '@fms/shared/redis'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -42,13 +42,14 @@ async function jobCtx() {
   for (const sub of ['uploads', 'tiles', 'tmp']) await mkdir(join(dir, sub))
   const events: string[] = []
   const redis = {
-    publish: async (_ch: string, msg: string) => {
+    publish: async (ch: string, msg: string) => {
+      expect(ch).toBe('bka:ui:events')
       events.push(msg)
       return 1
     },
   } as unknown as Redis
   const log = { info: () => {}, warn: () => {} }
-  return { dir, events, ctx: { dir, redis, log } }
+  return { dir, events, ctx: { dir, redis, channels: channelsFor('bka'), log } }
 }
 
 const statusOf = async (sql: Db, id: string) =>
@@ -166,7 +167,7 @@ describe.skipIf(!process.env.REDIS_URL)('mapconv stream', () => {
     redis.xadd(names.stream, '*', STREAM_DATA_FIELD, JSON.stringify({ basemapId: id }))
 
   beforeAll(() => {
-    redis = createRedis('mapconv-test')
+    redis = createRedis('mapconv-test', { db: 15 })
   })
   afterAll(async () => {
     await redis.del(names.stream)

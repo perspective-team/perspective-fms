@@ -8,7 +8,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Istilah                  | Arti singkat                                                                                                                                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit                     | Satu alat: dump truck (DT), articulated dump truck (ADT), excavator (EX), wheel loader (WL), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).                                                          |
-| Fleet                    | Satu alat muat (excavator atau wheel loader) + hauler (dump truck atau ADT) yang melayaninya. Contoh: Fleet EX-01.                                                                                                                    |
+| Fleet                    | Satu front loading (area muat) + hauler (dump truck atau ADT) yang dilayani di sana. Contoh: Fleet EX-01 (nama saja, excavator tidak dipantau sejak 9 Des).                                                                           |
 | Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                                                                                                                        |
 | Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                                                                                                                                   |
 | OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                                                                                                                            |
@@ -26,7 +26,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                                                                                                                         |
 | Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                                                                                                                                   |
 | Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                                                                                                                                |
-| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
+| PA, UA, EU               | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
 | Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
 | Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara; wbn: semua L/ton). FR utama KPI strip = material waste aktif pertama.                                                                                                         |
 | Stripping ratio (SR)     | Total material waste (BCM, atau ton di wbn) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara (wbn: waste dibagi ore nikel).                                                          |
@@ -65,16 +65,16 @@ Aturan murni di `packages/domain/src/shift.ts` dan `shift-plan.ts`, disimpan di 
 Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardcode di tempat lain).
 
 - **Shift milik sesi**: login boleh mulai 60 menit sebelum shift berikutnya (`EARLY_LOGIN_MIN`). Kalau login jatuh di jendela itu, sesi dihitung ke shift yang crew-nya cocok dengan operator (shift sekarang atau shift berikutnya). Contoh: operator crew B login 17.50 dapat sesi shift malam, bukan siang.
-- **HM diambil sistem, operator tidak mengetik** (meeting 11 Des): `systemHm(...)` = angka terbesar dari HM terakhir sesi lain unit itu dan HM live unit (telemetri). HM awal disimpan saat Kirim P2H. HM akhir disimpan saat Shift selesai (ikut juga HM awal sesi ini, jadi tidak pernah lebih kecil), sumber `system`. Kalau sistem belum punya angka HM, HM akhir kosong lalu diisi HM awal P2H operator berikutnya (`next_operator`).
-- **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
+- **HM terisi sistem, operator boleh mengganti** (meeting 11 Des, diketik lagi sejak 20 Des): `systemHm(...)` = angka terbesar dari HM terakhir sesi lain unit itu dan HM live unit (telemetri). Angka itu jadi isian awal kolom HM awal (Kirim P2H) dan HM akhir (Shift selesai, ikut juga HM awal sesi ini); operator cukup mengganti kalau HM meter beda, tidak dikirim = angka sistem. HM awal di bawah HM terakhir unit ditolak. HM akhir dicek `checkHmEnd`: tidak boleh di bawah HM awal, selisih lebih dari jam kerja + `HM_GAP_TOLERANCE_H` (1 jam) butuh konfirmasi. Sumber `operator` kalau beda dari HM sistem, selain itu `system`. Kalau sistem belum punya angka HM dan operator tidak mengisi, HM akhir kosong lalu diisi HM awal P2H operator berikutnya (`next_operator`).
+- **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa sampai batas umur login (akhir shift sesudah shift sesinya + 2 jam): lewat itu tablet minta PIN lagi dan sesi lama bisa ditutup otomatis.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
-- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
 
 ### Kehadiran operator
 
 Aturan murni di `packages/domain/src/attendance.ts` (dipakai layar, Excel, simulator, seed).
 
-- **Terjadwal** = operator roster (`unit_roster`) crew shift itu (DS crew A, NS crew B) di unit aktif yang punya tablet, operator aktif: 38 per shift (LV-01/LV-02 tanpa tablet tidak ikut).
+- **Terjadwal** = operator roster (`unit_roster`) crew shift itu (DS crew A, NS crew B) di unit aktif yang punya tablet, operator aktif: 33 per shift di bka (sejak excavator dibuang 9 Des, dulu 38; LV-01/LV-02 tanpa tablet tidak ikut).
 - **Tepat waktu**: login pertama paling lambat jam mulai shift + 15 menit (`LATE_GRACE_MIN`). Login sebelum shift (jendela 60 menit `EARLY_LOGIN_MIN`) masuk shift itu dan tepat waktu.
 - **Terlambat**: login pertama lewat batas, menit dibulatkan ke atas (06.15.01 jadi "+16 mnt").
 - **Belum hadir** (shift masih berjalan) / **Tidak hadir** (shift sudah selesai): terjadwal tanpa login.
@@ -83,7 +83,7 @@ Aturan murni di `packages/domain/src/attendance.ts` (dipakai layar, Excel, simul
 - **Keterangan** (bukan status): Masih bekerja, Pulang {jam} (Shift selesai), Keluar {jam} (logout teknis), Ditutup otomatis (timeout), Diganti {nama} {jam} (replaced oleh operator lain), Pindah ke {unit} {jam} (ditutup login operator itu sendiri di unit lain).
 - **Jeda login simulasi** (`simLoginDelayMs`): 85% login 2 sampai 15 menit sesudah shift mulai, 15% (`SIM_LATE_SHARE`) 15.01 sampai 28 menit. Tidak ada operator simulasi yang absen, jadi angka produksi demo tidak berubah.
 
-## 3. Model waktu unit (dasar PA, MA, UA, EU)
+## 3. Model waktu unit (dasar PA, UA, EU)
 
 Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 
@@ -99,53 +99,53 @@ Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R):
 
 - **PA** (Physical Availability) = (W + S) / T
-- **MA** (Mechanical Availability) = W / (W + R)
 - **UA** (Use of Availability) = W / (W + S). Standby yang jatuh di jam hujan tidak dihitung (UA = W / (W + S - S_hujan), lihat Hujan di bawah).
 - **EU** (Effective Utilization) = W / T
-- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/MA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Performance detail unit.
 
-Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
+Target demo: PA 90%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
 ### Hujan, EWH, dan produktivitas
 
 Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Hujan/Cerah, dengan konfirmasi), `POST /api/weather`. Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per periode = irisan catatan `hujan_*` dengan jendela periode (`rainWindows`, `rainSeconds`); catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`, query di `packages/db/src/repo/weather.ts` (`rainTime`):
 
 - **Standby hujan** (`S_hujan`, field `SRain` di `computeTimeModel(s, rainStandbyS)`) = detik standby unit yang jatuh di dalam jam hujan (status `standby` apa pun alasannya), maksimal S.
-- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU, dan EWH model waktu tidak berubah.
+- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, EU, dan EWH model waktu tidak berubah.
 - **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
 - **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 
-Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
+Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Site Monitor, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Performance detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 
 Rumus di `packages/domain/src/report.ts`:
 
-- **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antri muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
+- **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antre muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
+- **Batang grafik per jam** (`chartSlots`) = jam ke-n sejak awal hari produksi, bukan jam dinding, jadi benar juga untuk shift yang mulai di menit :15/:30/:45. Dikenali dari urutannya karena hari ganti jadwal (25 jam) mengulang satu label jam. BBM per jam tetap per jam penuh, jadi di batas seperti itu bisa bergeser maksimal 1 jam.
 - **Plan per jam fleet** = `fleet.calibration.productivity_per_hour` (angka perencanaan Setting fleet, sudah memasukkan JOB_EFF 0,83).
 - **Actual per jam ke-i shift** = volume ritase fleet yang dump di jam ke-i shift / jumlah shift (kode sama, mulai di periode) yang jam ke-i-nya sudah selesai. Jam yang sedang berjalan tidak dihitung. Kolom jam ikut shift terakhir di periode.
 - **Kunci kendala** tiap batang pareto: `bd:<kode kategori breakdown>` atau `dc:<kode delay>` ("Kendala lain" tanpa kunci). Dipakai tindakan perbaikan.
 - **Peningkatan** tindakan perbaikan (`improvement` di `report.ts`): baseline = jam kendala di periode Ringkasan saat tindakan dibuat (`baseline_hours` dalam `baseline_window_h` jam). Sesudah = jam kendala yang sama dari tindakan dibuat sampai sekarang (atau sampai ditandai selesai). Dibandingkan per 24 jam karena panjang jendelanya beda: `sebelum = baseline / jendela x 24`, `sesudah = jam sesudah / jendela sesudah x 24`, delta = (sesudah - sebelum) / sebelum. Turun = membaik. Jendela sesudah di bawah 1 jam = belum ada angka.
-- **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut fleet yang paling banyak dia muat di periode, kalau tidak memuat apa pun fleet aktifnya; aturan yang sama dipakai BBM per fleet, jadi excavator pengganti tidak terhitung dobel).
+- **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut fleet yang paling banyak dia muat di periode, kalau tidak memuat apa pun fleet aktifnya; aturan yang sama dipakai BBM per fleet, jadi excavator pengganti tidak terhitung dobel; bagian excavator tidak terpakai sejak 9 Des karena excavator bukan unit).
 
 ### Urutan status operator tablet
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
 
-| Langkah                                                            | Status                                                                                               |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                       |
-| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                               |
-| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                     |
-| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                              |
-| Mulai kerja di kartu Arahan penugasan                              | Operasi                                                                                              |
-| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                              |
-| Terima standby                                                     | Standby kode perintah (default S06)                                                                  |
-| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                        |
-| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                        |
-| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby due to Ready"; operator login + P2H dari awal (11 Nov) |
-| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby due to Ready" (unit siap, menunggu operator)                                    |
-| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                              |
+| Langkah                                                            | Status                                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                     |
+| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                             |
+| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                   |
+| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                            |
+| Mulai kerja di kartu Penugasan                                     | Operasi                                                                                            |
+| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                            |
+| Terima standby                                                     | Standby kode perintah (default S06)                                                                |
+| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                      |
+| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                      |
+| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby, unit siap"; operator login + P2H dari awal (11 Nov) |
+| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby, unit siap" (unit siap, menunggu operator)                                    |
+| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                            |
 
 **HM breakdown** (otomatis, 11 Nov): `hm_at_report` = HM telemetri saat lapor, `hm_at_resolve` = HM saat selesai, `engine_seconds` = detik mesin hidup selama breakdown terbuka (selang telemetri berturut dengan ignition hidup, selang lebih dari 30 detik atau data telat dianggap 0, `engineSecondsBetween` di `packages/domain/src/time-model.ts`).
 
@@ -175,14 +175,14 @@ Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Proc
 | keluar W lewat D, lalu keluar D                            | `hauling` (Travel load)      | `returning` (Travel empty)     |
 
 - Arti waktu: `queue_load_at` = masuk D front, `load_start_at` = masuk W front, `load_end_at` = keluar W front, `dump_arrive_at` = masuk D processor, `dump_start_at` = masuk W processor, `dump_end_at` = keluar W processor, `cycle_end_at` = masuk D front berikutnya.
-- Diam dihitung di mana pun di dalam W (berhenti = < 3 km/jam); tidak perlu dekat excavator atau titik buang. Excavator baru dihitung "loading" kalau truk diam di sampingnya (supaya excavator nganggur tetap terlihat).
+- Diam dihitung di mana pun di dalam W (berhenti = < 3 km/jam); tidak perlu dekat excavator atau titik buang. Excavator baru dihitung "loading" kalau truk diam di sampingnya (supaya excavator nganggur tetap terlihat; tidak terpakai sejak 9 Des karena excavator bukan unit).
 - D front cuma berlaku untuk truk kosong, D processor cuma untuk truk bermuatan.
 - **Fleet lain**: D dan W cuma dihitung kalau area itu target fleet truk (Setting fleet: area front / area buang) **atau** truk berhenti di dalamnya minimal 20 detik berturut-turut (berhenti sebentar memberi jalan tidak dihitung). Truk yang lewat kotak fleet lain tanpa berhenti tetap Travel, siklusnya tidak ditutup. Di Processor fleet lain (jalan tembus), buang tetap butuh titik buang.
 - **Truk menunggu di dalam area front = Loading** (jawaban Abel Q3). Cuma kotak kuning yang dihitung antri. Akibatnya dibanding data lama: `load_s` naik, `queue_load_s` turun.
 - Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
 - **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
 
-### Aturan lama (area tanpa kotak antrian, dan ritase sebelum 13 Nov 2026)
+### Aturan lama (area tanpa kotak antrean, dan ritase sebelum 13 Nov 2026)
 
 Angka di `site.json > rules`:
 
@@ -191,7 +191,16 @@ Angka di `site.json > rules`:
 3. Setelah muat, truk masuk geofence `dumping` yang materialnya cocok dan diam minimal 25 detik: **buang**. Satu ritase dicatat saat truk keluar geofence dumping.
 4. Siklus ditutup saat truk tiba lagi di geofence loading mana pun (`cycle_end_at`).
 
+Sejak 9 Des 2026 (excavator bukan unit, fleet dikunci front): "dekat excavator" berarti berhenti di dalam area front, dan radius antrian 160 m diukur dari area front terdekat (`rules.queue`, `nearestLoaderZone` di `packages/domain/src/interpreter.ts`).
+
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
+
+**Koreksi control room** (Koreksi & tutup shift, 25 Des 2026):
+- Yang dihitung di semua angka = `status <> 'suspect'`, jadi `valid` dan `manual` (ditambah atau dikoreksi orang).
+- Ritase yang dibatalkan = `suspect` dengan alasan `voided`: tidak dihitung, tidak dihapus.
+- Ritase yang datang telat ke shift yang sudah ditutup = `suspect` dengan alasan `shift_closed`. Yang jatuh dalam 2 menit dari ritase tambahan control room = `suspect` dengan alasan `duplicate`.
+- Koreksi HM dari panel unit menyimpan selisihnya di `unit.hm_offset`, ditambahkan ke setiap HM dari alat sesudahnya. HM sesi yang dicatat sebelum koreksi terakhir (`unit.hm_set_at`) tidak lagi jadi batas bawah HM unit, gantinya angka koreksi itu (`unit.hm_set`).
+- Operator unit simulasi yang dipilih control room menggantikan operator roster, cuma di shift itu.
 
 **Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.
 
@@ -204,12 +213,12 @@ Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sa
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 
-**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (waste) dan ore LIM, LAM, SAP (product), semua dalam ton (sejak 3 Des 2026; waste boleh BCM atau ton, WMT khusus product). Urutan di profil menentukan `sort` dan 3 kotak KPI Peta Live: WASTE, LIM, SAP, TOPSOIL, QUARRY, LAM (berlaku setelah seed ulang). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload nominal semua hauler 35 ton per rit, jadi produksi = ritase x 35 t (histori impor juga; kolom Ton WBN klien 32,5 t/rit cuma disimpan di `meta.ton_wbn`). Stripping ratio ton/ton, fuel ratio L/ton. Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
+**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (waste) dan ore LIM, LAM, SAP (product), semua dalam ton (sejak 3 Des 2026; waste boleh BCM atau ton, WMT khusus product). Urutan di profil menentukan `sort` dan 3 kotak KPI Site Monitor: WASTE, LIM, SAP, TOPSOIL, QUARRY, LAM (berlaku setelah seed ulang). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload nominal semua hauler 35 ton per rit, jadi produksi = ritase x 35 t (histori impor juga; kolom Ton WBN klien 32,5 t/rit cuma disimpan di `meta.ton_wbn`). Stripping ratio ton/ton, fuel ratio L/ton. Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
 
 ## 5. Match factor dan saran dispatch
 
 ```
-MF = (jumlah truk x waktu muat per truk) / (jumlah excavator x cycle time truk tanpa antri)
+MF = (jumlah truk x waktu muat per truk) / cycle time truk tanpa antri (satu front per fleet)
 ```
 
 - MF sekitar 1,0 (0,85 sampai 1,15): seimbang.
@@ -223,13 +232,15 @@ Produktivitas per jam (dipakai buat saran dispatch, JOB_EFF = 0,83):
 Saran dispatch dibuat kalau ada satu fleet MF > 1,15 dan fleet lain MF < 0,85 dengan kelas truk yang cocok. Sistem coba pindahkan 1 sampai 3 truk, pilih kombinasi dengan kenaikan produksi total paling besar, dan tampilkan angka sebelum/sesudah.
 Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 
-| Fleet           | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
-| --------------- | --------------- | ------------ | ------- | -------------- | ---- | ------------ | ----------- |
-| F1 EX-01 PC2000 | 7 x HD785       | 3,33 km      | 3,1 mnt | 23,2 mnt       | 0,93 | ~601 BCM     | ~0,78 L/BCM |
-| F2 EX-02 PC1250 | 9 x HD465       | 2,34 km      | 2,8 mnt | 18,7 mnt       | 1,36 | ~422 BCM     | ~0,92 L/BCM |
-| F3 EX-03 PC850  | 4 x FMX         | 4,96 km      | 4,0 mnt | 28,6 mnt       | 0,57 | ~209 ton     | ~0,59 L/ton |
-| F4 EX-04 PC1250 | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
-| F5 EX-05 PC850  | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
+| Fleet          | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
+| -------------- | --------------- | ------------ | ------- | -------------- | ---- | ------------ | ----------- |
+| F1 Fleet EX-01 | 7 x HD785       | 3,33 km      | 3,1 mnt | 23,2 mnt       | 0,93 | ~601 BCM     | ~0,78 L/BCM |
+| F2 Fleet EX-02 | 9 x HD465       | 2,34 km      | 2,8 mnt | 18,7 mnt       | 1,36 | ~422 BCM     | ~0,92 L/BCM |
+| F3 Fleet EX-03 | 4 x FMX         | 4,96 km      | 4,0 mnt | 28,6 mnt       | 0,57 | ~209 ton     | ~0,59 L/ton |
+| F4 Fleet EX-04 | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
+| F5 Fleet EX-05 | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
+
+Kode EX di nama fleet cuma nama: excavator (dulu PC2000, PC1250, PC850) tidak jadi unit sejak 9 Des. Kolom Muat = `props.load_min` area front. Kolom Fuel ratio = angka lama `fleets.json` yang masih memasukkan BBM excavator (tes `fleet-plan.test.ts` sengaja tidak membandingkannya).
 
 Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`. Kalau DT-204 masih breakdown saat saran dihitung, saran jadi cuma DT-209 (lihat "Unit breakdown di MF" di bawah).
 
@@ -238,14 +249,14 @@ Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F
 Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, port 1:1 `tools/master/generate_master.py`; tes memastikan F1 sampai F4 sama dengan `fleets.json` setelah pembulatan):
 
 - Kecepatan rencana per ruas = `min(kecepatan truk di grade itu, batas speed ruas) x 0,86`. Kecepatan di tanjakan > 1,5%: interpolasi datar ke `up8` (grade dibatasi 10%); turunan < -1,5%: `min(datar, down_max)`; minimal 8 km/jam. Grade dibalik untuk ruas arah `reverse`.
-- Waktu muat = `(passes x cycle_s excavator + 35) / 60`, waktu buang = `(dump_s + 25) / 60`, CT tanpa antri = muat + angkut bermuatan + buang + kembali kosong.
-- MF, produktivitas, antri: rumus di atas. Hang = `max(0, CT - truk x waktu muat)`. Per shift = produktivitas x 9,5 jam. Ritase per truk = produktivitas / payload / truk x 9,5. BBM per jam = `truk x working_lph truk + working_lph excavator x (0,55 + 0,45 x min(MF, 1))` (tanpa truk: x 0,2); fuel ratio kosong kalau produktivitas 0.
-- Model truk = model terbanyak di antara truk fleet (seri: kode terkecil). Tanpa truk: model pertama yang bisa dimuat excavator dan punya payload material itu. Fleet model campur memakai model dominan untuk semua truk.
-- Rute dan kalibrasi disimpan cuma saat alat muat, titik muat, atau titik buang berubah; jumlah truk di angka tersimpan = truk saat itu, papan dispatch menghitung ulang MF dengan truk sebenarnya.
+- Waktu muat = `props.load_min` area front (menit, diisi di Site Editor; kosong = 3,5 `DEFAULT_LOAD_MIN`), waktu buang = `(dump_s + 25) / 60`, CT tanpa antri = muat + angkut bermuatan + buang + kembali kosong.
+- MF, produktivitas, antri: rumus di atas. Hang = `max(0, CT - truk x waktu muat)`. Per shift = produktivitas x 9,5 jam. Ritase per truk = produktivitas / payload / truk x 9,5. BBM per jam = `truk x working_lph truk` (excavator tidak dipantau, Setting fleet memberi suku alat muat `fleetPlanFigures` nilai 0); fuel ratio kosong kalau produktivitas 0.
+- Model truk = model terbanyak di antara truk fleet (seri: kode terkecil). Tanpa truk: model pertama (urut kode) yang punya payload material itu. Fleet model campur memakai model dominan untuk semua truk.
+- Rute dan kalibrasi disimpan cuma saat titik muat (front), titik buang, atau simpul hentinya berubah (juga rute yang lewat ruas nonaktif); waktu muat front yang diubah di Site Editor menghitung ulang kalibrasi tanpa mengubah rute. Jumlah truk di angka tersimpan = truk saat itu, papan dispatch menghitung ulang MF dengan truk sebenarnya.
 
 ### Cari pengganti (kandidat)
 
-- Kandidat = hauler (dump truck/ADT) yang modelnya ada di `passes` excavator fleet target, punya payload material fleet itu, dan tidak breakdown/offline/maintenance. Truk rusak sendiri dan truk di fleet target dilewati.
+- Kandidat = hauler (dump truck/ADT) yang punya payload material fleet target dan tidak breakdown/offline/maintenance (cek model di `passes` excavator cuma untuk fleet lama yang masih punya excavator). Truk rusak sendiri dan truk di fleet target dilewati.
 - Urutan: truk tanpa fleet (standby) dulu, urut perkiraan tiba lalu kode; lalu truk dari fleet lain, urut MF fleet asal tertinggi, lalu tiba, lalu kode. Dampak ke fleet asal: MF sekarang jadi MF dengan satu truk lebih sedikit, ditandai kurang truk kalau di bawah 1.
 - Konteks panel: MF fleet target tanpa truk rusak (`enough` kalau >= 1). MF selalu `matchFactor` dengan angka kalibrasi fleet. Perkiraan tiba = waktu tempuh kosong dari simpul jalan terdekat posisi live ke simpul muat fleet target (rumus kecepatan rencana di atas).
 - MF fleet target dan fleet asal dihitung tanpa truk lain yang sedang Breakdown/Maintenance (aturan di bawah).
@@ -253,10 +264,12 @@ Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, por
 ### Unit breakdown di MF dan saran dispatch (8 Nov 2026)
 
 - Truk berstatus **Breakdown** atau **Maintenance** tidak dihitung di MF, antri, produktivitas perkiraan, dan saran dispatch (`splitWorkingTrucks`, `packages/domain/src/match-factor.ts`). Offline tetap dihitung (sinyal hilang, unit biasanya masih kerja). Truknya tetap tercantum di fleet (`FleetLive.outTrucks`) dan tidak pernah disarankan pindah.
-- Excavator Breakdown/Maintenance: MF fleetnya 0 (fleet tidak memuat) dan fleet itu tidak ikut saran dispatch.
+- Excavator Breakdown/Maintenance: MF fleetnya 0 (fleet tidak memuat) dan fleet itu tidak ikut saran dispatch. Tidak terpakai sejak 9 Des: fleet tidak punya unit excavator, jadi front selalu dianggap siap.
 - SCN-05 dengan DT-204 masih rusak (SCN-01 belum selesai): F2 dihitung 8 truk (MF 1,20, antri ~3,7 mnt), saran cuma **DT-209** ke F4: F2 MF 1,05 (antri ~0,9), F4 MF 0,58, naik **~49 BCM/jam (~469 BCM per shift)**. Tanpa truk rusak tetap DT-208 + DT-209 (+99).
 
 ### Cari pengganti excavator
+
+Tidak terpakai sejak 9 Des: kodenya masih ada, tapi data sekarang tidak punya unit excavator atau wheel loader, jadi tidak bisa dipicu.
 
 - Kandidat = alat muat (excavator/wheel loader) aktif yang `passes`-nya memuat **semua** model truk di fleet itu, tidak Breakdown/Maintenance/Offline. Excavator bebas (tidak memuat fleet aktif) dulu, lalu dari fleet lain (truk fleet asal paling sedikit dulu, lalu kode). Dampak fleet asal: berhenti, truknya jadi tanpa fleet.
 - Selama diganti, rute dan titik muat/buang tetap; kalibrasi dihitung ulang dengan waktu muat excavator pengganti (`loaderSwapCalibration`): waktu muat = `(passes x cycle_s + 35) / 60`, CT = CT tersimpan - waktu muat lama + waktu muat baru. Contoh F2 dengan EX-05 (PC850, 6 pass HD465, 26 dtk): waktu muat 3,2 mnt, CT 19,1 mnt, MF 9 truk 1,50. Kembalikan memulihkan kalibrasi lama persis.
@@ -268,8 +281,8 @@ Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan
 - Aliran masuk `fuel_in_lph` dan aliran balik `fuel_out_lph` dibaca tiap 10 detik.
 - BBM yang benar-benar terbakar = masuk - balik. Totalizer kumulatif `fuel_total_l` disimpan di telemetri.
 - **Fuel rate** (L/jam) = BBM terbakar / jam mesin hidup.
-- **Fuel ratio** = total BBM fleet (truk + excavator) / produksi pada periode yang sama.
-- BBM per shift memakai bucket per jam penuh (`fuel_hourly`): satu bucket masuk ke shift tempat `hour_start`-nya jatuh, jadi batas shift di menit :15/:30/:45 bisa menggeser BBM maksimal 1 jam ke shift sebelah. Loader cuma dihitung dari fleet aktif.
+- **Fuel ratio** = total BBM fleet (truk saja, excavator tidak dipantau sejak 9 Des) / produksi pada periode yang sama.
+- BBM per shift memakai bucket per jam penuh (`fuel_hourly`): satu bucket masuk ke shift tempat `hour_start`-nya jatuh, jadi batas shift di menit :15/:30/:45 bisa menggeser BBM maksimal 1 jam ke shift sebelah. Loader cuma dihitung dari fleet aktif yang masih punya `loader_unit_id` (fleet sejak 9 Des tidak punya).
 - **Idle**: mesin hidup, speed < 1 km/jam, di luar area muat/buang/fasilitas, lebih dari 5 menit. Fuel selama idle dicatat sebagai "Fuel idle".
 
 Deteksi anomali (alert `fuel_anomaly`):
@@ -280,7 +293,7 @@ Deteksi anomali (alert `fuel_anomaly`):
 
 Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle_lph, return_ratio). Contoh HD785-7: kerja ~52 L/jam, idle ~11 L/jam, aliran balik ~55% dari aliran masuk.
 
-**Level BBM** (panel unit): persen = bacaan sensor level yang sudah dihaluskan worker / `tank_l` model; di bawah 25% (`FUEL_LOW_PCT`, sama dengan pemicu isi ulang simulator) ditandai Rendah. Angka ini cuma tampilan, tidak dipakai untuk fuel rate, rekonsiliasi, atau alert.
+**Level fuel** (panel unit): persen = bacaan sensor level yang sudah dihaluskan worker / `tank_l` model; di bawah 25% (`FUEL_LOW_PCT`, sama dengan pemicu isi ulang simulator) ditandai Rendah. Angka ini cuma tampilan, tidak dipakai untuk fuel rate, rekonsiliasi, atau alert.
 
 ## 7. Kecepatan dan overspeed
 
@@ -334,4 +347,8 @@ Permintaan klien MBMA (24 Des 2026). Berlaku di site yang fleet atau unitnya pun
 - **Fuel ratio** = liter truk hauling / (ton x jarak bermuatan dalam km), satuan **L/ton km**, sama dengan file klien. Halaman Performance, Fuel, dan Laporan Fuel memakai satuan dan plan yang sama; di site tanpa kelompok hauling tetap liter per ton/BCM vs `site.json`.
 - **Plan** diisi per bulan per kelompok (import Excel). Plan hari = plan bulan / jumlah hari. Plan jam = plan hari / jam kerja; satu jam di tengah jendela ISHOMA tiap shift plannya nol (default jam 12 dan 00). Bulan tanpa plan = capaian kosong, tidak ditebak.
 - Hari berjalan: persen capaian dibandingkan dengan plan **sampai saat ini**, plan penuh ditulis terpisah.
+- **12 bulan** (Performance): capaian = aktual / plan, selisih = aktual - plan. Aktual bulanan = `haul_plan.reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
+- **Tab Semua** menjumlahkan internal dan eksternal. Eksternal mengangkut lagi material hasil internal, jadi angkanya ditulis **Total diangkut**, bukan produksi, dengan keterangan di layar dan export. KPI Site Monitor di site yang membagi hauling juga ditulis begitu (keputusan Abel 27 Des).
+- Export per fleet di tab Semua tetap memuat fleet tanpa kelompok, tanpa plan.
+- Ritase yang ditambah manual di Koreksi & tutup shift memakai jarak rute hauling fleet-nya, supaya ton km dan fuel ratio ikut benar.
 - Kolom `Plan PA` dan `Plan UA` di file klien berisi **jumlah unit**, bukan persen (Plan UA x Plan EWH / Unit = Plan EWH di semua bulan). Disimpan, tapi target PA/UA persen di layar tetap dari `site.json`.

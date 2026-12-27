@@ -6,6 +6,7 @@ import { bbox } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import {
   Circle,
+  Eye,
   FileUp,
   Hexagon,
   Map as MapIcon,
@@ -13,7 +14,6 @@ import {
   Minimize2,
   MousePointer2,
   Pencil,
-  PencilRuler,
   Plus,
   Redo2,
   Route as RouteIcon,
@@ -23,9 +23,9 @@ import {
   Square,
   Undo2,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
@@ -36,7 +36,11 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
+import { useSitePathname } from '@/lib/site-router'
 import { useStored } from '@/lib/use-stored'
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
 import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
@@ -108,13 +112,14 @@ function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
 
-export function EditorView({
-  readOnly = false,
-  canEdit = false,
-}: {
-  readOnly?: boolean
-  canEdit?: boolean
-} = {}) {
+/**
+ * Menu Site Editor: View (`/site`, kunci geofences) dan Editor view (`/site/editor`, kunci site_editor). Dipasang di
+ * layout, jadi posisi peta, tab, dan pilihan tetap saat pindah tampilan. Akses tiap alamat dicek `proxy.ts` dan API.
+ */
+export function EditorView({ canSwitch }: { canSwitch: boolean }) {
+  const viewer = useReadOnly()
+  const pathname = useSitePathname()
+  const readOnly = viewer || !pathname.startsWith('/site/editor')
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
@@ -249,19 +254,19 @@ export function EditorView({
     setSelectedId(null)
     setDraft(null)
     // pensil dipakai untuk infra: tipenya langsung Fasilitas, masih bisa diganti di form.
-    // satu paket (Loading point / Dumping point): lingkaran area kerja dengan nama berurutan, kotak
+    // satu paket (Front loading / Dumping point): lingkaran area kerja dengan nama berurutan, kotak
     // destination dibuat server dari road masuk saat disimpan
     const pkgNo = features.filter((f) => f.properties.type === pkg).length + 1
     setForm(
       parent
-        ? { ...EMPTY_FORM, name: tr('Antrian {0}', parent.name), type: 'destination' }
+        ? { ...EMPTY_FORM, name: tr('Antrean {0}', parent.name), type: 'destination' }
         : shape === 'pencil'
           ? { ...EMPTY_FORM, type: 'facility' }
           : shape === 'dispo'
             ? {
                 ...EMPTY_FORM,
                 type: pkg,
-                name: pkg === 'loading' ? tr('Loading point {0}', pkgNo) : tr('Dumping point {0}', pkgNo),
+                name: pkg === 'loading' ? tr('Front loading {0}', pkgNo) : tr('Dumping point {0}', pkgNo),
               }
             : EMPTY_FORM,
     )
@@ -391,7 +396,7 @@ export function EditorView({
       notify.success(tr('{0} disimpan dan langsung berlaku', r.id))
       // area kerja baru tanpa jalan yang memotong: kotak antrian harus digambar manual
       if (r.destinationId === null)
-        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak antrian manual.'))
+        notify.warning(tr('Belum ada jalan yang memotong area ini. Gambar kotak antrean manual.'))
       if (r.fleets?.updated.length) {
         notify.success(tr('Rute fleet {0} dihitung ulang', r.fleets.updated.join(', ')))
         void qc.invalidateQueries({ queryKey: ['fleet-setting'] })
@@ -502,11 +507,11 @@ export function EditorView({
     const done = async (): Promise<true> => {
       await qc.invalidateQueries({ queryKey: ['roads'] })
       void qc.invalidateQueries({ queryKey: ['routes'] })
-      if (undoing) notify.success(tr('Road dikembalikan'))
+      if (undoing) notify.success(tr('Jalan dikembalikan'))
       else {
         if (was)
           nodeUndo.current = [...nodeUndo.current, { kind: 'seg' as const, id, coords: was }].slice(-20)
-        notify.successAction(tr('Titik road digeser'), tr('Urungkan'), () => void undoNodeMove())
+        notify.successAction(tr('Titik jalan digeser'), tr('Urungkan'), () => void undoNodeMove())
       }
       return true
     }
@@ -515,7 +520,7 @@ export function EditorView({
       return await done()
     } catch (e) {
       if (!(e instanceof ApiError && e.code === 'ROAD_ROUTE_CONFIRM')) {
-        notify.error(errMsg(e, tr('Gagal mengubah road')))
+        notify.error(errMsg(e, tr('Gagal mengubah jalan')))
         return false
       }
       let moved = false
@@ -561,10 +566,10 @@ export function EditorView({
     mutationFn: (id: string) =>
       api<{ id: string }>(`/api/site/geofences/${id}/destination`, { method: 'POST' }),
     onSuccess: (r) => {
-      notify.success(tr('{0} dibuat ulang dari road masuk', r.id))
+      notify.success(tr('{0} dibuat ulang dari jalan masuk', r.id))
       void invalidate()
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak antrian'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak antrean'))),
   })
 
   const remove = useMutation({
@@ -588,6 +593,54 @@ export function EditorView({
       (g) => g.items.length > 0,
     )
   }, [features, query])
+
+  // belum disimpan: pindah tampilan atau menu minta konfirmasi dulu
+  const formDirty =
+    mode.kind === 'new' ||
+    draft !== null ||
+    (mode.kind === 'edit' &&
+      selected !== null &&
+      JSON.stringify(form) !== JSON.stringify(formFrom(selected.properties)))
+  const dirty =
+    !readOnly &&
+    (formDirty ||
+      road.drawing ||
+      sta.placing ||
+      sign.placing ||
+      route.creating ||
+      dxf.open ||
+      overlayData != null)
+  const stopEditing = () => {
+    setBasemapPreview(null)
+    if (tab === 'map') return switchTab('geofence')
+    select(mode.kind === 'edit' ? mode.id : null)
+    if (road.drawing) road.cancel()
+    if (wp.adding) wp.cancel()
+    if (sta.placing) sta.cancel()
+    if (sign.placing) sign.cancel()
+    if (route.creating) route.cancel()
+    dxf.close()
+    overlay.reset()
+  }
+  const guard = useUnsavedGuard(dirty, stopEditing)
+  const { pendingHref } = guard
+  // biome-ignore lint/correctness/useExhaustiveDependencies: satu dialog per link yang ditahan
+  useEffect(() => {
+    if (pendingHref === null) return
+    void confirm({
+      title: tr('Buang perubahan?'),
+      message: tr('Gambar atau isian yang belum disimpan akan hilang.'),
+      confirmLabel: tr('Buang perubahan'),
+      cancelLabel: tr('Tetap di sini'),
+    }).then((ok) => (ok ? guard.leave() : guard.stay()))
+  }, [pendingHref])
+  // masuk View (tombol, link lain, atau Back browser): alat edit yang masih terbuka ditutup
+  const wasEditing = useRef(!readOnly)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu pindah tampilan saja
+  useEffect(() => {
+    if (readOnly && wasEditing.current) stopEditing()
+    wasEditing.current = !readOnly
+  }, [readOnly])
 
   const switchTab = (t: Tab) => {
     setTab(t)
@@ -711,22 +764,27 @@ export function EditorView({
       {/* bar atas */}
       <div className="col-span-full flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
         <div className="pb-3">
-          <h1 className="text-title font-semibold text-ink">
-            {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
-          </h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Site Editor')}</h1>
           <p className="text-dense text-ink-2">
             {readOnly
               ? tr('Peta site, geofence, dan rute. Mode lihat.')
               : tr('Perubahan langsung berlaku untuk hitungan ritase, overspeed, dan zona.')}
           </p>
         </div>
-        {readOnly && canEdit ? (
-          <Button asChild size="sm" variant="secondary" className="mb-3 self-center">
-            <Link href="/site/editor">
-              <PencilRuler />
-              {tr('Buka Site Editor')}
-            </Link>
-          </Button>
+        {canSwitch && !viewer ? (
+          <nav
+            aria-label={tr('Tampilan Site Editor')}
+            className="mb-3 ml-auto flex gap-0.5 self-center rounded-control bg-surface-2 p-0.5"
+          >
+            <ViewLink href="/site" active={readOnly}>
+              <Eye />
+              {tr('View')}
+            </ViewLink>
+            <ViewLink href="/site/editor" active={!readOnly}>
+              <Pencil />
+              {tr('Editor view')}
+            </ViewLink>
+          </nav>
         ) : null}
       </div>
 
@@ -748,7 +806,7 @@ export function EditorView({
             {(
               [
                 ['geofence', 'Geofence', Hexagon],
-                ['road', tr('Road'), Spline],
+                ['road', tr('Jalan|road'), Spline],
                 ['sta', tr('Rambu & STA'), Signpost],
                 ['route', tr('Rute'), RouteIcon],
                 // peta dasar & desain pit: API khusus site_editor, tidak ada di mode lihat
@@ -819,7 +877,7 @@ export function EditorView({
                 <div className="p-3">
                   <LoadingRows rows={8} />
                 </div>
-              ) : gfq.isError ? (
+              ) : failed(gfq) ? (
                 <div className="p-3">
                   <ErrorState message={gfq.error.message} onRetry={() => gfq.refetch()} />
                 </div>
@@ -1076,7 +1134,7 @@ export function EditorView({
               reshapeRoad={reshapeTarget}
               onRoadReshape={reshapeRoad}
               focus={focus}
-              trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+              trail={!readOnly && trailHours > 0 ? (trail.data?.geojson ?? null) : null}
               roads={roads.data ?? null}
               className="absolute inset-0"
             />
@@ -1127,14 +1185,14 @@ export function EditorView({
               <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
               <ToolButton
                 active={tool === 'dispo' && form.type === 'loading'}
-                label={tr('Loading point dengan kotak antrian')}
+                label={tr('Front loading dengan kotak antrean')}
                 onClick={() => startNew('dispo', undefined, 'loading')}
               >
                 <PackageIcon tone="text-gf-loading" />
               </ToolButton>
               <ToolButton
                 active={tool === 'dispo' && form.type === 'dumping'}
-                label={tr('Dumping point dengan kotak antrian')}
+                label={tr('Dumping point dengan kotak antrean')}
                 onClick={() => startNew('dispo', undefined, 'dumping')}
               >
                 <PackageIcon tone="text-gf-dumping" />
@@ -1224,7 +1282,7 @@ export function EditorView({
               title={
                 tool === 'dispo'
                   ? form.type === 'loading'
-                    ? tr('Loading point satu grup')
+                    ? tr('Front loading satu grup')
                     : tr('Dumping point satu grup')
                   : tool === 'circle'
                     ? tr('Gambar lingkaran')
@@ -1237,7 +1295,7 @@ export function EditorView({
               description={
                 tool === 'dispo'
                   ? tr(
-                      'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak antrian kuning di road masuknya dibuat otomatis saat disimpan.',
+                      'Klik di jalan tempat truk berhenti. Lingkaran langsung jadi, kotak antrean kuning di jalan masuknya dibuat otomatis saat disimpan.',
                     )
                   : tool === 'circle'
                     ? tr('Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.')
@@ -1284,9 +1342,9 @@ export function EditorView({
               const id = mode.id
               if (!destinationOf(id)) return rebuild.mutate(id)
               void confirm({
-                title: tr('Buat ulang kotak antrian?'),
+                title: tr('Buat ulang kotak antrean?'),
                 message: tr(
-                  'Bentuk kotak antrian {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
+                  'Bentuk kotak antrean {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.',
                   nameOf(id) ?? id,
                 ),
                 confirmLabel: tr('Buat ulang'),
@@ -1330,6 +1388,29 @@ export function EditorView({
         )}
       </aside>
     </div>
+  )
+}
+
+function ViewLink({
+  href,
+  active,
+  children,
+}: {
+  href: '/site' | '/site/editor'
+  active: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-8 items-center gap-1.5 rounded-control px-3 text-dense font-medium transition-colors [&_svg]:size-4',
+        active ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink',
+      )}
+    >
+      {children}
+    </Link>
   )
 }
 
@@ -1391,7 +1472,7 @@ function MapHint({
       draft?.shape === 'polygon' && draft.ring.length >= 3
         ? tr('Klik titik pertama atau tekan Enter untuk menutup polygon')
         : tr('Klik di peta untuk menambah titik')
-  else if (tool === 'dispo') text = tr('Klik di road tempat truk berhenti')
+  else if (tool === 'dispo') text = tr('Klik di jalan tempat truk berhenti')
   else if (tool === 'circle')
     text =
       draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')

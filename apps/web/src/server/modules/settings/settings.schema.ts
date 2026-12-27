@@ -6,3 +6,5 @@ export const saveSettingsSchema = z.object({
   targets: targetOverridesSchema,
 })
 export type SaveSettingsInput = z.infer<typeof saveSettingsSchema>
+
+export const quickLoginSchema = z.object({ enabled: z.boolean() })

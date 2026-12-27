@@ -11,6 +11,7 @@ import { anyTrackMoving, displayPos, useUnits } from '@/lib/live/store'
 import { useTabletSiteMap } from '@/lib/queries'
 import { readThemeColors } from '@/lib/theme-colors'
 import { angleDelta, easeBearing, followTarget } from './camera'
+import { useTablet } from './store'
 
 /** Jenis ikon dari kode unit (konvensi kode armada site). */
 export function iconKindFor(id: string): string {
@@ -222,6 +223,7 @@ export function TabletMap({
         const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
         let drawnVersion = -1
         let drawnCam = ''
+        let drawnLive = true
         let cam = { lon: 0, lat: 0, bearing: -1 }
         // pindah unit (pencet unit lain / Kembali ke unit saya): kamera meluncur, bukan lompat
         let glide: { lon: number; lat: number; bearing: number; start: number } | null = null
@@ -237,7 +239,11 @@ export function TabletMap({
           // jeda panjang (tab di latar): jangan lompat sekaligus
           const dt = Math.min(250, now - last)
           last = now
-          if (!still) {
+          // putus: posisi terakhir tetap digambar tapi abu-abu dan tanpa cincin, supaya tidak dikira live
+          const live = useTablet.getState().connected
+          if (still || !live) {
+            if (live !== drawnLive) m.setPaintProperty('me-glow', 'circle-opacity', live ? 0.35 : 0)
+          } else {
             // denyut ~1,2 s: terang-redup halus, ikut loop 20 fps
             const k = 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI)
             m.setPaintProperty('me-glow', 'circle-opacity', 0.15 + 0.35 * k)
@@ -255,8 +261,16 @@ export function TabletMap({
           } else target = followTarget(target, hdg, units[camId]?.spd ?? 0)
           const turning = Math.abs(angleDelta(bearing, target)) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
-          if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam && !gliding)
+          if (
+            !anyTrackMoving(now) &&
+            version === drawnVersion &&
+            live === drawnLive &&
+            !turning &&
+            camId === drawnCam &&
+            !gliding
+          )
             return
+          drawnLive = live
           drawnVersion = version
           drawnCam = camId
           const feats: Feature[] = []
@@ -281,7 +295,7 @@ export function TabletMap({
                 // unit lain abu-abu, unit sendiri dan unit yang dipencet berwarna status
                 icon: iconId(
                   kind,
-                  me || picked ? u.st : 'standby',
+                  !live ? 'offline' : me || picked ? u.st : 'standby',
                   kind.startsWith('dump_truck') ? u.ld : true,
                 ),
               },

@@ -2,6 +2,8 @@
 
 Ringkasan untuk lanjut kerja di akun Claude baru. Baca ini dulu, lalu `PROGRESS.md` di masing-masing repo.
 
+**Status 23 Des 2026:** bagian web di bawah sudah di-commit dan di-merge ke `main` (PR #53 sampai #56, 20 Des), lalu menyusul satu database per site + profil MBMA (PR #57/#58, 21 Des) dan merek (PR #59/#60, 22 Des). Server jalan `main` `0b04318` dengan site MBMA dan merek Enigma. Bagian Android (`feat/meeting-11-des`) belum ada di GitHub (`main` masih `992a27b`). Status terbaru: `PROGRESS.md` dan `questions.md`.
+
 ## Konteks singkat
 
 - Produk: Fleet Management System tambang, nama produk **Beyond The Pit (BTP)**. Perusahaan: PT Persahabatan Pemuda Kreatif (Perspective).
@@ -9,8 +11,8 @@ Ringkasan untuk lanjut kerja di akun Claude baru. Baca ini dulu, lalu `PROGRESS.
   - `perspective-fms` (repo web gede): `github.com/perspective-team/perspective-fms`. Next.js + worker + simulator, monorepo pnpm.
   - `fms-tablet-android` (tablet operator native): `github.com/perspective-team/fms-android-tablet`. Kotlin + Jetpack Compose.
 - Marco (= Abel, author commit `Abel <marcoabel25@gmail.com>`) mengerjakan sebagian item MoM di repo web.
-- Server produksi pakai profil site **wbn** (nikel, zona WIT). Lokal juga pakai wbn: `SITE_PROFILE=wbn make seed`.
-- Deploy server (setelah GitHub "Build images" hijau), di server: `git pull && make up-prod && SITE_PROFILE=wbn make seed-prod`.
+- Server produksi pakai profil site **wbn** (nikel, zona WIT). Lokal: `make site-add SITE=wbn`, isi ulang dengan `make seed SITE=wbn` (sejak 24 Des `SITE_PROFILE` tidak dipakai lagi untuk memilih site).
+- (Tidak berlaku lagi sejak 24 Des, lihat peringatan di atas `docs/09-deploy.md`.) Deploy server (setelah GitHub "Build images" hijau), di server: `git pull && make up-prod && SITE_PROFILE=wbn make seed-prod`.
 - Aturan komunikasi di kedua `CLAUDE.md`: Bahasa Indonesia santai, singkat, jangan pakai em dash / en dash, kasih label perintah dijalankan di MacBook atau server.
 - Sumber kebenaran per repo: `CLAUDE.md`, `PROGRESS.md`, plus `docs/16-feedback-meeting-11-des.md` (web) dan `docs/MIGRATION.md` (Android).
 

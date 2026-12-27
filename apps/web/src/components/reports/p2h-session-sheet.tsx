@@ -99,7 +99,7 @@ export function P2hSessionSheet({ sessionId, onClose }: { sessionId: number | nu
                   <EmptyState
                     title={tr('Rincian checklist tidak tersedia')}
                     description={tr(
-                      'Sesi simulasi atau impor hanya menyimpan hasil P2H, tanpa jawaban per poin.',
+                      'Sesi simulasi atau import hanya menyimpan hasil P2H, tanpa jawaban per poin.',
                     )}
                   />
                 ) : (

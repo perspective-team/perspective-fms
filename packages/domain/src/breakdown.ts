@@ -5,7 +5,7 @@ export type BreakdownStage = 'reported' | 'acknowledged' | 'mechanic_dispatched'
 export const BREAKDOWN_UNCATEGORIZED = 'B09'
 
 /**
- * Daftar mekanik yang bisa ditugaskan ke breakdown (satu sumber untuk papan Breakdown dan Alert Center).
+ * Daftar mekanik yang bisa ditugaskan ke breakdown (satu sumber untuk papan Breakdown dan Fleet Update).
  * `id` disimpan di breakdown.assigned_to; id berpola LV-nn ikut digerakkan simulator ke lokasi.
  */
 export const MECHANIC_ASSIGNEES = [

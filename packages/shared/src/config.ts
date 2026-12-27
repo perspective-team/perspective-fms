@@ -6,7 +6,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { z } from 'zod'
 import { type SiteConfig, siteConfigSchema } from './site-config'
-import { DEFAULT_SITE_PROFILE, SITE_PROFILE_DIRS, type SiteProfileId } from './site-profile'
+import {
+  DEFAULT_SITE_PROFILE,
+  SITE_PROFILE_DIRS,
+  type SiteProfileId,
+  siteProfileIdSchema,
+} from './site-profile'
 
 const cache = new Map<string, unknown>()
 
@@ -52,18 +57,48 @@ export function readValidated<S extends z.ZodType>(relPath: string, schema: S): 
 }
 
 // globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses
-type ProfileHolder = typeof globalThis & { __fmsSiteProfile?: SiteProfileId }
+type ProfileHolder = typeof globalThis & {
+  __fmsSiteProfile?: SiteProfileId
+  __fmsSiteProfileResolver?: (() => SiteProfileId) | null
+}
 
 /**
- * Pasang profil site proses ini. Seed memasang dari env/DB sebelum membaca data; worker, simulator, dan web
- * dari DB saat start (lewat `applySiteProfile` di @fms/db, yang juga memasang zona waktu site).
+ * Pasang profil site proses ini. Seed, worker, dan simulator memasang site di `FMS_SITE` saat start, lewat
+ * `applySiteProfile` di @fms/db yang juga memasang zona waktu site. Web memakai `setSiteProfileResolver`.
  */
 export function setActiveSiteProfile(id: SiteProfileId): void {
   ;(globalThis as ProfileHolder).__fmsSiteProfile = id
 }
 
 export function activeSiteProfile(): SiteProfileId {
-  return (globalThis as ProfileHolder).__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+  const g = globalThis as ProfileHolder
+  return g.__fmsSiteProfileResolver?.() ?? g.__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+}
+
+/** Profil per request (web multi site). null = balik ke `setActiveSiteProfile`. */
+export function setSiteProfileResolver(r: (() => SiteProfileId) | null): void {
+  ;(globalThis as ProfileHolder).__fmsSiteProfileResolver = r
+}
+
+/**
+ * Site proses satu site (worker, simulator, mapconv, seed). Tanpa bawaan: salah site atau salah nomor Redis
+ * berarti menimpa data site lain.
+ */
+export function processSite(env: NodeJS.ProcessEnv = process.env): { id: SiteProfileId; redisDb: number } {
+  const id = siteProfileIdSchema.safeParse(env.FMS_SITE?.trim())
+  const redisDb = env.FMS_REDIS_DB?.trim() ?? ''
+  if (!id.success || !/^([1-9]|1[0-5])$/.test(redisDb)) {
+    throw new Error(
+      `FMS_SITE "${env.FMS_SITE ?? ''}" atau FMS_REDIS_DB "${redisDb}" tidak sah (nomor Redis 1 sampai 15). Jalankan lewat make site-up SITE=<id> atau make dev.`,
+    )
+  }
+  return { id: id.data, redisDb: Number(redisDb) }
+}
+
+/** Profil kalau database belum punya baris `site_profile` (site terdaftar yang belum di-seed): site aktif. */
+export function fallbackSiteProfile(): SiteProfileId {
+  const p = siteProfileIdSchema.safeParse(process.env.FMS_SITE?.trim())
+  return p.success ? p.data : DEFAULT_SITE_PROFILE
 }
 
 /**
@@ -91,13 +126,11 @@ export function loadSiteConfig(id?: SiteProfileId): SiteConfig {
 /**
  * Folder peta dasar upload (`uploads/`, `tiles/`, `tmp/`). Docker: `SITE_MAPS_DIR=/data/site-maps` (volume
  * `site_maps`). Kosong (develop di laptop) = `data/local/site-maps` di root repo, yang di-mount ke mapconv.
- * `FMS_SITE` diisi `make site`: tiap site punya subfolder sendiri (`<dir>/wbn`, `<dir>/mbma`), karena mapconv
- * menghapus file yang tidak punya baris di database site aktif. Kosong = folder akar (sebelum ada `make site`).
+ * Tiap site punya subfolder sendiri (`<dir>/wbn`, `<dir>/mbma`) dan tidak ada jalan mundur ke folder akar: mapconv
+ * menghapus file yang tidak punya baris di schema site-nya, jadi folder yang salah berarti file site lain hilang.
  */
-export function siteMapsDir(): string {
-  const base = process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')
-  const site = process.env.FMS_SITE?.trim()
-  return site ? `${base}/${site}` : base
+export function siteMapsDir(siteId: string): string {
+  return `${process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')}/${siteId}`
 }
 
 /** Kosongkan cache (dipakai test dan reset demo). */
@@ -150,14 +183,12 @@ const BRAND_ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/
 const brandDir = (id: string) => `data/brands/${id}`
 
 /**
- * Merek aktif: env `FMS_BRAND` (satu server, semua site) > `brand.profile` di site.json profil aktif > `btp`.
+ * Merek aktif: env `FMS_BRAND` (satu server, semua site), selain itu `btp`.
  * Folder yang tidak ada atau nama yang tidak sah jatuh ke `btp`, supaya salah ketik tidak membuat web mogok.
  */
 export function activeBrandId(): string {
-  const candidates = [process.env.FMS_BRAND?.trim(), loadSiteConfig().brand.profile?.trim()]
-  for (const id of candidates) {
-    if (id && BRAND_ID_RE.test(id) && existsSync(resolveRepoPath(`${brandDir(id)}/brand.json`))) return id
-  }
+  const id = process.env.FMS_BRAND?.trim()
+  if (id && BRAND_ID_RE.test(id) && existsSync(resolveRepoPath(`${brandDir(id)}/brand.json`))) return id
   return DEFAULT_BRAND
 }
 

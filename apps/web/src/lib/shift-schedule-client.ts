@@ -4,8 +4,8 @@ import type { ShiftScheduleWire } from '@fms/shared'
 let last: ShiftScheduleWire | null = null
 
 /**
- * Pasang jadwal shift dari server di browser (`shiftAt` di komponen klien ikut jadwal ini). Saat SSR
- * tidak melakukan apa pun: proses server memakai jadwal hasil `syncShiftSchedule`.
+ * Pasang jadwal shift dari server untuk komponen klien (`shiftAt`), cuma di browser. Di server nilainya satu per
+ * proses untuk semua site, jadi yang bergantung jadwal menunggu `useMounted()`.
  */
 export function applyClientSchedule(
   wire: ShiftScheduleWire,

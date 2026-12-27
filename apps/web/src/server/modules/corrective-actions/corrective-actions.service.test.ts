@@ -8,7 +8,7 @@ vi.mock('server-only', () => ({}))
 
 const rows = new Map<number, ActionRow>()
 const hours = vi.fn(async (_key: string, _from: Date, _to: Date) => 3)
-const name = vi.fn(async (key: string) => (key === 'dc:D01' ? 'Antri muat' : null))
+const name = vi.fn(async (key: string) => (key === 'dc:D01' ? 'Antre muat' : null))
 
 vi.mock('../reports/reports.repository', () => ({
   problemHours: (key: string, from: Date, to: Date) => hours(key, from, to),
@@ -67,7 +67,7 @@ describe('tindakan perbaikan', () => {
     expect(to).toEqual(NOW)
     expect(a.baselineHours).toBe(3)
     expect(a.baselineWindowH).toBeCloseTo((NOW.getTime() - (from as Date).getTime()) / 3_600_000)
-    expect(a.problemLabel).toBe('Antri muat')
+    expect(a.problemLabel).toBe('Antre muat')
     expect(a.status).toBe('open')
     expect(a.improvement.afterPerDay).toBeNull() // baru dibuat, jendela sesudah belum 1 jam
   })

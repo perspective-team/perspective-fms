@@ -19,7 +19,7 @@ export function checkSign(s: { signType: SignType; speedLimitKmh?: number | null
     throw new AppError(
       400,
       'SIGN_LIMIT_REQUIRED',
-      tr('Rambu batas speed butuh angka batas (5 sampai 80 km/jam).'),
+      tr('Rambu batas kecepatan butuh angka batas (5 sampai 80 km/jam).'),
     )
   if (s.signType === 'text' && !s.label?.trim())
     throw new AppError(400, 'SIGN_TEXT_REQUIRED', tr('Rambu teks bebas butuh isi teks.'))
@@ -31,7 +31,7 @@ export function checkSign(s: { signType: SignType; speedLimitKmh?: number | null
 }
 
 export const signNoRoad = () =>
-  new AppError(400, 'SIGN_NO_ROAD', tr('Rambu lebih dari 30 m dari road. Klik lebih dekat ke road.'))
+  new AppError(400, 'SIGN_NO_ROAD', tr('Rambu lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.'))
 
 export async function createSign(
   input: CreateSignInput,

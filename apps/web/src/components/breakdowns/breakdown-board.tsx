@@ -14,7 +14,7 @@ import {
   tzLabel,
 } from '@fms/domain'
 import { isHauler, isLoader } from '@fms/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowDownWideNarrow,
@@ -33,13 +33,15 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import Link from 'next/link'
 import { type ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { normalizeClock } from '@/components/shifts/time'
+import { TimeField } from '@/components/shifts/time-field'
+import { SiteLink as Link } from '@/components/site-link'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
@@ -56,46 +58,20 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
-import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
-
-type Status = 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
-
-type Breakdown = {
-  id: number
-  unitId: string
-  unitModel: string
-  operatorName: string | null
-  categoryCode: string
-  categoryName: string
-  mttrMin: [number, number] | null
-  description: string | null
-  source: string
-  status: Status
-  locationLabel: string | null
-  lon: number | null
-  lat: number | null
-  reportedAt: string
-  acknowledgedAt: string | null
-  mechanicDispatchedAt: string | null
-  mechanicArrivedAt: string | null
-  resolvedAt: string | null
-  assignedTo: string | null
-  unitClass: string
-  replacementUnitId: string | null
-  returnFleetId: string | null
-  readyEtaAt: string | null
-  readyEtaByName: string | null
-  hmAtReport: number | null
-  hmAtResolve: number | null
-  hmSource: 'auto' | 'manual'
-  engineSeconds: number | null
-}
-
-type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
+import { ReportDialog } from './report-dialog'
+import {
+  type Breakdown,
+  type BreakdownCategory,
+  type BreakdownStatus as Status,
+  useBreakdownBoard,
+} from './use-breakdown-board'
 
 const COLUMNS: { status: Status; title: string; hint: string }[] = localized(
   localized(
@@ -153,12 +129,9 @@ const sortTime = (b: Breakdown) => new Date(b.resolvedAt ?? b.reportedAt).getTim
 
 export function BreakdownBoard() {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   useTick(1000)
-  const board = useQuery({
-    queryKey: ['breakdowns'],
-    queryFn: () => api<Board>('/api/breakdowns'),
-    refetchInterval: 30_000,
-  })
+  const board = useBreakdownBoard()
   const [reportOpen, setReportOpen] = useState(false)
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const [etaFor, setEtaFor] = useState<Breakdown | null>(null)
@@ -246,17 +219,21 @@ export function BreakdownBoard() {
       <PageHeader
         title="Breakdown & Maintenance"
         description={tr(
-          'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.',
+          readOnly
+            ? 'Laporan breakdown dari tablet operator, dipantau sampai unit kembali beroperasi.'
+            : 'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.',
         )}
         actions={
-          <Button onClick={() => setReportOpen(true)}>
-            <Plus /> {tr('Lapor breakdown')}
-          </Button>
+          readOnly ? undefined : (
+            <Button onClick={() => setReportOpen(true)}>
+              <Plus /> {tr('Lapor breakdown')}
+            </Button>
+          )
         }
       />
       {board.isPending ? (
         <LoadingRows rows={6} />
-      ) : board.isError ? (
+      ) : failed(board) ? (
         <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
       ) : (
         <>
@@ -322,11 +299,7 @@ export function BreakdownBoard() {
           </div>
         </>
       )}
-      <ReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        categories={board.data?.categories ?? []}
-      />
+      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} />
       <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
       <EtaDialog
         b={etaFor}
@@ -475,7 +448,7 @@ function Card({
   categories,
 }: {
   b: Breakdown
-  categories: Board['categories']
+  categories: BreakdownCategory[]
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
@@ -487,6 +460,7 @@ function Card({
   onReturn: (fleetId: string) => void
   returning: boolean
 }) {
+  const readOnly = useReadOnly()
   const canReplace =
     b.status !== 'resolved' && !b.replacementUnitId && (isHauler(b.unitClass) || isLoader(b.unitClass))
   const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
@@ -535,18 +509,22 @@ function Card({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Wrench className="size-4 shrink-0 text-ink-3" aria-hidden />
-            <SearchSelect
-              aria-label={tr('Kategori')}
-              value={b.categoryCode}
-              disabled={busy}
-              onChange={(v) => onAction({ action: 'set_category', categoryCode: v })}
-              className={cn(
-                'h-8 w-auto min-w-[7rem] flex-1 bg-surface-1 px-1.5 text-dense',
-                uncategorized && 'border-accent-line',
-              )}
-              options={categories.map((c) => ({ value: c.code, label: c.name }))}
-            />
-            {suggested && suggestedName ? (
+            {readOnly ? (
+              <span className="text-dense text-ink">{b.categoryName}</span>
+            ) : (
+              <SearchSelect
+                aria-label={tr('Kategori')}
+                value={b.categoryCode}
+                disabled={busy}
+                onChange={(v) => onAction({ action: 'set_category', categoryCode: v })}
+                className={cn(
+                  'h-8 w-auto min-w-[7rem] flex-1 bg-surface-1 px-1.5 text-dense',
+                  uncategorized && 'border-accent-line',
+                )}
+                options={categories.map((c) => ({ value: c.code, label: c.name }))}
+              />
+            )}
+            {!readOnly && suggested && suggestedName ? (
               <button
                 type="button"
                 disabled={busy}
@@ -560,7 +538,7 @@ function Card({
               </button>
             ) : null}
           </div>
-          {uncategorized ? (
+          {uncategorized && !readOnly ? (
             <span className="text-label text-accent-text">
               {tr('Belum dikategorikan, pilih kategori setelah cek mekanik')}
             </span>
@@ -580,7 +558,7 @@ function Card({
               <Link
                 href={`/live?unit=${b.unitId}`}
                 onClick={() => useLive.getState().select(b.unitId)}
-                title={tr('Lihat di Peta Live')}
+                title={tr('Lihat di Site Monitor')}
                 className="text-accent-text underline-offset-2 hover:underline"
               >
                 {b.locationLabel ?? tr('Lihat di peta')}
@@ -606,14 +584,16 @@ function Card({
                 {b.hmAtReport != null ? fmtNumber(b.hmAtReport, 1) : tr('Belum ada')}
               </span>
               {b.hmSource === 'manual' ? <span className="text-label text-ink-3">{tr('manual')}</span> : null}
-              <button
-                type="button"
-                onClick={onHm}
-                disabled={busy}
-                className="text-label text-ink-2 underline underline-offset-2 hover:text-ink"
-              >
-                {b.hmAtReport != null ? tr('Ubah HM') : tr('Isi HM')}
-              </button>
+              {readOnly ? null : (
+                <button
+                  type="button"
+                  onClick={onHm}
+                  disabled={busy}
+                  className="text-label text-ink-2 underline underline-offset-2 hover:text-ink"
+                >
+                  {b.hmAtReport != null ? tr('Ubah HM') : tr('Isi HM')}
+                </button>
+              )}
             </span>
           </Row>
           {b.status === 'resolved' ? (
@@ -632,7 +612,7 @@ function Card({
             <Row icon={Truck} label={tr('Mekanik')}>
               <span className="flex flex-wrap items-baseline gap-x-2">
                 <span>{b.assignedTo}</span>
-                {assignMode === 'reassign' && !reassigning ? (
+                {assignMode === 'reassign' && !reassigning && !readOnly ? (
                   <button
                     type="button"
                     onClick={() => setReassigning(true)}
@@ -673,7 +653,7 @@ function Card({
         </dl>
       </div>
 
-      {active || returnFleet ? (
+      {!readOnly && (active || returnFleet) ? (
         <footer className="flex flex-col gap-1.5 border-t border-line-subtle p-2">
           {showAssign ? (
             <div className="flex gap-1.5">
@@ -770,7 +750,7 @@ function EtaDialog({
     if (b) setClock(b.readyEtaAt ? fmtTime(b.readyEtaAt).replace('.', ':') : '')
   }, [b])
   const now = siteNow()
-  const eta = etaFromClock(clock, now)
+  const eta = etaFromClock(normalizeClock(clock) ?? '', now)
   return (
     <Dialog open={b !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -781,16 +761,13 @@ function EtaDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <label className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>{tr('Jam ready ({0})', tzLabel())}</LabelText>
-            <input
-              type="time"
-              required
-              value={clock}
-              onChange={(e) => setClock(e.target.value)}
-              className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            />
-          </label>
+          <TimeField
+            id="breakdown-eta"
+            label={tr('Jam ready ({0})', tzLabel())}
+            required
+            value={clock}
+            onChange={setClock}
+          />
           <div className="flex flex-wrap items-center gap-1.5 text-dense text-ink-2">
             <span>{tr('Atau dari sekarang')}</span>
             {ETA_QUICK_MIN.map((m) => (
@@ -909,91 +886,6 @@ function HmDialog({
             onClick={() => onSave(done ? { hmAtReport: r, hmAtResolve: e } : { hmAtReport: r })}
           >
             {tr('Simpan HM')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ReportDialog({
-  open,
-  onOpenChange,
-  categories,
-}: {
-  open: boolean
-  onOpenChange: (o: boolean) => void
-  categories: { code: string; name: string }[]
-}) {
-  const qc = useQueryClient()
-  const units = useUnitsField('st')
-  const [unitId, setUnitId] = useState('')
-  const [cat, setCat] = useState('B01')
-  const [note, setNote] = useState('')
-  const create = useMutation({
-    mutationFn: () =>
-      api('/api/breakdowns', {
-        method: 'POST',
-        json: { unitId, categoryCode: cat, note: note || undefined },
-      }),
-    onSuccess: () => {
-      toast.success(tr('Breakdown {0} dicatat', unitId))
-      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
-      onOpenChange(false)
-      setNote('')
-    },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal mencatat breakdown')),
-  })
-  const ids = Object.keys(units).sort()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-line bg-surface-2">
-        <DialogHeader>
-          <DialogTitle>{tr('Lapor breakdown')}</DialogTitle>
-          <DialogDescription>
-            {tr('Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.')}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          <div className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>Unit</LabelText>
-            <SearchSelect
-              aria-label="Unit"
-              aria-required
-              value={unitId}
-              onChange={setUnitId}
-              placeholder={tr('Pilih unit')}
-              className="bg-surface-1"
-              options={ids.map((id) => ({ value: id, label: id }))}
-            />
-          </div>
-          <div className="grid gap-1 text-dense text-ink-2">
-            <LabelText required>{tr('Kategori')}</LabelText>
-            <SearchSelect
-              aria-label={tr('Kategori')}
-              aria-required
-              value={cat}
-              onChange={setCat}
-              className="bg-surface-1"
-              options={categories.map((c) => ({ value: c.code, label: c.name }))}
-            />
-          </div>
-          <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Catatan')}
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={500}
-              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            />
-          </label>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {tr('Batal')}
-          </Button>
-          <Button disabled={!unitId || create.isPending} onClick={() => create.mutate()}>
-            {tr('Catat breakdown')}
           </Button>
         </DialogFooter>
       </DialogContent>

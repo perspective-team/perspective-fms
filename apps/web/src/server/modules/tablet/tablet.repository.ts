@@ -30,6 +30,14 @@ export async function unitHasTablet(id: string): Promise<boolean> {
   return !!r
 }
 
+/** Satu operator dalam bentuk baris `roster` (operator yang dipilih control room, boleh dari crew mana pun). */
+export async function rosterOperator(operatorId: string) {
+  const [r] = await db()<Awaited<ReturnType<typeof roster>>>`
+    SELECT id, full_name AS name, employee_no, photo_updated_at, false AS is_roster
+    FROM operator WHERE id = ${operatorId} AND is_active`
+  return r ?? null
+}
+
 /** Operator crew yang boleh login (satu crew, atau dua crew di jendela login lebih awal): roster unit dulu, lalu cadangan. */
 export async function roster(unitId: string, crews: readonly Crew[]) {
   return db()<
@@ -86,18 +94,23 @@ export async function openSession(
 export async function sessionInfo(id: number, sql: Db = db()) {
   const [r] = await sql<
     { shiftDate: string; shiftCode: ShiftCode; loginAt: Date; hmLogin: number | null; workStarted: boolean }[]
+    // Operasi di detik login = sisa sebelum operator ini (Reset demo), kecuali P2H sesi ini sudah terkirim: jam demo
+    // yang dijeda membuat login dan Mulai kerja jatuh di detik yang sama
   >`SELECT s.shift_date, s.shift_code, s.login_at, s.hm_login,
       EXISTS (SELECT 1 FROM unit_state_log l
-              WHERE l.unit_id = s.unit_id AND l.status = 'operating' AND l.started_at >= s.login_at) AS work_started
+              WHERE l.unit_id = s.unit_id AND l.status = 'operating'
+                AND (l.started_at > s.login_at OR (l.started_at = s.login_at AND s.p2h IS NOT NULL))) AS work_started
     FROM operator_session s WHERE s.id = ${id}`
   return r ?? null
 }
 
-export async function sessionActive(id: number): Promise<boolean> {
-  const [r] = await db()<
-    { id: number }[]
-  >`SELECT id FROM operator_session WHERE id = ${id} AND logout_at IS NULL`
-  return !!r
+/** Sesi yang belum ditutup: shift-nya (dasar umur maksimal login) dan apakah operatornya masih aktif. */
+export async function openSessionInfo(id: number) {
+  const [r] = await db()<{ shiftDate: string; shiftCode: ShiftCode; operatorActive: boolean }[]>`
+    SELECT s.shift_date, s.shift_code, o.is_active AS operator_active
+    FROM operator_session s JOIN operator o ON o.id = s.operator_id
+    WHERE s.id = ${id} AND s.logout_at IS NULL`
+  return r ?? null
 }
 
 /**
@@ -237,6 +250,13 @@ export async function delayCodesForTablet(unitId: string, since: Date, until: Da
     ) u ON u.reason_code = d.code
     WHERE d.is_active
     ORDER BY d.code`
+}
+
+export async function delayCode(code: string): Promise<{ category: string; name: string } | null> {
+  const [r] = await db()<
+    { category: string; name: string }[]
+  >`SELECT category, name FROM delay_code WHERE code = ${code} AND is_active`
+  return r ?? null
 }
 
 export async function reasonCategory(code: string): Promise<string | null> {

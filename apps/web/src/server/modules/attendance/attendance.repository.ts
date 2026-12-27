@@ -14,7 +14,7 @@ type JsonSession = {
   endReason: SessionEndReason | null
   hmLogin: number | null
   hmLogout: number | null
-  hmLogoutSource: 'operator' | 'next_operator' | 'system' | null
+  hmLogoutSource: 'operator' | 'next_operator' | 'system' | 'dispatcher' | null
   p2h: RawP2h
   summary: SessionSummary | null
   next: RawSession['next']

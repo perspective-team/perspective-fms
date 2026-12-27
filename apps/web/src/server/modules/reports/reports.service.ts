@@ -49,7 +49,7 @@ import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
 const CLASS_ORDER: readonly string[] = UNIT_CLASSES
-/** unit produksi (PA/MA/UA/EU): hauler + alat muat */
+/** unit produksi (PA/UA/EU): hauler + alat muat */
 const PRODUCTION_CLASSES: readonly string[] = [...HAULER_CLASSES, ...LOADER_CLASSES]
 const isProduction = (cls: string) => isHauler(cls) || isLoader(cls)
 
@@ -324,14 +324,13 @@ export async function overview(p: Period, view: HaulView = 'all') {
       ritase: h.ritase,
     })),
     constraints,
-    // detail kartu PA/MA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
+    // detail kartu PA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
     unitModels: tm.perUnit
       .filter((u) => isProduction(u.cls))
       .map((u) => ({
         unitId: u.unitId,
         cls: u.cls,
         PA: u.model.PA,
-        MA: u.model.MA,
         UA: u.model.UA,
         EU: u.model.EU,
         EWH: u.model.EWH,
@@ -405,7 +404,7 @@ function haulFleetPlans(
   rows: Awaited<ReturnType<typeof repo.fleetPlans>>[number][],
   p: Period,
 ) {
-  return h.groups.flatMap((g) => {
+  const grouped = h.groups.flatMap((g) => {
     const list = rows.filter((f) => h.groupOfFleet.get(f.fleetId) === g.group)
     const capacity = sum(list.map((f) => (f.isActive ? (f.planPerHour ?? 0) : 0)))
     const hours = h.slots.filter((s) => s.share > 0).length
@@ -418,6 +417,12 @@ function haulFleetPlans(
           : ((total / hours) * (f.planPerHour ?? 0)) / capacity,
     }))
   })
+  if (h.view !== 'all') return grouped
+  // fleet tanpa kelompok tetap tampil di Semua, supaya jumlahnya = produksi
+  return [
+    ...grouped,
+    ...rows.filter((f) => !h.groupOfFleet.get(f.fleetId)).map((f) => ({ ...f, planPerHour: null })),
+  ]
 }
 
 /** Plan produksi per hari produksi (jumlah kelompok yang dibuka) di `[from, to)`, hari berjalan dihitung penuh. */
@@ -622,14 +627,16 @@ export async function breakdownStats(p: Period, view: HaulView = 'all') {
   const weights = (await haulContext(p, view))?.weights ?? null
   // satu kejadian breakdown tidak bisa dibagi: ikut kelompok yang paling banyak diangkut truknya
   const main = weights ? [...weights].filter(([, w]) => w >= 0.5).map(([id]) => id) : null
-  const [stats, allStatus] = await Promise.all([
+  const [stats, allStatus, rain] = await Promise.all([
     repo.breakdownStats(p.from, p.to, main),
     repo.statusSecondsByUnit(p.from, p.to),
+    weather.rain(p.from, p.to),
   ])
-  const status = allStatus
-    .map((r) => ({ ...r, seconds: r.seconds * (weights ? (weights.get(r.unitId) ?? 0) : 1) }))
-    .filter((r) => r.seconds > 0)
-  const tm = timeModelBy(status)
+  const share = <T extends { unitId: string; seconds: number }>(rows: readonly T[]) =>
+    rows
+      .map((r) => ({ ...r, seconds: r.seconds * (weights ? (weights.get(r.unitId) ?? 0) : 1) }))
+      .filter((r) => r.seconds > 0)
+  const tm = timeModelBy(share(allStatus), share(rain.standby))
   const prodUnits = tm.perUnit.filter((u) => isProduction(u.cls))
   const opH = prodUnits.reduce((a, u) => a + u.model.W / 3600, 0)
   return {
@@ -641,7 +648,8 @@ export async function breakdownStats(p: Period, view: HaulView = 'all') {
         unitId: u.unitId,
         cls: u.cls,
         pa: u.model.PA,
-        ma: u.model.MA,
+        ua: u.model.UA,
+        ewhH: u.model.EWH / 3600,
         breakdownH: ((u.seconds.breakdown ?? 0) + (u.seconds.maintenance ?? 0)) / 3600,
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),

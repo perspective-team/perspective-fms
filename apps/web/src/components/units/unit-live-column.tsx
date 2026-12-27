@@ -3,11 +3,11 @@
 import { fmtDateTime, fmtDuration, fmtNumber, fmtQty, fmtTime, fmtTimeSec, shiftAt } from '@fms/domain'
 import { isHauler } from '@fms/shared'
 import { History, MessageSquare, Send } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { LoadBadge } from '@/components/live/load-badge'
 import { ActivityBadge, StatusBadge } from '@/components/live/status-badge'
 import { OperatorAvatar } from '@/components/operators/operator-avatar'
+import { SiteLink as Link } from '@/components/site-link'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { liveOperator } from '@/lib/live/operator'
@@ -70,6 +70,7 @@ export function UnitLiveColumn({
   const fleetId = u ? u.fl : (master?.fleetId ?? null)
   const fleet = fleets.data?.find((f) => f.id === fleetId)
   const hm = u?.hm ?? stats.data?.hmLast
+  const fuelLph = (stats.data?.live ?? u)?.fuelLph
   const over = u?.limit != null && u.spd > u.limit
   const hauler = isHauler(master?.cls)
   const [assignOpen, setAssignOpen] = useState(false)
@@ -114,7 +115,7 @@ export function UnitLiveColumn({
                   ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
-              <Row label={tr('Speed')}>
+              <Row label={tr('Kecepatan')}>
                 <span className={cn(over && 'text-sev-serious')}>{fmtQty(u.spd, tr('km/jam'))}</span>{' '}
                 <span className="text-ink-3">
                   {u.limit != null ? tr('Batas {0} km/jam', u.limit) : tr('Di luar jalan')}
@@ -147,7 +148,7 @@ export function UnitLiveColumn({
             </Row>
           ) : null}
           {pending ? <PendingAssignLine pending={pending} canCancel={canDispatch} className="py-2" /> : null}
-          <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
+          <Row label={tr('Fuel rate')}>{fuelLph != null ? fmtQty(fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
           {/* HMBD = HM yang dicatat saat breakdown terakhir dilaporkan (snapshot), bukan jam perbaikan */}
           <Row label={tr('HM saat breakdown terakhir')}>
@@ -188,7 +189,7 @@ export function UnitLiveColumn({
           ) : null}
           {canDispatch && hauler ? (
             <Button variant="secondary" size="sm" onClick={() => setAssignOpen(true)}>
-              <Send /> {tr('Assign')}
+              <Send /> {tr('Beri penugasan')}
             </Button>
           ) : canDispatch ? (
             <Button variant="secondary" size="sm" asChild>

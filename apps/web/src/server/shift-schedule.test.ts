@@ -1,10 +1,4 @@
-import {
-  currentShiftSchedule,
-  INITIAL_SCHEDULE,
-  SCHEDULE_ORIGIN,
-  type ShiftSchedule,
-  setShiftSchedule,
-} from '@fms/domain'
+import { currentShiftSchedule, INITIAL_SCHEDULE, SCHEDULE_ORIGIN, type ShiftSchedule } from '@fms/domain'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -22,10 +16,9 @@ const loadShiftSchedule = vi.fn()
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   loadShiftSchedule,
-  loadSiteProfileId: async () => null,
 }))
 
-const { syncShiftSchedule, invalidateShiftSchedule, SHIFT_FALLBACK_MS } = await import('./shift-schedule')
+const { syncShiftSchedule, invalidateShiftSchedule, setSiteSchedule } = await import('./shift-schedule')
 
 const S1: ShiftSchedule = [
   {
@@ -52,7 +45,7 @@ let version: string | null
 beforeEach(() => {
   vi.useFakeTimers()
   invalidateShiftSchedule()
-  setShiftSchedule(INITIAL_SCHEDULE)
+  setSiteSchedule(INITIAL_SCHEDULE)
   loadShiftSchedule.mockReset()
   loadShiftSchedule.mockResolvedValue(S1)
   warn.mockReset()
@@ -62,12 +55,11 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  setShiftSchedule(INITIAL_SCHEDULE)
+  setSiteSchedule(INITIAL_SCHEDULE)
 })
 
 describe('syncShiftSchedule', () => {
   it('panggilan pertama memuat dan memasang jadwal proses', async () => {
-    expect(SHIFT_FALLBACK_MS).toBe(30_000)
     expect(await syncShiftSchedule()).toBe(S1)
     expect(currentShiftSchedule()).toBe(S1)
     expect(loadShiftSchedule).toHaveBeenCalledTimes(1)
@@ -75,7 +67,7 @@ describe('syncShiftSchedule', () => {
 
   it('versi sama: tidak memuat lagi, jadwal tetap dipasang', async () => {
     await syncShiftSchedule()
-    setShiftSchedule(INITIAL_SCHEDULE)
+    setSiteSchedule(INITIAL_SCHEDULE)
     await syncShiftSchedule()
     expect(loadShiftSchedule).toHaveBeenCalledTimes(1)
     expect(currentShiftSchedule()).toBe(S1)

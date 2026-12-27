@@ -1,7 +1,7 @@
 // Tes Assign dari detail unit (Next to dump/load, Loading/Dumping langsung, Batalkan) ke DB lokal.
-// Redis dan ops/sim di-mock; semua query di dalam withRollback (butuh `make infra && make seed`).
+// Redis dan ops/sim di-mock; semua query di dalam withFleetRollback (butuh `make infra && make seed`).
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand, type UnitLive } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bindTx } from '@/server/test-db-mock'
@@ -84,7 +84,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
   })
 
   it('next_dump: target berisi area dan simpul, dicatat di audit, simulator dapat dumpNode', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await arrange(sql)
       const o = await svc.createOrder({ unitId: DT, kind: 'next_dump', dumpGeofenceId: 'GF-DZ-B1' }, ACTOR)
       expect(o.target).toMatchObject({ dumpGeofenceId: 'GF-DZ-B1', dumpNode: 'DP_B1' })
@@ -99,7 +99,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
   })
 
   it('perintah baru membatalkan next_dump yang sudah diterima tapi belum berlaku', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await arrange(sql)
       const a = await svc.createOrder({ unitId: DT, kind: 'next_dump', dumpGeofenceId: 'GF-DZ-B1' }, ACTOR)
       await sql`UPDATE dispatch_order SET status = 'in_progress' WHERE id = ${a.id}`
@@ -114,7 +114,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
   })
 
   it('validasi: titik buang/fleet yang sama, muatan, breakdown, area nonaktif', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const fleetDump = await arrange(sql)
       expect(
         (await reject(svc.createOrder({ unitId: DT, kind: 'next_dump', dumpGeofenceId: fleetDump }, ACTOR)))
@@ -160,7 +160,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
   })
 
   it('Batalkan: batal di DB, audit, worker dan simulator diberi tahu; kedua kali 409', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await arrange(sql)
       const o = await svc.createOrder({ unitId: DT, kind: 'next_load', fleetId: 'F2' }, ACTOR)
       await sql`UPDATE dispatch_order SET status = 'in_progress' WHERE id = ${o.id}`
@@ -177,7 +177,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
   })
 
   it('Batalkan menolak perintah yang bukan Next to dump/load', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await arrange(sql)
       const o = await svc.createOrder({ unitId: DT, kind: 'go_to_workshop' }, ACTOR)
       expect((await reject(svc.cancelAssign(o.id, ACTOR))).status).toBe(409)

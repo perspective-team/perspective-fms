@@ -6,8 +6,8 @@ satu folder di sini. Bawaan `btp` (Beyond The Pit).
 Ganti merek: `make brand BRAND=enigma` (balik: `make brand BRAND=btp`), menulis `FMS_BRAND` di `.env` dan
 membuat ulang web Docker yang jalan. `make dev`: restart sendiri.
 
-Urutan pilihan: env `FMS_BRAND` di `.env` (berlaku untuk server itu, semua site) > `brand.profile` di `site.json`
-profil site aktif > `btp`. Folder yang tidak ada jatuh ke `btp`.
+Urutan pilihan: env `FMS_BRAND` di `.env` (berlaku untuk server itu, semua site) > `btp`. Folder yang tidak ada
+jatuh ke `btp`.
 
 `brand.json`:
 

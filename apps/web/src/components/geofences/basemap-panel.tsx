@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useBasemaps } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { uploadInParts } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 import { notify } from './notify'
@@ -132,6 +133,7 @@ export function BasemapPanel({
           </Label>
           <Input
             id="basemap-name"
+            placeholder={tr('Contoh: Foto udara Desember')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
@@ -194,7 +196,7 @@ export function BasemapPanel({
           <div className="p-3">
             <LoadingRows rows={4} />
           </div>
-        ) : list.isError ? (
+        ) : failed(list) ? (
           <div className="p-3">
             <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
           </div>

@@ -1,11 +1,15 @@
 import { existsSync } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   activeBrandId,
+  activeSiteProfile,
   brandFilePath,
   loadBrand,
   loadSiteConfig,
+  processSite,
   resolveRepoPath,
+  setActiveSiteProfile,
+  setSiteProfileResolver,
   siteMapsDir,
 } from './config'
 
@@ -24,32 +28,19 @@ describe('loadSiteConfig', () => {
 
 describe('siteMapsDir', () => {
   const asli = process.env.SITE_MAPS_DIR
-  const asliSite = process.env.FMS_SITE
-  // .env laptop bisa berisi FMS_SITE (make site): tes default tanpa site aktif
-  beforeEach(() => {
-    process.env.FMS_SITE = ''
-  })
   afterEach(() => {
     if (asli === undefined) delete process.env.SITE_MAPS_DIR
     else process.env.SITE_MAPS_DIR = asli
-    if (asliSite === undefined) delete process.env.FMS_SITE
-    else process.env.FMS_SITE = asliSite
   })
 
   it('default ke data/local/site-maps di root repo', () => {
     delete process.env.SITE_MAPS_DIR
-    expect(siteMapsDir()).toMatch(/data\/local\/site-maps$/)
+    expect(siteMapsDir('wbn')).toMatch(/data\/local\/site-maps\/wbn$/)
   })
 
-  it('env SITE_MAPS_DIR menang', () => {
+  it('siteMapsDir selalu memakai subfolder site', () => {
     process.env.SITE_MAPS_DIR = '/data/site-maps'
-    expect(siteMapsDir()).toBe('/data/site-maps')
-  })
-
-  it('FMS_SITE (make site) menambah subfolder site', () => {
-    process.env.SITE_MAPS_DIR = '/data/site-maps'
-    process.env.FMS_SITE = 'mbma'
-    expect(siteMapsDir()).toBe('/data/site-maps/mbma')
+    expect(siteMapsDir('mbma')).toBe('/data/site-maps/mbma')
   })
 })
 
@@ -90,5 +81,45 @@ describe('merek (data/brands)', () => {
       expect(brandFilePath('brand.json', b)).toBeNull()
       expect(brandFilePath('../../.env', b)).toBeNull()
     }
+  })
+})
+
+describe('site per proses dan per request', () => {
+  const asli = process.env.FMS_BRAND
+  afterEach(() => {
+    setSiteProfileResolver(null)
+    setActiveSiteProfile('bka')
+    if (asli === undefined) delete process.env.FMS_BRAND
+    else process.env.FMS_BRAND = asli
+  })
+
+  it('resolver profil menang atas setActiveSiteProfile', () => {
+    setActiveSiteProfile('wbn')
+    setSiteProfileResolver(() => 'mbma')
+    expect(activeSiteProfile()).toBe('mbma')
+    setSiteProfileResolver(null)
+    expect(activeSiteProfile()).toBe('wbn')
+  })
+
+  it('processSite', () => {
+    expect(processSite({ FMS_SITE: 'mbma', FMS_REDIS_DB: '2' })).toEqual({ id: 'mbma', redisDb: 2 })
+    expect(processSite({ FMS_SITE: 'bka', FMS_REDIS_DB: '15' })).toEqual({ id: 'bka', redisDb: 15 })
+    for (const env of [
+      { FMS_REDIS_DB: '2' },
+      { FMS_SITE: '', FMS_REDIS_DB: '2' },
+      { FMS_SITE: 'xyz', FMS_REDIS_DB: '2' },
+      { FMS_SITE: 'mbma' },
+      ...['', '0', '16', '1.5'].map((v) => ({ FMS_SITE: 'mbma', FMS_REDIS_DB: v })),
+    ]) {
+      expect(() => processSite(env)).toThrow(/make site-up SITE=/)
+    }
+  })
+
+  it('activeBrandId tidak membaca profil site', () => {
+    process.env.FMS_BRAND = ''
+    setSiteProfileResolver(() => {
+      throw new Error('profil site tidak boleh dibaca')
+    })
+    expect(activeBrandId()).toBe('btp')
   })
 })

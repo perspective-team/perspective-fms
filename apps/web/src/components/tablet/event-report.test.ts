@@ -23,8 +23,8 @@ describe('lembar Laporan Event', () => {
   it('cuma alasan yang boleh dipilih operator (tanpa S04/S06/D01)', () => {
     const list = [
       r('S04', 'standby', 'Ganti shift'),
-      r('S14', 'standby', 'Standby due to Ready'),
-      r('D01', 'delay', 'Antri muat'),
+      r('S14', 'standby', 'Standby, unit siap'),
+      r('D01', 'delay', 'Antre muat'),
       r('F02', 'delay', 'Front licin'),
     ]
     expect(selectableReasons(list).map((c) => c.code)).toEqual(['F02', 'S14'])
@@ -37,7 +37,7 @@ describe('lembar Laporan Event', () => {
       r('S01', 'standby', 'Hujan'),
     ]
     expect(searchReasons(list, 'licin').map((c) => c.code)).toEqual(['F02', 'R02'])
-    expect(searchReasons(list, 'road licin').map((c) => c.code)).toEqual(['R02'])
+    expect(searchReasons(list, 'jalan licin').map((c) => c.code)).toEqual(['R02'])
     expect(searchReasons(list, 'f2').map((c) => c.code)).toEqual(['F02'])
     expect(searchReasons(list, 'HUJAN').map((c) => c.code)).toEqual(['S01'])
     expect(idleLabel('P03')).toBe('D3')

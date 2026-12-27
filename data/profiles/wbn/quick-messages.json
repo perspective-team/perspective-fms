@@ -6,7 +6,7 @@
     },
     {
       "code": "Q02",
-      "text": "Antri lama di loading"
+      "text": "Antre lama di loading"
     },
     {
       "code": "Q03",
@@ -18,7 +18,7 @@
     },
     {
       "code": "Q05",
-      "text": "Minta izin isi BBM"
+      "text": "Minta izin isi fuel"
     },
     {
       "code": "Q06",
@@ -44,11 +44,11 @@
     },
     {
       "code": "C02",
-      "text": "Kurangi kecepatan, perhatikan batas speed"
+      "text": "Kurangi kecepatan, perhatikan batas kecepatan"
     },
     {
       "code": "C03",
-      "text": "Isi BBM sekarang di Fuel Station"
+      "text": "Isi fuel sekarang di Fuel Station"
     },
     {
       "code": "C04",

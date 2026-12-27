@@ -44,7 +44,7 @@ export type UnitPerformance = {
   volume: number
   ritPerHour: number | null
   avgCycleS: number | null
-  model: Pick<TimeModel, 'PA' | 'MA' | 'UA' | 'EU' | 'EWH'>
+  model: Pick<TimeModel, 'PA' | 'UA' | 'EU' | 'EWH'>
   hours: { operating: number; delay: number; standby: number; breakdown: number }
   phases: {
     queueLoadS: number | null
@@ -76,7 +76,7 @@ export async function unitPerformance(id: string, r: UnitRange): Promise<UnitPer
     volume: prod.volume,
     ritPerHour: !asLoader && m.W > 0 ? prod.ritase / (m.W / 3600) : null,
     avgCycleS: prod.avgCycleS,
-    model: { PA: m.PA, MA: m.MA, UA: m.UA, EU: m.EU, EWH: m.EWH },
+    model: { PA: m.PA, UA: m.UA, EU: m.EU, EWH: m.EWH },
     hours: { operating: sec.operating ?? 0, delay: m.delay, standby: m.S, breakdown: m.R },
     phases: asLoader
       ? null

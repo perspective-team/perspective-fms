@@ -1,7 +1,7 @@
-// reloadMaterials (DB, di dalam withRollback) + payloadFor / defaultMaterialCode (tanpa DB),
+// reloadMaterials (DB, di dalam withFleetRollback) + payloadFor / defaultMaterialCode (tanpa DB),
 // rebuildDumpPoints (tanpa DB) + Dispatch.reloadFleets (DB, baca saja).
 import { createDb, type GeofenceRow } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, testDbUrl, withFleetRollback } from '@fms/db/test-db'
 import { headingDeg, type XY } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -78,7 +78,7 @@ describe.skipIf(skip)('reloadMaterials', () => {
   })
 
   it('material + payload baru langsung dipakai', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`INSERT INTO material (code, name, unit, kind, sort, color) VALUES ('KAPUR', 'Kapur', 'TON', 'product', 3, 'chart-3')`
       await sql`INSERT INTO model_payload (model_id, material_code, payload) VALUES ('HD785-7', 'KAPUR', 33)`
       const warn = vi.fn()
@@ -135,9 +135,7 @@ describe('rebuildDumpPoints', () => {
 
 describe.skipIf(skip)('Dispatch.reloadFleets', () => {
   it('sinkron penuh: fleet yang tidak ada di DB keluar dari memori', async () => {
-    const sql = createDb(process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms', {
-      max: 1,
-    })
+    const sql = createDb(testDbUrl(), { max: 1 })
     try {
       const fleets = new Map<string, unknown>([['F99', { id: 'F99' }]]) as Ctx['fleets']
       const ctx = { fleets } as unknown as Ctx
@@ -154,7 +152,7 @@ describe.skipIf(skip)('Dispatch.reloadFleets', () => {
 
 describe.skipIf(skip)('reloadRoads', () => {
   it('ruas editor baru dipakai roadLimit; dinonaktifkan lalu dimuat ulang tidak lagi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const ctx = await loadContext(sql)
       // jalan lurus 300 m di selatan WS, jauh dari jalan site
       await sql`INSERT INTO road_node (id, kind, name, source, geom) VALUES
@@ -177,7 +175,7 @@ describe.skipIf(skip)('reloadRoads', () => {
   })
 
   it('rambu batas speed baru dipakai roadLimit setelah dimuat ulang', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const ctx = await loadContext(sql)
       await sql`INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)
         SELECT 'RS-T9', 'sign', 'E02', length_m * 0.5, 'forward', 'speed_limit', 12, ST_LineInterpolatePoint(geom, 0.5)

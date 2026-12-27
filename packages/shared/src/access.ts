@@ -4,7 +4,7 @@
  * Lihat docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md.
  */
 import { z } from 'zod'
-import { ROLES, type Role } from './domain-enums'
+import { BUILTIN_ROLES, type BuiltinRole, type RoleId } from './domain-enums'
 
 export const ACCESS_GROUPS = ['monitoring', 'controlling', 'reporting', 'system'] as const
 export type AccessGroup = (typeof ACCESS_GROUPS)[number]
@@ -22,6 +22,7 @@ export const ACCESS_KEYS = [
   'geofences',
   'site_editor',
   'maintenance',
+  'cutover',
   'performance',
   'production',
   'fuel',
@@ -43,14 +44,14 @@ export type AccessCatalogItem = {
   label: string
   description: string
   /** kunci yang cuma boleh dimiliki role tertentu, tidak bisa diberikan ke role lain */
-  lockedTo: readonly Role[] | null
+  lockedTo: readonly BuiltinRole[] | null
 }
 
 export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'live',
     group: 'monitoring',
-    label: 'Peta Live',
+    label: 'Site Monitor',
     description: 'Posisi dan status semua unit secara langsung',
     lockedTo: null,
   },
@@ -71,7 +72,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'alerts',
     group: 'monitoring',
-    label: 'Alert Center',
+    label: 'Fleet Update',
     description: 'Daftar alert, terima, tugaskan, dan selesaikan',
     lockedTo: null,
   },
@@ -113,14 +114,15 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'geofences',
     group: 'controlling',
-    label: 'Site Monitoring',
+    label: 'Site Editor',
     description: 'Lihat peta site, geofence, jalan, dan rambu',
     lockedTo: null,
   },
   {
+    // satu menu dengan `geofences` (`menuKeyOf` di web): tampilan Editor view
     key: 'site_editor',
     group: 'controlling',
-    label: 'Site Editor',
+    label: 'Site Editor (Editor view)',
     description: 'Ubah geofence, jalan, STA, rambu, dan rute',
     lockedTo: null,
   },
@@ -129,6 +131,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'controlling',
     label: 'Breakdown',
     description: 'Papan breakdown dan perbaikan unit',
+    lockedTo: null,
+  },
+  {
+    key: 'cutover',
+    group: 'controlling',
+    label: 'Koreksi & tutup shift',
+    description: 'Betulkan data satu shift lalu tutup shift',
     lockedTo: null,
   },
   {
@@ -149,7 +158,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     key: 'fuel',
     group: 'reporting',
     label: 'Fuel',
-    description: 'Pemakaian BBM, isi BBM, dan anomali',
+    description: 'Pemakaian fuel, isi fuel, dan anomali',
     lockedTo: null,
   },
   {
@@ -199,7 +208,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'system',
     label: 'Hak akses',
     description: 'Menu yang boleh dibuka tiap role',
-    lockedTo: ['admin', 'developer'],
+    lockedTo: ['admin', 'central_admin', 'developer'],
   },
   {
     key: 'activity',
@@ -213,28 +222,48 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
 
 const LOCKED = new Map(ACCESS_CATALOG.map((c) => [c.key, c.lockedTo]))
 
-export function accessLockedTo(key: AccessKey): readonly Role[] | null {
+export function accessLockedTo(key: AccessKey): readonly BuiltinRole[] | null {
   return LOCKED.get(key) ?? null
 }
 
 /** true kalau kunci terkunci dan role ini tidak termasuk yang boleh memilikinya. */
-export function accessLockedFor(key: AccessKey, role: Role): boolean {
+export function accessLockedFor(key: AccessKey, role: RoleId): boolean {
   const to = LOCKED.get(key)
-  return !!to && !to.includes(role)
+  return !!to && !(to as readonly RoleId[]).includes(role)
 }
 
 /** Nama role (kolom `role.name`, diterjemahkan lewat kamus EN di web). */
-export const ROLE_NAMES: Record<Role, string> = {
+export const ROLE_NAMES: Record<BuiltinRole, string> = {
   dispatcher: 'Dispatcher',
   safety: 'Safety',
   manager: 'Manajemen',
   maintenance: 'Maintenance',
   admin: 'Admin',
+  central_admin: 'Admin pusat',
   developer: 'Developer',
+  owner: 'Owner',
 }
 
+/** Role bawaan yang boleh jadi dasar role buatan sendiri. Sama dengan CHECK `role_base_role_check` di core. */
+/** Urutan semua pilihan role: wewenang paling tinggi dulu. */
+export const ROLE_RANK: readonly BuiltinRole[] = [
+  'developer',
+  'central_admin',
+  'admin',
+  'owner',
+  'manager',
+  'dispatcher',
+  'safety',
+  'maintenance',
+]
+export const CUSTOM_BASE_ROLES = ['manager', 'dispatcher', 'safety', 'maintenance'] as const
+export type CustomBaseRole = (typeof CUSTOM_BASE_ROLES)[number]
+
 export type RoleAccessEntry = { fullAccess: boolean; homeKey: AccessKey; keys: readonly AccessKey[] }
-export type AccessMap = Record<Role, RoleAccessEntry>
+/** Kunci = id role. Role yang tidak ada di sini (dihapus, cache lama) berarti tanpa akses. */
+export type AccessMap = Record<RoleId, RoleAccessEntry>
+/** Baris `core.role`. `baseRole` menentukan alert yang diterima. */
+export type RoleInfo = { id: RoleId; name: string; baseRole: BuiltinRole; isBuiltin: boolean; sort: number }
 
 /** Bentuk `users.json > role_access`: `{ home, keys }` atau `{ full_access: true, home }`. */
 export const roleAccessSeedEntrySchema = z.union([
@@ -243,11 +272,13 @@ export const roleAccessSeedEntrySchema = z.union([
 ])
 export type RoleAccessSeedEntry = z.infer<typeof roleAccessSeedEntrySchema>
 
-export const roleAccessFileSchema = z.record(z.enum(ROLES), roleAccessSeedEntrySchema)
+export const roleAccessFileSchema = z.record(z.enum(BUILTIN_ROLES), roleAccessSeedEntrySchema)
 
-export function accessMapFromSeed(file: Record<Role, RoleAccessSeedEntry>): AccessMap {
-  const out = {} as AccessMap
-  for (const role of ROLES) {
+export function accessMapFromSeed(
+  file: Record<BuiltinRole, RoleAccessSeedEntry>,
+): Record<BuiltinRole, RoleAccessEntry> {
+  const out = {} as Record<BuiltinRole, RoleAccessEntry>
+  for (const role of BUILTIN_ROLES) {
     const e = file[role]
     out[role] =
       'full_access' in e
@@ -257,10 +288,12 @@ export function accessMapFromSeed(file: Record<Role, RoleAccessSeedEntry>): Acce
   return out
 }
 
-export type AccessRoleInput = { id: Role; keys: readonly AccessKey[]; homeKey: AccessKey }
+export type AccessRoleInput = { id: RoleId; keys: readonly AccessKey[]; homeKey: AccessKey }
 
 export type RoleChange = {
-  roleId: Role
+  roleId: RoleId
+  /** nama role buatan sendiri saat diubah, supaya riwayat tetap terbaca sesudah role dihapus */
+  roleName?: string
   added: AccessKey[]
   removed: AccessKey[]
   homeFrom: AccessKey
@@ -273,14 +306,18 @@ export type AccessIssueCode =
   | 'locked_key'
   | 'full_access_role'
   | 'duplicate_role'
-export type AccessIssue = { roleId: Role; code: AccessIssueCode; key?: AccessKey }
+  | 'unknown_role'
+export type AccessIssue = { roleId: RoleId; code: AccessIssueCode; key?: AccessKey }
 
 /** Kontrak `GET /api/access`. */
 export type AccessRoleData = {
-  id: Role
+  id: RoleId
   name: string
+  baseRole: BuiltinRole
+  isBuiltin: boolean
   fullAccess: boolean
   homeKey: AccessKey
+  /** akun aktif dengan akses aktif di site ini */
   userCount: number
   keys: AccessKey[]
 }
@@ -290,5 +327,26 @@ export type AccessData = {
   version: number
   updatedAt: string | null
   updatedBy: string | null
+  canEdit: boolean
 }
-export type AccessHistoryItem = { id: number; at: string; by: string | null; changes: RoleChange[] }
+/** Aksi `core.audit_log` yang menaikkan versi hak akses. */
+export const ACCESS_ACTIONS = ['access_update', 'role_create', 'role_update', 'role_delete'] as const
+export type AccessAction = (typeof ACCESS_ACTIONS)[number]
+/** Isi audit `role_update`: nilai baru dan nilai sebelumnya. */
+export type RoleEdit = {
+  name: string
+  baseRole: CustomBaseRole
+  previousName: string
+  previousBaseRole: CustomBaseRole
+}
+export type AccessHistoryItem = {
+  id: number
+  at: string
+  by: string | null
+  action: AccessAction
+  /** diisi untuk aksi `role_*`: nama role saat itu */
+  roleName: string | null
+  /** cuma `role_update`; null untuk catatan lama yang tidak menyimpan nilai sebelumnya */
+  roleEdit: RoleEdit | null
+  changes: RoleChange[]
+}

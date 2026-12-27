@@ -11,7 +11,7 @@ import {
   type ShiftSchedule,
   shiftAtIn,
 } from '@fms/domain'
-import type { Db } from '../client'
+import type { Db, DbTx } from '../client'
 
 /** hari baru diringkas 1 jam setelah tutup, supaya data telat sempat masuk */
 const GRACE_MS = 3_600_000
@@ -45,19 +45,37 @@ export async function refreshStateDaily(
   const ends = days.map((d) => d.end.toISOString())
   await sql.begin(async (tx) => {
     await tx`DELETE FROM unit_state_daily WHERE day_start >= ${start} AND day_start < ${until}`
-    // tiap interval dipecah ke hari produksi yang dilaluinya
-    await tx`
-      INSERT INTO unit_state_daily (day_start, unit_id, status, reason_code, operator_id, seconds)
-      SELECT d.day_start, l.unit_id, l.status, l.reason_code, l.operator_id,
-             sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, d.day_end), d.day_end)
-                                     - GREATEST(l.started_at, d.day_start))))::float8
-      FROM unit_state_log l
-      JOIN unnest(${starts}::timestamptz[], ${ends}::timestamptz[]) AS d(day_start, day_end)
-        ON l.started_at < d.day_end AND (l.ended_at IS NULL OR l.ended_at > d.day_start)
-      WHERE l.started_at < ${until} AND (l.ended_at IS NULL OR l.ended_at > ${start})
-      GROUP BY 1, 2, 3, 4, 5`
+    await insertDays(tx, starts, ends)
   })
   return days.length
+}
+
+/** Tiap interval dipecah ke hari produksi yang dilaluinya. `unitId` kosong = semua unit. */
+async function insertDays(tx: DbTx, starts: string[], ends: string[], unitId: string | null = null) {
+  await tx`
+    INSERT INTO unit_state_daily (day_start, unit_id, status, reason_code, operator_id, seconds)
+    SELECT d.day_start, l.unit_id, l.status, l.reason_code, l.operator_id,
+           sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, d.day_end), d.day_end)
+                                   - GREATEST(l.started_at, d.day_start))))::float8
+    FROM unit_state_log l
+    JOIN unnest(${starts}::timestamptz[], ${ends}::timestamptz[]) AS d(day_start, day_end)
+      ON l.started_at < d.day_end AND (l.ended_at IS NULL OR l.ended_at > d.day_start)
+    WHERE l.started_at < ${ends.at(-1) ?? null} AND (l.ended_at IS NULL OR l.ended_at > ${starts[0] ?? null})
+      AND (${unitId}::text IS NULL OR l.unit_id = ${unitId})
+    GROUP BY 1, 2, 3, 4, 5`
+}
+
+/** Hitung ulang ringkasan satu unit di satu hari produksi sesudah riwayat statusnya dibetulkan. */
+export async function rebuildStateDay(
+  tx: DbTx,
+  p: { unitId: string; date: string; schedule?: ShiftSchedule },
+): Promise<void> {
+  const day = productionDayIn(p.schedule ?? currentShiftSchedule(), p.date)
+  // hari yang belum diringkas dibaca langsung dari log, jangan membuat ringkasan setengah jadi
+  const [has] = await tx`SELECT 1 FROM unit_state_daily WHERE day_start = ${day.start} LIMIT 1`
+  if (!has) return
+  await tx`DELETE FROM unit_state_daily WHERE day_start = ${day.start} AND unit_id = ${p.unitId}`
+  await insertDays(tx, [day.start.toISOString()], [day.end.toISOString()], p.unitId)
 }
 
 /**

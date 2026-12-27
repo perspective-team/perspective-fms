@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { BASE_URL, login } from './helpers'
+import { BASE_URL, login, s } from './helpers'
 import { releaseTablet, submitP2h, waitTabletMain } from './tablet-helpers'
 
 // Kehadiran operator: layar control room (kartu, filter, cari, laci, Excel) dan alur tablet "Operator lain crew ini"
@@ -31,7 +31,7 @@ test.describe('kehadiran', () => {
 
   test('layar: kartu, filter, cari, laci, Excel', async ({ page }) => {
     await login(page, 'dispatcher')
-    const res = await page.request.get('/api/attendance')
+    const res = await page.request.get(s('/api/attendance'))
     expect(res.ok()).toBeTruthy()
     const view = (await res.json()).data as View
 
@@ -88,7 +88,7 @@ test.describe('kehadiran', () => {
     await shot(page, 'drawer-1280')
     await page.keyboard.press('Escape')
 
-    const exp = await page.request.get(`/api/attendance/export?date=${view.shift.date}`)
+    const exp = await page.request.get(s(`/api/attendance/export?date=${view.shift.date}`))
     expect(exp.status()).toBe(200)
     expect(exp.headers()['content-disposition']).toMatch(/laporan-kehadiran-operator-\d{4}-\d{2}-\d{2}\.xlsx/)
   })
@@ -101,7 +101,7 @@ test.describe('kehadiran', () => {
     const tabletCtx = await browser.newContext({ viewport: { width: 393, height: 852 }, baseURL: BASE_URL })
     const tablet = await tabletCtx.newPage()
     try {
-      const roster = await tablet.request.get(`/api/tablet/roster?unit=${UNIT}`)
+      const roster = await tablet.request.get(s(`/api/tablet/roster?unit=${UNIT}`))
       expect(roster.ok()).toBeTruthy()
       const others = (await roster.json()).data.others as { id: string; name: string; unitId: string }[]
       // feedback 14 Nov: layar pilih operator memakai foto + NIK, jadi NIK ikut sebelum login (questions.md no. 5);
@@ -109,7 +109,7 @@ test.describe('kehadiran', () => {
       for (const o of others) expect(Object.keys(o)).not.toContain('simProfile')
       // 60 menit sebelum ganti shift roster juga memuat crew shift berikutnya; login mereka dihitung shift itu,
       // jadi tidak muncul di Kehadiran shift sekarang. Pilih operator yang ada di tabel Kehadiran yang dibuka.
-      const att = await page.request.get('/api/attendance')
+      const att = await page.request.get(s('/api/attendance'))
       expect(att.ok()).toBeTruthy()
       const inView = new Set(((await att.json()).data as View).rows.map((r) => r.operatorId))
       const target = others.find((o) => o.unitId.startsWith('DT-1') && inView.has(o.id))
@@ -121,7 +121,7 @@ test.describe('kehadiran', () => {
       await expect(row).toBeVisible({ timeout: 20_000 })
 
       // tablet: pasang DT-305, cari 4 huruf pertama nama, pilih, PIN, P2H
-      await tablet.goto('/tablet')
+      await tablet.goto(s('/tablet'))
       await expect(tablet.getByText('Pasang tablet ke unit')).toBeVisible({ timeout: 60_000 })
       await tablet.getByRole('button', { name: new RegExp(UNIT) }).click()
       await tablet.getByLabel('Operator lain crew ini').fill(target.name.slice(0, 4))
@@ -159,11 +159,11 @@ test.describe('kehadiran', () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: BASE_URL })
     const tablet = await ctx.newPage()
     try {
-      const roster = await tablet.request.get(`/api/tablet/roster?unit=${UNIT}`)
+      const roster = await tablet.request.get(s(`/api/tablet/roster?unit=${UNIT}`))
       const others = (await roster.json()).data.others as { name: string }[]
       const name = others[0]?.name
       if (!name) throw new Error('daftar operator lain kosong')
-      await tablet.goto('/tablet')
+      await tablet.goto(s('/tablet'))
       await expect(tablet.getByText('Pasang tablet ke unit')).toBeVisible({ timeout: 60_000 })
       await tablet.getByRole('button', { name: new RegExp(UNIT) }).click()
       await tablet.getByLabel('Operator lain crew ini').fill(name.slice(0, 4))

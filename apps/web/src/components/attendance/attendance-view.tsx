@@ -4,11 +4,12 @@ import { siteDate } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Search, UserCheck, X } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { DateField } from '@/components/ui/date-field'
 import { api } from '@/lib/api'
 import {
   ATTENDANCE_FILTER_LABEL,
@@ -20,6 +21,9 @@ import {
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
+import { useSitePath, useSiteRouter } from '@/lib/site-router'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 import { AttendanceCards, AttendanceCardsSkeleton, FilterChip } from './attendance-cards'
 import { AttendanceDrawer } from './attendance-drawer'
@@ -28,7 +32,8 @@ import { AttendanceTable } from './attendance-table'
 const SHIFT_BUTTONS: { code: ShiftCode }[] = [{ code: 'DS' }, { code: 'NS' }]
 
 export function AttendanceView() {
-  const router = useRouter()
+  const router = useSiteRouter()
+  const path = useSitePath()
   const params = useSearchParams()
   const date = params.get('date')
   const shift = params.get('shift')
@@ -57,9 +62,9 @@ export function AttendanceView() {
 
   const d = view.data
   // shift yang sedang dilihat (dari server) jadi dasar pilihan tanggal/shift
-  const curDate = d?.shift.date ?? date ?? siteDate(siteNow())
+  const today = useMounted() ? siteDate(siteNow()) : ''
+  const curDate = d?.shift.date ?? date ?? today
   const curShift = (d?.shift.code ?? shift ?? 'DS') as ShiftCode
-  const today = siteDate(siteNow())
   const viewingOther = Boolean(date || shift)
   const shiftQuery = `date=${curDate}&shift=${curShift}`
 
@@ -101,7 +106,7 @@ export function AttendanceView() {
         )}
         actions={
           <Button asChild>
-            <a href={`/api/attendance/export?date=${curDate}`} download>
+            <a href={path(`/api/attendance/export?date=${curDate}`)} download>
               <FileSpreadsheet /> Export Excel
             </a>
           </Button>
@@ -109,16 +114,16 @@ export function AttendanceView() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-dense text-ink-2">
-          {tr('Tanggal')}
-          <input
-            type="date"
+        <div className="flex items-center gap-2 text-dense text-ink-2">
+          <span aria-hidden>{tr('Tanggal')}</span>
+          <DateField
+            label={tr('Tanggal')}
             value={curDate}
-            max={today}
-            onChange={(e) => e.target.value && go({ date: e.target.value })}
-            className="tabular h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
+            max={today || undefined}
+            onChange={(date) => go({ date })}
+            className="h-8 w-40 text-dense"
           />
-        </label>
+        </div>
         <fieldset className="flex gap-1">
           <legend className="sr-only">{tr('Shift')}</legend>
           {SHIFT_BUTTONS.map((s) => (
@@ -183,9 +188,9 @@ export function AttendanceView() {
           <AttendanceCardsSkeleton />
           <LoadingRows rows={8} />
         </>
-      ) : view.isError ? (
+      ) : failed(view) ? (
         <ErrorState
-          title={tr('Kehadiran belum bisa dimuat')}
+          title={tr('Kehadiran gagal dimuat')}
           message={view.error.message}
           onRetry={() => void view.refetch()}
         />

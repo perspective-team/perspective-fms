@@ -3,7 +3,7 @@
  * di DB yang sudah di-seed sebelumnya, tanpa seed ulang. Cuma mengisi NULL, aman diulang.
  */
 import { loadRootEnv } from '@fms/shared/config'
-import { closeDb, getDb } from '../client'
+import { closeAllDb, getDb } from '../site-db'
 import { backfillHistoryHm } from './history'
 
 loadRootEnv()
@@ -14,4 +14,4 @@ backfillHistoryHm(getDb({ max: 1, applicationName: 'fms-backfill-hm' }))
     console.error('Backfill HM gagal:', err instanceof Error ? err.message : err)
     process.exitCode = 1
   })
-  .finally(() => closeDb())
+  .finally(() => closeAllDb())

@@ -1,7 +1,7 @@
 'use client'
 
 import { Loader2, TriangleAlert } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -42,14 +42,26 @@ export function confirm(o: ConfirmOptions): Promise<boolean> {
   })
 }
 
+/** Tombol pembuka popover atau menu tempat `el` berada: isinya sudah tidak ada saat konfirmasi ditutup. */
+function popupTrigger(el: Element | null) {
+  const popup = el?.closest('[data-radix-popper-content-wrapper]')
+  if (!popup) return null
+  return [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].find((t) =>
+    popup.querySelector(`[id="${CSS.escape(t.getAttribute('aria-controls') ?? '')}"]`),
+  )
+}
+
 export function ConfirmHost() {
   // req tetap disimpan setelah tutup supaya teks tidak hilang selama animasi keluar
   const [req, setReq] = useState<Request | null>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  // dibuka tanpa DialogTrigger, jadi fokus dikembalikan sendiri ke tombol yang membukanya
+  const opener = useRef<Element | null>(null)
 
   useEffect(() => {
     push = (r) => {
+      opener.current = popupTrigger(document.activeElement) ?? document.activeElement
       setReq((prev) => {
         prev?.resolve(false)
         return r
@@ -86,6 +98,10 @@ export function ConfirmHost() {
         role="alertdialog"
         className="gap-5 border-line bg-surface-2 sm:max-w-md"
         showCloseButton={false}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          if (opener.current instanceof HTMLElement) opener.current.focus()
+        }}
       >
         <div className="flex gap-3">
           {o?.destructive ? (

@@ -18,6 +18,10 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     status: z.enum(UNIT_STATUSES),
     reasonCode: z.string().nullable(),
     source: z.enum(['tablet', 'dispatcher']),
+    /** pembeda perubahan yang sama di jam simulasi yang dijeda (Standby, Operasi, lalu Standby lagi) */
+    eventId: z.string().optional(),
+    /** kiriman tertunda tablet: diabaikan worker kalau control room sudah mengubah status sesudah `ts` */
+    queued: z.boolean().optional(),
   }),
   /**
    * Breakdown dilaporkan. Dari web (tablet/dispatcher) baris DB sudah dibuat, jadi bawa `breakdownId`.
@@ -102,6 +106,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('materials_changed'), code: z.string() }),
   /** unit ditambah/diubah/dihapus di Master Data, worker memuat ulang daftar unit (unit baru langsung terlacak) */
   z.object({ ...base, type: z.literal('units_changed'), unitId: z.string() }),
+  /** ritase dikoreksi dispatcher, worker menghitung ulang ritase shift berjalan dari DB */
+  z.object({ ...base, type: z.literal('cycles_corrected') }),
   /** jalan digambar/dipecah/diubah di Site Editor, worker memuat ulang jalan + locator dari DB */
   z.object({ ...base, type: z.literal('road_changed'), segmentIds: z.array(z.string()) }),
 ])
@@ -178,8 +184,6 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('fleets_changed') }),
   /** jaringan jalan berubah (Site Editor): simulator memuat ulang graf + rute dari database */
   z.object({ cmd: z.literal('roads_changed') }),
-  /** profil site diganti (worker seed ulang): simulator berhenti, Docker menyalakan lagi dengan peta baru */
-  z.object({ cmd: z.literal('site_profile_reload') }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

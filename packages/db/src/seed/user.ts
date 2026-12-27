@@ -1,20 +1,12 @@
 /**
  * Akun dengan password sendiri (bukan password demo): akun developer di seed, dan `make user-add`.
  */
-import { ROLES } from '@fms/shared'
+import { passwordProblem, USERNAME_RE } from '@fms/domain'
+import { BUILTIN_ROLES } from '@fms/shared'
 import type { UsersFile } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
-
-const MIN_LENGTH = 12
-/** batas bcrypt: byte setelah ke-72 diabaikan diam-diam */
-const MAX_BYTES = 72
-
-function passwordProblem(pw: string): string | null {
-  if (pw.length < MIN_LENGTH) return `minimal ${MIN_LENGTH} karakter`
-  if (Buffer.byteLength(pw, 'utf8') > MAX_BYTES) return `maksimal ${MAX_BYTES} byte`
-  return null
-}
+import { insertCoreAudit } from '../repo/core'
 
 /** Pesan error untuk password baru dari `FMS_NEW_PASSWORD`, atau null kalau boleh dipakai. */
 export function checkNewPassword(pw: string | undefined): string | null {
@@ -58,35 +50,90 @@ export function selectSeedUsers(
   return { create, skipped }
 }
 
-const USERNAME = /^[a-z0-9._-]{3,32}$/
+/** Role yang membuka semua site: disimpan di `account.global_role`, tanpa baris `account_site`. */
+export const isGlobalRole = (role: string): boolean => role === 'developer' || role === 'central_admin'
 
-/** Buat atau perbarui satu akun control room (hash bcrypt, aktif), dicatat di audit_log sebagai `cli`. */
+export async function requireSite(core: Db, siteId: string): Promise<void> {
+  const [site] = await core`SELECT 1 FROM core.site WHERE id = ${siteId}`
+  if (!site) throw new Error(`Site ${siteId} belum terdaftar. Jalankan \`make site-add SITE=${siteId}\`.`)
+}
+
+/**
+ * Buat atau perbarui satu akun control room (hash bcrypt, aktif) dengan akses ke satu site, dicatat di
+ * `core.audit_log` sebagai `cli`. Tidak pernah diam-diam memberi atau menghidupkan akses di site lain: username
+ * orang yang aktif di site lain ditolak kecuali `same` (orangnya sama, akses di sana tetap), sedangkan akun demo,
+ * akun nonaktif, dan akun yang turun dari role global kehilangan akses di site lain.
+ */
 export async function addUser(
-  sql: Db,
-  p: { username: string; role: string; name: string; title: string | null; password: string },
+  core: Db,
+  siteId: string,
+  p: { username: string; role: string; name: string; title: string | null; password: string; same: boolean },
 ): Promise<'created' | 'updated'> {
   const id = p.username.trim().toLowerCase()
-  if (!USERNAME.test(id)) {
+  if (!USERNAME_RE.test(id)) {
     throw new Error(
       `Username ${id} tidak valid. Pakai 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip.`,
     )
   }
-  if (!(ROLES as readonly string[]).includes(p.role)) {
-    throw new Error(`Role ${p.role} tidak dikenal. Pilih salah satu: ${ROLES.join(', ')}.`)
+  if (!(BUILTIN_ROLES as readonly string[]).includes(p.role)) {
+    throw new Error(`Role ${p.role} tidak dikenal. Pilih salah satu: ${BUILTIN_ROLES.join(', ')}.`)
   }
   const name = p.name.trim()
   if (!name) throw new Error('Nama wajib diisi.')
   const hash = await bcrypt.hash(p.password, 10)
-  const [row] = await sql<{ inserted: boolean }[]>`
-    INSERT INTO app_user (id, full_name, role, title, password_hash, is_active)
-    VALUES (${id}, ${name}, ${p.role}, ${p.title}, ${hash}, true)
-    ON CONFLICT (id) DO UPDATE SET
-      full_name = EXCLUDED.full_name, role = EXCLUDED.role, title = EXCLUDED.title,
-      password_hash = EXCLUDED.password_hash, is_active = true
-    RETURNING (xmax = 0) AS inserted`
-  const result = row?.inserted ? 'created' : 'updated'
-  await sql`INSERT INTO audit_log (actor, action, entity, entity_id, data)
-    VALUES ('cli', ${result === 'created' ? 'user_add' : 'user_update'}, 'app_user', ${id},
-            ${sql.json({ role: p.role, name })})`
-  return result
+  const globalRole = isGlobalRole(p.role) ? p.role : null
+
+  return core.begin(async (t) => {
+    const tx = t as unknown as Db
+    await requireSite(tx, siteId)
+    const [old] = await tx<{ isActive: boolean; isDemo: boolean; globalRole: string | null }[]>`
+      SELECT is_active, is_demo, global_role FROM core.account WHERE id = ${id} FOR UPDATE`
+    // site lain yang ikut berubah (nama, password, atau akses di sana). Role global membuka semua site, tidak didaftar
+    const others = old?.globalRole
+      ? []
+      : (
+          await tx<{ siteId: string }[]>`SELECT site_id FROM core.account_site
+            WHERE account_id = ${id} AND site_id <> ${siteId} AND is_active ORDER BY site_id`
+        ).map((o) => o.siteId)
+    if (!old) {
+      await tx`INSERT INTO core.account (id, full_name, title, password_hash, global_role)
+        VALUES (${id}, ${name}, ${p.title}, ${hash}, ${globalRole})`
+    } else {
+      if (!old.isActive || old.isDemo) {
+        await tx`UPDATE core.account_site SET is_active = false WHERE account_id = ${id} AND site_id <> ${siteId}`
+      } else if (!p.same && others.length > 0) {
+        throw new Error(
+          `Username ${id} sudah dipakai orang di site ${others.join(', ')}. Orang lain: pakai username lain. Orang yang sama: ulangi dengan --same (make user-add ... SAME=1), nama dan password berubah untuk semua site.`,
+        )
+      }
+      await tx`UPDATE core.account SET full_name = ${name}, title = ${p.title}, password_hash = ${hash},
+        global_role = ${globalRole}, is_active = true, is_demo = false, must_change_password = false WHERE id = ${id}`
+    }
+    if (!globalRole) {
+      // turun dari role global: baris nonaktif di semua site supaya namanya tetap tampil di riwayat site itu.
+      // Akses dari sebelum jadi global ikut dimatikan, tidak hidup lagi diam-diam
+      if (old?.globalRole)
+        await tx`INSERT INTO core.account_site (account_id, site_id, role_id, is_active)
+          SELECT ${id}, id, ${p.role}, false FROM core.site
+          ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = false`
+      await tx`INSERT INTO core.account_site (account_id, site_id, role_id)
+        VALUES (${id}, ${siteId}, ${p.role})
+        ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = true`
+    }
+    await insertCoreAudit(tx, {
+      siteId: globalRole || old?.globalRole || others.length > 0 ? null : siteId,
+      actor: 'cli',
+      action: old ? 'user_update' : 'user_add',
+      entity: 'app_user',
+      entityId: id,
+      data: {
+        role: p.role,
+        name,
+        ...(old && old.globalRole !== globalRole ? { previousGlobalRole: old.globalRole } : {}),
+        ...(old && !old.isActive ? { reactivated: true } : {}),
+        ...(others.length > 0 ? { site: siteId, otherSites: others } : {}),
+      },
+    })
+    return old ? 'updated' : 'created'
+  })
 }

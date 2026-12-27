@@ -11,6 +11,8 @@ import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-se
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
 import { FleetImport } from './fleet-import'
@@ -22,7 +24,7 @@ export const MF_BAND_LABEL = (mf: number) => {
   return band === 'over'
     ? tr('Kelebihan truk')
     : band === 'under'
-      ? tr('Gantung (kurang truk)')
+      ? tr('Kekurangan truk')
       : band === 'balanced'
         ? tr('Seimbang')
         : tr('Tanpa truk')
@@ -41,6 +43,7 @@ export const MF_BAND_TEXT = (mf: number) => {
 
 /** Tab Setting fleet: kartu per fleet (aktif dulu) dan editor panel samping. */
 export function FleetSetting() {
+  const readOnly = useReadOnly()
   const q = useQuery({
     queryKey: ['fleet-setting'],
     queryFn: () => api<FleetSettingData>('/api/fleets/setting'),
@@ -57,22 +60,26 @@ export function FleetSetting() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-dense text-ink-2">
-          {tr('Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.')}
+          {tr('Satu fleet = satu alat muat, satu front loading, satu dumping point, dan truknya.')}
         </p>
         <div className="flex flex-wrap gap-2">
           <SearchBox value={search} onChange={setSearch} label={tr('Cari fleet, unit, atau operator')} />
-          <Button variant="outline" onClick={() => setImporting(true)} disabled={!q.data}>
-            <FileSpreadsheet /> {tr('Import Excel')}
-          </Button>
-          <Button onClick={() => setEditing('new')} disabled={!q.data}>
-            <Plus /> {tr('Fleet baru')}
-          </Button>
+          {readOnly ? null : (
+            <>
+              <Button variant="outline" onClick={() => setImporting(true)} disabled={!q.data}>
+                <FileSpreadsheet /> {tr('Import Excel')}
+              </Button>
+              <Button onClick={() => setEditing('new')} disabled={!q.data}>
+                <Plus /> {tr('Fleet baru')}
+              </Button>
+            </>
+          )}
         </div>
       </div>
       <FleetImport open={importing} onClose={() => setImporting(false)} />
       {q.isPending ? (
         <LoadingRows rows={6} />
-      ) : q.isError || !q.data ? (
+      ) : failed(q) || !q.data ? (
         <ErrorState
           message={q.error?.message ?? tr('Setting fleet gagal dimuat')}
           onRetry={() => void q.refetch()}
@@ -81,11 +88,15 @@ export function FleetSetting() {
         <EmptyState
           icon={Truck}
           title={tr('Belum ada fleet')}
-          description={tr('Buat fleet pertama: pilih front loading, titik buang, dan truknya.')}
+          description={
+            readOnly ? undefined : tr('Buat fleet pertama: pilih front loading, dumping point, dan truknya.')
+          }
           action={
-            <Button onClick={() => setEditing('new')}>
-              <Plus /> {tr('Fleet baru')}
-            </Button>
+            readOnly ? undefined : (
+              <Button onClick={() => setEditing('new')}>
+                <Plus /> {tr('Fleet baru')}
+              </Button>
+            )
           }
         />
       ) : fleets.length === 0 ? (
@@ -114,6 +125,7 @@ export function FleetSetting() {
 }
 
 function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
+  const readOnly = useReadOnly()
   // produksi shift berjalan dari KPI live worker (SSE): ritase x payload truk per material
   const measured = useLive((s) => s.kpi?.fleets?.find((k) => k.id === f.id))
   const materials = useMaterials()
@@ -178,9 +190,11 @@ function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
             {f.isActive ? MF_BAND_LABEL(f.mfPlan) : tr('Fleet nonaktif')}
           </span>
         </div>
-        <Button variant="outline" size="sm" onClick={onEdit} aria-label={tr('Ubah {0}', f.name)}>
-          <Pencil /> {tr('Ubah')}
-        </Button>
+        {readOnly ? null : (
+          <Button variant="outline" size="sm" onClick={onEdit} aria-label={tr('Ubah {0}', f.name)}>
+            <Pencil /> {tr('Ubah')}
+          </Button>
+        )}
       </div>
     </article>
   )

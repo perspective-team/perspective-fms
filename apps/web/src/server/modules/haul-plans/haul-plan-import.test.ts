@@ -50,6 +50,9 @@ describe('parseMonth', () => {
       '2026-08',
     ])
     expect(parseMonth(new Date('2026-03-01T00:00:00Z'))).toBe('2026-03')
+    // "Mar-26" dan "Jan-27" yang diketik di 2026 dan diubah Excel jadi tanggal
+    expect(parseMonth(new Date('2026-03-26T00:00:00Z'))).toBe('2026-03')
+    expect(parseMonth(new Date('2026-01-27T00:00:00Z'))).toBeNull()
     expect(['Q1 - 26', 'YTD - 26', 'xyz-26', '2026-13', ''].map(parseMonth)).toEqual([
       null,
       null,
@@ -86,6 +89,10 @@ describe('import plan bulanan', () => {
     const again = checkPlanRows('internal', r.rows, [jan, { ...feb, productionTon: 1 }])
     expect(again.map((x) => x.status)).toEqual(['same', 'replace'])
     expect(checkPlanRows('external', r.rows, first).map((x) => x.status)).toEqual(['new', 'new'])
+    // aktual klien kosong di file baru: aktual tersimpan dipertahankan, bukan perubahan
+    const blank = r.rows.map((x) => ({ ...x, cells: { ...x.cells, reportedTon: null } }))
+    expect(first[0]?.reportedTon).toBe(1)
+    expect(checkPlanRows('internal', blank, first).map((x) => x.status)).toEqual(['same', 'same'])
   })
 
   it('baris salah ditandai: bulan dobel, bukan angka, kosong, minus', async () => {
@@ -100,6 +107,14 @@ describe('import plan bulanan', () => {
     const out = checkPlanRows('internal', r.rows, [])
     expect(out.map((x) => x.status)).toEqual(['new', 'error', 'error', 'error', 'error', 'error'])
     expect(out.slice(1).every((x) => x.plan === null && x.errors.length === 1)).toBe(true)
+  })
+
+  it('aktual bukan angka ("-", rumus galat): plan bulan itu tetap diimport dengan peringatan', async () => {
+    const r = await read([row('Jan-26', 100)])
+    const cells = { ...r.rows[0]?.cells, reportedTon: '-' }
+    const [x] = checkPlanRows('internal', [{ ...(r.rows[0] as (typeof r.rows)[0]), cells }], [])
+    expect(x).toMatchObject({ status: 'new', errors: [], plan: { productionTon: 100, reportedTon: null } })
+    expect(x?.warnings).toHaveLength(1)
   })
 
   it('fuel ratio yang jauh dari bulan lain diberi peringatan, tetap boleh diimport', async () => {

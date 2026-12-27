@@ -1,31 +1,71 @@
-import { ACCESS_CATALOG, type AccessMap, accessMapFromSeed } from '@fms/shared'
+import { ACCESS_CATALOG, ACCESS_KEYS, type AccessMap, accessMapFromSeed } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
-import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
+import { homeFor, MENU, menuFor, menuForPath, menuKeyOf, PAGE_KEYS, safeNextPath } from './nav'
 
-const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
+const MAP = accessMapFromSeed(masterFiles.users().role_access)
 
 function withSafety(entry: AccessMap['safety']): AccessMap {
   return { ...MAP, safety: entry }
 }
 
-describe('safeNextPath', () => {
-  it('terima path menu internal', () => {
-    expect(safeNextPath('/live')).toBe('/live')
-    expect(safeNextPath('/alerts?id=3')).toBe('/alerts?id=3')
+describe('admin pusat bawaan users.json', () => {
+  it('semua menu kecuali Log aktivitas, tanpa akun bawaan', () => {
+    const users = masterFiles.users()
+    expect(users.role_access.central_admin).toEqual({
+      home: 'live',
+      keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
+    })
+    expect(users.users.some((u) => u.role === 'central_admin')).toBe(false)
   })
-  it('tolak open redirect', () => {
+})
+
+describe('safeNextPath', () => {
+  it('terima path menu, dengan atau tanpa awalan site', () => {
+    expect(safeNextPath('/mbma/alerts?id=3')).toEqual({ site: 'mbma', path: '/alerts?id=3' })
+    expect(safeNextPath('/live')).toEqual({ site: null, path: '/live' })
+    expect(safeNextPath('/mbma/units/ADT%20108')).toEqual({ site: 'mbma', path: '/units/ADT%20108' })
+    expect(safeNextPath('/reports?from=a%2Fb')).toEqual({ site: null, path: '/reports?from=a%2Fb' })
+    expect(safeNextPath('/dispatch?tab=setting&q=FLEET+01')).toEqual({
+      site: null,
+      path: '/dispatch?tab=setting&q=FLEET+01',
+    })
+    expect(safeNextPath('/mbma/reports?at=10:30,(a)?b')?.path).toBe('/reports?at=10:30,(a)?b')
+    expect(safeNextPath('/mbma')).toEqual({ site: 'mbma', path: '/' })
+  })
+  it('tolak alamat keluar origin, keluar dari site, dan halaman tidak dikenal', () => {
     for (const bad of [
       '//evil.com',
       '/\\evil.com',
+      '/mbma//evil.com',
+      '/mbma/\\evil.com',
+      '/mbma//live',
       'https://evil.com',
+      'javascript:alert(1)',
+      '/mbma/unknown',
+      '/sitex/y',
       '/%2F%2Fevil',
-      '/unknown',
+      '/live/%2F%2Fevil.com',
+      '/live/%5Cevil.com',
+      '/live/../..//evil.com',
+      '/mbma/live/../../wbn/live',
+      '/mbma/live/%2e%2E/x',
+      '/\t/evil.com',
+      '/live\n',
+      '/live/%0d%0aSet-Cookie',
+      '/live+x',
+      '/live?a=\\evil.com',
+      '/live?a=\tb',
+      '/live?a=b\n',
+      '/live?a=é',
       ' /live',
+      '/',
+      '',
+      `/live?${'a'.repeat(300)}`,
       5,
-    ]) {
-      expect(safeNextPath(bad)).toBeNull()
-    }
+      undefined,
+    ])
+      expect(safeNextPath(bad), String(bad)).toBeNull()
   })
 })
 
@@ -40,6 +80,14 @@ describe('menuForPath', () => {
   it('dispatcher punya Site Editor, safety tidak', () => {
     expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('site_editor')
     expect(menuFor(MAP, 'safety').map((m) => m.key)).not.toContain('site_editor')
+  })
+})
+
+describe('menuKeyOf', () => {
+  it('Editor view ikut menu Site Editor kalau role boleh View', () => {
+    expect(menuKeyOf('site_editor', ['geofences', 'site_editor'])).toBe('geofences')
+    expect(menuKeyOf('site_editor', ['site_editor'])).toBe('site_editor')
+    expect(menuKeyOf('live', ['geofences', 'live'])).toBe('live')
   })
 })
 

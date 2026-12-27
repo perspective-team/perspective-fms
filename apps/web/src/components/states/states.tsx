@@ -40,7 +40,7 @@ export function EmptyState({
 
 /** State error: apa + kenapa + cara. */
 export function ErrorState({
-  title = tr('Data belum bisa dimuat'),
+  title = tr('Data gagal dimuat'),
   message,
   onRetry,
   className,

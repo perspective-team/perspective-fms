@@ -23,6 +23,7 @@ import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -44,8 +45,9 @@ import {
   TON_KM,
   useHaulAvailable,
 } from './haul-section'
+import { MonthlyPlan } from './monthly-plan'
 
-type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null; EWH: number }
+type TM = { PA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
   period: { label: string; from: string; to: string; preset: string }
   production: {
@@ -63,7 +65,7 @@ type Overview = {
   stripRatioPlan: number
   fuelRatio: Record<string, number | null>
   fuelRatioTarget: Record<string, number>
-  availabilityTarget: { PA: number; MA: number; UA: number; EU: number }
+  availabilityTarget: { PA: number; UA: number; EU: number }
   timeModel: TM
   timeByClass: { cls: string; seconds: Record<string, number>; model: TM }[]
   /** jam hujan di periode (detik), standby di jam ini tidak menurunkan UA */
@@ -250,7 +252,7 @@ function HaulKpis({ groups }: { groups: HaulReport['groups'] }) {
   return (
     <>
       <Kpi
-        label={tr('Produksi (ton)')}
+        label={groups.length > 1 ? tr('Total diangkut (ton)') : tr('Produksi (ton)')}
         value={fmtNumber(actual)}
         sub={plan ? tr('{0} dari plan {1}', fmtPct(actual / plan), fmtNumber(plan)) : tr('Belum ada plan')}
         good={plan ? actual >= plan : null}
@@ -626,10 +628,10 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {/* tab ikut jawaban terakhir, jadi tidak hilang saat pindah tab */}
-      {hasHaul ? <HaulTabs value={haulView} onChange={setHaulView} /> : null}
+      {hasHaul ? <HaulTabs total value={haulView} onChange={setHaulView} /> : null}
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('{0} gagal dimuat', report ? 'Performance' : tr('Ringkasan'))}
           onRetry={() => void q.refetch()}
@@ -662,7 +664,7 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
               ))}
             </div>
           )}
-          <div className="grid grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
             {haul ? (
               <HaulKpis groups={haul.groups} />
             ) : (
@@ -743,17 +745,31 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
             <>
               <PlanVsActualCharts groups={haul.groups} />
               <PlanTimeline report={haul} />
+              <MonthlyPlan groups={haul.groups.map((g) => g.group)} />
             </>
           ) : null}
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
           {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
-          <div className={cn('grid items-start gap-4', report && 'xl:grid-cols-[2fr_1fr]')}>
-            <div className={report ? 'flex flex-col gap-4' : 'grid gap-4 xl:grid-cols-2'}>
+          <div
+            className={cn(
+              'grid grid-cols-1 items-start gap-4',
+              report && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+            )}
+          >
+            <div className={report ? 'flex flex-col gap-4' : 'grid grid-cols-1 gap-4 xl:grid-cols-2'}>
               {haul && report ? null : (
                 <section className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
-                    title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
+                    title={
+                      haul?.view === 'all'
+                        ? series.daily
+                          ? tr('Total diangkut per hari')
+                          : tr('Total diangkut per jam')
+                        : series.daily
+                          ? tr('Produksi per hari')
+                          : tr('Produksi per jam')
+                    }
                     build={buildProduction}
                     table={{
                       columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
@@ -833,7 +849,7 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
             />
           ) : null}
           {report ? null : (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <section className="rounded-control border border-line bg-surface-1 p-4">
                 <Chart
                   title={tr('Cycle time per fleet')}

@@ -1,7 +1,6 @@
 'use client'
 
 import type { Map as MlMap } from 'maplibre-gl'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useBrand } from '@/components/brand/brand-context'
@@ -9,17 +8,19 @@ import { PerspectiveMark } from '@/components/brand/logo'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { displayPos, useLive } from '@/lib/live/store'
+import { siteKey, stripSite } from '@/lib/site-path'
+import { useSiteRouter } from '@/lib/site-router'
 
 /**
  * Tur otomatis (`/live?tour=1`, fitur C2) untuk rekam video sekitar 85 detik.
  * Urutan: overview site, terbang ke Pit Utara, ikuti DT-204 sampai ban pecah di KM 5 (SCN-01),
- * buka Alert Center, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
+ * buka Fleet Update, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
  * Skenario dijalankan lewat API demo (jalur asli). Status tur disimpan per tab supaya lanjut saat pindah halaman.
  */
-const KEY = 'fms.tour'
+const key = () => siteKey('fms.tour')
 
 type TourState = { startedAt: number; next: number }
-type Ctx = { router: ReturnType<typeof useRouter>; map: () => MlMap | undefined }
+type Ctx = { router: ReturnType<typeof useSiteRouter>; map: () => MlMap | undefined }
 /**
  * `run` mengembalikan false kalau prasyarat belum siap (misal peta belum ada): dicoba lagi tick berikutnya.
  * `needs` = skenario demo yang dipakai langkah ini; langkah dilewati kalau profil site aktif tidak punya skenario itu.
@@ -95,7 +96,7 @@ const STEPS: Step[] = [
   {
     at: 86_000,
     run: () => {
-      sessionStorage.removeItem(KEY)
+      sessionStorage.removeItem(key())
       delete document.documentElement.dataset.tour
       window.dispatchEvent(new Event('fms:tour-end'))
       return true
@@ -105,7 +106,7 @@ const STEPS: Step[] = [
 
 function read(): TourState | null {
   try {
-    const raw = sessionStorage.getItem(KEY)
+    const raw = sessionStorage.getItem(key())
     return raw ? (JSON.parse(raw) as TourState) : null
   } catch {
     return null
@@ -113,15 +114,15 @@ function read(): TourState | null {
 }
 
 export function TourRunner() {
-  const router = useRouter()
+  const router = useSiteRouter()
   const brand = useBrand()
   const [outro, setOutro] = useState(false)
 
   useEffect(() => {
     const flag = new URLSearchParams(window.location.search).get('tour')
-    if (flag === '1' && window.location.pathname === '/live') {
-      sessionStorage.setItem(KEY, JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
-    } else if (flag === '0') sessionStorage.removeItem(KEY)
+    if (flag === '1' && stripSite(window.location.pathname) === '/live') {
+      sessionStorage.setItem(key(), JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
+    } else if (flag === '0') sessionStorage.removeItem(key())
     if (!read()) return
     document.documentElement.dataset.tour = '1'
 
@@ -142,7 +143,7 @@ export function TourRunner() {
         // prasyarat tidak siap lebih dari 6 detik: lewati langkah supaya tur tidak macet
         if (ok || elapsed > step.at + 6_000) {
           const startedAt = s.next === 0 ? Date.now() : s.startedAt
-          if (read()) sessionStorage.setItem(KEY, JSON.stringify({ startedAt, next: s.next + 1 }))
+          if (read()) sessionStorage.setItem(key(), JSON.stringify({ startedAt, next: s.next + 1 }))
         }
       } finally {
         busy = false

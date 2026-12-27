@@ -2,9 +2,11 @@
 
 import type { AccessKey } from '@fms/shared'
 import type { Route } from 'next'
-import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { SiteLink as Link } from '@/components/site-link'
 import { tr } from '@/lib/i18n'
+import { useReadOnly } from '@/lib/read-only'
+import { useSitePathname } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
 type SettingsTab = 'rules' | 'targets' | 'plan' | 'general' | 'demo'
@@ -36,7 +38,8 @@ export function useSettingsTab(): SettingsTab {
 }
 
 export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean }) {
-  const pathname = usePathname()
+  const pathname = useSitePathname()
+  const readOnly = useReadOnly()
   const settingsTab = useSettingsTab()
   const label: Record<TabId, string> = {
     rules: tr('Aturan alert'),
@@ -58,7 +61,9 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
           : pathname === '/access'
             ? 'access'
             : null
-  const list = TABS.filter((t) => t.keys.every((k) => keys.includes(k)) && (t.id !== 'demo' || demo))
+  const list = TABS.filter(
+    (t) => t.keys.every((k) => keys.includes(k)) && (t.id !== 'demo' || (demo && !readOnly)),
+  )
   return (
     <nav aria-label={tr('Bagian pengaturan')} className="flex w-full flex-wrap gap-1">
       {list.map((t) => (

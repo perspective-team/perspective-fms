@@ -3,18 +3,18 @@
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
-import { applySiteProfile } from '@fms/db'
+import { applySiteProfile, SiteRedisError, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
-import { CHANNELS, DEFAULT_SITE_PROFILE, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
-import { activeSiteProfile, loadRootEnv } from '@fms/shared/config'
+import { channelsFor, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
+import { loadRootEnv, processSite } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
 import { loadConfig } from './config'
 import { SimEngine } from './engine'
-import { createFleetSource, loadInitialFleetData } from './fleet-source'
+import { createFleetSource, loadInitialFleetData, watchSite } from './fleet-source'
 import { Publisher } from './publisher'
-import { readSimSchedule, waitForSiteProfileSeed } from './schedule'
+import { readSimSchedule } from './schedule'
 import { loadWorld } from './world'
 
 loadRootEnv()
@@ -27,15 +27,29 @@ const MAX_LAG = 60_000
 /** Akhir warm-up yang dikirim dengan jeda sampel normal (sebelumnya `WARMUP_EMIT_INTERVAL_S`). */
 const WARMUP_DENSE_MS = 15 * 60_000
 
+/** Langsung keluar: shutdown biasa masih menulis snapshot ke nomor Redis yang salah. */
+function refuse(err: unknown): never {
+  log.fatal({ err }, 'nomor Redis bukan milik site ini, simulator berhenti')
+  process.exit(1)
+}
+
 async function main() {
-  const redis = createRedis('simulator')
-  const sub = createRedis('simulator-sub')
+  const site = processSite()
+  const channels = channelsFor(site.id)
+  // sebelum data apa pun dibaca: kalau database mati, file cadangan yang dipakai milik site ini
+  applySiteProfile(site.id)
+  log.info({ profile: site.id, tz: siteTimeZone() }, 'profil site dimuat')
+  const fleetSource = createFleetSource({ databaseUrl: siteDbUrl(site.id), site, log })
+  // sebelum Redis disentuh
+  const dbUp = await fleetSource.verify()
+  const redis = createRedis('simulator', { db: site.redisDb })
+  const sub = createRedis('simulator-sub', { db: site.redisDb })
   const commands: SimCommand[] = []
   let running = true
   let loopTimer: NodeJS.Timeout | null = null
+  let stopWatch = () => {}
   let engine: SimEngine | null = null
-  const pub = new Publisher(redis)
-  const fleetSource = createFleetSource({ databaseUrl: cfg.DATABASE_URL, log })
+  const pub = new Publisher(redis, channels)
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())
@@ -51,6 +65,7 @@ async function main() {
       close: async () => {
         running = false
         if (loopTimer) clearTimeout(loopTimer)
+        stopWatch()
         await pub.flush().catch(() => {})
       },
     },
@@ -63,12 +78,8 @@ async function main() {
     return
   }
 
-  // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
-  await waitForSiteProfileSeed(redis, log)
-  const fleetData = await loadInitialFleetData(fleetSource, log)
-  // profil site (peta, master, zona waktu site) sesudah DB pasti tersambung (loadInitialFleetData mencoba ulang)
-  applySiteProfile((await fleetSource.siteProfile()) ?? DEFAULT_SITE_PROFILE)
-  log.info({ profile: activeSiteProfile(), tz: siteTimeZone() }, 'profil site dimuat')
+  if (!dbUp) stopWatch = watchSite(fleetSource, refuse)
+  const fleetData = await loadInitialFleetData(fleetSource, log, dbUp ? {} : { tries: 1 })
   const world = loadWorld(fleetData)
   await pub.ensureGroups()
 
@@ -101,7 +112,7 @@ async function main() {
 
   // --- perintah dari control room (diterapkan di awal tick live berikutnya). Subscribe sebelum membaca
   // jadwal shift supaya `shift_schedule` yang datang selama start tidak hilang (cuma membaca ulang key).
-  await sub.subscribe(CHANNELS.simCommand)
+  await sub.subscribe(channels.simCommand)
   sub.on('message', (_ch, raw) => {
     try {
       const parsed = simCommandSchema.safeParse(JSON.parse(raw))
@@ -180,14 +191,6 @@ async function main() {
     try {
       for (const c of commands.splice(0)) {
         log.info({ cmd: c.cmd }, 'perintah diterima')
-        if (c.cmd === 'site_profile_reload') {
-          // worker seed ulang profil lain: berhenti tanpa snapshot (state lama tidak cocok dengan peta baru);
-          // Docker menyalakan lagi, start menunggu seed selesai (make dev: jalankan ulang manual)
-          engine = null
-          running = false
-          process.kill(process.pid, 'SIGTERM')
-          return
-        }
         if (c.cmd === 'shift_schedule') {
           const s = await readSimSchedule(redis, { waitMs: 0, pollMs: 0 })
           if (s) eng.setSchedule(s)
@@ -204,7 +207,7 @@ async function main() {
             const dropped = eng.applyFleetData(d)
             if (dropped.length > 0)
               log.warn({ routes: dropped }, 'rute tidak tersambung di jaringan jalan baru, dibuang')
-            log.info({ source: fleetSource.kind, fleets: d.fleets.length }, 'fleet dimuat ulang')
+            log.info({ fleets: d.fleets.length }, 'fleet dimuat ulang')
           } else log.error({}, 'fleet gagal dimuat ulang, data lama dipakai')
           if (c.cmd !== 'reset') continue
         }
@@ -224,6 +227,7 @@ async function main() {
         await saveSnapshot()
       }
     } catch (err) {
+      if (err instanceof SiteRedisError) refuse(err)
       log.error({ err }, 'tick gagal')
     }
     next += 1000

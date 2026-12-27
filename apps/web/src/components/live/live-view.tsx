@@ -18,11 +18,13 @@ import {
   useSiteMeta,
   useUnitsMaster,
 } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { EventFeed, FeedToaster } from './event-feed'
 import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
 import { MapControls } from './map-controls'
 import { UnitDetail } from './unit-detail'
+import type { EditAccess } from './unit-edit'
 import { setUnitHover, UnitHoverCard } from './unit-hover'
 
 const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
@@ -58,7 +60,18 @@ function WarmupNotice() {
   )
 }
 
-export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {
+export function LiveView({
+  initialUnit,
+  canUnits,
+  access,
+  split,
+}: {
+  /** site membagi hauling internal/eksternal: KPI ditulis total diangkut */
+  split: boolean
+  initialUnit: string | null
+  canUnits: boolean
+  access: EditAccess
+}) {
   const meta = useSiteMeta()
   const units = useUnitsMaster()
   const fleets = useFleets()
@@ -105,7 +118,8 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
         e.preventDefault()
         setFleetOpen(true)
         requestAnimationFrame(() => document.getElementById('unit-search')?.focus())
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && !e.defaultPrevented) {
+        // Esc yang menutup dialog tidak ikut menutup panel unit
         setStack(null)
         select(null)
       }
@@ -114,7 +128,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
     return () => window.removeEventListener('keydown', onKey)
   }, [select])
 
-  if (meta.isError || units.isError || fleets.isError) {
+  if (failed(meta) || failed(units) || failed(fleets)) {
     return (
       <div className="p-6">
         <ErrorState
@@ -190,10 +204,12 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
       {selected ? (
         <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float">
           <UnitDetail
+            key={selected}
             unitId={selected}
             master={units.data?.find((u) => u.id === selected)}
             delayCodes={delayCodes.data ?? []}
             canUnits={canUnits}
+            access={access}
           />
         </aside>
       ) : feedOpen ? (
@@ -255,7 +271,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
 
       {/* strip KPI */}
       <div className="absolute right-3 bottom-3 left-3">
-        <KpiStrip />
+        <KpiStrip split={split} />
       </div>
     </div>
   )

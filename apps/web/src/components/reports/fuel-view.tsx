@@ -14,6 +14,7 @@ import { api } from '@/lib/api'
 import { HAUL_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import {
@@ -132,14 +133,14 @@ export function FuelView() {
       <PageHeader
         title={tr('Fuel')}
         description={tr(
-          'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.',
+          'Data dari flow meter di jalur masuk & balik mesin, tanpa melubangi tangki. Fuel terpakai = aliran masuk dikurangi aliran balik.',
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {hasHaul ? <HaulTabs value={view} onChange={setView} /> : null}
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Data fuel gagal dimuat')}
           onRetry={() => void q.refetch()}
@@ -214,7 +215,7 @@ export function FuelView() {
             })}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <div className="flex items-center gap-2 text-dense text-ink-2">

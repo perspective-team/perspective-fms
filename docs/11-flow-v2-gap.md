@@ -45,7 +45,7 @@ Catatan: material baru tidak butuh migration selama satuannya BCM/TON/WMT. Sejak
 Selesai 8 Nov:
 
 - Dispatcher membuat, mengubah, dan menghapus fleet di Dispatch > Setting fleet (pilih excavator, truk, titik buang, material; rute otomatis lewat graf jalan + angka perencanaan). Fleet disimpan di DB.
-- Simulator membaca fleet dan `model_payload` dari DB (`apps/simulator/src/fleet-source.ts`, koneksi baca saja). File JSON cuma cadangan kalau `DATABASE_URL` kosong atau DB mati saat start.
+- Simulator membaca fleet dan `model_payload` dari DB (`apps/simulator/src/fleet-source.ts`, koneksi baca saja). File JSON cuma cadangan kalau `FMS_SITE` kosong atau DB mati saat start.
 - Cari pengganti untuk dump truck breakdown: truk rusak dikeluarkan dari fleet, pengganti dapat perintah `assign_fleet`.
 - Volume ritase material baru sekarang akurat (payload per model dari DB).
 - Jawaban Abel 8 Nov (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`): truk Breakdown/Maintenance tidak dihitung di MF dan saran dispatch (penanda di papan), Cari pengganti juga untuk excavator (ganti alat muat fleet + Kembalikan), satu titik muat/buang per fleet untuk sekarang.

@@ -4,7 +4,8 @@
  */
 import {
   activateSiteProfile,
-  closeDb,
+  checkSiteRedis,
+  closeAllDb,
   closeEndedSimSessions,
   getDb,
   refreshStateDaily,
@@ -12,16 +13,15 @@ import {
 } from '@fms/db'
 import { shiftAt, siteTimeZone } from '@fms/domain'
 import {
-  CHANNELS,
   CONSUMER_GROUPS,
+  channelsFor,
   KEYS,
   STREAM_MAXLEN,
   STREAMS,
   type UiEvent,
   type UnitLite,
-  workerCommandSchema,
 } from '@fms/shared'
-import { loadRootEnv } from '@fms/shared/config'
+import { loadRootEnv, processSite } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -34,7 +34,6 @@ import { changedUnits } from './live-delta'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
-import { switchSiteProfile } from './site-profile'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -43,7 +42,7 @@ const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
 const BATCH = 2000
 const FUTURE_TOLERANCE_MS = 15 * 60_000
-/** Umur log login/logout/login gagal di audit_log (Pengaturan > Log aktivitas). */
+/** Umur log login/logout/login gagal di audit_log site (baris hasil impor); yang di core: `core.purge_auth_log()`. */
 const AUTH_LOG_RETENTION_DAYS = 90
 
 async function ensureGroups(redis: ReturnType<typeof createRedis>) {
@@ -57,23 +56,30 @@ async function ensureGroups(redis: ReturnType<typeof createRedis>) {
 }
 
 async function main() {
+  const site = processSite()
+  const channels = channelsFor(site.id)
   const sql = getDb({ max: 6, applicationName: 'fms-worker' })
-  const redis = createRedis('worker')
-  const blocker = createRedis('worker-reader')
+  await checkSiteRedis(sql, site)
+  const redis = createRedis('worker', { db: site.redisDb })
+  const blocker = createRedis('worker-reader', { db: site.redisDb })
   const writer = new DbWriter(sql, log)
   let running = true
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
-  // profil site (data master/peta + zona waktu site) dari DB sebelum apa pun yang memakai shift atau data site
-  const profile = await activateSiteProfile(sql)
+  // profil site (data master/peta + zona waktu site) sebelum apa pun yang memakai shift atau data site
+  const profile = await activateSiteProfile(sql, site.id)
   log.info({ profile, tz: siteTimeZone() }, 'profil site dimuat')
   // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
-  const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
+  const schedule = await loadScheduleIntoProcess(sql, redis, { channels, notifySim: true })
   log.info({ versions: schedule.length }, 'jadwal shift dimuat')
   const ctx = await loadContext(sql)
   ctx.log = log
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
+  const proc = new Processor(ctx, sql, redis, writer, {
+    channels,
+    saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S,
+    log,
+  })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
   try {
@@ -96,7 +102,7 @@ async function main() {
   log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
 
   installShutdown(log, [
-    { name: 'db', close: () => closeDb() },
+    { name: 'db', close: () => closeAllDb() },
     { name: 'redis', close: () => redis.quit() },
     // state tidak disimpan saat berhenti: checkpoint cuma di batas batch bersama XACK (#5)
     { name: 'writer', close: () => writer.flush(true) },
@@ -141,7 +147,7 @@ async function main() {
       const p = redis.pipeline()
       if (changed.length > 0) {
         const ev: UiEvent = { type: 'units', data: changed }
-        p.publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        p.publish(channels.uiEvents, JSON.stringify(ev))
       }
       p.set(KEYS.liveSnapshot, JSON.stringify(live))
       const full = Date.now() - fullAt >= 60_000
@@ -200,7 +206,7 @@ async function main() {
       await redis
         .multi()
         .set(KEYS.liveKpiShift, JSON.stringify(kpi))
-        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        .publish(channels.uiEvents, JSON.stringify(ev))
         .exec()
     } catch (err) {
       log.error({ err }, 'gagal hitung KPI')
@@ -219,6 +225,13 @@ async function main() {
       DELETE FROM audit_log
       WHERE action IN ('login', 'logout', 'login_failed') AND ts < now() - make_interval(days => ${AUTH_LOG_RETENTION_DAYS})`
     if (auth.count > 0) log.info({ deleted: auth.count }, 'retensi log login')
+    // gagal di sini tidak boleh melewatkan ANALYZE di bawah
+    try {
+      const [core] = await sql<{ deleted: number }[]>`SELECT core.purge_auth_log() AS deleted`
+      if (core && core.deleted > 0) log.info({ deleted: core.deleted }, 'retensi log login core')
+    } catch (err) {
+      log.error({ err }, 'retensi log login core gagal')
+    }
     await sql`ANALYZE`
   }
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
@@ -265,42 +278,6 @@ async function main() {
       }
     }
   }
-
-  // --- perintah ganti profil site (Pengaturan > Umum, developer): seed ulang lalu worker keluar (site-profile.ts)
-  let loopStopped = () => {}
-  const stopped = new Promise<void>((r) => {
-    loopStopped = r
-  })
-  let switching = false
-  const cmdSub = createRedis('worker-cmd')
-  await cmdSub.subscribe(CHANNELS.workerCommand)
-  cmdSub.on('message', (_ch, raw) => {
-    let parsed: ReturnType<typeof workerCommandSchema.safeParse>
-    try {
-      parsed = workerCommandSchema.safeParse(JSON.parse(raw))
-    } catch {
-      log.warn({ raw }, 'perintah worker bukan JSON')
-      return
-    }
-    if (!parsed.success) return log.warn({ issues: parsed.error.issues }, 'perintah worker tidak valid')
-    if (switching) return log.warn({}, 'ganti profil site sedang berjalan, perintah diabaikan')
-    switching = true
-    void switchSiteProfile({
-      ...parsed.data,
-      sql,
-      redis,
-      log,
-      stop: async () => {
-        running = false
-        for (const t of timers) clearInterval(t)
-        await stopped
-        await writer.flush(true).catch((err) => log.error({ err }, 'flush sebelum seed gagal'))
-      },
-    })
-      .catch((err) => log.error({ err }, 'ganti profil site gagal'))
-      // keluar rapi; Docker menyalakan lagi dengan profil baru (make dev: jalankan ulang manual)
-      .finally(() => process.kill(process.pid, 'SIGTERM'))
-  })
 
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
@@ -415,7 +392,6 @@ async function main() {
       await new Promise((r) => setTimeout(r, 1000))
     }
   }
-  loopStopped()
 }
 
 main().catch((err) => {

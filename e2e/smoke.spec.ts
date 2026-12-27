@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { s } from './helpers'
 
-// Alur utama demo (docs/04-architecture.md bagian 12): login, Peta Live bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
+// Alur utama demo (docs/04-architecture.md bagian 12): login, Site Monitor bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
 const { password_demo: PASSWORD } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
 ) as { password_demo: string }
@@ -12,17 +13,30 @@ async function login(page: Page, username = 'dispatcher') {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()
-  await expect(page).toHaveURL(/\/live/)
+  await expect(page).not.toHaveURL(/\/login/)
+  // akun demo bisa punya lebih dari satu site: login mendarat di Semua site
+  await page.goto(s('/live'))
 }
 
 test.beforeAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+  await request.post(s('/api/demo/reset'))
 })
 
 test.afterAll(async ({ request }) => {
-  await request.post('/api/demo/reset')
+  // konteks request baru, belum login: tanpa ini reset ditolak dan DT-204 tetap breakdown untuk tes berikutnya
+  await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+  expect((await request.post(s('/api/demo/reset'))).ok()).toBe(true)
+})
+
+test('login sebelum JavaScript siap: tombol mati, password tidak masuk alamat', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false })
+  const page = await ctx.newPage()
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeDisabled()
+  await expect(page.locator('form')).toHaveAttribute('method', 'post')
+  await ctx.close()
 })
 
 test('login dengan password salah ditolak', async ({ page }) => {
@@ -73,14 +87,14 @@ test('peta live menampilkan nama area, bisa dimatikan dari Layer', async ({ page
 
 test('SCN-01 memunculkan alert breakdown DT-204', async ({ page }) => {
   await login(page)
-  await page.request.post('/api/demo/scenarios/SCN-01/run')
+  await page.request.post(s('/api/demo/scenarios/SCN-01/run'))
   await expect(page.getByText(/DT-204 breakdown/).first()).toBeVisible({ timeout: 120_000 })
   await expect(page.getByText(/KM 5,0/).first()).toBeVisible()
 })
 
 test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
   await login(page)
-  await page.request.post('/api/demo/scenarios/SCN-05/run')
+  await page.request.post(s('/api/demo/scenarios/SCN-05/run'))
   await page.goto('/dispatch')
   const approve = page.getByRole('button', { name: 'Setujui saran' }).first()
   await expect(approve).toBeVisible({ timeout: 120_000 })
@@ -128,4 +142,19 @@ test('pengaturan: zona waktu site tampil baca saja, tab Demo membuka Demo Panel'
   await tabs.getByRole('link', { name: 'Demo' }).click()
   await page.getByRole('button', { name: 'Buka Demo Panel' }).click()
   await expect(page.getByRole('complementary', { name: 'Demo Panel' })).toBeVisible()
+})
+
+test('bar atas tidak terpotong di layar laptop, tablet, dan HP', async ({ page }) => {
+  await login(page)
+  const header = page.locator('header').first()
+  for (const width of [1920, 1400, 1280, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    // 12 px = `pr-3` bar atas: tombol akun (paling kanan) tidak boleh masuk ke situ
+    await expect
+      .poll(async () => {
+        const last = await header.getByRole('button').last().boundingBox()
+        return last ? Math.round(last.x + last.width) : null
+      }, `lebar ${width}`)
+      .toBeLessThanOrEqual(width - 12)
+  }
 })

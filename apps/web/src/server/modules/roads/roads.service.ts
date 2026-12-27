@@ -162,7 +162,7 @@ export async function createRoad(
       throw new AppError(
         409,
         'ROAD_CODE_EXISTS',
-        tr('Kode road {0} sudah dipakai. Pakai kode lain.', input.roadCode),
+        tr('Kode jalan {0} sudah dipakai. Pakai kode lain.', input.roadCode),
       )
     const g = await buildRoadGraph(tx)
     const coords = input.coordinates.map(([lon, lat]) => [lon, lat] as [number, number])
@@ -172,7 +172,7 @@ export async function createRoad(
       throw new AppError(
         400,
         'ROAD_SAME_ANCHOR',
-        tr('Kedua ujung road menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.'),
+        tr('Kedua ujung jalan menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.'),
       )
     coords[0] = start.lonlat
     coords[coords.length - 1] = end.lonlat
@@ -180,7 +180,7 @@ export async function createRoad(
       throw new AppError(
         400,
         'ROAD_TOO_SHORT',
-        tr('Road terlalu pendek (minimal 20 m). Tambah titik lebih jauh.'),
+        tr('Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.'),
       )
     const split: string[] = []
     // ujung jalan jadi simpul: simpul yang ada, simpul baru di tengah ruas (ruas dipecah), atau simpul ujung baru
@@ -253,7 +253,11 @@ export async function updateRoad(id: string, patch: UpdateRoadInput, actor: stri
         throw new AppError(
           409,
           'ROAD_CUTS_OFF',
-          tr('Ruas {0} satu-satunya road ke {1}. Buat road pengganti dulu.', id, cut.slice(0, 3).join(', ')),
+          tr(
+            'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.',
+            id,
+            cut.slice(0, 3).join(', '),
+          ),
         )
     }
     const { coordinates, confirmRouteChange, ...fields } = patch
@@ -300,7 +304,7 @@ export async function removeRoad(id: string, actor: string): Promise<{ id: strin
       throw new AppError(
         409,
         'ROAD_SITE',
-        tr('Road bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),
+        tr('Jalan bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),
       )
     if (await repo.usedByRoute(tx, id))
       throw new AppError(
@@ -403,7 +407,7 @@ export async function moveNode(id: string, input: MoveNodeInput, actor: string):
     // urutan kunci sama dengan createRoad: lockIds dulu, baru baris simpul
     await repo.lockIds(tx)
     const cur = await repo.nodeForUpdate(tx, id)
-    if (!cur) throw Errors.notFound(tr('Simpul road'))
+    if (!cur) throw Errors.notFound(tr('Simpul jalan'))
     const props = { ...cur.props }
     if (input.color !== undefined) {
       if (input.color === null) delete props.color
@@ -476,7 +480,7 @@ export async function createNode(input: CreateNodeInput, actor: string): Promise
       throw new AppError(
         400,
         'NODE_OFF_ROAD',
-        tr('Way point harus di atas road. Klik di garis road, maksimal 25 m darinya.'),
+        tr('Way point harus di atas jalan. Klik di garis jalan, maksimal 25 m darinya.'),
       )
     const len = g.edges.get(snap.edgeId)?.length_m ?? 0
     if (snap.atM < NODE_MIN_GAP_M || snap.atM > len - NODE_MIN_GAP_M)

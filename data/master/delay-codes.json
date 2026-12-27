@@ -69,22 +69,22 @@
     {
       "code": "S14",
       "category": "standby",
-      "name": "Standby due to Ready"
+      "name": "Standby, unit siap"
     },
     {
       "code": "D01",
       "category": "delay",
-      "name": "Antri muat"
+      "name": "Antre muat"
     },
     {
       "code": "D02",
       "category": "delay",
-      "name": "Antri buang"
+      "name": "Antre buang"
     },
     {
       "code": "D03",
       "category": "delay",
-      "name": "Isi BBM"
+      "name": "Isi fuel"
     },
     {
       "code": "D04",

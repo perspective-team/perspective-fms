@@ -32,7 +32,7 @@ export const TAB_ACCESS: Record<UnitTab, AccessKey> = {
 }
 
 export const TAB_LABEL: Record<UnitTab, string> = localized({
-  kinerja: 'Kinerja',
+  kinerja: 'Performance',
   fuel: 'Fuel',
   keselamatan: 'Keselamatan',
   perawatan: 'Perawatan',
@@ -87,7 +87,7 @@ export function stopReason(u: {
 /** Teks alasan diam untuk tabel. Delay: null, karena lencana status sudah menampilkan kode dan nama delay. */
 export function stopLabel(r: StopReason): string | null {
   if (r === 'delay') return null
-  return r === 'unknown' ? tr('Diam tanpa alasan') : ACTIVITY_LABEL[r]
+  return r === 'unknown' ? tr('Berhenti tanpa alasan') : ACTIVITY_LABEL[r]
 }
 
 /**

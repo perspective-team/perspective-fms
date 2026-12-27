@@ -129,8 +129,10 @@ describe.skipIf(skip)('shift_schedule di DB', () => {
       return loadShiftSchedule(sql)
     })
     expect(s).toEqual(INITIAL_SCHEDULE)
-    expect(ALL_TABLES).toContain('shift_schedule')
-    expect(ALL_TABLES.indexOf('shift_schedule')).toBeLessThan(ALL_TABLES.indexOf('app_user'))
+    // shift_close tanpa foreign key: kalau tertinggal, data seed baru langsung terkunci
+    for (const t of ['shift_schedule', 'shift_close']) expect(ALL_TABLES).toContain(t)
+    // view ke core: akun dan role milik semua site, seed satu site tidak boleh mengosongkannya
+    for (const t of ['app_user', 'role', 'role_access']) expect(ALL_TABLES).not.toContain(t)
   })
 
   it('tabel kosong jadi INITIAL_SCHEDULE', async () => {

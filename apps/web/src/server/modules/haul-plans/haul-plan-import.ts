@@ -1,6 +1,6 @@
 /**
- * Baca plan bulanan dari Excel klien (satu baris per bulan, kolom "Month", "Plan Prod", "Plan EWH", ...). Kolom
- * aktual dan persentase diabaikan, baris kuartal dan YTD dilewati karena dijumlah sendiri dari bulan. Tanpa DB.
+ * Baca plan bulanan dari Excel klien (satu baris per bulan, kolom "Month", "Plan Prod", "Plan EWH", ...). Dari kolom
+ * aktual cuma "Actual Prod" yang dibaca, persentase diabaikan, baris kuartal dan YTD dilewati karena dijumlah sendiri dari bulan. Tanpa DB.
  */
 import { fmtNumber } from '@fms/domain'
 import type { HaulGroup, HaulPlan, HaulPlanValues } from '@fms/shared'
@@ -11,6 +11,7 @@ import { tr } from '@/lib/i18n'
 type Key = Exclude<keyof HaulPlanValues, 'month'>
 const COLUMNS: Record<Key, string> = {
   productionTon: 'Plan Prod',
+  reportedTon: 'Actual Prod',
   distanceM: 'Plan Distance',
   fuelL: 'Plan Fuel Consumption',
   fuelRatio: 'Plan FR',
@@ -51,7 +52,12 @@ const MONTHS: Record<string, number> = {
 /** `Jan-26`, `Des 2026`, `2026-01`, atau sel tanggal jadi `YYYY-MM`. null = bukan bulan. */
 export function parseMonth(v: unknown): string | null {
   // sel tanggal Excel dibaca ExcelJS sebagai UTC
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 7)
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return null
+    const iso = v.toISOString()
+    // "Jan-27" yang diketik di Excel jadi 27 Januari tahun berjalan: tahunnya diam-diam salah. "Jan-26" di 2026 aman
+    return iso.slice(8, 10) === '01' || iso.slice(8, 10) === iso.slice(2, 4) ? iso.slice(0, 7) : null
+  }
   const s = String(v ?? '').trim()
   const iso = /^(20\d{2})-(0[1-9]|1[0-2])$/.exec(s)
   if (iso) return s
@@ -132,7 +138,9 @@ function toNumber(v: unknown): number | null | undefined {
 const DECIMALS: Partial<Record<Key, number>> = { distanceM: 1, fuelRatio: 6 }
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d
 
-const samePlan = (a: HaulPlan, b: HaulPlan) => KEYS.every((k) => a[k] === b[k])
+/** Aktual kosong di file tidak menghapus aktual tersimpan, jadi tidak dihitung beda. */
+const samePlan = (old: HaulPlan, next: HaulPlan) =>
+  KEYS.every((k) => old[k] === next[k] || (k === 'reportedTon' && next[k] === null))
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b)
@@ -148,13 +156,20 @@ export function checkPlanRows(
   const seen = new Map<string, number>()
   const out = rows.map((r): HaulPlanImportRow => {
     const errors: string[] = []
-    if (!r.month) errors.push(tr('Bulan {0} tidak dikenal. Tulis seperti Jan-26.', r.label))
+    const warnings: string[] = []
+    if (!r.month) errors.push(tr('Bulan {0} tidak dikenal. Tulis sebagai teks seperti Jan-26.', r.label))
     else if (seen.has(r.month))
       errors.push(tr('Bulan ini sudah ada di baris {0}. Sisakan satu.', seen.get(r.month) as number))
     else seen.set(r.month, r.n)
     const values = {} as Record<Key, number | null>
     for (const k of KEYS) {
       const x = toNumber(r.cells[k])
+      // aktual cuma catatan klien ("-" atau rumus galat di bulan berjalan): plan bulan itu tetap bisa disimpan
+      if (k === 'reportedTon' && (x === undefined || (x !== null && x < 0))) {
+        warnings.push(tr('Kolom {0} bukan angka yang benar, dianggap kosong.', COLUMNS[k]))
+        values[k] = null
+        continue
+      }
       if (x === undefined) errors.push(tr('Kolom {0} bukan angka.', COLUMNS[k]))
       else if (x !== null && x < 0) errors.push(tr('Kolom {0} tidak boleh minus.', COLUMNS[k]))
       values[k] = x == null ? null : round(x, DECIMALS[k] ?? 2)
@@ -171,7 +186,7 @@ export function checkPlanRows(
       plan,
       status: !old ? 'new' : samePlan(old, plan) ? 'same' : 'replace',
       errors,
-      warnings: [],
+      warnings,
     }
   })
   // fuel ratio yang meleset jauh dari bulan lain biasanya salah tempel dari file kelompok lain

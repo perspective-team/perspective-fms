@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { roleAccessFileSchema } from './access'
 import { profilePath, readValidated } from './config'
-import { HAUL_GROUPS, ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
+import { BUILTIN_ROLES, HAUL_GROUPS, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
 import { haulPlanSchema } from './haul-plan'
 
 const fuelSpec = z.looseObject({
@@ -110,7 +110,7 @@ export const usersFileSchema = z.object({
     z.object({
       username: z.string(),
       name: z.string(),
-      role: z.enum(ROLES),
+      role: z.enum(BUILTIN_ROLES),
       title: z.string(),
       /** false = tidak tampil di Masuk cepat */
       quick_login: z.boolean().optional(),
@@ -259,6 +259,11 @@ export const masterFiles = {
       }),
     ).scenarios,
 } as const
+
+/** Password akun demo, sama untuk semua site: dibaca tanpa profil site (halaman login tidak punya site). */
+export function demoPassword(): string {
+  return readValidated('data/master/users.json', usersFileSchema).password_demo
+}
 
 export const siteFiles = {
   meta: () => readValidated(s('site-meta.json'), siteMetaSchema),

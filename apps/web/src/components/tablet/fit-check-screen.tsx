@@ -20,11 +20,14 @@ export function FitCheckScreen({
   name,
   onDone,
   onLeave,
+  onSessionEnded,
 }: {
   name: string
   onDone: () => void | Promise<void>
   /** sudah keluar dari unit (sesi ditutup) */
   onLeave: () => void
+  /** sesi ditutup dari luar, mis. operator diganti control room */
+  onSessionEnded: () => void
 }) {
   const [answers, setAnswers] = useState<Partial<FitAnswers>>({})
   const [honest, setHonest] = useState(false)
@@ -45,6 +48,7 @@ export function FitCheckScreen({
     } catch (e) {
       // sudah terkirim (mis. ketuk dua kali): lanjut saja
       if (e instanceof ApiError && e.code === 'FIT_CHECK_DONE') await onDone()
+      else if (e instanceof ApiError && e.status === 401) onSessionEnded()
       else setError(e instanceof ApiError ? e.message : tr('Form gagal dikirim, coba lagi'))
     } finally {
       setBusy(false)

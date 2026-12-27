@@ -3,10 +3,10 @@
 import { shiftAt } from '@fms/domain'
 import type { FeatureCollection } from 'geojson'
 import { ChevronLeft, ChevronRight, Maximize } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useRef } from 'react'
 import { StatusBadge } from '@/components/live/status-badge'
 import { PointsMap } from '@/components/map/points-map'
+import { SiteLink as Link } from '@/components/site-link'
 import { Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -24,7 +24,7 @@ const KIND_LABEL: Record<string, string> = localized({
   dashcam: 'Dashcam unit',
 })
 
-/** Lokasi CCTV di peta kecil (ikon kamera sama seperti Peta Live). */
+/** Lokasi CCTV di peta kecil (ikon kamera sama seperti Site Monitor). */
 function CameraMiniMap({ pos }: { pos: { lon: number; lat: number } }) {
   const meta = useSiteMeta()
   const points = useMemo<FeatureCollection>(
@@ -90,7 +90,7 @@ function DashcamUnitInfo({ unitId }: { unitId: string }) {
             <dd className="text-right text-ink">{ACTIVITY_LABEL[act]}</dd>
           </>
         )}
-        <dt className="text-ink-2">{tr('Speed')}</dt>
+        <dt className="text-ink-2">{tr('Kecepatan')}</dt>
         <dd className={`tabular text-right ${u.ovs ? 'text-sev-serious' : 'text-ink'}`}>
           {u.limit != null ? tr('{0} / {1} km/jam', u.spd, u.limit) : tr('{0} km/jam', u.spd)}
         </dd>
@@ -156,7 +156,7 @@ export function CameraDialog({
                 <UnitMiniMap unitId={c.id} />
                 <div className="flex flex-wrap gap-2">
                   <Button asChild size="sm" variant="secondary">
-                    <Link href={`/live?unit=${c.id}`}>{tr('Lihat di Peta Live')}</Link>
+                    <Link href={`/live?unit=${c.id}`}>{tr('Lihat di Site Monitor')}</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/units/${c.id}`}>{tr('Detail unit')}</Link>

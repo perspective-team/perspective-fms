@@ -2,7 +2,7 @@
  * Log aktivitas (Pengaturan > Log aktivitas): jenis baris, label aksi, dan ringkasan browser.
  * Dipakai halaman (klien) dan export Excel (server), jadi tanpa IO.
  */
-import { ROLE_NAMES } from '@fms/shared'
+import { ROLE_NAMES, type RoleChange } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
 
 /** Jenis baris: dari `audit_log` (login, logout, login gagal, perubahan data) dan `operator_session` (tablet). */
@@ -51,7 +51,8 @@ export type ActivitySummary = {
   tablet: number
 }
 
-export type ActivityUser = { id: string; name: string; role: string }
+/** `role` null = akun tanpa akses ke site ini. */
+export type ActivityUser = { id: string; name: string; role: string | null }
 
 /** Kontrak `GET /api/activity`. */
 export type ActivityData = {
@@ -94,6 +95,15 @@ const ACTION_LABEL: Record<string, string> = localized({
   'basemap.delete': 'Hapus peta dasar',
   'breakdown.eta': 'Ubah perkiraan selesai breakdown',
   'breakdown.hm': 'Ubah HM breakdown',
+  cutover_cycle_add: 'Tambah ritase',
+  cutover_cycle_edit: 'Ubah ritase',
+  cutover_cycle_void: 'Jangan hitung',
+  cutover_cycle_accept: 'Hitung ritase',
+  cutover_fuel: 'Ubah fuel shift',
+  cutover_session_hm: 'Ubah HM sesi operator',
+  cutover_status: 'Ubah riwayat status unit',
+  cutover_close: 'Tutup shift',
+  cutover_reopen: 'Buka lagi shift',
   delay_code_create: 'Tambah kode delay',
   delay_code_update: 'Ubah kode delay',
   delay_code_delete: 'Hapus kode delay',
@@ -120,9 +130,14 @@ const ACTION_LABEL: Record<string, string> = localized({
   operator_photo_update: 'Ganti foto operator',
   operator_photo_delete: 'Hapus foto operator',
   operator_profile_update: 'Ubah profil operator',
+  quick_login_update: 'Ubah saklar Masuk cepat',
+  fleet_limit_update: 'Ubah batas hauler per fleet',
   quick_message_create: 'Tambah pesan cepat',
   quick_message_update: 'Ubah pesan cepat',
   quick_message_delete: 'Hapus pesan cepat',
+  role_create: 'Tambah role',
+  role_update: 'Ubah role',
+  role_delete: 'Hapus role',
   road_create: 'Tambah jalan',
   road_update: 'Ubah jalan',
   road_delete: 'Hapus jalan',
@@ -141,10 +156,19 @@ const ACTION_LABEL: Record<string, string> = localized({
   site_profile_switch: 'Ganti profil site',
   unit_assign: 'Kirim penugasan unit',
   unit_assign_cancel: 'Batalkan penugasan unit',
+  unit_status_set: 'Ubah status unit dari control room',
+  unit_operator_set: 'Pilih operator unit dari control room',
+  unit_hm_set: 'Ubah HM unit',
   unit_create: 'Tambah unit',
   unit_update: 'Ubah unit',
   unit_delete: 'Hapus unit',
+  user_access: 'Ubah akses site pengguna',
   user_add: 'Tambah pengguna',
+  user_create: 'Tambah pengguna',
+  user_global_role: 'Ubah role semua site',
+  user_password_change: 'Ganti password',
+  user_password_reset: 'Reset password pengguna',
+  user_status: 'Ubah status akun',
   user_update: 'Ubah pengguna',
 })
 
@@ -156,6 +180,7 @@ const FAIL_REASON: Record<string, string> = localized({
   unknown_user: 'Username tidak terdaftar',
   wrong_password: 'Password salah',
   inactive: 'Akun nonaktif',
+  quick_login_off: 'Masuk cepat dimatikan',
   rate_limited: 'Diblokir sementara (terlalu banyak percobaan)',
 })
 
@@ -171,6 +196,16 @@ export function activityDetail(it: Pick<ActivityItem, 'kind' | 'entity' | 'entit
     const hm = typeof d.hm === 'number' ? `, HM ${d.hm}` : ''
     return `${it.entityId ?? '-'}${typeof d.shift === 'string' ? `, ${tr('shift {0}', d.shift)}` : ''}${hm}`
   }
+  // id role buatan sendiri acak (`c_1a2b3c4d`), namanya ada di data
+  if (it.kind === 'change' && it.entity === 'role') {
+    if (typeof d.name === 'string') return d.name
+    if (Array.isArray(d.changes) && d.changes.length > 0) {
+      return (d.changes as RoleChange[]).map((c) => c.roleName ?? c.roleId).join(', ')
+    }
+  }
+  if (it.kind === 'change' && it.entityId === 'fleet_limit')
+    return tr('{0} jadi {1}', String(d.from), String(d.to))
+  if (it.kind === 'change' && it.entity === 'app_setting') return d.to ? tr('Dinyalakan') : tr('Dimatikan')
   if (it.kind === 'change') return it.entityId ?? it.entity ?? ''
   return ''
 }

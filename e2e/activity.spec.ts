@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { DEVELOPER_PASSWORD, login, PASSWORD } from './helpers'
+import { DEVELOPER_PASSWORD, login, PASSWORD, s } from './helpers'
 
 // Pengaturan > Log aktivitas: cuma developer, login gagal tercatat, filter + cari + rincian + export.
 test('admin tidak bisa membuka log aktivitas', async ({ page }) => {
   await login(page, 'admin', PASSWORD)
-  expect((await page.request.get('/api/activity')).status()).toBe(403)
+  expect((await page.request.get(s('/api/activity'))).status()).toBe(403)
   await page.goto('/activity')
   await expect(page).not.toHaveURL(/\/activity/)
 })
@@ -40,7 +40,7 @@ test.describe('developer', () => {
     await expect(table.getByText('Kode aksi')).toBeVisible()
     await expect(table.getByText('login_failed', { exact: true })).toBeVisible()
 
-    const xlsx = await page.request.get(`/api/activity?period=today&kind=failed&q=${ghost}&format=xlsx`)
+    const xlsx = await page.request.get(s(`/api/activity?period=today&kind=failed&q=${ghost}&format=xlsx`))
     expect(xlsx.status()).toBe(200)
     expect(xlsx.headers()['content-disposition']).toMatch(/log-aktivitas-\d{4}-\d{2}-\d{2}\.xlsx/)
 

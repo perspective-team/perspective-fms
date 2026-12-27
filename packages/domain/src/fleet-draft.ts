@@ -15,8 +15,14 @@ export type FleetDraft = {
   haulGroup?: HaulGroup | null
 }
 
+/** Perintah pindah fleet yang belum berlaku (`fleetId` null = dilepas dari fleet). */
+export type FleetMove = { unitId: string; fleetId: string | null }
+
 export type FleetDraftContext = {
   editingId: string | null
+  /** hauler terbanyak per fleet (Pengaturan, developer) */
+  maxTrucks: number
+  moves: FleetMove[]
   fleets: {
     id: string
     name: string
@@ -54,6 +60,7 @@ export type FleetIssueCode =
   | 'truck_no_payload'
   | 'truck_unavailable'
   | 'trucks_need_active'
+  | 'too_many_trucks'
 
 export type FleetIssue = { field: FleetIssueField; code: FleetIssueCode; ref?: string; unitIds?: string[] }
 
@@ -72,6 +79,29 @@ export function truckFit(
   if (passes && !((passes[t.modelId] ?? 0) > 0)) return 'model_incompatible'
   if (!((t.payloads[material] ?? 0) > 0)) return 'no_payload'
   return 'ok'
+}
+
+/**
+ * Batas hauler per fleet, satu-satunya hitungan (editor, server, import, aktivasi). `asked` = isi fleet yang diminta.
+ * Tiap truk dihitung sekali, di fleet tujuannya: yang sedang menuju fleet ini ikut, yang sedang keluar tidak, karena
+ * tempatnya boleh langsung diisi. Batas bisa diturunkan di bawah isi fleet: tetap boleh asal tidak ditambah truk.
+ * Kembali null = boleh, selain itu truk di luar `asked` yang sedang menuju fleet ini.
+ */
+export function fleetOverLimit(p: {
+  fleetId: string | null
+  inFleet: string[]
+  asked: string[]
+  moves: FleetMove[]
+  max: number
+}): string[] | null {
+  const here = new Set(p.inFleet)
+  const asked = new Set(p.asked)
+  const coming = new Set(p.moves.filter((m) => p.fleetId && m.fleetId === p.fleetId).map((m) => m.unitId))
+  const leaving = new Set(p.moves.filter((m) => m.fleetId !== p.fleetId).map((m) => m.unitId))
+  const waiting = [...coming].filter((id) => !here.has(id) && !asked.has(id))
+  const staying = [...asked].filter((id) => !(here.has(id) && leaving.has(id)))
+  const adds = staying.some((id) => !here.has(id) && !coming.has(id))
+  return adds && staying.length + waiting.length > p.max ? waiting : null
 }
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -138,6 +168,15 @@ export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): Fleet
     if (noPayload.length) out.push({ field: 'trucks', code: 'truck_no_payload', unitIds: noPayload })
     if (unavailable.length) out.push({ field: 'trucks', code: 'truck_unavailable', unitIds: unavailable })
   }
+  const waiting = fleetOverLimit({
+    fleetId: ctx.editingId,
+    inFleet: ctx.trucks.filter((t) => t.fleetId && t.fleetId === ctx.editingId).map((t) => t.unitId),
+    asked: d.truckIds,
+    moves: ctx.moves,
+    max: ctx.maxTrucks,
+  })
+  if (waiting)
+    out.push({ field: 'trucks', code: 'too_many_trucks', ref: String(ctx.maxTrucks), unitIds: waiting })
   if (d.truckIds.length > 0 && !d.isActive) out.push({ field: 'trucks', code: 'trucks_need_active' })
   return out
 }

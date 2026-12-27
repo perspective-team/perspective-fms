@@ -11,7 +11,7 @@ import { CLOCK_OPTIONS, normalizeClock } from './time'
 
 /**
  * Input jam `HH:MM`: ketik bebas (`7`, `730`, `7.30`, dinormalisasi saat blur) atau pilih dari daftar
- * tiap 15 menit. Error di bawah input (`aria-describedby`), selain itu hint.
+ * tiap 15 menit. `compact` = labelnya cuma untuk pembaca layar, untuk filter yang sempit. Error di bawah input (`aria-describedby`), selain itu hint.
  */
 export function TimeField({
   id,
@@ -22,6 +22,7 @@ export function TimeField({
   hint,
   onBlur,
   required,
+  compact,
 }: {
   id: string
   label: string
@@ -31,6 +32,7 @@ export function TimeField({
   hint?: string | null
   onBlur?: () => void
   required?: boolean
+  compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const normalized = normalizeClock(value)
@@ -81,15 +83,17 @@ export function TimeField({
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-label font-medium text-ink-2">
+      <label htmlFor={id} className={cn('text-label font-medium text-ink-2', compact && 'sr-only')}>
         <LabelText required={required}>{label}</LabelText>
       </label>
-      <Popover open={open} onOpenChange={setOpen}>
+      {/* modal: daftar tetap bisa di-scroll di dalam Dialog */}
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
             className={cn(
-              'flex h-10 items-stretch rounded-control border bg-surface-2 transition-colors',
+              'flex items-stretch rounded-control border bg-surface-2 transition-colors',
               'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-line',
+              compact ? 'h-9' : 'h-10',
               error ? 'border-st-breakdown' : 'border-line focus-within:border-accent-line',
             )}
           >
@@ -110,13 +114,19 @@ export function TimeField({
                 if (n && n !== value) onChange(n)
                 onBlur?.()
               }}
-              className="min-w-0 flex-1 bg-transparent px-3 text-section font-medium tabular-nums text-ink outline-none placeholder:text-ink-3"
+              className={cn(
+                'min-w-0 flex-1 bg-transparent px-3 tabular-nums text-ink outline-none placeholder:font-normal placeholder:text-ink-3',
+                compact ? 'text-dense' : 'text-section font-medium',
+              )}
             />
             <PopoverTrigger asChild>
               <button
                 type="button"
                 aria-label={tr('Pilih jam')}
-                className="flex w-10 shrink-0 items-center justify-center border-l border-line text-ink-2 outline-none hover:bg-surface-3 hover:text-ink focus-visible:bg-surface-3 focus-visible:text-ink"
+                className={cn(
+                  'flex shrink-0 items-center justify-center border-l border-line text-ink-2 outline-none hover:bg-surface-3 hover:text-ink focus-visible:bg-surface-3 focus-visible:text-ink',
+                  compact ? 'w-9' : 'w-10',
+                )}
               >
                 <Clock className="size-4" aria-hidden />
               </button>

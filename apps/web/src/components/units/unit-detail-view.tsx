@@ -2,16 +2,18 @@
 
 import type { AccessKey } from '@fms/shared'
 import { ChevronLeft, Lock } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useMemo } from 'react'
 import { PageBody } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState } from '@/components/states/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { useReadOnly } from '@/lib/read-only'
+import { useSiteRouter } from '@/lib/site-router'
 import { allowedTabs, pickPeriod, pickTab, TAB_LABEL } from '@/lib/units'
 import { TabFuel } from './tab-fuel'
 import { TabHistory } from './tab-history'
@@ -22,8 +24,9 @@ import { UnitLiveColumn } from './unit-live-column'
 
 /** Halaman detail unit: kolom kiri live, kanan periode + tab. Tab dan periode disimpan di URL. */
 export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessKey[] }) {
+  const readOnly = useReadOnly()
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useSiteRouter()
   const tabs = allowedTabs(keys)
   const tab = pickTab(sp.get('tab'), tabs)
   const spKey = sp.toString()
@@ -53,7 +56,7 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
         <UnitLiveColumn
           unitId={unitId}
           canChat={keys.includes('chat')}
-          canDispatch={keys.includes('dispatch')}
+          canDispatch={!readOnly && keys.includes('dispatch')}
           canPlayback={keys.includes('playback')}
         />
 

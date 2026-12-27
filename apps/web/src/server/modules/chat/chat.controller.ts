@@ -11,18 +11,18 @@ export async function conversationsController() {
 
 export async function messagesController(rawId: string) {
   await requireAccess('chat')
-  return ok(await service.messages(conversationIdSchema.parse(decodeURIComponent(rawId))))
+  return ok(await service.messages(conversationIdSchema.parse(rawId)))
 }
 
 export async function sendController(req: Request, rawId: string) {
   const user = await requireAccess('chat')
-  const id = conversationIdSchema.parse(decodeURIComponent(rawId))
+  const id = conversationIdSchema.parse(rawId)
   return ok(await service.sendFromDispatcher(id, await parseJson(req, sendMessageSchema), user.userId), 201)
 }
 
 export async function readController(rawId: string) {
   await requireAccess('chat')
-  return ok(await service.read(conversationIdSchema.parse(decodeURIComponent(rawId)), 'dispatcher'))
+  return ok(await service.read(conversationIdSchema.parse(rawId), 'dispatcher'))
 }
 
 export async function broadcastController(req: Request) {

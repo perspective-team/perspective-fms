@@ -7,21 +7,24 @@ import {
   accessLockedFor,
   accessLockedTo,
   accessMapFromSeed,
+  CUSTOM_BASE_ROLES,
   ROLE_NAMES,
   type RoleAccessSeedEntry,
   roleAccessSeedEntrySchema,
 } from './access'
 import { KEYS } from './channels'
-import { ROLES, type Role } from './domain-enums'
+import { BUILTIN_ROLES, type BuiltinRole } from './domain-enums'
 import { usersFileSchema } from './master'
 
-const SEED: Record<Role, RoleAccessSeedEntry> = {
+const SEED: Record<BuiltinRole, RoleAccessSeedEntry> = {
   dispatcher: { home: 'live', keys: ['live', 'overview'] },
   safety: { home: 'live', keys: ['live', 'alerts'] },
   manager: { home: 'overview', keys: ['live', 'overview'] },
   maintenance: { home: 'maintenance', keys: ['maintenance'] },
   admin: { home: 'live', keys: ['live'] },
+  central_admin: { home: 'live', keys: ['live'] },
   developer: { full_access: true, home: 'live' },
+  owner: { home: 'overview', keys: ['overview'] },
 }
 
 describe('katalog hak akses', () => {
@@ -31,19 +34,21 @@ describe('katalog hak akses', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('access terkunci ke admin + developer, kunci lain bebas', () => {
-    expect(accessLockedTo('access')).toEqual(['admin', 'developer'])
+  it('access terkunci ke admin, central_admin, developer; kunci lain bebas', () => {
+    expect(accessLockedTo('access')).toEqual(['admin', 'central_admin', 'developer'])
     expect(accessLockedFor('access', 'admin')).toBe(false)
     expect(accessLockedFor('access', 'dispatcher')).toBe(true)
     expect(accessLockedTo('activity')).toEqual(['developer'])
     expect(accessLockedFor('activity', 'admin')).toBe(true)
+    expect(accessLockedFor('activity', 'central_admin')).toBe(true)
     for (const k of ACCESS_KEYS) if (k !== 'access' && k !== 'activity') expect(accessLockedTo(k)).toBeNull()
     expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
   })
 
   it('nama role lengkap untuk semua role, termasuk developer', () => {
-    expect(Object.keys(ROLE_NAMES)).toEqual([...ROLES])
-    expect(ROLES).toContain('developer')
+    expect(Object.keys(ROLE_NAMES)).toEqual([...BUILTIN_ROLES])
+    expect(BUILTIN_ROLES).toContain('developer')
+    expect(CUSTOM_BASE_ROLES).not.toContain('owner')
   })
 
   it('skema entri seed', () => {
@@ -82,6 +87,7 @@ describe('katalog hak akses', () => {
           'geofences',
           'site_editor',
           'maintenance',
+          'cutover',
           'performance',
           'production',
           'fuel',
@@ -135,13 +141,39 @@ describe('katalog hak akses', () => {
         homeKey: 'live',
         keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
       },
+      central_admin: {
+        fullAccess: false,
+        homeKey: 'live',
+        keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
+      },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
+      owner: {
+        fullAccess: false,
+        homeKey: 'overview',
+        keys: [
+          'live',
+          'units',
+          'overview',
+          'alerts',
+          'attendance',
+          'operators',
+          'cameras',
+          'geofences',
+          'maintenance',
+          'performance',
+          'production',
+          'fuel',
+          'safety',
+          'playback',
+          'reports',
+        ],
+      },
     })
-    expect(map.admin.keys).toHaveLength(22)
-    expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
+    expect(map.admin.keys).toHaveLength(23)
+    expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Editor')
     expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
       group: 'controlling',
-      label: 'Site Editor',
+      label: 'Site Editor (Editor view)',
     })
   })
 

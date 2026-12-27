@@ -5,6 +5,7 @@ import { Cctv, VideoOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 
 export type CameraTile = {
@@ -26,6 +27,7 @@ function useSecondTick() {
 
 function Clock() {
   useSecondTick()
+  if (!useMounted()) return <span className="inline-block w-24">&nbsp;</span>
   return (
     <span className="tabular">
       {fmtTimeSec(siteNow())} {tzLabel()}
@@ -36,6 +38,7 @@ function Clock() {
 /** Jam live gaya CCTV, ukuran ikut lebar layar kamera (cqw) supaya sebanding dengan nama yang tertempel di video. */
 function CctvClock() {
   useSecondTick()
+  if (!useMounted()) return null
   return (
     <span className="absolute top-[2cqw] left-[2cqw] font-mono text-[3.3cqw] leading-none text-video-ink tabular [paint-order:stroke_fill] [-webkit-text-stroke:0.3cqw_var(--video-casing)]">
       {fmtDateTimeSec(siteNow())} {tzLabel()}

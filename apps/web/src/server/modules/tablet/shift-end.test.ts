@@ -46,7 +46,14 @@ vi.mock('@/server/db', () => ({
 }))
 
 const destroy = vi.fn()
-const cookie = { destroy, save: async () => {}, unitId: 'DT-101', operatorId: 'OPR-1001', sessionId: 0 }
+const cookie = {
+  destroy,
+  save: async () => {},
+  siteId: 'bka',
+  unitId: 'DT-101',
+  operatorId: 'OPR-1001',
+  sessionId: 0,
+}
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
 
 const openBreakdown = vi.fn<(unitId: string) => Promise<number | null>>(async () => null)
@@ -97,7 +104,7 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
       VALUES (${DT}, 'operating', ${at('06:00')}, NULL, 'auto', ${DAY}, 'DS')`
     const sessionId = row?.id ?? 0
     cookie.sessionId = sessionId
-    return { t: { unitId: DT, operatorId: OPR, sessionId }, sessionId }
+    return { t: { siteId: 'bka', unitId: DT, operatorId: OPR, sessionId }, sessionId }
   }
 
   const rowOf = async (sql: Db, id: number) => {

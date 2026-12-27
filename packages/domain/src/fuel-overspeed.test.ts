@@ -46,7 +46,7 @@ describe('level tangki', () => {
   })
 })
 
-describe('BBM', () => {
+describe('Fuel', () => {
   it('rekonsiliasi SCN-03: isi 640 L, terbakar 520 L = 18,8%', () => {
     expect(refuelDeviationPct(640, 520)).toBeCloseTo(18.75, 2)
   })

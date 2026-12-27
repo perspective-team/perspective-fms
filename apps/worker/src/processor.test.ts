@@ -1,6 +1,7 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import { type Db, insertAlertOnce } from '@fms/db'
 import { shiftAt } from '@fms/domain'
+import { channelsFor } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -54,7 +55,7 @@ function liveUnit(id: string, over: Partial<LiveUnit>): LiveUnit {
   }
 }
 
-function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>) {
+function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>, redis = {} as Redis) {
   const ctx = {
     units: new Map(
       units.map((u) => [
@@ -74,7 +75,7 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
     interpreter: { process: vi.fn(() => interpretation ?? null) },
   } as unknown as Ctx
   const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
-  const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
+  const p = new Processor(ctx, {} as Db, redis, writer, { channels: channelsFor('bka'), saveIntervalS: 5 })
   p.dispatch = new Dispatch(ctx, {} as Db, writer, vi.fn())
   for (const u of units) p.units.set(u.id, u)
   return p
@@ -112,6 +113,20 @@ const resolved = (unitId: string, n: number) =>
     breakdownId: n,
     status: 'resolved',
   }) as const
+
+describe('Processor: publikasi', () => {
+  it('event UI dikirim ke channel site worker', () => {
+    const publish = vi.fn(async () => 1)
+    const p = makeProcessor([], undefined, { publish } as unknown as Redis)
+    p.live = true
+    const ev = { type: 'site_changed', data: { kind: 'fleets', id: 'F1' } } as const
+    p.publish(ev, 'DT-101')
+    expect(publish.mock.calls).toEqual([
+      ['bka:ui:events', JSON.stringify(ev)],
+      ['bka:ui:unit:DT-101', JSON.stringify(ev)],
+    ])
+  })
+})
 
 describe('Processor: breakdown selesai', () => {
   it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan (sesi ditutup saat perbaikan selesai) Standby S14', async () => {
@@ -196,7 +211,7 @@ describe('Processor: tiba di tujuan perintah', () => {
     )
   })
 
-  it('muatan truk diteruskan ke dispatch (pemicu Next to dump)', () => {
+  it('muatan truk diteruskan ke dispatch (pemicu Next to dump), juga menurut front saja', () => {
     const interp = interpretation({ x: 5, y: 0 })
     const p = makeProcessor([liveUnit('DT-103', {})], interp)
     const onLoad = vi.spyOn(p.dispatch as Dispatch, 'onLoadState')
@@ -204,9 +219,42 @@ describe('Processor: tiba di tujuan perintah', () => {
     interp.loaded = true
     interp.ts = TS + 65_000
     p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString() } as never)
+    const payload = 0
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString(), payload } as never)
     expect(onLoad.mock.calls).toEqual([
-      ['DT-103', false, TS + 60_000],
-      ['DT-103', true, TS + 65_000],
+      ['DT-103', false, TS + 60_000, false],
+      ['DT-103', true, TS + 65_000, true],
+      ['DT-103', false, TS + 65_000, true],
+    ])
+  })
+})
+
+describe('Processor: ritase tercatat', () => {
+  it.each([
+    [undefined, null],
+    [0, false],
+    [85.2, true],
+  ])('muatan %s: dump diperiksa sebelum ritase dihitung, dengan sensor %s', (payload, sensor) => {
+    const cycle = {
+      status: 'valid',
+      suspectReason: null,
+      loadGeofenceId: 'GF-LZ-01',
+      loaderUnitId: null,
+      materialCode: 'OB',
+      dumpGeofenceId: 'GF-DZ-T1',
+      dumpArriveAt: TS + 30_000,
+      dumpEndAt: TS + 60_000,
+    }
+    const p = makeProcessor([liveUnit('DT-101', {})], { ...interpretation({ x: 5, y: 0 }), cycle })
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    Object.assign(ctx, { materials: new Map(), payloads: [] })
+    const calls: unknown[][] = []
+    vi.spyOn(p.dispatch as Dispatch, 'onDumped').mockImplementation((...a) => void calls.push(['dump', ...a]))
+    vi.spyOn(p.dispatch as Dispatch, 'onCycle').mockImplementation((...a) => void calls.push(['cycle', ...a]))
+    p.handleTelemetry({ v: 1, unitId: 'DT-101', ts: new Date(TS + 60_000).toISOString(), payload } as never)
+    expect(calls).toEqual([
+      ['dump', 'DT-101', cycle, sensor],
+      ['cycle', 'DT-101', 'F1', TS + 60_000],
     ])
   })
 })
@@ -364,7 +412,7 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
       },
       end,
     )
-    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end, undefined)
+    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
   })
 })
 
@@ -392,6 +440,21 @@ describe('Processor: jam data mundur', () => {
     const w = (p as unknown as { writer: DbWriter }).writer
     expect(w.enqueue).toHaveBeenCalledTimes(1)
     expect(u.since).toBe(s.end.getTime())
+  })
+
+  it('potongan ganti shift saat Operasi tercatat auto, bukan tombol operator', () => {
+    const s = shiftAt(new Date(TS))
+    const u = liveUnit('DT-101', {
+      hasOpenLog: true,
+      logShiftKey: `${s.shiftDate}:${s.code}`,
+      opSource: 'tablet',
+    })
+    const p = makeProcessor([u])
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    const transition = vi.spyOn(p as any, 'transition')
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).splitAtShift(u, s.end.getTime() + 1000)
+    expect(transition.mock.calls[0]?.at(-1)).toBe('auto')
   })
 })
 
@@ -433,6 +496,85 @@ describe('Processor.liteUnits', () => {
       ignition: true,
       fuelLevelL: 471.3,
     } as never)
-    expect(p.liteUnits('2026-11-11:DS')[0]).toMatchObject({ fuel: 62, fuelL: 471 })
+    expect(p.liteUnits('2026-11-11:DS')[0]).toMatchObject({ fuel: 62, fuelL: 471, hm: null, payload: null })
+  })
+})
+
+describe('Processor: kiriman tertunda tablet', () => {
+  const set = (s: number, reasonCode: string, over: Record<string, unknown>) =>
+    ({
+      type: 'status_set',
+      ts: new Date(TS + s * 1000).toISOString(),
+      actor: 'x',
+      unitId: 'DT-103',
+      status: 'standby',
+      reasonCode,
+      source: 'tablet',
+      ...over,
+    }) as never
+
+  it('tidak menimpa status control room yang lebih baru, tapi berlaku kalau memang lebih baru', async () => {
+    const p = makeProcessor([liveUnit('DT-103', {})])
+    await p.handleOps(set(60, 'S02', { source: 'dispatcher' }))
+    await p.handleOps(set(30, 'S01', { queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S02')
+    await p.handleOps(set(90, 'S03', { queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S03')
+  })
+
+  it('tidak menimpa status sesudah control room menyelesaikan breakdown', async () => {
+    const p = makeProcessor([
+      liveUnit('DT-103', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
+    ])
+    const done = resolved('DT-103', 1) as { ts: string }
+    await p.handleOps(done as never)
+    await p.handleOps(set(0, 'S01', { ts: new Date(Date.parse(done.ts) - 1000).toISOString(), queued: true }))
+    expect(p.units.get('DT-103')?.opReason).toBe('S06')
+  })
+})
+
+describe('Processor: perubahan dari control room', () => {
+  const drive = (p: Processor, s: number, speedKmh: number, hm?: number) =>
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + s * 1000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh,
+      headingDeg: 0,
+      ignition: true,
+      hm,
+    } as never)
+  const standbyAlerts = (p: Processor) =>
+    vi
+      .mocked((p as unknown as { writer: DbWriter }).writer.enqueue)
+      .mock.calls.filter(([name]) => name === 'alert').length
+
+  it('koreksi HM dari control room ditambahkan ke HM alat', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    const info = (p as unknown as { ctx: Ctx }).ctx.units.get('DT-103')
+    if (info) info.hmOffset = 19.6
+    drive(p, 60, 0, 100.4)
+    expect(p.units.get('DT-103')?.hm).toBeCloseTo(120)
+  })
+
+  it('Standby dari control room tapi unit jalan lebih dari 1 menit: satu alert, status tetap Standby', () => {
+    const unit = liveUnit('DT-103', { opStatus: 'standby', opReason: 'S06', opSource: 'dispatcher' })
+    const interp = interpretation({ x: 5, y: 0 })
+    const p = makeProcessor([unit], interp)
+    const at = (s: number, v: number) => {
+      interp.ts = TS + s * 1000
+      drive(p, s, v)
+    }
+    at(10, 20)
+    at(50, 0) // berhenti: hitungan mulai lagi
+    at(60, 20)
+    at(110, 20)
+    expect(standbyAlerts(p)).toBe(0)
+    at(125, 20)
+    at(200, 20)
+    expect(standbyAlerts(p)).toBe(1)
+    expect(p.units.get('DT-103')?.status).toBe('standby')
   })
 })

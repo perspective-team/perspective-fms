@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const schema = z.object({
-  DATABASE_URL: z.string().min(1),
+  FMS_SITE: z.string().min(1),
   REDIS_URL: z.string().min(1),
   TELEMETRY_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(3),
   /** simpan jejak telemetri tiap N detik per unit */

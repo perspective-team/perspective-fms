@@ -12,8 +12,7 @@ import {
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCheck, MapPin, MessageSquare, MessageSquarePlus, UserPlus } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
@@ -21,6 +20,7 @@ import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SearchSelect } from '@/components/ui/search-select'
@@ -30,6 +30,9 @@ import { localized, tr } from '@/lib/i18n'
 import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
+import { useSiteRouter } from '@/lib/site-router'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
@@ -48,6 +51,7 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
       fatigue: 'Fatigue operator',
       fit_to_work: 'Operator belum fit',
       left_dump_loaded: 'Keluar area buang bermuatan',
+      standby_moving: 'Bergerak saat Standby',
       system: 'Sistem',
     }),
   ),
@@ -113,7 +117,7 @@ const SORT_FN: Record<Sort, (a: AlertLite, b: AlertLite) => number> = {
 }
 
 export function AlertsView() {
-  const router = useRouter()
+  const router = useSiteRouter()
   const params = useSearchParams()
   const qc = useQueryClient()
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')
@@ -146,6 +150,7 @@ export function AlertsView() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu perubahan alert live
   useEffect(() => reload.trigger(), [liveAlerts, reload])
 
+  const readOnly = useReadOnly()
   const items = (list.data?.items ?? [])
     .filter((a) => matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]))
     .sort(SORT_FN[sort])
@@ -155,9 +160,11 @@ export function AlertsView() {
   return (
     <PageBody>
       <PageHeader
-        title="Alert Center"
+        title="Fleet Update"
         description={tr(
-          'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
+          readOnly
+            ? 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail.'
+            : 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
         )}
         actions={
           list.data ? (
@@ -233,14 +240,14 @@ export function AlertsView() {
 
       {list.isPending ? (
         <LoadingRows rows={8} />
-      ) : list.isError ? (
+      ) : failed(list) ? (
         <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
       ) : list.data.items.length === 0 ? (
         <EmptyState
           icon={Bell}
           title={filter === 'open' ? tr('Tidak ada alert terbuka') : tr('Belum ada alert di periode ini')}
           description={tr(
-            'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.',
+            'Breakdown dari tablet, overspeed, anomali fuel, dan pelanggaran zona akan muncul di sini begitu terjadi.',
           )}
         />
       ) : items.length === 0 ? (
@@ -316,6 +323,7 @@ export function AlertsView() {
 
 /** Pintasan chat ke tablet unit (halaman Chat, percakapan unit). Klik tidak membuka detail baris. */
 function ChatLink({ unitId }: { unitId: string }) {
+  if (useReadOnly()) return null
   return (
     <Button asChild size="icon-sm" variant="ghost" className="size-7">
       <Link
@@ -333,6 +341,7 @@ function ChatLink({ unitId }: { unitId: string }) {
 
 function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   const [note, setNote] = useState('')
   const [assignee, setAssignee] = useState('')
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
@@ -387,6 +396,11 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
     : OTHER_ASSIGNEES.map((a) => ({ value: a, label: a }))
   const pick = options.some((o) => o.value === assignee) ? assignee : (options[0]?.value ?? '')
   const canAssign = !bd || assignMode !== null
+  const mechanicNow = bd?.assignedTo ? (
+    <p className="text-dense text-ink-2">
+      {tr('Mekanik saat ini')}: <span className="font-semibold text-ink">{bd.assignedTo}</span>
+    </p>
+  ) : null
 
   return (
     <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()}>
@@ -457,7 +471,9 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 <PayloadRows type={d.type} payload={d.payload} />
               </dl>
 
-              {!done ? (
+              {done ? null : readOnly ? (
+                mechanicNow
+              ) : (
                 <div className="flex flex-col gap-3 rounded-control border border-line p-3">
                   <div className="flex flex-wrap gap-2">
                     {d.status === 'open' ? (
@@ -483,12 +499,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       </Button>
                     ) : null}
                   </div>
-                  {bd?.assignedTo ? (
-                    <p className="text-dense text-ink-2">
-                      {tr('Mekanik saat ini')}:{' '}
-                      <span className="font-semibold text-ink">{bd.assignedTo}</span>
-                    </p>
-                  ) : null}
+                  {mechanicNow}
                   {canAssign ? (
                     <div className="flex gap-2">
                       <SearchSelect<string>
@@ -522,26 +533,33 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     </p>
                   ) : null}
                 </div>
-              ) : null}
+              )}
 
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
-                }}
-              >
-                <input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder={tr('Tambah catatan penanganan')}
-                  aria-label={tr('Catatan')}
-                  className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
-                />
-                <Button type="submit" size="sm" variant="secondary" disabled={!note.trim() || act.isPending}>
-                  <MessageSquarePlus /> {tr('Catat')}
-                </Button>
-              </form>
+              {readOnly ? null : (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
+                  }}
+                >
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={tr('Tambah catatan penanganan')}
+                    aria-label={tr('Catatan')}
+                    className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="secondary"
+                    disabled={!note.trim() || act.isPending}
+                  >
+                    <MessageSquarePlus /> {tr('Catat')}
+                  </Button>
+                </form>
+              )}
 
               <section aria-label="Timeline">
                 <h3 className="mb-2 text-ui font-semibold text-ink">Timeline</h3>
@@ -577,7 +595,7 @@ function PayloadRows({ type, payload }: { type: AlertType; payload: Record<strin
     return (
       <>
         <div>
-          <dt className="text-label text-ink-2">{tr('Speed tertinggi')}</dt>
+          <dt className="text-label text-ink-2">{tr('Kecepatan tertinggi')}</dt>
           <dd className="tabular font-semibold text-sev-serious">
             {tr('{0} km/jam', fmtNumber(n('maxSpeedKmh')))}
           </dd>

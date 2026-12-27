@@ -7,7 +7,6 @@ import {
   type ShiftScheduleVersion,
   scheduleStatus,
   scheduleToWire,
-  setShiftSchedule,
   shiftAtIn,
   trimSchedule,
   versionToWire,
@@ -22,18 +21,15 @@ import type {
   ShiftVersionRow,
   ShiftVersionStatus,
 } from '@/lib/shifts'
+import { afterCommit } from '../../after-commit'
 import { db } from '../../db'
 import { AppError } from '../../http'
-import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
-import { invalidateShiftSchedule, syncShiftSchedule } from '../../shift-schedule'
+import { invalidateShiftSchedule, setSiteSchedule, syncShiftSchedule } from '../../shift-schedule'
 import { siteNow } from '../units/units.controller'
 import * as repo from './shifts.repository'
 import type { SaveShiftChangeInput } from './shifts.schema'
-
-/** Batas tunggu tiap pemberitahuan setelah simpan; DB sudah tersimpan, proses lain menyusul lewat versi. */
-const NOTIFY_TIMEOUT_MS = 1_000
 
 function ishomaWindow(): number {
   return ishomaWindowMinutes(loadSiteConfig())
@@ -183,17 +179,6 @@ export async function cancelScheduled(actor: string, sql: Db = db()): Promise<Sh
   return overview(sql)
 }
 
-function notify(p: () => Promise<unknown>, what: string): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what}: lewat ${NOTIFY_TIMEOUT_MS} ms`)), NOTIFY_TIMEOUT_MS)
-  })
-  return Promise.race([Promise.resolve().then(p), timeout])
-    .then(() => undefined)
-    .catch((err) => logger.warn({ err }, `jadwal shift tersimpan, ${what} gagal`))
-    .finally(() => clearTimeout(timer))
-}
-
 /**
  * Sebarkan jadwal baru (urutan tetap): versi Redis naik, salinan JSON untuk simulator, worker lewat
  * `evt:ops`, simulator lewat `cmd:sim`, browser lewat `site_changed`, lalu proses web ini.
@@ -201,15 +186,16 @@ function notify(p: () => Promise<unknown>, what: string): Promise<void> {
 async function afterChange(sql: Db, now: Date, actor: string): Promise<void> {
   const s: ShiftSchedule = await loadShiftSchedule(sql)
   invalidateShiftSchedule()
-  await notify(() => redis().incr(KEYS.shiftScheduleVersion), 'naikkan versi')
-  await notify(() => redis().set(KEYS.shiftSchedule, JSON.stringify(scheduleToWire(s))), 'tulis salinan')
-  await notify(
-    () => publishOps({ type: 'shift_schedule_changed', ts: now.toISOString(), actor }),
-    'kirim ke worker',
+  await afterCommit('versi jadwal shift', () => redis().incr(KEYS.shiftScheduleVersion))
+  await afterCommit('salinan jadwal shift', () =>
+    redis().set(KEYS.shiftSchedule, JSON.stringify(scheduleToWire(s))),
   )
-  await notify(() => sendSim({ cmd: 'shift_schedule' }), 'kirim ke simulator')
-  await notify(() => publishUi({ type: 'site_changed', data: { kind: 'shifts' } }), 'kirim event')
-  setShiftSchedule(s)
+  await afterCommit('kabar jadwal shift ke worker', () =>
+    publishOps({ type: 'shift_schedule_changed', ts: now.toISOString(), actor }),
+  )
+  await afterCommit('kabar jadwal shift ke simulator', () => sendSim({ cmd: 'shift_schedule' }))
+  await afterCommit('kabar jadwal shift', () => publishUi({ type: 'site_changed', data: { kind: 'shifts' } }))
+  setSiteSchedule(s)
 }
 
 /** Jadwal untuk browser: versi yang berlaku sekarang + sesudahnya. */

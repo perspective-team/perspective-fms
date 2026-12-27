@@ -13,7 +13,7 @@ import { StatusBadge } from './status-badge'
 
 export type UnitHover = { id: string; x: number; y: number; w: number; h: number }
 
-/** Store terpisah supaya gerak mouse cuma me-render kartu ini, bukan seluruh Peta Live. */
+/** Store terpisah supaya gerak mouse cuma me-render kartu ini, bukan seluruh Site Monitor. */
 export const useUnitHover = create<{ hover: UnitHover | null }>(() => ({ hover: null }))
 export const setUnitHover = (hover: UnitHover | null) => useUnitHover.setState({ hover })
 
@@ -94,7 +94,7 @@ export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
             <dd className="text-right text-ink">{ACTIVITY_LABEL[act]}</dd>
           </>
         )}
-        <dt className="text-ink-2">{tr('Speed')}</dt>
+        <dt className="text-ink-2">{tr('Kecepatan')}</dt>
         <dd className={`tabular text-right ${u.ovs ? 'text-sev-serious' : 'text-ink'}`}>
           {u.limit != null ? tr('{0} / {1} km/jam', u.spd, u.limit) : tr('{0} km/jam', u.spd)}
         </dd>

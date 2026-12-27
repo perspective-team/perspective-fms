@@ -244,7 +244,15 @@ export const useUnits = create<UnitsState>((set) => ({
         const prev = s.units[u.id]
         if (prev && sameLite(prev, u)) continue
         units ??= { ...s.units }
-        units[u.id] = { ...prev, ...u }
+        // batas speed dan awal status cuma ada di snapshot: ikuti pesan ringkas, kalau tidak panel unit menampilkan nilai
+        // saat halaman dibuka. Worker memulai `since` baru di pergantian status, alasan, atau aktivitas.
+        const same = prev && prev.st === u.st && prev.rs === u.rs && prev.act === u.act
+        units[u.id] = {
+          ...prev,
+          ...u,
+          limit: u.lim ?? null,
+          since: same || !prev ? prev?.since : siteNow().toISOString(),
+        }
       }
       return units ? { units, version: s.version + 1 } : s
     }),

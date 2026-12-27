@@ -15,12 +15,12 @@
     },
     {
       "id": "SCN-05",
-      "title": "Antri panjang di EX-02",
+      "title": "Antre panjang di EX-02",
       "unit_id": null,
       "kind": "dispatch_suggestion",
       "summary": "Sistem membandingkan match factor semua fleet dan memberi saran pindah truk dari fleet yang antri ke fleet yang excavatornya menunggu.",
       "params": {},
-      "talking_point": "Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve."
+      "talking_point": "Ini bagian Controlling: bukan hanya liat, tapi sistem kasih saran dan dispatcher tinggal approve."
     }
   ]
 }
