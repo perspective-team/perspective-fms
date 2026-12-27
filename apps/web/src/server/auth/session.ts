@@ -53,10 +53,14 @@ export async function controlSession() {
   return getIronSession<Partial<SessionCookie>>(await cookies(), controlSessionOptions())
 }
 
+/** Sesi yang diperpanjang terus tetap berakhir sekian lama sesudah login: cookie yang dicuri tidak berlaku selamanya. */
+export const RENEW_MAX_MS = 30 * 24 * 3_600_000
+
 /** Perpanjang masa berlaku cookie yang sedang dipakai, paling sering sekali sejam. Akun dan password tetap dicek tiap request. */
 export async function renewSession(now = Date.now()): Promise<void> {
   const session = await controlSession()
-  if (!session.userId || now - (session.renewedAt ?? 0) < 3_600_000) return
+  if (!session.userId || now - (session.loginAt ?? 0) > RENEW_MAX_MS) return
+  if (now - (session.renewedAt ?? 0) < 3_600_000) return
   session.renewedAt = now
   await session.save()
 }

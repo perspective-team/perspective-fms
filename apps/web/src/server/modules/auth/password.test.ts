@@ -108,6 +108,7 @@ describe.skipIf(skip)('ganti password wajib (DB sungguhan)', () => {
       expect(await unsealData(jar.get('fms_session') ?? '', { password: SECRET })).toEqual({
         userId: 'uji.ganti',
         pw: passwordStamp(r.passwordHash),
+        loginAt: expect.any(Number),
       })
       // tanpa IP dan perangkat: baris ini disimpan terus, tidak seperti baris login
       expect(await audits(sql)).toEqual([

@@ -21,7 +21,8 @@ vi.mock('../site-context', async (orig) => ({
   requestSite: async () => ({ id: site, name: site, redisDb: 13 }),
 }))
 
-const { currentAccount, currentUser, requireAccount, requireUser, userForSite } = await import('./session')
+const { currentAccount, currentUser, RENEW_MAX_MS, renewSession, requireAccount, requireUser, userForSite } =
+  await import('./session')
 const { accountSites, activeAccount, passwordStamp } = await import('../sites')
 const { handleGlobal, ok, toErrorResponse } = await import('../http')
 
@@ -62,6 +63,24 @@ async function refusal(): Promise<{ status: number; body: unknown }> {
 beforeEach(() => {
   site = 'uja'
   cookie = signedIn('uji.disp')
+})
+
+it('perpanjang sesi: paling sering sekali sejam, berakhir 30 hari sesudah login, cookie tanpa waktu login tidak', async () => {
+  const save = vi.fn()
+  const HOUR = 3_600_000
+  const login = 1_000 * 24 * HOUR
+  cookie = { ...signedIn('uji.disp'), loginAt: login, save }
+  await renewSession(login + HOUR)
+  await renewSession(login + 1.5 * HOUR)
+  expect(save).toHaveBeenCalledTimes(1)
+  await renewSession(login + 2 * HOUR)
+  expect(save).toHaveBeenCalledTimes(2)
+  await renewSession(login + RENEW_MAX_MS + 1)
+  cookie = { ...signedIn('uji.disp'), save }
+  await renewSession(login)
+  cookie = { loginAt: login, save }
+  await renewSession(login)
+  expect(save).toHaveBeenCalledTimes(2)
 })
 
 describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {

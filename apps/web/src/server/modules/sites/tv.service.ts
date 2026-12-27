@@ -1,6 +1,14 @@
 import 'server-only'
-import { fmtTime, hourSlotLabels, perHourSlots, pickKpiMaterials, tzLabel } from '@fms/domain'
-import { type BuiltinRole, KEYS, type KpiShift, TV_FRESH_S, type TvSite, type UnitLite } from '@fms/shared'
+import { canAccess, fmtTime, hourSlotLabels, perHourSlots, pickKpiMaterials, tzLabel } from '@fms/domain'
+import {
+  type AccessKey,
+  type BuiltinRole,
+  KEYS,
+  type KpiShift,
+  TV_FRESH_S,
+  type TvSite,
+  type UnitLite,
+} from '@fms/shared'
 import { getRoleAccess } from '../../auth/access'
 import { redis } from '../../redis'
 import { perSite, runWithSite } from '../../site-context'
@@ -13,6 +21,9 @@ const HOUR_MS = 3_600_000
 /** Grafik cuma menampilkan jam yang sudah selesai, jadi tidak perlu dihitung ulang tiap layar memuat. */
 const HOURLY_TTL_MS = 60_000
 const TV_ALERTS = 3
+/** Hak menu yang sama dengan `GET /api/alerts` dan halaman yang menampilkan produksi per jam. */
+const ALERT_KEYS: AccessKey[] = ['alerts', 'live', 'safety', 'maintenance']
+const HOURLY_KEYS: AccessKey[] = ['overview', 'performance', 'production', 'reports']
 
 type Live = NonNullable<TvSite['live']>
 const hourlyCache = perSite('tv-hourly', (): { at: number; shift: string; value: Live['hourly'] } => ({
@@ -84,9 +95,10 @@ const failed = (name: string) => (err: unknown) => {
   return null
 }
 
-async function readCard(): Promise<Live | null> {
+async function readCard(withHourly: boolean): Promise<Live | null> {
   const read = await boundedRead('tv-live', readLive).catch(failed('tv-live'))
   if (!read) return null
+  if (!withHourly) return { ...read.live, hourly: null }
   // batas waktunya sendiri: database lambat cuma menghilangkan grafik per jam, bukan kartunya
   const chart = await boundedRead('tv-hourly', () => hourly(read.kpi, read.now)).catch(failed('tv-hourly'))
   return { ...read.live, hourly: chart }
@@ -113,21 +125,22 @@ export async function wall(sites: (SiteCtxWithRole & { baseRole: string })[]): P
   const [rows, parts] = await Promise.all([
     overview(sites),
     Promise.all(
-      sites.map((site) =>
-        runWithSite(site, () =>
-          // sama dengan stream control room: role yang sudah dihapus tidak menerima posisi dan alert
-          access[site.roleId]
-            ? Promise.all([
-                readCard(),
-                readAlerts(site.baseRole as BuiltinRole).catch(failed(`tv-alerts:${site.baseRole}`)),
-              ])
-            : Promise.resolve([null, []] as const),
-        ),
-      ),
+      sites.map((site) => {
+        const may = (keys: AccessKey[]) => keys.some((k) => canAccess(access, site.roleId, k))
+        return runWithSite(site, () =>
+          Promise.all([
+            // role yang sudah dihapus tidak menerima posisi, sama dengan stream control room
+            access[site.roleId] ? readCard(may(HOURLY_KEYS)) : null,
+            may(ALERT_KEYS)
+              ? readAlerts(site.baseRole as BuiltinRole).catch(failed(`tv-alerts:${site.baseRole}`))
+              : [],
+          ]),
+        )
+      }),
     ),
   ])
   return rows.map((row, i) => {
     const [live, alerts] = parts[i] ?? [null, null]
-    return { ...row, live: row.state === 'live' ? live : null, alerts: alerts && [...alerts] }
+    return { ...row, live: row.state === 'live' ? live : null, alerts }
   })
 }

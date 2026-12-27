@@ -102,3 +102,16 @@ it('site offline tanpa isi live; role yang sudah dihapus tidak menerima posisi d
   expect(stale).toMatchObject({ live: null, alerts: [{ id: 7 }] })
   expect(gone).toMatchObject({ live: null, alerts: [] })
 })
+
+it('role tanpa menu alert dan produksi: posisi tetap ada, alert dan grafik per jam tidak dibaca', async () => {
+  keys.set('bka', data())
+  const before = seed.owner
+  seed.owner = { ...(before as object), fullAccess: false, keys: ['chat'] } as never
+  try {
+    const [r] = await wall([site('bka')])
+    expect(r).toMatchObject({ live: { units: [['DT-1', 121, -3, 'delay']], hourly: null }, alerts: [] })
+    expect([topOpen, productionHourly].map((f) => f.mock.calls.length)).toEqual([0, 0])
+  } finally {
+    seed.owner = before
+  }
+})

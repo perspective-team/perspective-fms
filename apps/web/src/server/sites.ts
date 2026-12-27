@@ -12,7 +12,8 @@ export type AccountSite = SiteRow & { roleId: string; baseRole: string }
 export type SessionCookie = {
   userId: string
   pw: string
-  /** terakhir diperpanjang (epoch ms), lihat `renewSession` */
+  /** saat login dan terakhir diperpanjang (epoch ms), lihat `renewSession` */
+  loginAt?: number
   renewedAt?: number
 }
 
