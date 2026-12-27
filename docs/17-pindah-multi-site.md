@@ -237,15 +237,21 @@ Bawaan nginx 1 MB untuk semua alamat, jadi upload peta ditolak 413 kalau tidak d
 dibuang. `/<site>/api/stream` dan `/<site>/api/tablet/stream` tidak boleh ditahan (`proxy_buffering off`), batas waktu
 baca lebih dari 15 detik.
 
-### A10. Kabari orang
+### A10. Pasang APK baru, lalu kabari orang
+
+APK baru (repo `fms-android-tablet`, `feat/multi-site`) jalan di server lama dan baru, jadi dipasang di semua tablet
+**sebelum** hari pindah. Alamat servernya dibiarkan tanpa nama site dulu: server lama belum mengenal `/mbma`. Tanpa APK
+baru, gambar peta kosong sesudah pindah, karena file peta sekarang cuma diberikan ke tablet yang sudah masuk.
 
 Ke yang mengurus aplikasi Android:
 
 ```text
 Alamat tablet berubah tanggal <tanggal>. Halaman: /mbma/tablet. API: /mbma/api/tablet/... dan peta /mbma/api/map/...
-Aplikasi lama masih bisa pilih unit dan masuk, tapi cuma untuk site MBMA. Yang memanggil /api/map/... tanpa nama site
-dijawab 404, jadi petanya tidak tampil. Untuk WBN wajib aplikasi versi baru.
-Kabari kalau semua tablet sudah pakai versi baru, jalur lama mau dimatikan.
+APK baru dipasang di semua tablet sebelum tanggal itu, alamat server jangan diubah dulu. Tablet MBMA langsung jalan
+sesudah pindah, tinggal masuk ulang. Tablet WBN: sesudah pindah, ganti alamat server jadi https://<server>/wbn di layar
+pasang tablet. APK lama kehilangan gambar peta.
+Sesudah pindah, tablet MBMA juga diganti pelan-pelan jadi https://<server>/mbma, lalu kabari: jalur tanpa nama site mau
+dimatikan.
 ```
 
 Ke semua pemakai:
@@ -309,7 +315,7 @@ sed -i '/^FMS_SITE=/d;/^FMS_REDIS_DB=/d;/^APP_DB=/d;/^DATABASE_URL=/d;/^FMS_IMAG
 printf '\nFMS_DB_NAME=fms_app\nLEGACY_TABLET_SITE=mbma\nFMS_IMAGE_TAG=%s\n' "$(cat ~/backup-pindah/image-baru.txt)" >> .env
 ```
 
-`LEGACY_TABLET_SITE` = site untuk aplikasi Android lama. Jangan mengisi `FMS_DB_PASSWORD_*`, skrip yang menulisnya.
+`LEGACY_TABLET_SITE` = site untuk tablet Android yang alamat servernya tanpa nama site. Jangan mengisi `FMS_DB_PASSWORD_*`, skrip yang menulisnya.
 Web di belakang reverse proxy sendiri (A9): isi `TRUST_PROXY=true`. Kalau `false`, semua orang dianggap satu IP, jadi 8 login salah mengunci username itu 5 menit untuk semua orang di semua site.
 
 ### B5. Pindahkan data. Dites di laptop dengan data tiruan, belum pernah dites dengan data asli
@@ -562,7 +568,7 @@ yang sudah berisi. Hapus cuma sesudah Abel setuju.
       docker compose --profile app restart web
       ```
 
-- [ ] **Sesudah semua tablet memakai aplikasi baru:** kosongkan `LEGACY_TABLET_SITE` di `.env`, lalu `make up-prod`.
+- [ ] **Sesudah alamat server di semua tablet memakai nama site (`/mbma`, `/wbn`):** kosongkan `LEGACY_TABLET_SITE` di `.env`, lalu `make up-prod`.
 - [ ] **Sesudah 2 minggu dan Abel menulis setuju:** simpan dump terakhir di luar server, lalu hapus database lama. Tidak bisa dibatalkan.
   Belum pernah dites. Database lama WBN bernama `fms_wbn` (B5 pilihan 1) atau `lama_wbn` (pilihan 2). Perintah ini menghapus yang ada:
 

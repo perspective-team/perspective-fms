@@ -42,7 +42,7 @@ Ubah di `.env` sebelum lanjut:
 | `FMS_DB_PASSWORD_*`                         | jangan diisi manual: password acak tiap akun database, ditulis skrip. Daftar site ada di database (`core.site`), bukan di `.env`                                                                              |
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
 | `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                                                                                    |
-| `LEGACY_TABLET_SITE`                        | isi sebelum rilis kalau masih ada aplikasi Android lama: id site untuk `/tablet` dan `/api/tablet/*` tanpa awalan. Kosong = 404, lihat Alamat per site                                                        |
+| `LEGACY_TABLET_SITE`                        | isi sebelum rilis kalau ada tablet Android yang alamat servernya tanpa nama site: id site untuk `/tablet`, `/api/tablet/*`, dan `/api/map/*` tanpa awalan. Kosong = 404, lihat Alamat per site                |
 
 `DATABASE_URL`, `APP_DB`, `FMS_SITE`, dan `FMS_REDIS_DB` dari `.env` versi lama tidak dipakai lagi, boleh dihapus.
 
@@ -224,8 +224,10 @@ satu (`/login`) untuk semua site yang boleh dibuka akun itu; akun dengan lebih d
 
 Sebelum dan sesudah rilis:
 
-1. Isi `LEGACY_TABLET_SITE` di `.env` **sebelum** rilis kalau masih ada APK Android lama. Cuma `/tablet` dan
-   `/api/tablet/*` yang diteruskan ke site itu. APK lama yang memanggil `/api/map/*` tanpa site dijawab 404.
+1. Isi `LEGACY_TABLET_SITE` di `.env` **sebelum** rilis kalau ada tablet Android yang alamat servernya tanpa nama site.
+   `/tablet`, `/api/tablet/*`, dan file peta `/api/map/*` diteruskan ke site itu. File peta butuh cookie tablet: APK
+   sebelum 27 Des 2026 tidak mengirimnya, jadi gambar petanya kosong. Pasang APK baru sebelum rilis, lihat
+   `docs/17-pindah-multi-site.md` langkah A10.
 2. Web harus mendengarkan di `0.0.0.0`; dengan `127.0.0.1` header site hilang. Image Docker sudah begitu
    (`HOSTNAME=0.0.0.0`), jangan ditimpa lewat `.env`.
 3. Sesudah rilis, semua orang memuat ulang tab yang masih terbuka: JavaScript lama memanggil `/api/...` tanpa site dan
