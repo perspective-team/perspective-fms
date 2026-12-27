@@ -3289,6 +3289,7 @@ export const EN: Record<string, string> = {
   'Dicoba lagi otomatis.': 'Retrying automatically.',
   'Layar terputus dari server': 'Screen disconnected from the server',
   '{0} poin di bawah rencana jam ini': '{0} points behind plan at this hour',
+  'Di bawah rencana: {0} poin': 'Behind plan: {0} points',
   '{0} per jam ({1})': '{0} per hour ({1})',
   'Tidak ada alert terbuka.': 'No open alerts.',
   'Alert {0} belum bisa dibaca.': 'Alerts from {0} could not be read.',

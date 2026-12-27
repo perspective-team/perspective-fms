@@ -143,14 +143,26 @@ function Card({ site, cards, ownClock }: { site: TvSite; cards: number; ownClock
           : 'grid-rows-[auto_minmax(0,1fr)_auto_auto]',
       )}
     >
-      <div className={cn('flex min-w-0 items-center justify-between gap-4', single && 'col-span-2')}>
+      {/* tiga kartu terlalu sempit untuk nama, jam, dan status di satu baris */}
+      <div
+        className={cn(
+          'flex min-w-0 justify-between gap-x-4 gap-y-1',
+          cards > 2 ? 'flex-col' : 'items-center',
+          single && 'col-span-2',
+        )}
+      >
         <h2
           id={titleId}
           className={cn('truncate leading-[1.2] font-semibold', single ? 'text-[46px]' : 'text-[38px]')}
         >
           {site.name}
         </h2>
-        <p className="flex shrink-0 items-center gap-6 whitespace-nowrap">
+        <p
+          className={cn(
+            'flex shrink-0 items-center gap-6 whitespace-nowrap',
+            cards > 2 && 'flex-row-reverse justify-between',
+          )}
+        >
           {ownClock && live ? (
             <span className="text-[26px] text-ink-2">
               {live.shiftName} <b className="font-semibold text-ink">{live.clock}</b> {live.tz}
@@ -268,6 +280,14 @@ function LiveMap({ site, className }: { site: TvSite; className?: string }) {
 
 function Production({ site, cards }: { site: TvSite; cards: number }) {
   const progress = site.live?.progress ?? null
+  const rows = site.production.map((p) => {
+    const done = p.target > 0 ? p.actual / p.target : null
+    const behind = done === null || progress === null ? 0 : (progress - done) * 100
+    return { ...p, done, behind, low: behind > BEHIND_POINTS }
+  })
+  const late = rows.filter((p) => p.low)
+  // tiga kartu dengan beberapa material tertinggal: satu baris keterangan, supaya petanya tidak terjepit
+  const joined = cards > 2 && late.length > 1
   return (
     <ul
       className={cn('grid gap-4', cards === 2 && 'gap-7')}
@@ -277,53 +297,56 @@ function Production({ site, cards }: { site: TvSite; cards: number }) {
           : undefined
       }
     >
-      {site.production.map((p) => {
-        const done = p.target > 0 ? p.actual / p.target : null
-        const behind = done === null || progress === null ? 0 : (progress - done) * 100
-        const low = behind > BEHIND_POINTS
-        return (
-          <li key={p.label} className="min-w-0">
-            <p
-              className={cn(
-                'flex flex-wrap items-baseline justify-between gap-x-3 whitespace-nowrap text-ink-2',
-                cards === 2 && 'stretch-dense text-[26px]',
-              )}
-            >
-              <span>
-                {p.label} {done === null ? null : `${fmtNumber(Math.floor(done * 100))}%`}
-              </span>
-              <span>
-                <b className={cn('font-semibold text-ink', cards === 1 ? 'text-[48px]' : 'text-[36px]')}>
-                  {fmtNumber(p.actual)}
-                </b>{' '}
-                / {fmtNumber(p.target)} {p.unit}
-              </span>
-            </p>
-            {done === null ? null : (
-              <div aria-hidden className="relative mt-1.5 h-5 rounded-control bg-surface-3">
-                <span
-                  className={cn(
-                    'absolute inset-y-0 left-0 rounded-control',
-                    low ? 'bg-st-delay' : 'bg-st-operating',
-                  )}
-                  style={{ width: `${Math.min(100, done * 100)}%` }}
-                />
-                {progress === null ? null : (
-                  <span
-                    className="absolute -inset-y-1.5 -ml-0.5 w-1.5 bg-ink outline-3 outline-surface-1"
-                    style={{ left: `${progress * 100}%` }}
-                  />
-                )}
-              </div>
+      {rows.map(({ done, behind, low, ...p }) => (
+        <li key={p.label} className="min-w-0">
+          <p
+            className={cn(
+              'flex flex-wrap items-baseline justify-between gap-x-3 whitespace-nowrap text-ink-2',
+              cards === 2 && 'stretch-dense text-[26px]',
             )}
-            {low ? (
-              <p className="mt-2 text-[26px]">
-                {tr('{0} poin di bawah rencana jam ini', fmtNumber(Math.round(behind)))}
-              </p>
-            ) : null}
-          </li>
-        )
-      })}
+          >
+            <span>
+              {p.label} {done === null ? null : `${fmtNumber(Math.floor(done * 100))}%`}
+            </span>
+            <span>
+              <b className={cn('font-semibold text-ink', cards === 1 ? 'text-[48px]' : 'text-[36px]')}>
+                {fmtNumber(p.actual)}
+              </b>{' '}
+              / {fmtNumber(p.target)} {p.unit}
+            </span>
+          </p>
+          {done === null ? null : (
+            <div aria-hidden className="relative mt-1.5 h-5 rounded-control bg-surface-3">
+              <span
+                className={cn(
+                  'absolute inset-y-0 left-0 rounded-control',
+                  low ? 'bg-st-delay' : 'bg-st-operating',
+                )}
+                style={{ width: `${Math.min(100, done * 100)}%` }}
+              />
+              {progress === null ? null : (
+                <span
+                  className="absolute -inset-y-1.5 -ml-0.5 w-1.5 bg-ink outline-3 outline-surface-1"
+                  style={{ left: `${progress * 100}%` }}
+                />
+              )}
+            </div>
+          )}
+          {low && !joined ? (
+            <p className="mt-2 text-[26px]">
+              {tr('{0} poin di bawah rencana jam ini', fmtNumber(Math.round(behind)))}
+            </p>
+          ) : null}
+        </li>
+      ))}
+      {joined ? (
+        <li className="-mt-1 text-[26px]">
+          {tr(
+            'Di bawah rencana: {0} poin',
+            late.map((p) => `${p.label} ${fmtNumber(Math.round(p.behind))}`).join(', '),
+          )}
+        </li>
+      ) : null}
     </ul>
   )
 }
@@ -377,7 +400,7 @@ function Alerts({ sites }: { sites: TvSite[] }) {
         <li
           key={r.key}
           className={cn(
-            'grid grid-cols-[210px_300px_minmax(0,1fr)_auto_190px] items-center gap-5 border-line px-2 py-1.5 whitespace-nowrap not-first:border-t',
+            'grid grid-cols-[210px_410px_minmax(0,1fr)_auto_150px] items-center gap-5 border-line px-2 py-1.5 whitespace-nowrap not-first:border-t',
             isFresh(r) && 'rounded-control bg-st-breakdown/30',
           )}
         >
@@ -394,7 +417,7 @@ function Alerts({ sites }: { sites: TvSite[] }) {
           </span>
           <span className="truncate">{r.site}</span>
           <b className="truncate font-semibold">{r.title}</b>
-          <span className="max-w-[560px] truncate text-ink-2">{r.location}</span>
+          <span className="max-w-[540px] truncate text-ink-2">{r.location}</span>
           <span className="text-right text-ink-2">{r.ageS === null ? null : age(r.ageS)}</span>
         </li>
       ))}
