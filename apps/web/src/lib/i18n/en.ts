@@ -101,7 +101,6 @@ export const EN: Record<string, string> = {
   'Jarak (km)': 'Distance (km)',
   'EWH (jam)': 'EWH (hours)',
   'Plan bulanan': 'Monthly plan',
-  'Plan bulanan gagal dimuat': 'The monthly plan failed to load',
   'Plan hauling internal dan eksternal untuk Performance dan laporan. Import ulang menimpa bulan yang sama.':
     'Internal and external hauling plans for Performance and reports. Importing again overwrites the same month.',
   'Import Excel plan internal dan eksternal, satu file per kelompok.':
