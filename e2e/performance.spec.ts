@@ -28,6 +28,23 @@ test('mbma: tab kelompok, tabel 12 bulan, dan muat di layar HP', async ({ page }
   expect(wide).toBeLessThanOrEqual(0)
 })
 
+for (const [path, unit] of [
+  ['performance', /L\/ton km/],
+  ['production', /\bton\b/],
+  ['fuel', /L\/ton km/],
+] as const)
+  test(`mbma ${path}: pindah tab kelompok tanpa galat`, async ({ page }) => {
+    await login(page, 'dispatcher')
+    await page.goto(`/mbma/${path}`)
+    for (const name of ['Hauling eksternal', 'Semua', 'Hauling internal']) {
+      const tab = page.getByRole('tab', { name })
+      await tab.click({ timeout: 60_000 })
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByText(unit).first()).toBeVisible({ timeout: 30_000 })
+    }
+    await expect(page.getByRole('button', { name: 'Coba lagi' })).toHaveCount(0)
+  })
+
 test('site tanpa kelompok hauling: tanpa tab dan tanpa tabel 12 bulan, pareto tetap ada', async ({
   page,
 }) => {

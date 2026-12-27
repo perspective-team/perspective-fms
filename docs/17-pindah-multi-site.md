@@ -101,8 +101,15 @@ done
 diff ~/backup-pindah/akses-fms_wbn.txt ~/backup-pindah/akses-fms_mbma.txt && echo "menu per role sama"
 ```
 
-`migrasi_terakhir` harus `20261226000000`. Kalau lebih kecil, naikkan sekarang dengan kode lama yang sedang terpasang
-(cuma mengubah database yang disebut), misalnya `make migrate APP_DB=fms_wbn`, lalu cek lagi.
+`migrasi_terakhir` harus `20261226000000`. Kalau lebih kecil, naikkan sekarang dengan kode terakhir sebelum multi-site
+(cuma mengubah database yang disebut), untuk tiap database yang ketinggalan, lalu cek lagi:
+
+```bash
+# server
+git fetch origin && git checkout 604d6be
+make migrate APP_DB=fms_wbn
+git checkout -
+```
 
 Kirim hasilnya ke Abel. Yang harus diputuskan sebelum hari pindah:
 
@@ -434,6 +441,17 @@ Kalau Redis baru saja dinyalakan (misalnya server habis restart), perintah ini d
 | "Image web, worker, dan simulator beda versi"           | Belum ada yang diganti. Tunggu workflow hijau semua, atau cek `FMS_IMAGE_TAG`                        |
 | "Worker atau simulator di luar Docker masih tersambung" | Belum ada yang diganti. Ada `make dev` atau worker lain yang memakai Redis ini. Matikan, lalu ulangi |
 | "Gagal menyalakan site: ..."                            | Web dan site lain sudah jalan. Lihat `make logs`, betulkan sebabnya, lalu ulangi `make up-prod`      |
+
+Laporan internal/eksternal MBMA butuh kelompok unit dan plan bulanan. Kalau di database lama belum pernah diisi, jalankan
+sekali (cuma mengisi yang kosong, tidak menghapus apa pun):
+
+```bash
+# server
+make haul-fill-prod SITE=mbma
+```
+
+Jangan `make seed-prod SITE=mbma` di sini: itu menghapus data yang baru dipindah. Trip internal 13 sampai 20 Des yang
+hilang di data lama cuma muncul lewat seed (`docs/09-deploy.md`), jadi itu keputusan Abel.
 
 ### B8. Pastikan ada akun developer. Belum pernah dites
 

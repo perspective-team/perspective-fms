@@ -101,6 +101,7 @@ export const EN: Record<string, string> = {
   'Jarak (km)': 'Distance (km)',
   'EWH (jam)': 'EWH (hours)',
   'Plan bulanan': 'Monthly plan',
+  'Plan bulanan gagal dimuat': 'The monthly plan failed to load',
   'Plan hauling internal dan eksternal untuk Performance dan laporan. Import ulang menimpa bulan yang sama.':
     'Internal and external hauling plans for Performance and reports. Importing again overwrites the same month.',
   'Import Excel plan internal dan eksternal, satu file per kelompok.':
@@ -3339,9 +3340,17 @@ export const EN: Record<string, string> = {
   'Daftar site belum bisa dimuat': 'The site list could not be loaded',
   'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
   'Minta admin memberi akses.': 'Ask an admin to give access.',
-  'Data terputus': 'Data interrupted',
-  'Tidak terjangkau': 'Unreachable',
+  'Total unit': 'Total units',
   'Buka site': 'Open site',
+  'Membuka {0}': 'Opening {0}',
+  'Cari site': 'Search sites',
+  'Tidak ada site yang cocok': 'No matching site',
+  '({0} offline)': '({0} offline)',
+  'Peta {0}': 'Map of {0}',
+  'Site ini belum punya peta.': 'This site has no map yet.',
+  'Peta belum bisa dimuat.': 'The map could not be loaded.',
+  'Pindah ke {0}': 'Switching to {0}',
+  'Menyiapkan data.': 'Preparing the data.',
   'Role kamu di site ini belum punya menu. Minta admin menambah akses.':
     'Your role at this site has no menu yet. Ask an admin to add access.',
   'Angka muncul begitu alat di site ini mengirim data.':

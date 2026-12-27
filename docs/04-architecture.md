@@ -397,6 +397,7 @@ BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
 Laporan   GET  /api/reports/overview (`haul=internal|external|all` = kelompok hauling, juga di production, ritase, fuel; diabaikan di site tanpa kelompok, `haul` di respon = null) | GET /api/reports/:type?from&to&format=json|xlsx|csv (`:type` = production, ritase, fuel, overspeed, availability, timemodel, p2h; csv dari lembar yang sama dengan xlsx, `reports/csv.ts`); `period=custom` maksimal 92 hari produksi (`limitCustomRange` di `reports/period.ts`), `to` tanpa `from`, rentang terbalik, atau lebih dari 92 hari = 400 | GET /api/reports/p2h/:sessionId (rincian P2H satu sesi operator: jawaban tiap poin template + kode bahaya, temuan, HM awal, catatan, form bugar; akses `reports`, sesi tidak ada = 404, jenis selain `p2h` = 400; kolom operator dipilih satu per satu, `sim_profile` tidak ikut; `p2hSessionDetail` di `reports/p2h-report.ts`)
           (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
+Plan      GET  /api/haul-plans | POST /api/haul-plans/preview (baca Excel) | POST /api/haul-plans (simpan), akses `settings`
 Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
           (akses `performance`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
            server dari periode itu, kunci tidak dikenal = 400; PATCH sebagian `{ title, description, pic, dueDate, status }`,
@@ -450,6 +451,8 @@ Sites     GET /api/sites   (global: `requireAccountSites()`; balasan `{ sites: S
            boleh dibuka pemanggil. Dibaca dari Redis tiap site saja, batas 1,5 detik per site. Umur data dari `last-delivered-id` grup `worker`
            di `tlm:raw`, bukan `KpiShift.updatedAt` (jam simulasi, tetap ditulis walau telemetri berhenti). Selama Redis satu site
            menggantung, semua permintaan menunggu bacaan yang sama, jadi antrean perintahnya tidak bertambah)
+          GET /<site>/api/site/preview   (peta kecil di kartu: `SitePreview`, jalan dan area aktif jadi path SVG oleh `site-map/preview.ts`,
+           `requireAccess()`, cache 5 menit)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, central_admin, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
           (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,

@@ -331,9 +331,10 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 
 ### A21. Semua site [S] (akun dengan lebih dari satu site, Admin pusat, developer)
 
-- Halaman `/sites` di luar site: halaman pertama sesudah login, juga di menu akun ("Semua site"). Satu kartu per site yang boleh dibuka, tanpa total antar site (satuan dan jam shift tiap site beda).
-- Kartu: nama, status, jumlah unit Operasi/Delay/Standby/Breakdown (Maintenance ikut Breakdown), produksi shift berjalan dan target per material aktif (maksimal 3), alert terbuka, tombol **Buka site** ke halaman awal role di site itu. Role tanpa menu: keterangan, tanpa tombol.
-- Status: **Live**; **Data terputus** kalau data alat terakhir yang diolah lebih dari 2 menit lalu (worker mati, tertinggal, atau alat berhenti mengirim; simulasi yang dijeda juga), cuma umurnya yang tampil, bukan angka lama; **Belum ada data**; **Tidak terjangkau** kalau data site itu tidak menjawab dalam 1,5 detik. Satu site bermasalah tidak menahan kartu lain.
+- Halaman `/sites` di luar site: halaman pertama sesudah login, juga baris pertama pilihan site di bar atas dan di menu akun ("Semua site"). Satu kartu per site yang boleh dibuka, tanpa total antar site (satuan dan jam shift tiap site beda).
+- Kartu: nama, status, peta kecil (jalan aktif dan area Loading dan Dumping dari database site itu, di atas gambar peta bawaan; site dengan peta dasar hasil upload cuma jalan dan areanya), jumlah unit Operasi/Delay/Standby/Breakdown (Maintenance ikut Breakdown), total unit (termasuk yang offline), produksi shift berjalan dan target per material aktif (maksimal 3), alert terbuka, tombol **Buka site** ke halaman awal role di site itu. Role tanpa menu: keterangan, tanpa tombol.
+- Kotak **Cari site** (nama atau id) muncul kalau akun punya lebih dari satu site. Buka site dan pindah site dari bar atas langsung menampilkan layar memuat penuh ("Membuka <site>", "Pindah ke <site>") sampai halamannya terbuka.
+- Status cuma dua: **Online** dan **Offline**, alasan offline tertulis di kartu. Offline kalau data alat terakhir yang diolah lebih dari 2 menit lalu (worker mati, tertinggal, atau alat berhenti mengirim; simulasi yang dijeda juga), cuma umurnya yang tampil, bukan angka lama; belum pernah ada data; atau data site itu tidak menjawab dalam 1,5 detik. Satu site bermasalah tidak menahan kartu lain.
 - Dimuat ulang tiap 15 detik, berhenti selama tab tidak terlihat. Akun tanpa site melihat keterangan untuk minta akses ke admin.
 - Kriteria: `sites.service.test.ts`, `sites.test.ts` (`landingPath`), e2e `e2e/sites.spec.ts` (tes dua kartu butuh dua site aktif).
 

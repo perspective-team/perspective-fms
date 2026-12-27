@@ -15,3 +15,13 @@ export type SiteSummary = {
   production: { label: string; unit: string; actual: number; target: number }[]
   openAlerts: number | null
 }
+
+/** Kontrak `GET /<site>/api/site/preview`: peta kecil di kartu site, path SVG siap gambar. */
+export type SitePreview = {
+  /** null = site belum punya jalan maupun area */
+  viewBox: [x: number, y: number, w: number, h: number] | null
+  /** letak gambar peta bawaan; null = site memakai peta dasar hasil upload */
+  image: [x: number, y: number, w: number, h: number] | null
+  roads: string
+  areas: { kind: 'loading' | 'dumping'; shape: string; dots: string }[]
+}

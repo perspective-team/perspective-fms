@@ -34,9 +34,16 @@ export const INDONESIAN =
  * `combobox` = tombol pemicu, misal `page.getByRole('combobox', { name: 'Unit' })`.
  */
 export async function pickOption(combobox: Locator, label: string | RegExp): Promise<void> {
-  await combobox.click()
   const page = combobox.page()
-  if (typeof label === 'string') await page.getByRole('textbox', { name: /^(Cari|Search)$/ }).fill(label)
+  if (typeof label === 'string') {
+    const search = page.getByRole('textbox', { name: /^(Cari|Search)$/ })
+    // klik sebelum halaman selesai disiapkan React tidak membuka apa pun, jadi diulang sampai daftarnya terbuka
+    await expect(async () => {
+      if (!(await search.isVisible())) await combobox.click({ timeout: 5_000 })
+      await expect(search).toBeVisible({ timeout: 2_000 })
+    }).toPass()
+    await search.fill(label)
+  } else await combobox.click()
   await page.getByRole('option', { name: label, exact: typeof label === 'string' }).click()
 }
 

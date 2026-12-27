@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { expect as baseExpect, type Page, test } from '@playwright/test'
 import { createDb } from '../packages/db/src/client'
 import { coreDbUrl } from '../packages/db/src/site-db'
-import { BASE_URL, E2E_SITE, login, s } from './helpers'
+import { BASE_URL, E2E_SITE, login, pickOption, s } from './helpers'
 
 // server dev mengompilasi halaman saat pertama dibuka: bisa lewat 5 detik bawaan
 const expect = baseExpect.configure({ timeout: 60_000 })
@@ -61,15 +61,48 @@ test('owner dua site: login mendarat di Semua site, dua kartu, Buka site masuk k
   await expect(page).toHaveURL(/\/sites$/)
   await expect(cards(page)).toHaveCount(2)
   const other = sites[1] as { id: string; name: string }
-  await expect(cards(page).getByRole('heading')).toHaveText([sites[0]?.name ?? '', other.name])
+  // urutan kartu ikut core.site.sort, tidak selalu E2E_SITE duluan
+  expect((await cards(page).getByRole('heading').allTextContents()).sort()).toEqual(
+    [sites[0]?.name ?? '', other.name].sort(),
+  )
   // status selalu teks, apa pun keadaan worker saat ini
   for (const site of sites.slice(0, 2))
     await expect(
-      page.getByRole('listitem', { name: site.name }).getByText(/^(Live|Data terputus|Belum ada data)$/),
+      page.getByRole('listitem', { name: site.name }).getByText(/^(Online|Offline)$/),
     ).toBeVisible()
 
-  await page.getByRole('link', { name: `Buka site ${other.name}` }).click()
+  await expect(page.getByRole('img', { name: `Peta ${other.name}` })).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Cari site' })
+  await search.fill('zzz')
+  await expect(page.getByText('Tidak ada site yang cocok')).toBeVisible()
+  await search.fill(other.name.toLowerCase())
+  await expect(cards(page)).toHaveCount(1)
+
+  // perpindahan dibatalkan dulu: halaman lama tetap ada, jadi layar memuatnya bisa dicek. Navigasi yang ditahan membuat
+  // Playwright menunggu navigasi itu, bukan membaca layarnya
+  const stay = `**/{${sites[0]?.id},${other.id}}/overview`
+  const open = page.getByRole('link', { name: `Buka site ${other.name}` })
+  await page.route(stay, (route) => route.abort('aborted'))
+  await open.click()
+  await expect(page.getByText(`Membuka ${other.name}`)).toBeVisible()
+  await page.unroute(stay)
+  await page.reload()
+  await open.click()
   await expect(page).toHaveURL(new RegExp(`/${other.id}/overview$`))
+
+  const back = sites[0] as { id: string; name: string }
+  const picker = page.getByRole('combobox', { name: 'Pilih site' })
+  await expect(picker).toBeVisible()
+  await page.route(stay, (route) => route.abort('aborted'))
+  await pickOption(picker, back.name)
+  await expect(page.getByText(`Pindah ke ${back.name}`)).toBeVisible()
+  await page.unroute(stay)
+  await page.reload()
+  await pickOption(picker, back.name)
+  await expect(page).toHaveURL(new RegExp(`/${back.id}/overview$`))
+  await pickOption(page.getByRole('combobox', { name: 'Pilih site' }), 'Semua site')
+  await expect(page).toHaveURL(/\/sites$/)
+  await expect(cards(page)).toHaveCount(2)
   // site terakhir tidak mengubah halaman awal
   await page.goto('/')
   await expect(page).toHaveURL(/\/sites$/)
