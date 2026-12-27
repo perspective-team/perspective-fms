@@ -4,7 +4,6 @@ import { fmtNumber } from '@fms/domain'
 import { ACCESS_GROUPS, type AccessKey } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, type LucideIcon, MapPinned, PanelLeftClose, PanelLeftOpen, Users } from 'lucide-react'
-import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { SiteLink as Link } from '@/components/site-link'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -182,7 +181,7 @@ function UsersItem({ active = false }: { active?: boolean }) {
 
 /** Rail halaman lintas site (`/sites`, `/users`). */
 export function CoreRail({ links }: { links: AccountLinks }) {
-  const pathname = usePathname()
+  const pathname = useSitePathname()
   return (
     <RailFrame>
       <div className="flex flex-col gap-0.5 px-2">
