@@ -13,6 +13,7 @@ import { type UserAction, type UserActor, userDenial } from '@fms/domain'
 import {
   GLOBAL_ROLES,
   type GlobalRole,
+  ROLE_RANK,
   type RoleId,
   type UserAdminRow,
   type UserDenial,
@@ -106,6 +107,8 @@ export async function list(actorId: string): Promise<UsersData> {
     sites: sites.map(({ id, name }) => ({ id, name })),
     roles: roles
       .filter((r) => !(GLOBAL_ROLES as readonly string[]).includes(r.id))
+      // stabil: role buatan sendiri tepat di bawah role dasarnya
+      .sort((a, b) => ROLE_RANK.indexOf(a.baseRole) - ROLE_RANK.indexOf(b.baseRole))
       .map(({ id, name }) => ({ id, name })),
     users: accounts.map((a) => toRow(actor, sites, a)),
   }

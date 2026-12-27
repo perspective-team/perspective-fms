@@ -30,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const roleName = (await getRoles()).find((r) => r.id === user.role)?.name
   const readOnly = isReadOnlyRole(user.role)
   const items = menuFor(access, user.role)
+  const links = accountLinks(account, sites)
   // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
   const schedule = await syncShiftSchedule()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
@@ -60,12 +61,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           user={{ name: user.name, roleName: roleLabel(user.role, roleName) }}
           siteId={siteId}
           sites={sites.map(({ id, name }) => ({ id, name }))}
-          links={accountLinks(account, sites)}
+          links={links}
           canSetWeather={!readOnly && canAccess(access, user.role, 'dispatch')}
           menuKeys={items.map((i) => i.key)}
         />
         <div className="flex min-h-0 flex-1 print:block">
-          <Rail items={items} />
+          <Rail items={items} users={links.users} />
           <main id="main" className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">
             {children}
           </main>

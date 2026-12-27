@@ -997,6 +997,7 @@ function ReportDialog({
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              placeholder={tr('Contoh: ban kanan belakang bocor')}
               maxLength={500}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
             />

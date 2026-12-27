@@ -236,7 +236,18 @@ export const ROLE_NAMES: Record<BuiltinRole, string> = {
 }
 
 /** Role bawaan yang boleh jadi dasar role buatan sendiri. Sama dengan CHECK `role_base_role_check` di core. */
-export const CUSTOM_BASE_ROLES = ['dispatcher', 'safety', 'manager', 'maintenance'] as const
+/** Urutan semua pilihan role: wewenang paling tinggi dulu. */
+export const ROLE_RANK: readonly BuiltinRole[] = [
+  'developer',
+  'central_admin',
+  'admin',
+  'owner',
+  'manager',
+  'dispatcher',
+  'safety',
+  'maintenance',
+]
+export const CUSTOM_BASE_ROLES = ['manager', 'dispatcher', 'safety', 'maintenance'] as const
 export type CustomBaseRole = (typeof CUSTOM_BASE_ROLES)[number]
 
 export type RoleAccessEntry = { fullAccess: boolean; homeKey: AccessKey; keys: readonly AccessKey[] }

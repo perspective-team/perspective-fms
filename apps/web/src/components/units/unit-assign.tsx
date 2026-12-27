@@ -214,6 +214,7 @@ export function AssignDialog({
                 maxLength={300}
                 rows={2}
                 onChange={(e) => setNote(e.target.value)}
+                placeholder={tr('Contoh: gantikan unit yang breakdown')}
                 className="rounded-control border border-line bg-surface-1 px-2 py-2 text-ui text-ink"
               />
             </label>

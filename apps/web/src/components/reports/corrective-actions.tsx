@@ -422,6 +422,7 @@ function ActionForm({ state, onDone }: { state: ActionDialogState; onDone: () =>
         </label>
         <textarea
           id={id('desc')}
+          placeholder={tr('Contoh: antrean di front utara lebih dari 10 menit')}
           value={description}
           maxLength={1000}
           rows={3}
