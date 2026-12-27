@@ -14,14 +14,15 @@ import {
 } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { CalendarClock, History, Wrench } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Badge, StatusBadge, StatusDot } from '@/components/live/status-badge'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import type { PeriodValue } from '@/lib/period-range'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { BREAKDOWN_STATUS, BREAKDOWN_TONE, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +60,7 @@ export function TabHistory({
       </div>
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <HistoryBody h={q.data} />

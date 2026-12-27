@@ -1,3 +1,4 @@
 import { defineProject } from 'vitest/config'
 
-export default defineProject({ test: { name: 'domain', environment: 'node' } })
+// tes yang mencoba semua kombinasi makan CPU: 5 detik bawaan habis duluan saat laptop sibuk
+export default defineProject({ test: { name: 'domain', environment: 'node', testTimeout: 30_000 } })

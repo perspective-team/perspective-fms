@@ -11,7 +11,7 @@ import { ACTIVITY_LABEL } from '@/lib/status'
 import type { TabletState } from './types'
 
 /**
- * Info unit lain yang dipencet di peta tablet (feedback 12 Nov): isi mirip kartu hover Peta Live, tanpa nama
+ * Info unit lain yang dipencet di peta tablet (feedback 12 Nov): isi mirip kartu hover Site Monitor, tanpa nama
  * operator (data roster control room). Kamera ikut unit itu sampai operator menekan "Kembali ke unit saya".
  */
 export function OtherUnitCard({
@@ -33,7 +33,7 @@ export function OtherUnitCard({
   const meters = me ? distance(point([me.lon, me.lat]), point([u.lon, u.lat]), { units: 'meters' }) : null
   const rows: [string, string][] = [
     ...(act ? [[tr('Aktivitas'), ACTIVITY_LABEL[act]] as [string, string]] : []),
-    [tr('Speed'), u.lim != null ? tr('{0} / {1} km/jam', u.spd, u.lim) : tr('{0} km/jam', u.spd)],
+    [tr('Kecepatan'), u.lim != null ? tr('{0} / {1} km/jam', u.spd, u.lim) : tr('{0} km/jam', u.spd)],
     [tr('Muatan'), u.ld ? tr('Bermuatan') : tr('Kosong')],
     [tr('Lokasi'), u.loc ?? '-'],
     ...(meters != null ? [[tr('Jarak dari saya'), fmtDistance(meters)] as [string, string]] : []),

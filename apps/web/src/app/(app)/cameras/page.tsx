@@ -4,6 +4,7 @@ import { siteFiles } from '@fms/shared/master'
 import { CameraGrid, type CameraTile } from '@/components/cameras/camera-grid'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { localized, tr } from '@/lib/i18n'
+import { enterSite } from '@/server/auth/session'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
 
 export const generateMetadata = localized(localized(pageTitle('Kamera')))
@@ -31,6 +32,7 @@ function videoFor(id: string): string | null {
 }
 
 export default async function CamerasPage() {
+  await enterSite()
   await applyRequestLocale()
   type F = {
     properties: { id: string; name: string; kind: string }

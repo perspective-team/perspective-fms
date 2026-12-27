@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, s } from './helpers'
 
 // Pencarian di Dispatch: Papan dan Setting fleet (filter di klien, kata cari di ?q=). Tidak mengubah data.
 type Board = { fleets: { id: string; name: string }[]; trucks: { id: string; fleetId: string | null }[] }
@@ -8,7 +8,7 @@ type Setting = { fleets: { id: string; name: string; truckIds: string[] }[] }
 test('cari kode truk di Papan, Setting fleet cuma data fleet', async ({ page }) => {
   test.setTimeout(90_000)
   await login(page, 'dispatcher')
-  const board = ((await (await page.request.get('/api/dispatch/board')).json()) as { data: Board }).data
+  const board = ((await (await page.request.get(s('/api/dispatch/board'))).json()) as { data: Board }).data
   const truck = board.trucks.find((t) => t.fleetId)
   const other = board.trucks.find((t) => t.fleetId && t.fleetId !== truck?.fleetId)
   test.skip(!truck || !other, 'butuh truk di dua fleet berbeda')
@@ -35,7 +35,8 @@ test('cari kode truk di Papan, Setting fleet cuma data fleet', async ({ page }) 
   await expect(page.getByRole('button', { name: `Perintah untuk ${truck.id}` })).toBeVisible()
 
   // Setting fleet cari data fleet saja: kode truk tidak memunculkan fleet pemiliknya
-  const setting = ((await (await page.request.get('/api/fleets/setting')).json()) as { data: Setting }).data
+  const setting = ((await (await page.request.get(s('/api/fleets/setting'))).json()) as { data: Setting })
+    .data
   const owner = setting.fleets.find((f) => f.truckIds.includes(truck.id))
   const notOwner = setting.fleets.find((f) => f.id !== owner?.id)
   await page.getByRole('tab', { name: 'Setting fleet' }).click()

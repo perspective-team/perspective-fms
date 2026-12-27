@@ -1,6 +1,6 @@
 // Cache graf jalan lintas instance web (#36): jalan diubah proses lain = graf dibangun ulang paling lama 5 detik kemudian.
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -31,7 +31,7 @@ describe.skipIf(skip)('roadGraph cache', () => {
   })
 
   it('ruas ditutup tanpa resetRoadGraph (instance lain): graf lama dipakai < 5 detik, lalu dibangun ulang', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       tx.current = sql
       try {
         vi.useFakeTimers({ toFake: ['Date'] })

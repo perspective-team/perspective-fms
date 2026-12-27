@@ -2,11 +2,12 @@
  * Buat `data/site/sample-import.dxf`: contoh file CAD (DXF ASCII R12, UTM 50S / EPSG:32750) berisi rambu dan
  * patok STA di Site Bukit Arang, untuk dicoba di Site Editor > Rambu & STA > Import DXF.
  * Posisi dari `data/site/road-network.geojson` (ruas, fraksi panjang, geser ke kiri arah ruas dalam meter);
- * WGS84 ke UTM lewat PostGIS (baca saja). Jalankan: `pnpm exec tsx scripts/make-sample-dxf.ts` (butuh DATABASE_URL).
+ * WGS84 ke UTM lewat PostGIS (baca saja). Jalankan: `pnpm exec tsx scripts/make-sample-dxf.ts` (butuh site bka).
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createDb } from '../packages/db/src/client'
+import { siteDbUrl } from '../packages/db/src/site-db'
 import { LocalProjection, SITE_ORIGIN } from '../packages/domain/src/geo'
 import { loadRootEnv } from '../packages/shared/src/config'
 
@@ -60,7 +61,7 @@ const items: Item[] = [
   { kind: 'sta', seg: 'E19', f: 0.5, side: 3, text: 'STA PATOK B' },
 ]
 
-const sql = createDb(process.env.DATABASE_URL ?? '', { max: 1 })
+const sql = createDb(siteDbUrl('bka'), { max: 1 })
 try {
   const toUtm = async (lonlat: [number, number]) => {
     const [r] = await sql<{ x: number; y: number; seg: string | null; d: number | null }[]>`

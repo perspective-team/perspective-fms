@@ -1,5 +1,5 @@
 /**
- * Pengganti `@/server/db` untuk tes service yang butuh DB sungguhan:
+ * Pengganti `@/server/db` dan `@/server/core-db` untuk tes service yang butuh DB sungguhan:
  * `vi.mock('@/server/db', () => import('@/server/test-db-mock'))`, lalu `bindTx(sql)` di dalam `withRollback`.
  * `db()` mengembalikan transaksi tes; `db().begin(fn)` jalan sebagai savepoint, jadi tetap ikut dibatalkan.
  */
@@ -22,5 +22,8 @@ export function db(): Db {
         : Reflect.get(t, k, r),
   })
 }
+
+/** Sama dengan `db()`: tes yang memakai keduanya jalan di dalam `withCoreRollback`. */
+export const core = db
 
 export type Tx = DbTx

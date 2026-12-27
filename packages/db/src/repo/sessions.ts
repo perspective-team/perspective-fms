@@ -66,19 +66,25 @@ export type SessionSummaryParams = {
   hmEnd: number | null
 }
 
+export type TabletRitase = { operatorDay: number; operatorShift: number; unitDay: number }
+
 /**
- * Ritase valid satu operator di satu shift (meeting 11 Des: tablet menghitung per operator dan reset tiap shift,
- * dashboard tetap per unit). Shift = shift waktu buang (`cycle.shift_date/shift_code`), sama dengan ritase unit.
+ * Ritase valid untuk tablet (permintaan klien 24 Des): operator ini sehari produksi dan di shift itu, di unit mana pun,
+ * plus total unit sehari. Hari dan shift = waktu buang (`cycle.shift_date/shift_code`), jadi reset jam 06.00, bukan
+ * tengah malam. Dipakai state tablet dan event `cycle` worker supaya angkanya tidak pernah beda.
  */
-export async function operatorShiftRitase(
+export async function tabletRitase(
   sql: Db,
-  p: { operatorId: string; shiftDate: string; shiftCode: string },
-): Promise<number> {
-  const [r] = await sql<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM cycle
-    WHERE shift_date = ${p.shiftDate} AND shift_code = ${p.shiftCode}
-      AND operator_id = ${p.operatorId} AND status = 'valid'`
-  return r?.n ?? 0
+  p: { operatorId: string | null; unitId: string; shiftDate: string; shiftCode: string },
+): Promise<TabletRitase> {
+  const [r] = await sql<TabletRitase[]>`
+    SELECT count(*) FILTER (WHERE operator_id = ${p.operatorId})::int AS operator_day,
+           count(*) FILTER (WHERE operator_id = ${p.operatorId} AND shift_code = ${p.shiftCode})::int AS operator_shift,
+           count(*) FILTER (WHERE unit_id = ${p.unitId})::int AS unit_day
+    FROM cycle
+    WHERE shift_date = ${p.shiftDate} AND status <> 'suspect'
+      AND (operator_id = ${p.operatorId} OR unit_id = ${p.unitId})`
+  return r ?? { operatorDay: 0, operatorShift: 0, unitDay: 0 }
 }
 
 /**
@@ -113,7 +119,7 @@ export async function sessionSummary(sql: Db, params: SessionSummaryParams): Pro
       FROM cycle c
       JOIN material m ON m.code = c.material_code
       WHERE ${owner}
-        AND c.status = 'valid'
+        AND c.status <> 'suspect'
         AND c.load_end_at >= ${p.from}::timestamptz
         AND c.load_end_at < ${p.to}::timestamptz
       GROUP BY c.material_code, m.unit
@@ -136,14 +142,19 @@ export async function sessionSummary(sql: Db, params: SessionSummaryParams): Pro
 /**
  * HM terbesar unit dari semua sesi lain (selain `excludeSessionId`): terbesar dari HM awal dan HM akhir, nilai
  * kosong diabaikan. Sesi yang tidak sempat P2H (HM kosong) tidak menyembunyikan HM sesi yang lebih lama.
+ * HM dibetulkan control room (`unit.hm_set`): angka itu jadi awal baru, HM sesi yang dicatat sebelumnya diabaikan.
  */
 export async function unitMaxHm(
   sql: Db,
   p: { unitId: string; excludeSessionId: number },
 ): Promise<number | null> {
   const [row] = await sql<{ hm: number | null }[]>`
-    SELECT max(greatest(hm_login, hm_logout)) AS hm FROM operator_session
-    WHERE unit_id = ${p.unitId} AND id <> ${p.excludeSessionId} AND source = 'tablet'`
+    SELECT greatest(u.hm_set, max(greatest(
+             CASE WHEN u.hm_set_at IS NULL OR s.login_at >= u.hm_set_at THEN s.hm_login END,
+             CASE WHEN u.hm_set_at IS NULL OR s.logout_at >= u.hm_set_at THEN s.hm_logout END))) AS hm
+    FROM unit u LEFT JOIN operator_session s
+      ON s.unit_id = u.id AND s.id <> ${p.excludeSessionId} AND s.source = 'tablet'
+    WHERE u.id = ${p.unitId} GROUP BY u.id`
   return row?.hm ?? null
 }
 
@@ -320,6 +331,7 @@ export async function closeSessionWithSummary(
 /**
  * Operator berikutnya mengisi HM awal: kalau sesi terakhir unit itu (selain `currentSessionId`) ditutup oleh
  * `replaced`, `timeout`, atau `shift_end` tanpa angka HM (unit belum punya HM sama sekali) dan HM akhirnya masih kosong, HM tersebut dipakai sebagai HM akhirnya.
+ * Sesi di shift yang sudah ditutup control room tidak disentuh.
  * Mengembalikan id sesi yang diisi, atau null kalau tidak ada yang perlu diisi.
  */
 export async function fillMissingHmEnd(
@@ -339,6 +351,7 @@ export async function fillMissingHmEnd(
         summary = jsonb_set(coalesce(s.summary, '{}'::jsonb), '{hmEnd}', to_jsonb(${p.hm}::numeric))
     FROM last
     WHERE s.id = last.id AND s.hm_logout IS NULL AND s.end_reason IN ('replaced', 'timeout', 'shift_end')
+      AND NOT EXISTS (SELECT 1 FROM shift_close c WHERE c.shift_date = s.shift_date AND c.shift_code = s.shift_code)
     RETURNING s.id`
   return row?.id ?? null
 }

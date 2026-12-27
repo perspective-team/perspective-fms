@@ -3,8 +3,11 @@
 import { TZDate } from '@date-fns/tz'
 import { fmtDateTime, siteTimeZone, tzLabel } from '@fms/domain'
 import { CalendarClock } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { normalizeClock } from '@/components/shifts/time'
+import { TimeField } from '@/components/shifts/time-field'
 import { Button } from '@/components/ui/button'
+import { DateField } from '@/components/ui/date-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
@@ -16,6 +19,7 @@ import {
   type RangeShortcut,
   rangeError,
 } from '@/lib/period-range'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 
 type Parts = { date: string; time: string }
@@ -33,7 +37,7 @@ function toParts(at: Date): Parts {
 
 function fromParts(p: Parts): Date | null {
   const [y, mo, d] = p.date.split('-').map(Number)
-  const [h, mi] = p.time.split(':').map(Number)
+  const [h, mi] = (normalizeClock(p.time) ?? '').split(':').map(Number)
   if (!y || !mo || !d || h === undefined || mi === undefined || Number.isNaN(h + mi)) return null
   return new Date(new TZDate(y, mo - 1, d, h, mi, 0, siteTimeZone()).getTime())
 }
@@ -41,8 +45,6 @@ function fromParts(p: Parts): Date | null {
 const BTN = 'tabular inline-flex h-8 items-center gap-2 rounded-control border px-3 text-dense'
 const ON = 'border-accent-line/60 bg-surface-3 text-ink'
 const OFF = 'border-line text-ink-2 hover:bg-surface-2'
-const FIELD =
-  'tabular h-9 rounded-control border border-line bg-surface-1 px-2.5 text-dense text-ink dark:scheme-dark light:scheme-light focus-visible:border-accent-line focus-visible:outline-none'
 
 /**
  * Filter waktu global: Shift ini, Hari ini, Rentang tanggal (tanggal + jam, dengan jalan pintas).
@@ -62,6 +64,8 @@ export function PeriodRange({
   /** jalan pintas di popup; bawaan Kemarin, 7 hari, 30 hari, Bulan ini (yang melebihi `maxMs` disembunyikan) */
   shortcuts?: (now: Date) => RangeShortcut[]
 }) {
+  const mounted = useMounted()
+  const uid = useId()
   const [open, setOpen] = useState(false)
   const [from, setFrom] = useState<Parts>({ date: '', time: '00:00' })
   const [to, setTo] = useState<Parts>({ date: '', time: '00:00' })
@@ -114,9 +118,15 @@ export function PeriodRange({
         <PopoverTrigger asChild>
           <button type="button" aria-pressed={custom != null} className={cn(BTN, custom ? ON : OFF)}>
             <CalendarClock className="size-4 shrink-0" aria-hidden />
-            {custom
-              ? tr('{0} sampai {1}', fmtDateTime(custom.from), fmtDateTime(custom.to))
-              : tr('Rentang tanggal')}
+            {custom ? (
+              mounted ? (
+                tr('{0} sampai {1}', fmtDateTime(custom.from), fmtDateTime(custom.to))
+              ) : (
+                <span className="inline-block w-64">&nbsp;</span>
+              )
+            ) : (
+              tr('Rentang tanggal')
+            )}
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="flex w-80 flex-col gap-4 p-4">
@@ -148,22 +158,23 @@ export function PeriodRange({
             <fieldset key={label} className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-label text-ink-2">{label}</legend>
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <input
-                  type="date"
-                  aria-label={tr('Tanggal {0}', label.toLowerCase())}
+                <DateField
+                  label={tr('Tanggal {0}', label.toLowerCase())}
                   value={p.date}
                   min={min}
                   max={today}
-                  onChange={(e) => set({ ...p, date: e.target.value })}
-                  className={FIELD}
+                  onChange={(date) => set({ ...p, date })}
+                  className="text-dense"
                 />
-                <input
-                  type="time"
-                  aria-label={tr('Jam {0}', label.toLowerCase())}
-                  value={p.time}
-                  onChange={(e) => set({ ...p, time: e.target.value })}
-                  className={cn(FIELD, 'w-28')}
-                />
+                <div className="w-28">
+                  <TimeField
+                    compact
+                    id={`${uid}-${label}`}
+                    label={tr('Jam {0}', label.toLowerCase())}
+                    value={p.time}
+                    onChange={(time) => set({ ...p, time })}
+                  />
+                </div>
               </div>
             </fieldset>
           ))}

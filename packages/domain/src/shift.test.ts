@@ -1,6 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SITE_TZ, setSiteTimeZone } from './format'
-import { previousShift, shiftAt, shiftByDate, shiftProgress, siteDate, startOfSiteDate } from './shift'
+import {
+  currentShiftSchedule,
+  INITIAL_SCHEDULE,
+  previousShift,
+  setShiftSchedule,
+  setShiftScheduleResolver,
+  shiftAt,
+  shiftByDate,
+  shiftProgress,
+  siteDate,
+  startOfSiteDate,
+} from './shift'
 
 describe('shift WITA', () => {
   it('siang: 06.00 sampai 18.00 WITA', () => {
@@ -72,5 +83,33 @@ describe('shift WIT (profil wbn, zona site Asia/Jayapura)', () => {
     expect(siteDate(new Date('2026-11-24T15:00:00Z'))).toBe('2026-11-25')
     expect(siteDate(new Date('2026-11-24T14:59:00Z'))).toBe('2026-11-24')
     expect(startOfSiteDate('2026-11-25').toISOString()).toBe('2026-11-24T15:00:00.000Z')
+  })
+})
+
+describe('resolver jadwal shift', () => {
+  afterEach(() => {
+    setShiftScheduleResolver(null)
+    setShiftSchedule(INITIAL_SCHEDULE)
+  })
+
+  it('resolver jadwal menang atas setShiftSchedule, null mengembalikan', () => {
+    const a = [...INITIAL_SCHEDULE]
+    const b = [...INITIAL_SCHEDULE]
+    setShiftSchedule(a)
+    setShiftScheduleResolver(() => b)
+    expect(currentShiftSchedule()).toBe(b)
+    setShiftScheduleResolver(null)
+    expect(currentShiftSchedule()).toBe(a)
+  })
+
+  it('salinan modul lain (komponen klien saat SSR) tidak kena resolver, tetap memakai setShiftSchedule', async () => {
+    const a = [...INITIAL_SCHEDULE]
+    setShiftSchedule(a)
+    setShiftScheduleResolver(() => {
+      throw new Error('konteks site kosong')
+    })
+    vi.resetModules()
+    const ssr = await import('./shift')
+    expect(ssr.currentShiftSchedule()).toBe(a)
   })
 })

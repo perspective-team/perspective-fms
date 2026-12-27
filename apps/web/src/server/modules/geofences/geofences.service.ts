@@ -32,7 +32,7 @@ async function announce(id: string, actor: string) {
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
   if (g.type && g.type !== 'loading' && g.loaderUnitId)
     throw Errors.badRequest(
-      tr('Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.'),
+      tr('Excavator terkait hanya untuk front loading. Kosongkan excavator atau ganti tipe.'),
     )
 }
 
@@ -55,7 +55,7 @@ const destinationParentError = () =>
   new AppError(
     400,
     'DESTINATION_PARENT',
-    tr('Kotak antrian cuma untuk area front atau processor. Pilih area kerja dulu.'),
+    tr('Kotak antrean hanya untuk front loading atau dumping point. Pilih area kerja dulu.'),
   )
 
 /** Potong bagian kotak antrian yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
@@ -65,19 +65,19 @@ async function fitDestination(tx: Tx, geometry: unknown, parentId: string) {
     throw new AppError(
       400,
       'DESTINATION_EMPTY',
-      tr('Kotak antrian habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
+      tr('Kotak antrean habis tertimpa area kerja. Gambar kotak di jalan masuk, di luar area.'),
     )
   if (fit.overlaps)
     throw new AppError(
       400,
       'DESTINATION_OVERLAP',
-      tr('Kotak antrian menimpa area kerja lain. Perkecil atau geser kotak.'),
+      tr('Kotak antrean menimpa area kerja lain. Perkecil atau geser kotak.'),
     )
   if (fit.gapM > DESTINATION_MAX_GAP_M)
     throw new AppError(
       400,
       'DESTINATION_TOO_FAR',
-      tr('Kotak antrian lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
+      tr('Kotak antrean lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
     )
   return fit.geometry
 }
@@ -100,7 +100,7 @@ export async function create(
         throw new AppError(
           409,
           'DESTINATION_EXISTS',
-          tr('Area ini sudah punya kotak antrian. Ubah bentuknya atau buat ulang dari road masuk.'),
+          tr('Area ini sudah punya kotak antrean. Ubah bentuknya atau buat ulang dari jalan masuk.'),
         )
       const geometry = await fitDestination(tx, input.geometry, parentId)
       const id = destinationIdFor(parentId)
@@ -209,7 +209,7 @@ export async function rebuildDestination(parentId: string, actor: string) {
       throw new AppError(
         422,
         'DESTINATION_NO_ROAD',
-        tr('Belum ada road yang memotong batas area ini. Gambar kotak antrian manual.'),
+        tr('Belum ada jalan yang memotong batas area ini. Gambar kotak antrean manual.'),
       )
     await repo.audit(tx, actor, 'geofence_destination_rebuild', id, { parentId })
     return id
@@ -245,7 +245,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         throw new AppError(
           400,
           'DESTINATION_LOCKED',
-          tr('Tipe, area kerja, material, dan excavator kotak antrian tidak bisa diubah.'),
+          tr('Tipe, area kerja, material, dan excavator kotak antrean tidak bisa diubah.'),
         )
       if (patch.geometry)
         patch = {
@@ -278,7 +278,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
       throw new AppError(
         400,
         'GEOFENCE_NODE_TYPE',
-        tr('Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.'),
+        tr('Titik henti hanya untuk front loading atau dumping point. Ganti tipe area dulu.'),
       )
     // request material: cuma processor, dan materialnya wajib (ritasenya masuk produksi normal)
     const urgent = patch.urgent ?? cur.props.urgent === true
@@ -286,7 +286,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
       throw new AppError(
         400,
         'URGENT_TYPE',
-        tr('Request material cuma untuk processor. Ganti tipe area dulu.'),
+        tr('Request material hanya untuk dumping point. Ganti tipe area dulu.'),
       )
     if (urgent && (patch.materialCode ?? cur.materialCode) === null)
       throw new AppError(
@@ -298,7 +298,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
       throw new AppError(
         400,
         'URGENT_TARGET',
-        tr('Target cuma untuk request material. Nyalakan Request material dulu.'),
+        tr('Target hanya untuk request material. Nyalakan Request material dulu.'),
       )
     const shapeChanged = !!patch.geometry || !!patch.shape
     const urgentChanged = patch.urgent !== undefined && patch.urgent !== (cur.props.urgent === true)
@@ -351,7 +351,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           400,
           'DESTINATION_MOVE_OVERLAP',
           tr(
-            'Kotak antrian ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.',
+            'Kotak antrean ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.',
             hit,
           ),
         )
@@ -374,7 +374,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
               409,
               'GEOFENCE_ROUTE_CONFIRM',
               tr(
-                'Ujung road di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.',
+                'Ujung jalan di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.',
                 cur.nodeId,
                 use.fleet,
               ),
@@ -399,7 +399,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           400,
           'GEOFENCE_NODE_FAR',
           tr(
-            'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik road di dalam atau dekat area.',
+            'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik jalan di dalam atau dekat area.',
             nodeId,
           ),
         )
@@ -442,12 +442,12 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           'GEOFENCE_NODE_NO_ROUTE',
           node
             ? tr(
-                'Titik {0} tidak tersambung lewat road ke pasangan fleet aktif {1}. Pilih titik lain.',
+                'Titik {0} tidak tersambung lewat jalan ke pasangan fleet aktif {1}. Pilih titik lain.',
                 node,
                 cut.name,
               )
             : tr(
-                'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.',
+                'Area ini dipakai fleet aktif {0} dan harus punya titik henti di jalan. Perluas area sampai mencakup simpul jalan.',
                 cut.name,
               ),
         )
@@ -457,7 +457,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           409,
           'GEOFENCE_ROUTE_CONFIRM',
           tr(
-            'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
+            'Rute {0} ikut dihitung ulang dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
             busy.map((f) => f.name).join(', '),
             busy.reduce((s, f) => s + f.trucks, 0),
           ),
@@ -489,7 +489,7 @@ export async function remove(id: string, actor: string) {
         409,
         'DESTINATION_DELETE',
         tr(
-          'Kotak antrian ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
+          'Kotak antrean ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari jalan masuk atau ubah bentuknya.',
         ),
       )
     if (cur.props.source !== 'editor')

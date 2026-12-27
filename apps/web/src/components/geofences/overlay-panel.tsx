@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useOverlays } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import type { OverlayPreview } from '@/server/modules/site-map/overlay.service'
 import { notify } from './notify'
 
@@ -277,7 +278,7 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
           <h3 className="pb-1 text-label font-medium text-ink-2">{tr('Desain pit tersimpan')}</h3>
           {list.isPending ? (
             <LoadingRows rows={3} />
-          ) : list.isError ? (
+          ) : failed(list) ? (
             <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
           ) : list.data.length === 0 ? (
             <EmptyState

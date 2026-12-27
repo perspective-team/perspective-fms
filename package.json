@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev": "bash scripts/dev.sh",
     "build": "pnpm -r build",
     "seed": "pnpm --filter @fms/db seed",
     "check": "pnpm typecheck && pnpm lint && pnpm test",

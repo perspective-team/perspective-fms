@@ -1,7 +1,7 @@
 // Rambu (road_point kind 'sign'): tempel ke ruas terdekat <= 30 m, aturan batas speed/teks, ikut pindah saat ruas dipecah.
 import type { Db } from '@fms/db'
 import { loadSpeedSigns } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { dist, headingDeg, signLimit } from '@fms/domain'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -38,7 +38,7 @@ afterEach(() => {
 })
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     tx.current = sql
     try {
       await sql`DELETE FROM road_point WHERE kind = 'sign'`

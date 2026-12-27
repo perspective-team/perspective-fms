@@ -144,6 +144,14 @@ describe.skipIf(skip)('closeWithSummary (DB sungguhan)', () => {
     const { sessionInfo } = await import('./tablet.repository')
     await withRollback(async (sql) => {
       const session = await openRow(sql)
+      const later = new Date(session.loginAt.getTime() + 60_000)
+      await sql`UPDATE unit_state_log SET started_at = ${later} WHERE unit_id = ${DT}`
+      expect((await sessionInfo(session.id, sql))?.workStarted).toBe(true)
+      // Operasi di detik yang sama dengan login: sisa simulator, operator ini belum mulai kerja
+      await sql`UPDATE unit_state_log SET started_at = ${session.loginAt} WHERE unit_id = ${DT}`
+      expect((await sessionInfo(session.id, sql))?.workStarted).toBe(false)
+      // P2H sudah terkirim: jam demo dijeda, Mulai kerja jatuh di detik login
+      await sql`UPDATE operator_session SET p2h = '{}' WHERE id = ${session.id}`
       expect((await sessionInfo(session.id, sql))?.workStarted).toBe(true)
       // Operasi milik operator sebelumnya (mulai sebelum login) tidak dihitung
       await sql`UPDATE unit_state_log SET started_at = ${at('05:00')} WHERE unit_id = ${DT}`

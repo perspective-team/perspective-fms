@@ -1,7 +1,7 @@
 // Tes API material: daftar, tambah, ubah, nonaktifkan, hapus, kunci pemakaian. Redis dan publish di-mock;
-// DB lokal lewat withRollback (butuh `make migrate` + seed).
+// DB lokal lewat withFleetRollback (butuh `make migrate` + seed).
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -55,7 +55,7 @@ const LIMESTONE = {
 }
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     bindTx(sql)
     try {
       return await fn(sql)

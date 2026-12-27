@@ -52,7 +52,7 @@ export function limitCustomRange<T extends z.ZodType<z.infer<typeof periodFields
         const days = (Date.parse(q.toAt) - Date.parse(q.fromAt)) / 86_400_000
         return days > 0 && days <= MAX_CUSTOM_DAYS
       },
-      { message: 'Waktu akhir harus sesudah waktu awal, maksimal 92 hari', path: ['toAt'] },
+      { message: 'Waktu akhir harus setelah waktu awal, maksimal 92 hari', path: ['toAt'] },
     )
 }
 

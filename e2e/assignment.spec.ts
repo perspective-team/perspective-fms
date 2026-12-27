@@ -1,5 +1,5 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { BASE_URL, PASSWORD } from './helpers'
+import { BASE_URL, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitLive, waitTabletMain } from './tablet-helpers'
 
 // Ready + Arahan penugasan: setelah P2H unit Standby S06 dengan kartu penugasan, Mulai kerja = Operasi.
@@ -29,14 +29,14 @@ async function dispatcherContext(browser: Browser): Promise<BrowserContext> {
 
 test.beforeAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+  await request.post(s('/api/demo/reset'))
 })
 
 // unit yang ditahan (Standby S07) dilepas lagi oleh Demo reset
 test.afterAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/reset'))
 })
 
 for (const vp of VIEWPORTS) {
@@ -46,7 +46,7 @@ for (const vp of VIEWPORTS) {
     // unit yang ditahan tes lebar sebelumnya (DT-103) dilepas supaya tiap lebar mulai dari demo reset
     test.beforeAll(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/reset')
+      await request.post(s('/api/demo/reset'))
     })
 
     test(`DT-103: kartu fleet, Mulai kerja, lencana papan (${vp.name})`, async ({ page, browser }) => {
@@ -55,22 +55,22 @@ for (const vp of VIEWPORTS) {
       try {
         await startTabletShift(page, unit)
         await waitTabletMain(page, 'Shift selesai')
-        const s = await waitLive(page, 'standby', 'S06')
-        expect(s.assignment.kind).toBe('fleet')
-        const card = page.getByRole('region', { name: 'Arahan penugasan' })
+        const state = await waitLive(page, 'standby', 'S06')
+        expect(state.assignment.kind).toBe('fleet')
+        const card = page.getByRole('region', { name: 'Penugasan', exact: true })
         await expect(card).toBeVisible()
         await expect(card).toContainText('Fleet EX-01')
         await expect(card).toContainText('EX-01')
-        await expect(card).toContainText(s.assignment.load.name)
-        await expect(card).toContainText(s.assignment.dump.name)
+        await expect(card).toContainText(state.assignment.load.name)
+        await expect(card).toContainText(state.assignment.dump.name)
         await expect(page.getByRole('complementary').getByText('Standby: Menunggu perintah')).toBeVisible()
         // tombol Laporan Event tidak lagi menulis status (feedback 12 Nov), status cukup di panel kanan
         await expect(page.getByRole('button', { name: 'Laporan Event', exact: true })).toBeVisible()
         // meeting 11 Des: arahan yang belum diputuskan = popup besar di tengah yang mengunci layar, bukan di panel kanan
-        const modal = page.getByRole('alertdialog', { name: 'Arahan penugasan' })
+        const modal = page.getByRole('alertdialog', { name: 'Penugasan', exact: true })
         await expect(modal).toBeVisible()
         await expect(
-          page.getByRole('complementary').getByRole('region', { name: 'Arahan penugasan' }),
+          page.getByRole('complementary').getByRole('region', { name: 'Penugasan', exact: true }),
         ).toHaveCount(0)
         const box = await modal.boundingBox()
         const vw = page.viewportSize()?.width ?? 0
@@ -117,9 +117,9 @@ for (const vp of VIEWPORTS) {
         const panel = page.getByRole('region', { name: 'Penugasan aktif' })
         await expect(panel).toBeVisible()
         // tanpa baris Alat muat: excavator sudah keluar dari data (fleet = front, 11 Des)
-        for (const label of ['Titik muat', 'Titik buang'])
+        for (const label of ['Front loading', 'Dumping point'])
           await expect(panel.getByText(label, { exact: true })).toBeVisible()
-        await expect(panel).toContainText(s.assignment.dump.name)
+        await expect(panel).toContainText(state.assignment.dump.name)
         await expect(page.getByRole('button', { name: /^Shift selesai/ })).toBeInViewport()
         expect((await tabletState(page)).assignment.acknowledgedAt).not.toBeNull()
         await page.waitForTimeout(1000)
@@ -133,7 +133,7 @@ for (const vp of VIEWPORTS) {
 
         // meeting 11 Des: perintah dispatch = popup besar di tengah yang mengunci layar sampai Terima
         board ??= await dispatcherContext(browser)
-        const sent = await board.request.post('/api/dispatch/orders', {
+        const sent = await board.request.post(s('/api/dispatch/orders'), {
           data: { unitId: unit, kind: 'go_to_workshop' },
         })
         expect(sent.ok(), await sent.text()).toBeTruthy()
@@ -166,10 +166,10 @@ for (const vp of VIEWPORTS) {
       try {
         await startTabletShift(page, unit)
         await waitTabletMain(page, 'Shift selesai')
-        const s = await waitLive(page, 'standby', 'S06')
-        expect(s.assignment.kind).toBe('none')
-        const card = page.getByRole('region', { name: 'Arahan penugasan' })
-        await expect(card).toContainText('Menunggu arahan dispatcher')
+        const state = await waitLive(page, 'standby', 'S06')
+        expect(state.assignment.kind).toBe('none')
+        const card = page.getByRole('region', { name: 'Penugasan', exact: true })
+        await expect(card).toContainText('Menunggu penugasan dari dispatcher')
         await expect(card.getByRole('button', { name: 'Mulai kerja' })).toHaveCount(0)
         await expect(card.getByRole('button', { name: 'Lapor kendala' })).toBeVisible()
         await noHorizontalOverflow(page)
@@ -179,11 +179,11 @@ for (const vp of VIEWPORTS) {
         // Laporan Event: status sekarang di atas, tombol status aktif ditandai (aria-pressed + centang)
         await card.getByRole('button', { name: 'Lapor kendala' }).click()
         await expect(page.getByText('Status sekarang: Standby: Menunggu perintah')).toBeVisible()
-        await page.getByRole('button', { name: /^D03 Isi BBM/ }).click()
+        await page.getByRole('button', { name: /^D03 Isi fuel/ }).click()
         await waitLive(page, 'delay', 'D03')
         await page.getByRole('button', { name: /^Laporan Event/ }).click()
-        await expect(page.getByText('Status sekarang: Delay: Isi BBM')).toBeVisible()
-        await expect(page.getByRole('button', { name: /^D03 Isi BBM/ })).toHaveAttribute(
+        await expect(page.getByText('Status sekarang: Delay: Isi fuel')).toBeVisible()
+        await expect(page.getByRole('button', { name: /^D03 Isi fuel/ })).toHaveAttribute(
           'aria-pressed',
           'true',
         )

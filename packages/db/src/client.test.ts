@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createDb } from './client'
+import { adminDbUrl } from './test-db'
 
-const url = process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms'
+const url = adminDbUrl('postgres')
 
 describe('createDb', () => {
   it('kolom jadi camelCase, key JSON tetap, numeric & bigint jadi number, date tetap string', async () => {

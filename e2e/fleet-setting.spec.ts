@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 import { E2E_FLEET_PREFIX, purgeE2eFleets } from './db'
-import { login, PASSWORD, pickOption } from './helpers'
+import { login, PASSWORD, pickOption, s } from './helpers'
 
 // Setting fleet + Cari pengganti + Demo reset (docs/superpowers/specs/2026-11-07-setting-fleet-design.md).
 type SeedFleet = {
@@ -39,8 +39,8 @@ type Setting = {
 
 const data = async <T>(req: APIRequestContext, url: string): Promise<T> =>
   (await (await req.get(url)).json()).data as T
-const board = (req: APIRequestContext) => data<Board>(req, '/api/dispatch/board')
-const setting = (req: APIRequestContext) => data<Setting>(req, '/api/fleets/setting')
+const board = (req: APIRequestContext) => data<Board>(req, s('/api/dispatch/board'))
+const setting = (req: APIRequestContext) => data<Setting>(req, s('/api/fleets/setting'))
 const SHOTS = 'output/screenshots'
 
 test.describe
@@ -50,14 +50,14 @@ test.describe
     // tiap tes mulai dari demo reset, jadi satu tes bisa dijalankan sendiri (--grep)
     test.beforeEach(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-      await request.post('/api/demo/reset')
+      await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+      await request.post(s('/api/demo/reset'))
     })
 
     test.afterAll(async ({ request }) => {
       try {
         await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-        await request.post('/api/demo/reset')
+        await request.post(s('/api/demo/reset'))
       } finally {
         await purgeE2eFleets()
       }
@@ -74,7 +74,7 @@ test.describe
       const fleetName = `${E2E_FLEET_PREFIX}${Date.now()}`
       await page.getByLabel('Nama fleet').fill(fleetName)
       await page.getByRole('radio', { name: 'Area Front EX-05' }).check()
-      await expect(page.getByText('Titik muat di Area Front EX-05.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Front loading di Area Front EX-05.', { exact: false })).toBeVisible()
       await expect(page.getByRole('radio', { name: 'Area Front EX-02' })).toBeDisabled()
       await pickOption(page.getByRole('combobox', { name: 'Material' }), 'Batubara')
       await page.getByRole('radio', { name: 'Area Disposal ROM' }).check()
@@ -119,13 +119,13 @@ test.describe
     test('cari pengganti DT-204', async ({ page }) => {
       test.setTimeout(240_000)
       await login(page, 'dispatcher')
-      await page.request.post('/api/demo/scenarios/SCN-01/run')
+      await page.request.post(s('/api/demo/scenarios/SCN-01/run'))
       await expect
         .poll(
           async () => {
             const b = await data<{ items: { unitId: string; status: string }[] }>(
               page.request,
-              '/api/breakdowns',
+              s('/api/breakdowns'),
             )
             return b.items.some((x) => x.unitId === 'DT-204' && x.status !== 'resolved')
           },
@@ -159,7 +159,7 @@ test.describe
 
     test('reset demo mengembalikan fleet bawaan', async ({ page }) => {
       await login(page, 'dispatcher')
-      const created = await page.request.post('/api/fleets', {
+      const created = await page.request.post(s('/api/fleets'), {
         data: {
           name: `${E2E_FLEET_PREFIX}${Date.now()}`,
           loadGeofenceId: 'GF-LZ-05',
@@ -171,11 +171,11 @@ test.describe
       expect(created.status()).toBe(201)
       const fleetId = ((await created.json()) as { data: { id: string } }).data.id
       expect((await setting(page.request)).fleets.find((f) => f.id === fleetId)?.isActive).toBe(true)
-      await page.request.post('/api/demo/reset')
-      const s = await setting(page.request)
-      expect(s.fleets.find((f) => f.id === fleetId)?.isActive).toBe(false)
+      await page.request.post(s('/api/demo/reset'))
+      const after = await setting(page.request)
+      expect(after.fleets.find((f) => f.id === fleetId)?.isActive).toBe(false)
       for (const want of SEED) {
-        const f = s.fleets.find((x) => x.id === want.id)
+        const f = after.fleets.find((x) => x.id === want.id)
         expect(f, want.id).toBeDefined()
         expect(f?.materialCode).toBe(want.material)
         expect(f?.loadGeofenceId).toBe(want.load_geofence)
@@ -183,7 +183,7 @@ test.describe
         expect(f?.isActive).toBe(want.active)
         expect(f?.haulKm).toBeCloseTo(want.calibration.haul_km, 2)
       }
-      expect(s.fleets.find((f) => f.id === 'F2')?.truckIds).toContain('DT-204')
+      expect(after.fleets.find((f) => f.id === 'F2')?.truckIds).toContain('DT-204')
       const b = await board(page.request)
       expect(b.trucks.find((t) => t.id === 'DT-305')?.fleetId).toBeNull()
       expect(b.trucks.find((t) => t.id === 'DT-306')?.fleetId).toBeNull()
@@ -193,16 +193,16 @@ test.describe
       test.setTimeout(240_000)
       await login(page, 'dispatcher')
       const req = page.request
-      expect((await req.post('/api/demo/scenarios/SCN-06/run')).status()).toBe(200)
+      expect((await req.post(s('/api/demo/scenarios/SCN-06/run'))).status()).toBe(200)
       expect((await setting(req)).fleets.find((f) => f.id === 'F5')?.isActive).toBe(true)
       const b6 = await board(req)
       for (const u of ['DT-305', 'DT-306'])
         expect(b6.orders.some((o) => o.unitId === u && o.kind === 'assign_fleet' && o.fleetId === 'F5')).toBe(
           true,
         )
-      await req.post('/api/demo/reset')
+      await req.post(s('/api/demo/reset'))
 
-      expect((await req.post('/api/demo/scenarios/SCN-05/run')).status()).toBe(200)
+      expect((await req.post(s('/api/demo/scenarios/SCN-05/run'))).status()).toBe(200)
       await expect
         .poll(
           async () => {
@@ -215,12 +215,12 @@ test.describe
         )
         .toBe(true)
 
-      expect((await req.post('/api/demo/scenarios/SCN-09/run')).status()).toBe(200)
+      expect((await req.post(s('/api/demo/scenarios/SCN-09/run'))).status()).toBe(200)
       const gf = await data<{ features: { properties: { id: string; isActive: boolean } }[] }>(
         req,
-        '/api/site/geofences',
+        s('/api/site/geofences'),
       )
       expect(gf.features.find((f) => f.properties.id === 'GF-RZ-BLAST')?.properties.isActive).toBe(true)
-      await req.post('/api/demo/reset')
+      await req.post(s('/api/demo/reset'))
     })
   })

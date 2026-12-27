@@ -7,6 +7,7 @@ import type { Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
 import { STREAMS } from '@fms/shared'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_SITE } from '@/server/test-site'
 
 vi.mock('server-only', () => ({}))
 const redisMock = vi.hoisted(() => ({ xadd: vi.fn(async () => '1-0') }))
@@ -36,10 +37,9 @@ const PROCESSED_AT = new Date('2026-12-01T00:00:00Z')
 
 let dir = ''
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'site-maps-web-'))
-  process.env.SITE_MAPS_DIR = dir
-  // .env laptop bisa berisi FMS_SITE (make site): file tes ada di akar folder, bukan subfolder site
-  process.env.FMS_SITE = ''
+  const base = await mkdtemp(join(tmpdir(), 'site-maps-web-'))
+  process.env.SITE_MAPS_DIR = base
+  dir = join(base, TEST_SITE.id)
 })
 afterEach(() => {
   vi.clearAllMocks()

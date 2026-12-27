@@ -1,5 +1,6 @@
 import 'server-only'
 import type { Db } from '@fms/db'
+import type { FleetMove } from '@fms/domain'
 import { HAULER_CLASSES } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 import { db, type Tx } from '../../db'
@@ -69,13 +70,37 @@ const toOrder = (r: OrderRow) => ({
 })
 const ORDER_COLS = `id, unit_id, kind, fleet_id, status, note, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
 
+/** Perintah terbuka terbaru tiap truk (kartu truk membacanya), ditambah maksimal 60 yang sudah selesai sejak `since`. */
 export async function recentOrders(since: Date) {
   const sql = db()
+  const cols = sql.unsafe(ORDER_COLS)
   const rows = await sql<OrderRow[]>`
-    SELECT ${sql.unsafe(ORDER_COLS)} FROM dispatch_order
-    WHERE created_at >= ${since} OR status IN ('sent', 'acknowledged', 'in_progress')
-    ORDER BY created_at DESC LIMIT 60`
+    (SELECT DISTINCT ON (unit_id) ${cols} FROM dispatch_order
+     WHERE status IN ('sent', 'acknowledged', 'in_progress')
+     ORDER BY unit_id, created_at DESC, id DESC)
+    UNION ALL
+    (SELECT ${cols} FROM dispatch_order
+     WHERE created_at >= ${since} AND status NOT IN ('sent', 'acknowledged', 'in_progress')
+     ORDER BY created_at DESC LIMIT 60)
+    ORDER BY created_at DESC, id DESC`
   return rows.map(toOrder)
+}
+
+/**
+ * Perintah pindah fleet yang belum berlaku. `assign_fleet` dan `load_now` berlaku begitu diterima, `next_load` baru
+ * sesudah buang berikutnya. Paling banyak satu per truk: `insertOrder` membatalkan yang lama.
+ */
+export async function openMoves(sql: Db | Tx = db()): Promise<FleetMove[]> {
+  return sql<FleetMove[]>`
+    SELECT unit_id, fleet_id FROM dispatch_order
+    WHERE status IN ('sent', 'in_progress') AND kind IN ('assign_fleet', 'load_now', 'next_load')
+      AND (status = 'sent' OR kind = 'next_load')
+    ORDER BY id`
+}
+
+/** Penambahan truk ke satu fleet antre di sini sampai transaksi selesai. Diambil sebelum kunci unit (`insertOrder`). */
+export async function lockFleetLimit(tx: Tx, fleetId: string) {
+  await tx`SELECT pg_advisory_xact_lock(hashtext(${`fleet-limit:${fleetId}`}))`
 }
 
 export async function openOrdersForUnit(unitId: string) {
@@ -94,6 +119,29 @@ export async function getOrder(id: number) {
 /** Kunci advisory per unit untuk membuat perintah (cek + batalkan + simpan dalam satu antrean). */
 export const orderLockKey = (unitId: string) => `order:${unitId}`
 
+/** Perintah unit yang belum dijalankan: belum diterima, atau Next to dump/load yang masih menunggu. */
+const waiting = (sql: Db | Tx, unitId: string) =>
+  sql`unit_id = ${unitId} AND (status = 'sent' OR (status = 'in_progress' AND kind IN ('next_dump', 'next_load')))`
+
+// satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
+// Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
+const lockOrders = (sql: Db | Tx, unitId: string) =>
+  sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(unitId)}))) AS l`
+
+/** Ada perintah yang akan dibatalkan `insertOrder`? Unit terkunci sampai transaksi selesai. */
+export async function hasWaitingOrder(unitId: string, tx: Tx): Promise<boolean> {
+  await lockOrders(tx, unitId)
+  return (await tx`SELECT 1 FROM dispatch_order WHERE ${waiting(tx, unitId)} LIMIT 1`).length > 0
+}
+
+/** Titik buang khusus sedang berlaku (Dumping langsung / Next to dump sampai muatannya dibuang)? */
+export async function hasDumpOverride(unitId: string, tx: Tx): Promise<boolean> {
+  const rows = await tx`
+    SELECT 1 FROM fleet_assignment
+    WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id IS NOT NULL`
+  return rows.length > 0
+}
+
 export async function insertOrder(
   o: {
     unitId: string
@@ -109,16 +157,11 @@ export async function insertOrder(
   sql?: Db | Tx,
 ): Promise<{ order: ReturnType<typeof toOrder>; replaced: number[] }> {
   if (!sql) return db().begin((tx) => insertOrder(o, tx))
-  // satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
-  // Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
-  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(o.unitId)}))) AS l`
+  await lockOrders(sql, o.unitId)
   // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku), juga
   // Next to dump/load yang sudah diterima tapi belum berlaku; id-nya dikembalikan supaya pembatalan diumumkan
   const replaced = await sql<{ id: number }[]>`
-    UPDATE dispatch_order SET status = 'cancelled'
-    WHERE unit_id = ${o.unitId}
-      AND (status = 'sent' OR (status = 'in_progress' AND kind IN ('next_dump', 'next_load')))
-    RETURNING id`
+    UPDATE dispatch_order SET status = 'cancelled' WHERE ${waiting(sql, o.unitId)} RETURNING id`
   const [r] = await sql<OrderRow[]>`
     INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
     VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
@@ -229,8 +272,8 @@ export async function activeFleetConflict(id: string): Promise<{ id: string; nam
   return r ?? null
 }
 
-export async function fleetTruckCount(id: string): Promise<number> {
-  const [r] = await db()<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM fleet_assignment WHERE fleet_id = ${id} AND ended_at IS NULL`
-  return r?.n ?? 0
+export async function fleetTruckIds(id: string, sql: Db | Tx = db()): Promise<string[]> {
+  const rows = await sql<{ unitId: string }[]>`
+    SELECT unit_id FROM fleet_assignment WHERE fleet_id = ${id} AND ended_at IS NULL`
+  return rows.map((r) => r.unitId)
 }

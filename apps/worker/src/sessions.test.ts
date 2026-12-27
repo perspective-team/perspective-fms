@@ -1,8 +1,8 @@
 // Tes integrasi (DB lokal yang sudah dimigrasi dan di-seed, jalankan `make infra && make seed` dulu). Semua data
 // uji masuk di dalam withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
 import { closeEndedSimSessions, type Db, insertAlert } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
-import { CHANNELS, KEYS, type OpsEvent } from '@fms/shared'
+import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { channelsFor, KEYS, type OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -24,6 +24,7 @@ const skip = !ready && Boolean(process.env.CI)
 // Tanggal jauh di masa lalu supaya tidak ketemu data seed. Shift siang selesai 18:00 WITA = 10:00Z.
 const DAY = '2020-03-02'
 const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00.000Z`)
+const channels = channelsFor('bka')
 const DT = 'DT-101'
 const OPR = 'OPR-1001'
 const MIN = 60_000
@@ -78,7 +79,7 @@ function makeProcessor(sql: Db) {
     interpreter: { restore: () => {}, snapshot: () => ({}) },
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
   } as unknown as Ctx
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: 5 })
+  const proc = new Processor(ctx, sql, redis, writer, { channels, saveIntervalS: 5 })
   const runJobs = async () => {
     for (const j of jobs.splice(0)) await j(sql)
   }
@@ -247,7 +248,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           SELECT operator_id FROM unit_state_log
           WHERE unit_id = ${DT} AND status = 'standby' AND reason_code = ${NO_OPERATOR_REASON} AND ended_at IS NULL`
         expect(logs).toEqual([{ operatorId: null }])
-        const sim = published.filter((p) => p.channel === CHANNELS.simCommand).map((p) => JSON.parse(p.msg))
+        const sim = published.filter((p) => p.channel === channels.simCommand).map((p) => JSON.parse(p.msg))
         expect(sim).toEqual([{ cmd: 'tablet', unitId: DT, attached: false, hold: true }])
 
         const [alert] = await sql<
@@ -270,7 +271,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           unitId: DT,
         })
         expect(
-          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('"type":"alert"')),
+          published.some((p) => p.channel === channels.uiEvents && p.msg.includes('"type":"alert"')),
         ).toBe(true)
       })
     })
@@ -325,7 +326,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
 
         expect(u.opStatus).toBe('breakdown')
         expect(u.noOperator).toBe(true)
-        expect(published.filter((p) => p.channel === CHANNELS.simCommand)).toHaveLength(1)
+        expect(published.filter((p) => p.channel === channels.simCommand)).toHaveLength(1)
       })
     })
 
@@ -389,7 +390,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           SELECT status FROM alert WHERE ref_table = 'operator_session' AND ref_id = ${session.id}`
         expect(alert?.status).toBe('resolved')
         expect(
-          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('alert_updated')),
+          published.some((p) => p.channel === channels.uiEvents && p.msg.includes('alert_updated')),
         ).toBe(true)
       })
     })
@@ -412,6 +413,200 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
   })
 
+  it('ritase alat yang datang telat: kembar dengan yang ditambah control room atau shift tertutup tidak dihitung', async () => {
+    await withRollback(async (tx) => {
+      const sql = asRootDb(tx)
+      const { proc, runJobs } = makeProcessor(sql)
+      await proc.init(null)
+      // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+      Object.assign((proc as any).ctx, { payloads: [], fleets: new Map(), geofenceRows: [] })
+      const [m] = await sql<{ code: string }[]>`SELECT code FROM material ORDER BY code LIMIT 1`
+      const add = async (dumpEnd: Date, source: string) => sql`
+        INSERT INTO cycle (unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status, source)
+        VALUES (${DT}, ${m?.code ?? ''}, ${DAY}, 'DS', ${dumpEnd}, ${dumpEnd}, 40, 'manual', ${source})`
+      const arrive = async (hhmm: string) => {
+        const end = at(hhmm).getTime() + 23_000
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).handleCycle(
+          proc.units.get(DT),
+          {
+            status: 'valid',
+            suspectReason: null,
+            loaderUnitId: null,
+            loadGeofenceId: null,
+            dumpGeofenceId: null,
+            materialCode: m?.code,
+            measuredPayload: 40,
+            queueLoadAt: null,
+            loadStartAt: null,
+            loadEndAt: end - 600_000,
+            dumpArriveAt: null,
+            dumpStartAt: null,
+            dumpEndAt: end,
+            queueLoadS: null,
+            loadS: null,
+            haulS: null,
+            queueDumpS: null,
+            dumpS: null,
+            distanceLoadedM: null,
+          },
+          end,
+          null,
+        )
+        await runJobs()
+        const [r] = await sql`
+          SELECT status, suspect_reason AS why FROM cycle WHERE unit_id = ${DT} AND dump_end_at = ${new Date(end)}`
+        return { ...r, rit: proc.units.get(DT)?.rit }
+      }
+      await add(at('02:15'), 'manual')
+      expect(await arrive('02:15')).toEqual({ status: 'suspect', why: 'duplicate', rit: 0 })
+      // ritase alat yang cuma dikoreksi bukan ritase tambahan
+      await add(at('03:00'), 'geofence')
+      expect(await arrive('03:00')).toEqual({ status: 'valid', why: null, rit: 1 })
+      await sql`
+        INSERT INTO shift_close (shift_date, shift_code, closed_by, closed_at)
+        VALUES (${DAY}, 'DS', 'dispatcher', ${at('10:30')})`
+      expect(await arrive('04:00')).toEqual({ status: 'suspect', why: 'shift_closed', rit: 1 })
+    })
+  })
+
+  it('event cycle membawa ritase operator dan unit sehari produksi, reset jam 06.00 WITA', async () => {
+    await withRollback(async (tx) => {
+      const sql = asRootDb(tx)
+      const { proc, published, runJobs } = makeProcessor(sql)
+      await proc.init(null)
+      proc.live = true
+      // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+      Object.assign((proc as any).ctx, { payloads: [], fleets: new Map(), geofenceRows: [] })
+      const [m] = await sql<{ code: string }[]>`SELECT code FROM material ORDER BY code LIMIT 1`
+      const trip = async (iso: string, operatorId: string | null) => {
+        const end = new Date(iso).getTime()
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).operatorFor = () => operatorId
+        // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+        ;(proc as any).handleCycle(
+          proc.units.get(DT),
+          {
+            status: 'valid',
+            suspectReason: null,
+            loaderUnitId: null,
+            loadGeofenceId: null,
+            dumpGeofenceId: null,
+            materialCode: m?.code,
+            measuredPayload: 40,
+            queueLoadAt: null,
+            loadStartAt: null,
+            loadEndAt: end - 1_200_000,
+            dumpArriveAt: null,
+            dumpStartAt: null,
+            dumpEndAt: end,
+            queueLoadS: null,
+            loadS: null,
+            haulS: null,
+            queueDumpS: null,
+            dumpS: null,
+            distanceLoadedM: null,
+          },
+          end,
+          null,
+        )
+        await runJobs()
+        const d = JSON.parse(
+          published.filter((p) => p.msg.includes('"type":"cycle"')).at(-1)?.msg ?? '{}',
+        ).data
+        return [d.shiftDate, d.shiftCode, d.operatorDayRit, d.operatorRit, d.unitDayRit]
+      }
+      expect(await trip('2020-03-02T09:30:00Z', OPR)).toEqual(['2020-03-02', 'DS', 1, 1, 1])
+      // lewat 18.00 WITA tanpa login ulang: shift mulai dari 1, sehari lanjut
+      expect(await trip('2020-03-02T10:30:00Z', OPR)).toEqual(['2020-03-02', 'NS', 2, 1, 2])
+      // tanpa operator: cuma total unit yang naik
+      expect(await trip('2020-03-02T21:30:00Z', null)).toEqual(['2020-03-02', 'NS', null, null, 3])
+      // dimuat 05.50, selesai buang 06.10 WITA: hari produksi baru
+      expect(await trip('2020-03-02T22:10:00Z', OPR)).toEqual(['2020-03-03', 'DS', 1, 1, 1])
+    })
+  })
+
+  it('koreksi HM: HM unit yang diam langsung bergeser saat unit dimuat ulang', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const u = proc.units.get(DT)
+      if (!u) throw new Error('unit tidak ada')
+      u.hm = 100
+      await sql`UPDATE unit SET hm_offset = 20 WHERE id = ${DT}`
+      const reload = {
+        type: 'units_changed',
+        ts: at('03:00').toISOString(),
+        actor: 'dispatcher',
+        unitId: DT,
+      } as const
+      await proc.handleOps(reload)
+      expect(u.hm).toBe(120)
+      await proc.handleOps(reload)
+      expect(u.hm).toBe(120)
+    })
+  })
+
+  it('status operator simulasi yang telat tidak menimpa status dari tablet', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const ts = at('13:01').toISOString()
+      const set = (actor: string, status: 'operating' | 'standby', reasonCode: string | null): OpsEvent => ({
+        type: 'status_set',
+        ts,
+        actor,
+        unitId: DT,
+        status,
+        reasonCode,
+        source: 'tablet',
+      })
+      await proc.handleOps({
+        type: 'operator_session',
+        ts,
+        actor: OPR,
+        unitId: DT,
+        operatorId: OPR,
+        sessionId: 5,
+      })
+      await proc.handleOps(set(OPR, 'standby', 'S06'))
+      await proc.handleOps(set('sim_operator', 'operating', null))
+      expect(proc.units.get(DT)).toMatchObject({ opStatus: 'standby', opReason: 'S06' })
+      await proc.handleOps({ ...set(OPR, 'operating', null), ts: at('13:02').toISOString() })
+      expect(proc.units.get(DT)?.opStatus).toBe('operating')
+    })
+  })
+
+  it('status operator simulasi yang ditolak tidak memakan ketukan tablet yang sama di detik itu', async () => {
+    await withRollback(async (sql) => {
+      const { proc } = makeProcessor(sql)
+      await proc.init(null)
+      const ts = at('13:01').toISOString()
+      const operating = (actor: string): Extract<OpsEvent, { type: 'status_set' }> => ({
+        type: 'status_set',
+        ts,
+        actor,
+        unitId: DT,
+        status: 'operating',
+        reasonCode: null,
+        source: 'tablet',
+      })
+      await proc.handleOps({
+        type: 'operator_session',
+        ts,
+        actor: OPR,
+        unitId: DT,
+        operatorId: OPR,
+        sessionId: 5,
+      })
+      await proc.handleOps({ ...operating(OPR), status: 'standby', reasonCode: 'S06' })
+      await proc.handleOps(operating('sim_operator'))
+      expect(proc.units.get(DT)?.opStatus).toBe('standby')
+      await proc.handleOps(operating(OPR))
+      expect(proc.units.get(DT)?.opStatus).toBe('operating')
+    })
+  })
+
   describe('sesi operator simulasi', () => {
     // DS 2020-03-02: login sim 06:10 WITA = 22:10Z hari sebelumnya, logout 18:00 WITA = 10:00Z
     const LOGIN_TS = '2020-03-01T22:10:00.000Z'
@@ -425,7 +620,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
     const changed = (published: Array<{ channel: string; msg: string }>) =>
       published
-        .filter((p) => p.channel === CHANNELS.uiEvents)
+        .filter((p) => p.channel === channels.uiEvents)
         .map((p) => JSON.parse(p.msg))
         .filter((e) => e.type === 'operator_changed')
         .map((e) => e.data)
@@ -448,6 +643,18 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         }[]
       >`
         SELECT id, source, logout_at, end_reason, hm_logout FROM operator_session WHERE unit_id = ${DT} ORDER BY id`
+
+    it('control room mengganti operator di tengah shift: atribusi pindah, shift berikutnya kembali ke roster', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const { proc } = makeProcessor(sql)
+        await proc.init(null)
+        await proc.handleOps(sim('login', LOGIN_TS, 'OPR-1002'))
+        await proc.handleOps(sim('login', at('02:00').toISOString()))
+        expect(operatorFor(proc, DT, at('02:01').getTime())).toBe(OPR)
+        expect(operatorFor(proc, DT, at('11:00').getTime())).toBe('OPR-1003')
+      })
+    })
 
     it('loggedInOperator: tablet didahulukan', () => {
       expect(loggedInOperator({ sessionOperatorId: 'A' })).toBe('A')
@@ -550,7 +757,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         await proc.handleOps(sim('login', LOGIN_TS))
         await runJobs()
         expect(proc.units.get(DT)).toMatchObject({ noOperator: false, simOperatorId: OPR })
-        expect(operatorFor(proc, DT, Date.parse(LOGIN_TS))).toBe('OPR-1002')
+        expect(operatorFor(proc, DT, Date.parse(LOGIN_TS))).toBe(OPR)
       })
     })
 

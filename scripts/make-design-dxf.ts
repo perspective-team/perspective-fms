@@ -4,11 +4,12 @@
  * dengan elevation (270/260), 1 LINE, 5 POINT dengan z. Dipakai tes dan e2e overlay desain.
  * Titik pertama (vertex pertama bench 300) ada di x=20 m, y=0 m dari SITE_ORIGIN (dipakai
  * `overlay.service.test.ts`). WGS84 ke UTM lewat PostGIS (baca saja).
- * Jalankan: `pnpm exec tsx scripts/make-design-dxf.ts` (butuh DATABASE_URL).
+ * Jalankan: `pnpm exec tsx scripts/make-design-dxf.ts` (butuh site bka).
  */
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createDb } from '../packages/db/src/client'
+import { siteDbUrl } from '../packages/db/src/site-db'
 import { LocalProjection, SITE_ORIGIN } from '../packages/domain/src/geo'
 import { loadRootEnv } from '../packages/shared/src/config'
 
@@ -46,7 +47,7 @@ const points: { pt: XY; z: number }[] = [
   { pt: [140, 60], z: 275 },
 ]
 
-const sql = createDb(process.env.DATABASE_URL ?? '', { max: 1 })
+const sql = createDb(siteDbUrl('bka'), { max: 1 })
 try {
   const toUtm = async ([x, y]: XY): Promise<XY> => {
     const [lon, lat] = proj.toLonLat(x, y)

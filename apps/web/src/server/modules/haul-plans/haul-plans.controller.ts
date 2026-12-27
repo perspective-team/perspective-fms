@@ -7,8 +7,9 @@ import * as service from './haul-plans.service'
 
 const MAX_BYTES = 2 * 1024 * 1024
 
+/** Dibaca Pengaturan dan tabel 12 bulan di Performance. */
 export async function listController() {
-  await requireAccess('settings')
+  await requireAccess('settings', 'performance')
   return ok(await service.list())
 }
 

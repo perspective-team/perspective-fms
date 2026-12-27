@@ -64,7 +64,7 @@ export async function unitShiftStats(
   >`
     SELECT count(*)::int AS ritase, coalesce(sum(payload), 0) AS volume, avg(total_s)::float8 AS avg_cycle_s,
            avg(queue_load_s)::float8 AS avg_queue_s
-    FROM cycle WHERE unit_id = ${unitId} AND shift_date = ${shiftDate} AND shift_code = ${shiftCode} AND status = 'valid'`
+    FROM cycle WHERE unit_id = ${unitId} AND shift_date = ${shiftDate} AND shift_code = ${shiftCode} AND status <> 'suspect'`
   const [f] = await sql<{ liter: number }[]>`
     SELECT coalesce(sum(fuel_used_l), 0) AS liter FROM fuel_hourly
     WHERE unit_id = ${unitId} AND hour_start >= ${start} AND hour_start < ${end}`
@@ -190,6 +190,6 @@ export async function trackEvents(unitId: string, from: Date, to: Date) {
     UNION ALL
     SELECT reported_at, 'breakdown', 'Breakdown' FROM breakdown WHERE unit_id = ${unitId} AND reported_at >= ${from} AND reported_at < ${to}
     UNION ALL
-    SELECT dump_end_at, 'cycle', 'Ritase selesai' FROM cycle WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'valid'
+    SELECT dump_end_at, 'cycle', 'Ritase selesai' FROM cycle WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
     ORDER BY 1`
 }

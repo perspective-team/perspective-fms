@@ -1,9 +1,10 @@
 import 'server-only'
-import { type DbTx, getDb } from '@fms/db'
+import { type DbTx, siteDb } from '@fms/db'
+import { currentSite } from './site-context'
 
-/** Pool Postgres untuk proses web (satu per proses, aman dengan hot reload). */
+/** Pool Postgres site yang sedang dikerjakan (satu per site per proses, aman dengan hot reload). */
 export function db() {
-  return getDb({ max: 10, applicationName: 'fms-web' })
+  return siteDb(currentSite().id, { max: 10, applicationName: 'fms-web' })
 }
 
 /** Koneksi di dalam `db().begin(...)`. */

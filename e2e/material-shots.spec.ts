@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { s } from './helpers'
 
 // Tangkapan layar read-only untuk membandingkan tampilan sebelum vs sesudah refactor material.
 // Tanpa reset atau skenario demo, jadi data DB tidak berubah. SHOT_TAG=before|after menamai file.
@@ -19,7 +20,9 @@ async function login(page: Page) {
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()
-  await expect(page).toHaveURL(/\/live/)
+  await expect(page).not.toHaveURL(/\/login/)
+  // akun demo bisa punya lebih dari satu site: login mendarat di Semua site
+  await page.goto(s('/live'))
 }
 
 test('tangkapan layar material', async ({ page }) => {

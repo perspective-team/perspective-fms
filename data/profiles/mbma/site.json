@@ -74,7 +74,6 @@
     "strip_ratio_plan": 0.96,
     "availability_pct": {
       "PA": 90,
-      "MA": 88,
       "UA": 80,
       "EU": 72
     },

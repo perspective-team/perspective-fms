@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, s } from './helpers'
 
 // Halaman daftar unit: saringan, kotak status, urutan beku, export, kolom ikut hak akses.
 const rows = (page: Page) => page.locator('tbody tr')
@@ -45,7 +45,7 @@ test('daftar unit: 35 baris, cari, chip, buka detail', async ({ page }) => {
 
 test('diam saat operasi: tiap baris punya alasan diam', async ({ page }) => {
   await openUnits(page)
-  const chip = page.getByRole('button', { name: /^Diam saat operasi/ })
+  const chip = page.getByRole('button', { name: /^Berhenti pada saat status Operasi/ })
   await chip.click()
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(rows(page).first().or(page.getByText('Tidak ada unit yang cocok'))).toBeVisible()
@@ -72,12 +72,12 @@ test('export', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^unit-\d{4}-\d{2}-\d{2}-(DS|NS)\.xlsx$/)
 })
 
-test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
+test('detail: kolom kiri, tab, peta mini ke Site Monitor', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/units/DT-103')
   await expect(page.getByRole('heading', { name: 'DT-103', level: 1 })).toBeVisible()
   const tabs = page.getByRole('tab')
-  await expect(tabs).toHaveText(['Kinerja', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
+  await expect(tabs).toHaveText(['Performance', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
   const live = page.getByRole('region', { name: 'Keadaan DT-103 sekarang' })
   await expect(live.getByText('HM saat breakdown terakhir', { exact: true })).toBeVisible()
 
@@ -93,8 +93,8 @@ test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
   await expect(page).toHaveURL(/period=today/)
   await expect(page).not.toHaveURL(/fromAt/)
 
-  const mini = page.getByRole('link', { name: 'Buka DT-103 di Peta Live' })
-  await expect(mini).toHaveAttribute('href', '/live?unit=DT-103')
+  const mini = page.getByRole('link', { name: 'Buka DT-103 di Site Monitor' })
+  await expect(mini).toHaveAttribute('href', s('/live?unit=DT-103'))
   await mini.click()
   await expect(page.getByRole('region', { name: 'Detail DT-103' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Mengikuti' })).toHaveAttribute('aria-pressed', 'true')
@@ -105,7 +105,10 @@ test('unit tidak ada', async ({ page }) => {
   for (const path of ['/units/XX-999', '/units/xx-1']) {
     await page.goto(path)
     await expect(page.getByText('Unit tidak ditemukan')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Kembali ke daftar unit' })).toHaveAttribute('href', '/units')
+    await expect(page.getByRole('link', { name: 'Kembali ke daftar unit' })).toHaveAttribute(
+      'href',
+      s('/units'),
+    )
   }
   await expect(page).toHaveTitle(/^Unit tidak ditemukan/)
 })
@@ -115,9 +118,9 @@ test('tab ikut hak akses', async ({ page }) => {
   await page.goto('/units/DT-103?tab=kinerja')
   await expect(page.getByRole('tab')).toHaveText(['Fuel', 'Perawatan', 'Riwayat'])
   await expect(page.getByRole('tab', { name: 'Fuel' })).toHaveAttribute('aria-selected', 'true')
-  expect((await page.request.get('/api/units/DT-103/performance?period=shift')).status()).toBe(403)
-  expect((await page.request.get('/api/units/DT-103/fuel?period=foo')).status()).toBe(400)
-  expect((await page.request.get('/api/units/DT-999/fuel')).status()).toBe(404)
+  expect((await page.request.get(s('/api/units/DT-103/performance?period=shift'))).status()).toBe(403)
+  expect((await page.request.get(s('/api/units/DT-103/fuel?period=foo'))).status()).toBe(400)
+  expect((await page.request.get(s('/api/units/DT-999/fuel'))).status()).toBe(404)
 })
 
 test('tab kinerja dan fuel tampil tanpa error', async ({ page }) => {
@@ -134,7 +137,7 @@ test('tab kinerja dan fuel tampil tanpa error', async ({ page }) => {
 
   await page.goto('/units/DZ-01?tab=kinerja')
   await expect(panel.getByText('PA', { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('Antri muat')).toHaveCount(0)
+  await expect(page.getByText('Antre muat')).toHaveCount(0)
 })
 
 test('tab keselamatan dan perawatan tampil tanpa error', async ({ page }) => {
@@ -179,7 +182,7 @@ test('tab riwayat: Kemarin', async ({ page }) => {
   await page.getByRole('button', { name: 'Kemarin', exact: true }).click()
   await kemarin
   await expect(panel.getByText(/per jam operasi/)).toBeVisible()
-  expect((await page.request.get('/api/units/DT-103/history?period=yesterday')).status()).toBe(200)
+  expect((await page.request.get(s('/api/units/DT-103/history?period=yesterday'))).status()).toBe(200)
 
   // kartu terakhir di baris pertama menempel ke tepi kanan grid (tidak ada ruang kosong)
   const gap = await panel
@@ -198,7 +201,9 @@ test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Produksi' })).toHaveCount(0)
-  await page.context().clearCookies()
+  // tinggalkan halaman dulu: tanpa sesi ia pindah sendiri ke /login dan membatalkan goto berikutnya
+  await page.goto('about:blank')
+  await page.context().clearCookies({ name: 'fms_session' })
   await openUnits(page, 'safety')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: 'Produksi' })).toHaveCount(0)

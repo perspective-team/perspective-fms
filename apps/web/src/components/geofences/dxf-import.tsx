@@ -30,7 +30,7 @@ type Row = PreviewRow & { mapped: Mapping }
 
 const STATUS_LABEL: Record<Status, string> = {
   ok: 'Oke',
-  far: 'Lebih dari 30 m dari road',
+  far: 'Lebih dari 30 m dari jalan',
   unmapped: 'Blok belum dipetakan',
   no_limit: 'Angka batas tidak ditemukan',
 }
@@ -157,7 +157,7 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
       <div className="border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">{tr('Import DXF')}</h2>
         <p className="text-label text-ink-3">
-          {tr('Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis road tidak diimport.')}
+          {tr('Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis jalan tidak diimport.')}
         </p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
@@ -257,7 +257,7 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
                 <tr className="text-left text-label text-ink-3">
                   <th className="py-1 font-normal">No</th>
                   <th className="py-1 font-normal">{tr('Jenis')}</th>
-                  <th className="py-1 font-normal">{tr('Lokasi road')}</th>
+                  <th className="py-1 font-normal">{tr('Lokasi jalan')}</th>
                   <th className="py-1 text-right font-normal">{tr('Jarak')}</th>
                 </tr>
               </thead>

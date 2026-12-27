@@ -63,7 +63,7 @@ describe('routeLimitDrops', () => {
     expect(r.map((d) => d.limit)).toEqual([15])
   })
   it('judul toast', () => {
-    expect(limitToastTitle(20, 196)).toBe('Batas speed 20 km/jam dalam 200 m')
+    expect(limitToastTitle(20, 196)).toBe('Batas kecepatan 20 km/jam dalam 200 m')
   })
 })
 

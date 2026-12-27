@@ -10,6 +10,7 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { localized, tr } from '@/lib/i18n'
 import { type TrailHours, useFleets, type useTrail } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfType } from './labels'
@@ -143,7 +144,7 @@ export function MapLayers({
           <LayerSwitch
             id="layer-sta"
             label={tr('Patok STA')}
-            hint={tr('Titik biru STA di road, mulai zoom 15')}
+            hint={tr('Titik biru STA di jalan, mulai zoom 15')}
             swatch={SWATCH_STA}
             checked={showSta}
             onChange={onSta}
@@ -151,7 +152,7 @@ export function MapLayers({
           <LayerSwitch
             id="layer-signs"
             label={tr('Rambu')}
-            hint={tr('Rambu road, mulai zoom 14,5')}
+            hint={tr('Rambu jalan, mulai zoom 14,5')}
             swatch={SWATCH_SIGN}
             checked={showSigns}
             onChange={onSigns}
@@ -177,7 +178,7 @@ export function MapLayers({
           ))}
           <li className="flex items-center gap-2">
             <LineSwatch fill="bg-info" edge="ring-road-casing" />
-            {tr('Road')}
+            {tr('Jalan|road')}
           </li>
           <li className="flex items-center gap-2">
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-gf-intersection ring-1 ring-bg" />
@@ -190,7 +191,7 @@ export function MapLayers({
           {inactiveRoads ? (
             <li className="flex items-center gap-2">
               <span aria-hidden className="w-4 shrink-0 border-t-2 border-dashed border-ink-3" />
-              {tr('Road nonaktif')}
+              {tr('Jalan nonaktif')}
             </li>
           ) : null}
           {showRoute ? (
@@ -332,7 +333,7 @@ export function TrailButton({
 
 function TrailStatus({ query }: { query: ReturnType<typeof useTrail> }) {
   if (query.isPending) return <p className="mt-1.5 text-label text-ink-3">{tr('Memuat jejak')}</p>
-  if (query.isError)
+  if (failed(query))
     return (
       <p className="mt-1.5 flex items-center gap-2 text-label text-st-breakdown">
         {tr('Jejak gagal dimuat.')}
@@ -424,7 +425,7 @@ export function TrailHoverCard() {
               {hover.roadName ? <span className="font-normal text-ink-2"> {hover.roadName}</span> : null}
             </p>
           ) : (
-            <p className="text-ui font-semibold">{tr('Di luar road')}</p>
+            <p className="text-ui font-semibold">{tr('Di luar jalan')}</p>
           )}
           {hover.speedKmh != null ? (
             <p className="tabular text-label text-ink-2">

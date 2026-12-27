@@ -1,7 +1,7 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { dbReady, withRollback } from '../test-db'
+import { dbReady, withFleetRollback } from '../test-db'
 import {
   destinationIdFor,
   fillGeofenceNode,
@@ -32,7 +32,7 @@ describe.skipIf(skip)('fillGeofenceNode', () => {
   })
 
   it('area buang dan muat dapat simpul jalan di dalamnya', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await bufferAtNode(sql, 'GF-DZ-UJI', 'dumping', 'DP_T2', 60)
       expect(await fillGeofenceNode(sql, 'GF-DZ-UJI')).toBe('DP_T2')
       expect(await nodeOf(sql, 'GF-DZ-UJI')).toBe('DP_T2')
@@ -42,7 +42,7 @@ describe.skipIf(skip)('fillGeofenceNode', () => {
   })
 
   it('jauh dari jalan: tanpa simpul', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`
         INSERT INTO geofence (id, name, type, node_id, geom)
         VALUES ('GF-DZ-JAUH', 'Jauh', 'dumping', 'DP_T2',
@@ -53,7 +53,7 @@ describe.skipIf(skip)('fillGeofenceNode', () => {
   })
 
   it('tipe lain tidak disentuh', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await bufferAtNode(sql, 'GF-RZ-UJI', 'restricted', 'DP_T2', 60)
       await sql`UPDATE geofence SET node_id = 'ROM' WHERE id = 'GF-RZ-UJI'`
       expect(await fillGeofenceNode(sql, 'GF-RZ-UJI')).toBeNull()
@@ -79,7 +79,7 @@ describe.skipIf(skip)('kotak destination', () => {
   })
 
   it('seed: area front dan disposal punya kotak destination di luar area, menempel jalan masuk', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const rows = await sql<{ id: string; parentId: string; inside: number; gap: number }[]>`
         SELECT d.id, d.parent_id,
                ST_Area(ST_Intersection(d.geom, w.geom)::geography) AS inside,
@@ -97,7 +97,7 @@ describe.skipIf(skip)('kotak destination', () => {
   })
 
   it('upsertDestinationBox: jauh dari jalan = null, tidak ada baris', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`
         INSERT INTO geofence (id, name, type, geom)
         VALUES ('GF-LZ-JAUH', 'Jauh', 'loading',
@@ -108,7 +108,7 @@ describe.skipIf(skip)('kotak destination', () => {
   })
 
   it('upsertDestinationBox: area baru di simpul LP05 dapat kotak, panggilan kedua mengganti geom (tetap 1 baris)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await bufferAtNode(sql, 'GF-LZ-UJI', 'loading', 'LP05', 60)
       expect(await upsertDestinationBox(sql, 'GF-LZ-UJI')).toBe('GF-DS-LZ-UJI')
       await sql`UPDATE geofence SET geom = ST_Multi(ST_Buffer(geom::geography, 1)::geometry) WHERE id = 'GF-DS-LZ-UJI'`
@@ -124,21 +124,21 @@ describe.skipIf(skip)('kotak destination', () => {
   it('CHECK: destination tanpa parent dan tipe lain dengan parent ditolak', async () => {
     const box = BOX_SQL
     await expect(
-      withRollback((sql) =>
+      withFleetRollback((sql) =>
         sql.unsafe(
           `INSERT INTO geofence (id, name, type, geom) VALUES ('GF-DS-X', 'x', 'destination', ${box})`,
         ),
       ),
     ).rejects.toThrow(/geofence_destination_parent_check/)
     await expect(
-      withRollback((sql) =>
+      withFleetRollback((sql) =>
         sql.unsafe(
           `INSERT INTO geofence (id, name, type, parent_id, geom) VALUES ('GF-RZ-X', 'x', 'restricted', 'GF-LZ-01', ${box})`,
         ),
       ),
     ).rejects.toThrow(/geofence_destination_parent_check/)
     await expect(
-      withRollback((sql) =>
+      withFleetRollback((sql) =>
         sql.unsafe(
           `INSERT INTO geofence (id, name, type, parent_id, geom) VALUES ('GF-DS-X2', 'x', 'destination', 'GF-LZ-01', ${box})`,
         ),
@@ -151,7 +151,7 @@ const BOX_SQL = 'ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(116.81, -0.649), 432
 
 describe.skipIf(skip)('jalan dari DB', () => {
   it('ruas seed bersumber site dan aktif', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const rows = await loadRoadSegments(sql)
       expect(rows.length).toBeGreaterThan(0)
       for (const r of rows) {
@@ -164,7 +164,7 @@ describe.skipIf(skip)('jalan dari DB', () => {
   })
 
   it('loadSpeedSigns: cuma rambu batas speed aktif di ruas aktif', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`DELETE FROM road_point WHERE kind = 'sign'`
       await sql`
         INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)

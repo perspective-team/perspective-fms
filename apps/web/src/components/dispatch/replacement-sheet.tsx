@@ -3,11 +3,11 @@
 import { fmtNumber, type LoaderCandidate, type ReplacementCandidate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info, Settings2 } from 'lucide-react'
-import Link from 'next/link'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchBox } from '@/components/dispatch/search-box'
 import { StatusBadge } from '@/components/live/status-badge'
+import { SiteLink as Link } from '@/components/site-link'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ApiError, api } from '@/lib/api'
 import type { ReplacementView } from '@/lib/fleet-setting'
 import { localized, tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 
 const REASON_LABEL: Record<string, string> = localized({
@@ -48,7 +49,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
   const q = useQuery({
     queryKey: ['replacements', unitId],
     queryFn: () =>
-      api<ReplacementView>(`/api/dispatch/replacements?unitId=${encodeURIComponent(unitId ?? '')}`),
+      api<ReplacementView>(`/api/dispatch/replacements?unit=${encodeURIComponent(unitId ?? '')}`),
     enabled: !!unitId,
     refetchInterval: 15_000,
   })
@@ -91,7 +92,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
           {q.isPending ? (
             <LoadingRows rows={6} />
-          ) : q.isError || !v ? (
+          ) : failed(q) || !v ? (
             <ErrorState
               message={q.error?.message ?? tr('Kandidat gagal dimuat')}
               onRetry={() => void q.refetch()}
@@ -103,7 +104,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
               <p>
                 {v.reason === 'unsupported'
                   ? tr(
-                      'Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).',
+                      'Cari pengganti hanya untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).',
                     )
                   : v.reason === 'not_in_breakdown'
                     ? tr('{0} tidak sedang breakdown.', v.unitId)
@@ -151,7 +152,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
                 : v?.kind === 'loader' && loaderPick
                   ? [
                       tr(
-                        '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.',
+                        '{0} memuat {1} mulai sekarang; front loading, dumping point, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.',
                         loaderPick.unitId,
                         v.fleet.name,
                         v.unitId,

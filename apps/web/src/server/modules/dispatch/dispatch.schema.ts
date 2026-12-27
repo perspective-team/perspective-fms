@@ -1,4 +1,4 @@
-import { ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
+import { FLEET_TRUCKS_CEILING, ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 import { siteLat, siteLon } from '../../site-bounds'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
@@ -32,7 +32,7 @@ export const createOrderSchema = z
     path: ['fleetId'],
   })
   .refine((o) => !(o.kind === 'next_dump' || o.kind === 'dump_now') || o.dumpGeofenceId, {
-    message: 'Pilih area dumping tujuan',
+    message: 'Pilih dumping point tujuan',
     path: ['dumpGeofenceId'],
   })
   .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, {
@@ -46,5 +46,12 @@ export const createOrderSchema = z
   })
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
 
-export const activateFleetSchema = z.object({ unitIds: z.array(unitIdSchema).max(12).default([]) })
+/** Pagar isian saja. Batas yang berlaku per site dicek service (`loadFleetLimit`). */
+export const truckIdsSchema = z
+  .array(unitIdSchema)
+  .max(FLEET_TRUCKS_CEILING, 'Satu fleet maksimal 200 hauler.')
+
+export const activateFleetSchema = z.object({
+  unitIds: truckIdsSchema.default([]),
+})
 export const idSchema = z.coerce.number().int().positive()

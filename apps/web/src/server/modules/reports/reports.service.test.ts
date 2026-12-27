@@ -161,13 +161,20 @@ describe.skipIf(skip)('reports service per material', () => {
       await sql`
         INSERT INTO weather_log (started_at, ended_at, condition) VALUES
           (${h(3)}, ${h(5)}, 'hujan_lebat'), (${h(5)}, ${h(6)}, 'cerah')`
-      return service.overview(periodOf(DAY))
+      return {
+        ...(await service.overview(periodOf(DAY))),
+        stats: await service.breakdownStats(periodOf(DAY)),
+      }
     })
     expect(r.rainS).toBe(2 * 3600)
     // W 2 jam, S 2 jam, 1 jam standby jatuh di jam hujan: UA = 2 / (2 + 2 - 1)
     expect(r.timeModel.UA).toBeCloseTo(2 / 3)
     expect(r.timeModel.PA).toBe(1)
     expect(r.unitModels.find((u) => u.unitId === 'DT-101')?.UA).toBeCloseTo(2 / 3)
+    // tabel statistik breakdown + export "PA per unit" memakai angka yang sama dengan Ringkasan
+    const row = r.stats.perUnit.find((u) => u.unitId === 'DT-101')
+    expect(row?.ua).toBeCloseTo(2 / 3)
+    expect(row?.ewhH).toBeCloseTo(2)
   })
 
   it('P2H & kesiapan kerja: sesi terakhir per operator per shift, terjadwal tanpa sesi ikut', async () => {
@@ -309,6 +316,10 @@ describe.skipIf(skip)('reports service per material', () => {
         fleets: await service.fleetHourlyReport(p, INITIAL_SCHEDULE, 'internal'),
         cycles: await service.unitCycles('DT-101', p, 'external'),
         stats: await service.breakdownStats(p, 'internal'),
+        // terakhir: fleet tanpa kelompok baru punya ritase di sini
+        ungrouped: await cyc('F2', 60, 20_000, 130).then(() =>
+          service.fleetHourlyReport(p, INITIAL_SCHEDULE, 'all'),
+        ),
       }
     })
     const int = r.internal.haul?.groups[0]
@@ -352,6 +363,10 @@ describe.skipIf(skip)('reports service per material', () => {
     const fleets = r.fleets.materials.flatMap((m) => m.fleets)
     expect(fleets.map((f) => f.fleetId)).toEqual(['F1'])
     expect(fleets[0]?.planPerHour).toBeCloseTo(1000, 3)
+    // Semua: fleet tanpa kelompok tetap ada, tanpa plan
+    const all = r.ungrouped.materials.flatMap((m) => m.fleets)
+    expect(all.map((f) => f.fleetId).sort()).toEqual(['F1', 'F2', 'F3'])
+    expect(all.find((f) => f.fleetId === 'F2')).toMatchObject({ volume: 60, planPerHour: null })
     expect(r.cycles.map((c) => [c.fleetId, c.payload])).toEqual([['F3', 50]])
     expect(r.stats.perUnit.map((u) => u.unitId)).toEqual(['DT-101'])
   })

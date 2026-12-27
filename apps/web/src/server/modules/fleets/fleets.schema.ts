@@ -1,9 +1,7 @@
 import { HAUL_GROUPS } from '@fms/shared'
 import { z } from 'zod'
-import { fleetIdSchema, unitIdSchema } from '../dispatch/dispatch.schema'
+import { fleetIdSchema, truckIdsSchema } from '../dispatch/dispatch.schema'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
-
-const truckIdsSchema = z.array(unitIdSchema).max(60, 'Satu fleet maksimal 60 hauler.')
 
 export const fleetDraftSchema = z.object({
   name: z.string().trim().min(3, 'Isi nama fleet minimal 3 huruf.').max(60, 'Nama fleet maksimal 60 huruf.'),

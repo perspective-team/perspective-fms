@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
-import { login, PASSWORD } from './helpers'
+import { login, PASSWORD, s } from './helpers'
 
 // Unit breakdown di MF + Cari pengganti truk (docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md).
 // Bagian excavator dibuang 9 Des 2026: excavator tidak dipantau lagi, fleet dikunci front.
@@ -7,7 +7,7 @@ const SHOTS = 'output/screenshots'
 
 /** Breakdown lewat API dispatcher, tunggu worker menjadikan status unit Breakdown (kandidat bisa dihitung). */
 async function breakdown(req: APIRequestContext, unitId: string): Promise<number> {
-  const res = await req.post('/api/breakdowns', { data: { unitId, categoryCode: 'B03' } })
+  const res = await req.post(s('/api/breakdowns'), { data: { unitId, categoryCode: 'B03' } })
   expect(res.status(), await res.text()).toBe(201)
   const id = ((await res.json()) as { data: { id: number } }).data.id
   return id
@@ -20,13 +20,13 @@ test.describe
     // tiap tes mulai dari demo reset, jadi satu tes bisa dijalankan sendiri (--grep)
     test.beforeEach(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-      await request.post('/api/demo/reset')
+      await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+      await request.post(s('/api/demo/reset'))
     })
 
     test.afterAll(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/reset')
+      await request.post(s('/api/demo/reset'))
     })
 
     test('truk breakdown: penanda di papan Dispatch, MF tanpa truk itu', async ({ page }) => {

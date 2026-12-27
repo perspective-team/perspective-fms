@@ -43,7 +43,7 @@ Legenda: ok selesai, sebagian ada tapi beda bentuk/nama, belum belum ada.
 | Langkah                                                   | Implementasi                       | Letak                                       | Status   |
 | --------------------------------------------------------- | ---------------------------------- | ------------------------------------------- | -------- |
 | controlling: produksi, productivity                       | Laporan produksi                   | `server/modules/reports`, page `production` | ok       |
-| PA (physical availability), UA (utilization availability) | Model waktu PA, MA, UA, EU         | `packages/domain/src/time-model.ts`         | ok       |
+| PA (physical availability), UA (utilization availability) | Model waktu PA, UA, EU             | `packages/domain/src/time-model.ts`         | ok       |
 | EWH (effective working hour)                              | Belum eksplisit (paling dekat: EU) | -                                           | sebagian |
 | pareto problem                                            | Belum ada                          | -                                           | belum    |
 | tindakan perbaikan, peningkatan                           | Belum ada tracking follow-up       | -                                           | belum    |

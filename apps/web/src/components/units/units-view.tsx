@@ -13,6 +13,8 @@ import { SearchSelect } from '@/components/ui/search-select'
 import { localized, tr } from '@/lib/i18n'
 import { useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useSitePath } from '@/lib/site-router'
 import {
   type ClassChip,
   orderUnits,
@@ -39,6 +41,7 @@ const NO_FILTER: UnitFilters = { q: '', cls: 'all', fleet: null, box: null }
 const ALL_FLEETS = '__all'
 
 export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; canFuel: boolean }) {
+  const path = useSitePath()
   const master = useUnitsMaster()
   const fleets = useFleets()
   const operators = useOperators()
@@ -73,7 +76,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
   // perubahan live sesudahnya cuma mengganti isi sel.
   const masterReady = Boolean(master.data)
   const extrasReady = Boolean(summary.data) && Boolean(operators.data)
-  // saringan "Diam saat operasi" aktif: daftar ikut berubah begitu unit mulai/berhenti diam
+  // saringan "Berhenti pada saat status Operasi" aktif: daftar ikut berubah begitu unit mulai/berhenti diam
   const stoppedKey = filters.stopped ? stoppedIds.join(',') : ''
   // biome-ignore lint/correctness/useExhaustiveDependencies: sengaja tidak ikut tiap perubahan live/summary
   useEffect(() => {
@@ -107,7 +110,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
     filters.box !== null ||
     filters.stopped === true
   const shown = order ?? []
-  const exportHref = `/api/units/export?ids=${shown.join(',')}`
+  const exportHref = path(`/api/units/export?ids=${shown.join(',')}`)
 
   return (
     <PageBody>
@@ -203,7 +206,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           type="button"
           aria-pressed={filters.stopped === true}
           onClick={() => set({ stopped: !filters.stopped })}
-          title={tr('Unit yang diam padahal statusnya operasi atau delay')}
+          title={tr('Unit yang berhenti padahal statusnya Operasi atau Delay')}
           className={cn(
             'flex h-9 items-center gap-2 rounded-control border px-3 text-dense',
             filters.stopped
@@ -212,7 +215,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           )}
         >
           <CirclePause className="size-4" aria-hidden />
-          {tr('Diam saat operasi')}
+          {tr('Berhenti pada saat status Operasi')}
           <span data-count className="tabular font-semibold text-ink">
             {liveReady ? fmtNumber(stoppedIds.length) : '-'}
           </span>
@@ -231,9 +234,9 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
 
       {master.isPending || (master.data && order === null) ? (
         <LoadingRows rows={8} />
-      ) : master.isError ? (
+      ) : failed(master) ? (
         <ErrorState
-          title={tr('Daftar unit belum bisa dimuat')}
+          title={tr('Daftar unit gagal dimuat')}
           message={master.error.message}
           onRetry={() => void master.refetch()}
         />

@@ -397,7 +397,7 @@ export async function seedHistory(
                   severity: 'warning',
                   unit_id: tid,
                   ref_table: 'refuel_event',
-                  title: `Selisih BBM ${tid}: ${dev.toFixed(1).replace('.', ',')}%`,
+                  title: `Selisih fuel ${tid}: ${dev.toFixed(1).replace('.', ',')}%`,
                   message: `Isi ulang ${Math.round(liters)} L, terbakar menurut flow meter ${Math.round(consumed)} L sejak isi sebelumnya.`,
                   location_label: 'Fuel Station',
                   target_roles: ['dispatcher', 'maintenance', 'manager'],
@@ -780,7 +780,7 @@ export async function seedHistory(
   const actions = [
     {
       key: 'dc:D01',
-      label: 'Antri muat',
+      label: 'Antre muat',
       title: 'Tambah excavator cadangan di front OB',
       pic: 'Hendra (Supervisor Pit)',
       created: 9,
@@ -800,7 +800,7 @@ export async function seedHistory(
     },
     {
       key: 'dc:D02',
-      label: 'Antri buang',
+      label: 'Antre buang',
       title: 'Tambah dozer perata di Disposal Barat jam sibuk',
       pic: 'Rudi (Pit control)',
       created: 3,

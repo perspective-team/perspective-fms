@@ -67,7 +67,7 @@ SITE_CFG = {
         "per_day": {"OB": 25000, "COAL": 4000},
         "per_month": {"OB": 750000, "COAL": 120000},
         "strip_ratio_plan": 6.25,
-        "availability_pct": {"PA": 90, "MA": 88, "UA": 80, "EU": 72},
+        "availability_pct": {"PA": 90, "UA": 80, "EU": 72},
         "fuel_ratio": {"OB": 0.80, "COAL": 0.60},
         "max_queue_min_per_cycle": 3.0,
         "match_factor_band": [0.85, 1.15],
@@ -313,15 +313,17 @@ USERS = [
     # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
     {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
-# Default hak akses per role (sama dengan migration 20261108010000_role_access.sql), kunci urut katalog
-# packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
+# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql dan
+# 20261226010000_owner_role.sql), kunci urut katalog packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
-    "dispatcher": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
-    "safety": {"home": "live", "keys": ["live", "alerts", "cameras", "chat", "safety", "playback", "reports"]},
-    "manager": {"home": "overview", "keys": ["live", "overview", "maintenance", "production", "fuel", "safety", "reports", "master"]},
-    "maintenance": {"home": "maintenance", "keys": ["live", "alerts", "maintenance", "fuel", "reports", "master"]},
-    "admin": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
+    "dispatcher": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
+    "safety": {"home": "live", "keys": ["live", "units", "alerts", "attendance", "operators", "cameras", "chat", "safety", "playback", "reports"]},
+    "manager": {"home": "overview", "keys": ["live", "units", "overview", "attendance", "operators", "maintenance", "production", "fuel", "safety", "reports", "master"]},
+    "maintenance": {"home": "maintenance", "keys": ["live", "units", "alerts", "maintenance", "fuel", "reports", "master"]},
+    "admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
+    "central_admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "developer": {"full_access": True, "home": "live"},
+    "owner": {"home": "overview", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports"]},
 }
 
 # ---------------------------------------------------------------------------

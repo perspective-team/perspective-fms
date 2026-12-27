@@ -16,6 +16,7 @@ import { type SearchOption, SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type SignProps, useRoads } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
 import { readThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import { SIGN_LABEL } from './labels'
@@ -151,7 +152,7 @@ export function useSignEditor() {
   })
 
   const hint =
-    placing && !point ? tr('Klik di road untuk menaruh rambu. Titik menempel ke road dalam 30 m.') : null
+    placing && !point ? tr('Klik di jalan untuk menaruh rambu. Titik menempel ke jalan dalam 30 m.') : null
   return {
     roads,
     signs,
@@ -195,7 +196,7 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
         <div className="p-3">
           <LoadingRows rows={3} />
         </div>
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <div className="p-3">
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         </div>
@@ -283,11 +284,11 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         <dl className="flex flex-col gap-2 px-4 py-4 text-dense">
           <Info term={tr('Jenis rambu')} value={SIGN_LABEL[s.sign_type]} />
           {s.sign_type === 'speed_limit' ? (
-            <Info term={tr('Batas speed (km/jam)')} value={String(s.speed_limit_kmh)} />
+            <Info term={tr('Batas kecepatan (km/jam)')} value={String(s.speed_limit_kmh)} />
           ) : null}
           {s.label ? <Info term={tr('Teks')} value={s.label} /> : null}
           <Info term={tr('Arah')} value={directionText(s.direction, e.ends, e.nodeName)} />
-          <Info term={tr('Lokasi road')} value={`${s.road} ${s.segment_id}`} />
+          <Info term={tr('Lokasi jalan')} value={`${s.road} ${s.segment_id}`} />
           <Info term={tr('Sumber')} value={s.source === 'dxf' ? tr('Import DXF') : tr('Site Editor')} />
         </dl>
       </div>
@@ -312,7 +313,7 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         <p className="text-label text-ink-3">
           {isNew
             ? e.point
-              ? tr('Titik menempel ke road terdekat (maks 30 m) saat disimpan')
+              ? tr('Titik menempel ke jalan terdekat (maks 30 m) saat disimpan')
               : e.hint
             : `${s?.id}, ${s?.road} ${s?.segment_id}`}
         </p>
@@ -330,9 +331,10 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         </div>
         {f.signType === 'speed_limit' ? (
           <label className={fieldCls} htmlFor="sign-limit">
-            <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>
+            <LabelText required>{tr('Batas kecepatan (km/jam)')}</LabelText>
             <Input
               id="sign-limit"
+              placeholder={tr('Contoh: 40')}
               aria-required
               inputMode="numeric"
               value={f.speedLimitKmh}

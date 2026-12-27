@@ -27,6 +27,8 @@ import {
   type HaulPlanPreview,
 } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
@@ -78,7 +80,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
           <DialogTitle className="text-section">{tr('Import plan bulanan')}</DialogTitle>
           <DialogDescription>
             {tr(
-              'Satu file untuk satu kelompok, satu baris per bulan. Yang dibaca cuma kolom Plan. Baris Q1 sampai Q4 dan YTD dilewati.',
+              'Satu file untuk satu kelompok, satu baris per bulan. Yang dibaca kolom Plan dan Actual Prod. Baris Q1 sampai Q4 dan YTD dilewati.',
             )}
           </DialogDescription>
         </DialogHeader>
@@ -206,12 +208,13 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
 
 type PlanNumbers = Pick<
   HaulPlanDto,
-  'productionTon' | 'distanceM' | 'uaUnits' | 'ewhH' | 'fuelRatio' | 'fuelL'
+  'productionTon' | 'reportedTon' | 'distanceM' | 'uaUnits' | 'ewhH' | 'fuelRatio' | 'fuelL'
 >
 
 function PlanHeads() {
   return [
-    tr('Produksi (ton)'),
+    tr('Plan (ton)'),
+    tr('Aktual dari Excel (ton)'),
     tr('Jarak (km)'),
     tr('Unit'),
     tr('EWH (jam)'),
@@ -227,6 +230,7 @@ function PlanHeads() {
 function PlanCells({ p }: { p: PlanNumbers | null }) {
   const cells: [string, string][] = [
     ['ton', fmtNumber(p?.productionTon)],
+    ['reported', fmtNumber(p?.reportedTon)],
     ['km', fmtNumber(p?.distanceM == null ? null : p.distanceM / 1000, 1)],
     ['unit', fmtNumber(p?.uaUnits, 1)],
     ['ewh', fmtNumber(p?.ewhH)],
@@ -244,8 +248,15 @@ function PlanCells({ p }: { p: PlanNumbers | null }) {
 export function HaulPlanSection() {
   const q = useQuery({ queryKey: ['haul-plans'], queryFn: () => api<HaulPlanDto[]>('/api/haul-plans') })
   const [open, setOpen] = useState(false)
+  const readOnly = useReadOnly()
   if (q.isPending) return <LoadingRows rows={6} />
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
+  if (failed(q) || !q.data)
+    return (
+      <ErrorState
+        message={q.error?.message ?? tr('Plan bulanan gagal dimuat')}
+        onRetry={() => void q.refetch()}
+      />
+    )
   return (
     <>
       <section className="rounded-control border border-line bg-surface-1" aria-label={tr('Plan bulanan')}>
@@ -258,10 +269,12 @@ export function HaulPlanSection() {
               )}
             </p>
           </div>
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <FileUp />
-            {tr('Import Excel')}
-          </Button>
+          {readOnly ? null : (
+            <Button size="sm" onClick={() => setOpen(true)}>
+              <FileUp />
+              {tr('Import Excel')}
+            </Button>
+          )}
         </header>
         {q.data.length === 0 ? (
           <div className="p-5">

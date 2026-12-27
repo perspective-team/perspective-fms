@@ -23,7 +23,7 @@ import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { insertOrder } from '../dispatch/dispatch.repository'
-import { announceOrder, prepareOrder } from '../dispatch/dispatch.service'
+import { announceCancelled, announceOrder, prepareOrder } from '../dispatch/dispatch.service'
 import { replaceFleetLoader, returnFleetLoader } from '../fleets/fleets.service'
 import { roadGraph } from '../routes/road-graph'
 import * as repo from './replacements.repository'
@@ -286,7 +286,7 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
   if (isLoader((await repo.unitInfo(input.brokenUnitId))?.cls)) return replaceLoader(input, actor, view)
   if (view.kind === 'not_needed' && view.reason === 'unsupported')
     throw Errors.badRequest(
-      tr('Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).'),
+      tr('Cari pengganti hanya untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).'),
     )
   if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown') throw notBreakdown(input.brokenUnitId)
   if (view.kind !== 'truck') throw noFleet(input.brokenUnitId)
@@ -317,13 +317,14 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
     { target: { replaces: input.brokenUnitId, breakdownId: view.breakdownId, label: view.fleet.name } },
   )
   const at = p.at
-  const inserted = await db().begin(async (tx) => {
+  const { inserted, cancelled } = await db().begin(async (tx) => {
     if (await repo.lockPendingAssign(tx, input.replacementUnitId))
       throw new AppError(
         409,
         'REPLACE_NOT_ELIGIBLE',
         tr('{0} baru saja dapat perintah pindah fleet lain. Pilih kandidat lain.', input.replacementUnitId),
       )
+    const cancelled = await repo.closeOpenMoves(tx, input.brokenUnitId, at)
     const closed = await repo.closeAssignment(tx, input.brokenUnitId, view.fleet.id, at)
     if (closed === 0) throw noFleet(input.brokenUnitId)
     await repo.insertDetachedAssignment(tx, {
@@ -333,14 +334,15 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
       reason: `Breakdown #${view.breakdownId}, diganti ${input.replacementUnitId}`,
       breakdownId: view.breakdownId,
     })
-    const o = await insertOrder(p.row, tx)
+    const inserted = await insertOrder(p.row, tx)
     await repo.audit(tx, actor, view.breakdownId, {
       broken: input.brokenUnitId,
       replacement: input.replacementUnitId,
       fleetId: view.fleet.id,
     })
-    return o
+    return { inserted, cancelled }
   })
+  for (const id of cancelled) await announceCancelled({ id, unitId: input.brokenUnitId }, actor, at)
   await publishOps({
     type: 'fleet_assigned',
     ts: at.toISOString(),

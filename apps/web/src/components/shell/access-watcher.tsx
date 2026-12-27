@@ -2,7 +2,7 @@
 
 import { ACCESS_KEYS, type AccessKey } from '@fms/shared'
 import type { Route } from 'next'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import {
@@ -15,6 +15,7 @@ import {
 import { keyLabel } from '@/lib/access-text'
 import { tr } from '@/lib/i18n'
 import { menuForPath } from '@/lib/nav'
+import { useSitePathname, useSiteRouter } from '@/lib/site-router'
 
 function readList(key: string): string[] | null {
   try {
@@ -42,16 +43,18 @@ function isAccessKey(k: string): k is AccessKey {
  * halaman awal; `?denied=` dari proxy -> toast alasan lalu parameter dibuang.
  */
 export function AccessWatcher({
+  siteId,
   userId,
   menuKeys,
   homeHref,
 }: {
+  siteId: string
   userId: string
   menuKeys: AccessKey[]
   homeHref: string
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
+  const router = useSiteRouter()
+  const pathname = useSitePathname()
   const params = useSearchParams()
   const denied = params.get('denied')
   const keysSig = menuKeys.join(',')
@@ -59,8 +62,8 @@ export function AccessWatcher({
   useEffect(() => {
     const keys = keysSig ? keysSig.split(',') : []
     // 1. menu berubah sejak terakhir dilihat
-    const seenKey = ACCESS_SEEN_KEY(userId)
-    const revokedKey = ACCESS_REVOKED_KEY(userId)
+    const seenKey = ACCESS_SEEN_KEY(siteId, userId)
+    const revokedKey = ACCESS_REVOKED_KEY(siteId, userId)
     const cmp = compareMenuKeys(readList(seenKey), keys)
     const revoked = mergeRevoked(readList(revokedKey) ?? [], cmp.removed, keys)
     if (cmp.changed) toast.info(tr('Hak akses kamu diperbarui'), { id: 'access-updated' })
@@ -87,7 +90,7 @@ export function AccessWatcher({
       const qs = rest.toString()
       router.replace(`${pathname}${qs ? `?${qs}` : ''}` as Route)
     }
-  }, [userId, keysSig, pathname, denied, homeHref, params, router])
+  }, [siteId, userId, keysSig, pathname, denied, homeHref, params, router])
 
   return null
 }

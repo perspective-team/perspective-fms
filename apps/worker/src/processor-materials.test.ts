@@ -1,7 +1,7 @@
 // Event `materials_changed` memuat ulang material + payload. Tidak lewat dedupe ops: dua perubahan
 // dalam satu detik jam site (ts sama) dua-duanya dimuat.
 import type { Db } from '@fms/db'
-import type { OpsEvent } from '@fms/shared'
+import { channelsFor, type OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ctx, reloadMaterials, reloadRoads, reloadRules, reloadUnits } from './context'
@@ -21,8 +21,10 @@ vi.mock('./context', async (orig) => ({
 vi.mock('./kpi', () => ({ resetTargetShift: vi.fn() }))
 
 const TS = '2026-11-07T02:00:00.000Z'
+const channels = channelsFor('bka')
 const newProc = () =>
   new Processor({} as Ctx, {} as Db, {} as Redis, {} as DbWriter, {
+    channels,
     saveIntervalS: 5,
     log: { error: () => {} },
   })
@@ -33,7 +35,7 @@ describe('Processor materials_changed', () => {
   it('dua event dengan ts sama dua-duanya memuat ulang', async () => {
     const sqlFake = {} as Db
     const ctx = {} as Ctx
-    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { channels, saveIntervalS: 5 })
     const ev = {
       type: 'materials_changed',
       ts: '2026-11-07T02:00:00.000Z',
@@ -119,7 +121,7 @@ describe('Processor units_changed (#24)', () => {
       c.units.set('DT-141', info('DT-141') as never)
     })
     const sqlFake = (async () => []) as unknown as Db
-    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { channels, saveIntervalS: 5 })
     const old = { id: 'DT-101', lastTs: 123 }
     p.units.set('DT-101', old as unknown as Parameters<typeof p.units.set>[1])
     await p.handleOps({ type: 'units_changed', ts: TS, actor: 'admin', unitId: 'DT-141' })
@@ -133,7 +135,7 @@ describe('Processor road_changed', () => {
   it('jalan berubah di Site Editor: jalan + locator dimuat ulang, dua kali kalau dua event', async () => {
     const sqlFake = {} as Db
     const ctx = {} as Ctx
-    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { channels, saveIntervalS: 5 })
     const ev: OpsEvent = { type: 'road_changed', ts: TS, actor: 'dispatcher', segmentIds: ['E-001'] }
     await p.handleOps(ev)
     await p.handleOps(ev)

@@ -14,17 +14,20 @@ import {
 import type { SessionSummary, UnitStatus } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronLeft, LogOut, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
+import { failed } from '@/lib/query-client'
 import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
 import { LAYER } from './layers'
+import { clearDrafts, readDraft, saveDraft } from './local'
+import { flushBeforeClose } from './offline-queue'
 
 /** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
 export type ShiftInfo = {
@@ -279,10 +282,12 @@ function SummarySkeleton() {
  * dengan server; selisih HM besar butuh tekan kedua ("Ya, HM sudah benar").
  */
 export function ShiftEndSheet({
+  sessionId,
   info,
   onClose,
   onDone,
 }: {
+  sessionId: number
   /** jam login dan nama shift diambil dari ringkasan server (shift milik sesi) */
   info: Omit<ShiftInfo, 'loginAt' | 'shiftName' | 'materialNames'>
   onClose: () => void
@@ -295,8 +300,10 @@ export function ShiftEndSheet({
     staleTime: 0,
     retry: false,
   })
-  const [hmText, setHmText] = useState('')
-  const [hmTouched, setHmTouched] = useState(false)
+  // angka yang sudah diketik bertahan sesudah halaman dimuat ulang (dihapus saat sesi berakhir)
+  const [draft] = useState(() => readDraft<string>('hm', sessionId))
+  const [hmText, setHmText] = useState(draft ?? '')
+  const [hmTouched, setHmTouched] = useState(draft !== null)
   const [armed, setArmed] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverWarning, setServerWarning] = useState<string | null>(null)
@@ -311,13 +318,18 @@ export function ShiftEndSheet({
     if (closed) onDone(null)
   }, [closed, onDone])
 
+  // batal: angka yang diketik jangan muncul lagi berjam-jam kemudian sebagai bacaan HM terakhir
+  const cancel = useCallback(() => {
+    clearDrafts()
+    onClose()
+  }, [onClose])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sending.current) onClose()
+      if (e.key === 'Escape' && !sending.current) cancel()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [cancel])
 
   const d = q.data
   // isian awal = HM sistem, selama operator belum mengetik sendiri
@@ -386,6 +398,8 @@ export function ShiftEndSheet({
     setBusy(true)
     setError(null)
     try {
+      // sesudah sesi ditutup, laporan yang tertinggal cuma jadi catatan: kirim dulu selagi masih bisa berlaku
+      await flushBeforeClose()
       const r = await api<{ summary: SessionSummary }>('/api/tablet/shift-end', {
         method: 'POST',
         json: { hm, confirmLargeGap: armed },
@@ -444,10 +458,10 @@ export function ShiftEndSheet({
 
         {q.isPending ? (
           <SummarySkeleton />
-        ) : q.isError ? (
+        ) : failed(q) ? (
           closed ? null : (
             <ErrorState
-              title={tr('Ringkasan shift belum bisa dimuat')}
+              title={tr('Ringkasan shift gagal dimuat')}
               message={q.error.message}
               onRetry={() => void q.refetch()}
             />
@@ -475,6 +489,7 @@ export function ShiftEndSheet({
                 onChange={(text) => {
                   setHmTouched(true)
                   setHmText(text)
+                  saveDraft('hm', sessionId, text)
                   // angka berubah: konfirmasi dan pesan server lama tidak berlaku lagi
                   setArmed(false)
                   setServerError(null)
@@ -505,7 +520,7 @@ export function ShiftEndSheet({
           </p>
         ) : null}
         <div className="flex items-center gap-3 max-md:gap-2">
-          <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={cancel}>
             <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
           <Button

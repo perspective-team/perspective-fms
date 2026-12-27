@@ -214,6 +214,7 @@ function Body({
           </label>
           <Input
             id={nameF.id}
+            placeholder={tr('Contoh: Budi Santoso')}
             aria-invalid={nameF['aria-invalid']}
             aria-describedby={nameF['aria-describedby']}
             aria-required

@@ -77,7 +77,7 @@ export type AttendanceSessionDetail = {
   note: AttendanceNote
   hmLogin: number | null
   hmLogout: number | null
-  hmLogoutSource: 'operator' | 'next_operator' | 'system' | null
+  hmLogoutSource: 'operator' | 'next_operator' | 'system' | 'dispatcher' | null
   /** failed = poin X kode stop (P2H tidak lolos); warnings = poin X yang boleh jalan, perbaiki sesuai tenggat */
   p2h: { state: P2hState; failed: P2hFindingView[]; warnings: P2hFindingView[] }
   /** form bugar selamat: kunci jawaban berisiko (kosong = fit), null = belum mengisi */
@@ -115,7 +115,7 @@ export const P2H_STATE_LABEL: Record<P2hState, string> = localized({
 export const SESSION_SOURCE_LABEL: Record<SessionSource, string> = localized({
   tablet: 'Tablet',
   sim: 'Simulasi',
-  import: 'Impor histori',
+  import: 'Import histori',
 })
 
 export function lateText(min: number): string {

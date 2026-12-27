@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, materialOf, useMaterials } from '@/lib/materials'
 import { type PeriodValue, periodKey } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
 import { labelOf, SUSPECT_REASON } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -170,10 +171,10 @@ export function ProductionView() {
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
-      {hasHaul ? <HaulTabs value={view} onChange={setView} /> : null}
+      {hasHaul ? <HaulTabs total value={view} onChange={setView} /> : null}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || mq.isError || !d ? (
+      ) : failed(q) || failed(mq) || !d ? (
         <ErrorState
           message={q.error?.message ?? mq.error?.message ?? tr('Data produksi gagal dimuat')}
           onRetry={() => {
@@ -189,13 +190,15 @@ export function ProductionView() {
               description={tr('Grafik harian muncul begitu ada ritase yang tercatat.')}
             />
           ) : (
-            <div className={cn('grid gap-4', dailyMats.length > 1 && 'xl:grid-cols-2')}>
+            <div className={cn('grid grid-cols-1 gap-4', dailyMats.length > 1 && 'xl:grid-cols-2')}>
               {dailyMats.map((m) => (
                 <section key={m.code} className="rounded-control border border-line bg-surface-1 p-4">
                   <Chart
                     title={
                       d.haul
-                        ? tr('{0} harian 30 hari vs plan', m.name)
+                        ? view === 'all'
+                          ? tr('Total diangkut {0} harian 30 hari vs plan', m.name)
+                          : tr('{0} harian 30 hari vs plan', m.name)
                         : tr('{0} harian 30 hari vs target', m.name)
                     }
                     build={buildDaily(m)}
@@ -220,7 +223,7 @@ export function ProductionView() {
               <div className="p-4">
                 <EmptyState
                   title={tr('Belum ada ritase di periode ini')}
-                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar area disposal.')}
+                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar dumping point.')}
                 />
               </div>
             ) : (
@@ -235,7 +238,7 @@ export function ProductionView() {
                       <th className="px-4 py-2 text-right font-medium">Volume</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Payload rata-rata')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('CT rata-rata (mnt)')}</th>
-                      <th className="px-4 py-2 text-right font-medium">{tr('Antri (mnt)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Antre (mnt)')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Rit/jam')}</th>
                     </tr>
                   </thead>
@@ -273,7 +276,7 @@ export function ProductionView() {
             )}
           </section>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
                 title={tr('Produksi per front')}
@@ -336,7 +339,7 @@ function UnitCycles({
         <SheetHeader className="border-b border-line p-5">
           <SheetTitle className="text-title text-ink">{tr('Ritase {0}', unitId)}</SheetTitle>
           <SheetDescription className="text-ink-2">
-            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar area disposal.')}
+            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar dumping point.')}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">
@@ -344,7 +347,7 @@ function UnitCycles({
             <div className="p-5">
               <LoadingRows rows={8} />
             </div>
-          ) : q.isError ? (
+          ) : failed(q) ? (
             <div className="p-5">
               <ErrorState message={q.error.message} />
             </div>
@@ -355,7 +358,7 @@ function UnitCycles({
                   <th className="px-3 py-2 text-left font-medium">{tr('Selesai buang')}</th>
                   <th className="px-3 py-2 text-left font-medium">{tr('Front loading')}</th>
                   <th className="px-3 py-2 text-right font-medium">Payload</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Antri')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Antre')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Loading')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Travel load')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Dumping')}</th>

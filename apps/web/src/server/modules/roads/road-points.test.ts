@@ -1,6 +1,6 @@
 // STA manual (road_point kind 'sta'): tempel ke ruas terdekat <= 30 m, label default dari chainage jalan.
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { dist } from '@fms/domain'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     tx.current = sql
     try {
       return await fn(sql)

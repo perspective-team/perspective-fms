@@ -28,6 +28,7 @@ async function xlsx(rows: (string | number | null)[][], sheet = 'Fleet'): Promis
 }
 
 const HEAD = ['Nama fleet', 'Front loading', 'Material', 'Titik buang', 'Truk', 'Aktif']
+const NEW_HEAD = HEAD.map((h) => (h === 'Titik buang' ? 'Dumping point' : h))
 
 describe('readFleetSheet', () => {
   it('baris judul dicari dari isinya, baris kosong dilewati, nomor baris Excel dibawa', async () => {
@@ -46,6 +47,13 @@ describe('readFleetSheet', () => {
     ])
   })
 
+  it('judul kolom lama (Titik buang) dan baru (Dumping point) sama-sama terbaca', async () => {
+    for (const head of [HEAD, NEW_HEAD]) {
+      const out = await readFleetSheet(await xlsx([head, ['A', 'GF-LZ-05', 'COAL', 'GF-DZ-ROM', null, null]]))
+      expect('rows' in out && out.rows[0]?.dump).toBe('GF-DZ-ROM')
+    }
+  })
+
   it('judul tidak cocok, kolom hilang, kosong, dan bukan Excel: pesan jelas', async () => {
     expect(
       await readFleetSheet(
@@ -59,7 +67,7 @@ describe('readFleetSheet', () => {
     })
     expect(
       await readFleetSheet(await xlsx([['Nama fleet', 'Front loading', 'Material', 'Truk'], ['x']])),
-    ).toMatchObject({ error: expect.stringContaining('Titik buang') })
+    ).toMatchObject({ error: expect.stringContaining('Dumping point') })
     expect(await readFleetSheet(await xlsx([HEAD]))).toMatchObject({
       error: expect.stringContaining('Belum ada baris'),
     })
@@ -80,7 +88,7 @@ describe('readFleetSheet', () => {
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load(buf as unknown as ArrayBuffer)
     expect(wb.worksheets.map((w) => w.name)).toEqual(['Fleet', 'Petunjuk'])
-    expect(wb.getWorksheet('Fleet')?.getRow(1).values).toEqual([undefined, ...HEAD])
+    expect(wb.getWorksheet('Fleet')?.getRow(1).values).toEqual([undefined, ...NEW_HEAD])
   })
 })
 

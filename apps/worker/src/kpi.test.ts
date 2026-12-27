@@ -1,9 +1,9 @@
 // Tes integrasi (DB lokal yang sudah dimigrasi dan di-seed). Semua tulisan (target shift) di dalam
-// withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
+// withFleetRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
 // FMS_SNAPSHOT_DIR=<folder> menyimpan hasil KPI ke <folder>/kpi.json untuk dibandingkan sebelum vs sesudah refactor.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { shiftByDate } from '@fms/domain'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadContext } from './context'
@@ -19,7 +19,7 @@ describe.skipIf(skip)('computeKpi', () => {
   })
 
   it('computeKpi shift DS lampau dari histori seed', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const [r] = await sql<
         { d: string }[]
       >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
@@ -52,7 +52,7 @@ describe.skipIf(skip)('computeKpi', () => {
   })
 
   it('truk breakdown tetap tercantum di fleet tapi tidak dihitung di MF (outTrucks)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const [r] = await sql<
         { d: string }[]
       >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
@@ -88,7 +88,7 @@ describe.skipIf(skip)('computeKpi', () => {
   })
 
   it('loader yang juga dipakai fleet nonaktif: BBM-nya tidak dihitung dua kali', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const [r] = await sql<
         { d: string }[]
       >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`

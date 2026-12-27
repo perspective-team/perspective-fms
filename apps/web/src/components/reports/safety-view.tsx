@@ -5,7 +5,6 @@ import type { AlertLite } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { EyeOff, Gauge, SearchX } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { SEV } from '@/components/alerts/severity'
@@ -14,6 +13,7 @@ import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SearchSelect } from '@/components/ui/search-select'
@@ -22,6 +22,8 @@ import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMeta } from '@/lib/queries'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -85,6 +87,7 @@ const FOLLOW_UP = [
 const SELECT = 'h-8 w-auto min-w-36 text-dense'
 
 export function SafetyView() {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   // bawaan 7 hari: skor safety operator butuh beberapa shift supaya bermakna
   const [period, setPeriod] = useState<PeriodValue>(() => {
@@ -170,7 +173,7 @@ export function SafetyView() {
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : failed(q) || !d ? (
         <ErrorState
           message={q.error?.message ?? tr('Data safety gagal dimuat')}
           onRetry={() => void q.refetch()}
@@ -178,7 +181,7 @@ export function SafetyView() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <fieldset className="flex gap-1">
+            <fieldset className="flex flex-wrap gap-1">
               <legend className="sr-only">{tr('Tingkat')}</legend>
               {(['all', ...SEVERITIES] as const).map((s) => (
                 <button
@@ -243,7 +246,7 @@ export function SafetyView() {
             />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-section font-semibold text-ink">{tr('Titik rawan overspeed')}</h2>
@@ -361,7 +364,7 @@ export function SafetyView() {
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
                       <th className="px-4 py-2 text-left font-medium">Operator</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
-                      <th className="px-4 py-2 text-right font-medium">{tr('Speed / batas')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Kecepatan / batas')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Durasi')}</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>
@@ -388,7 +391,7 @@ export function SafetyView() {
                           </span>
                         </td>
                         <td className="px-4 py-2">
-                          {e.status === 'new' || e.status === 'acknowledged' ? (
+                          {!readOnly && (e.status === 'new' || e.status === 'acknowledged') ? (
                             <div className="flex flex-col gap-1.5">
                               <input
                                 value={note[e.id] ?? ''}

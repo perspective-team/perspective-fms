@@ -4,6 +4,24 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari permintaan report 24 Des (`feat/report-24-des`):
+
+- **Dua versi report internal/external (26 Des)**: PR #63 Kholil (`feat/haul-report`, sudah di `dev`) dan `feat/ccr-multi-site` sama-sama punya plan bulanan dengan tabel bernama `haul_plan`, tapi kolomnya beda. **Dijawab Abel 27 Des:** pakai report Kholil ditambah tampilan 12 bulan dari branch ini. Sudah dikerjakan di `feat/ccr-multi-site`.
+- **Foto contoh ringkasan, pareto, dan grafik fuel** dari klien belum ada. Asumsi: tampilan pareto dan fuel tidak diubah dulu.
+
+Dari permintaan CCR 24 Des (`feat/ccr-24-des`, rancangan `docs/superpowers/specs/2026-12-25-ccr-edit-cutover-design.md`):
+
+- **Arti "cutover per shift"**: catatan klien cuma "harus ada satu tampilan yang bisa ngedit semua data (cutover per shift)". Asumsi: dispatcher membetulkan data satu shift 12 jam lalu menutup shiftnya, dan cuma admin yang bisa membuka lagi. Mohon Abel konfirmasi ke yang meminta.
+- **Fuel dan status yang telat dari alat** masih bisa mengubah shift yang sudah ditutup (ritase telat tidak). Asumsi: cukup untuk sekarang.
+
+Dari cek status tim dan server 23 Des (`docs/team-status-23-des`, lihat `PROGRESS.md > Catatan sesi`):
+
+- **Repo ini public**: dicek 23 Des, `perspective-team/perspective-fms` bisa dibaca siapa saja, padahal CLAUDE.md menulis private dan catatan 11 Des masih private. Isinya termasuk data turunan Excel klien (profil WBN dan MBMA), logo Enigma, dokumen internal (serah terima, langkah deploy, alamat server), dan akun demo (PIN 1234; server masih menyalakan Masuk cepat sesuai keputusan audit #3). Rahasia asli tidak ada yang ke-commit. GitHub mencatat event "dibuat public" dari akun `dynaldynerd` dan `marcoabelz`. Asumsi: belum tentu disengaja. Mohon putuskan: kembalikan ke private, atau tetap public.
+- **Data WBN di server**: server sekarang site MBMA (dicek 23 Des lewat `/api/map/site/site-meta.json`). Kalau `scripts/site.sh` (skrip pindah site versi lama, sudah dihapus) jalan benar, data WBN tetap utuh di database `fms_wbn`, tapi belum ada yang mengecek di server. Asumsi: aman. Minta Bang Aldyn atau Bang Kholil cek daftar database di server (`\l` di psql) dan backup `fms_wbn`.
+- **"Keputusan Abel" di catatan sesi Bang Kholil**: sesi Claude Bang Kholil membaca CLAUDE.md yang sama, jadi catatannya menulis "keputusan Abel" untuk HM bisa diketik lagi (16 Des, membalik meeting 11 Des poin 3), cakupan MBMA cuma jalan hauling (21 Des), dan animasi pembuka Enigma 2 sampai 3 detik (22 Des). Asumsi: memang keputusan Abel. Mohon konfirmasi, terutama soal HM.
+- **Site untuk PoC Januari**: server demo sekarang site MBMA dengan merek Enigma, sedangkan profil WBN juga dari data asli klien. Asumsi: MBMA untuk demo sekarang, WBN tetap disimpan. Mohon konfirmasi site mana yang dipakai PoC.
+- **APK Android**: `main` di GitHub (`992a27b`, 14 Des) masih membaca peta `/map/` statis (selalu peta bka) dan belum punya HM ketik, popup, dan zona waktu site. Perbaikannya ada di branch `feat/meeting-11-des` Bang Kholil yang belum di-push. Asumsi: tablet di lapangan belum memakai APK. Minta Bang Kholil push dan bikin PR sebelum tablet dipasang.
+
 Dari feedback tes manual 7 Des (`feat/meeting-marco`):
 
 - **Teks 'Waste' / 'Product' di Master Data > Material** (`master/material-tab.tsx`): tampil Bahasa Inggris tanpa `tr()`. Asumsi: istilah tambang yang sengaja dibiarkan Inggris; diganti kalau Abel mau.
@@ -44,7 +62,7 @@ Dari perbaikan audit Tahap 3 dan 4 (15 Nov, `fix/audit-tahap-1`):
 Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
 
 1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Sudah dikerjakan: tombol "Isi HM"/"Ubah HM" di kartu Breakdown, nilai otomatis jadi isian awal, sumber ditandai "manual" (migration `20261114130000_breakdown_hm_source.sql`). Asumsi: HM selesai baru bisa diisi setelah breakdown selesai (sebelumnya worker yang mengisi dari telemetri). (bisa diubah)
-2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** Sudah dikerjakan: migration `20261114120000_admin_access_shifts.sql`, kunci `access` terkunci ke admin + developer (role lain tetap tidak bisa diberi).
+2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** Sudah dikerjakan: migration `20261114120000_admin_access_shifts.sql`, kunci `access` terkunci ke admin + developer (role lain tetap tidak bisa diberi). Sejak 24 Des role berlaku untuk semua site, jadi admin cuma melihat Hak akses; yang mengubah Admin pusat dan developer (`docs/02-features.md` A17).
 3. **Fleet: tambah disposal area (11)**: **Abel 14 Nov: maksudnya cuma info disposal area, sudah ada di kartu fleet.** Tombol "Tambah disposal area" di editor fleet sudah dibatalkan (tombol, `/site/editor?new=dumping`, dan muat ulang saat tab fokus dihapus).
 4. **Ganti mekanik saat "Mekanik berangkat"**: waktu respon tetap dihitung dari penugasan pertama. Keputusan sementara: tidak di-reset. (bisa diubah)
 5. **Pengganti NIK di layar pilih operator tablet**: NIK + foto seluruh crew ikut dikirim sebelum login (supaya operator yakin memilih namanya). Aman untuk demo; untuk site asli mungkin perlu dibatasi. (bisa diubah)
@@ -71,14 +89,14 @@ Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud
 Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
 
 - Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
-- Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, fleet dikunci ke front)** Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
 - Keputusan sementara: SCN-05 dijalankan saat DT-204 masih rusak (SCN-01 belum selesai) sekarang menyarankan cuma DT-209; kalau DT-204 sudah selesai diperbaiki tetap DT-208 + DT-209. (bisa diubah)
-- Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
-- Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
-- Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
 - Feedback poin 1 (kotak cari "Operator lain crew ini"): di stack 3400 pencarian mengembalikan hasil (mis. "ahmad" ketemu Ahmad Fauzi, DT-306), jadi bug tidak tereproduksi. Dugaan: hasil muncul di bawah kotak cari, di tablet tertutup keyboard layar / di bawah lipatan. Sekarang hasil digulir ke tampilan otomatis. Catatan: yang dicari cuma operator **crew shift ini** di unit lain; operator crew lain tidak muncul. Mohon cek lagi di tablet, dan kalau masih kosong tulis nama yang diketik + jam tesnya. (bisa diubah)
 - Feedback poin 24 (Kembalikan EX-02): tidak tereproduksi. Penggantian Breakdown #271 (tes Abel 13.15 WITA) masih terbuka dan tidak ada percobaan Kembalikan yang berhasil di audit; malam ini tombol "Kembalikan EX-02 ke Fleet EX-02" di kartu itu langsung berhasil (200), alur lengkap dari tablet juga. Dugaan: dev server basi saat tes (lihat skill restart-dev). Kalau terulang, tolong catat: tombol tidak tampil, atau tampil tapi muncul toast error (isi pesannya), dan dari layar mana (papan Breakdown atau Dispatch).
-- Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
 
 Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 
@@ -86,15 +104,20 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Badge Breakdown di sidebar** menghitung semua breakdown yang belum Selesai (bukan cuma yang baru Dilaporkan). (bisa diubah)
 - **Shift lewat waktu**: tombol Shift selesai tetap kuning + "Lewat n mnt" (tidak merah, karena merah khusus breakdown). (bisa diubah)
 - **Broadcast hijau** cuma untuk pesan cepat "Kondisi aman" (BC06); kalimat yang sama diketik manual tetap kuning. (bisa diubah)
-- **Durasi kerja di hover Peta Live** dihitung dari jam login operator; setelah halaman dimuat ulang jatuh ke awal shift sampai ada login baru. (bisa diubah)
+- **Durasi kerja di hover Site Monitor** dihitung dari jam login operator; setelah halaman dimuat ulang jatuh ke awal shift sampai ada login baru. (bisa diubah)
 - **Kartu truk Dispatch tinggi tetap 88 px**: kartu tanpa lencana punya baris kosong kecil di bawah. (bisa diubah)
 - **Laporan per fleet (D-18..21), Plan per jam**: Keputusan sementara: Plan = produktivitas per jam dari angka perencanaan Setting fleet (`calibration.productivity_per_hour`, mis. F1 601 BCM/jam, F3 209 ton/jam), sama untuk semua jam shift. Belum ada plan per jam yang diisi manual. (bisa diubah)
 - **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
 - **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
 - **D-11/12, nama ROM**: Keputusan sementara: semua "Area Dumping" jadi "Area Disposal", termasuk "Area Disposal ROM". Di lapangan ROM biasanya stockpile batubara, bukan disposal OB; kalau klien mau beda, ganti jadi mis. "ROM Stockpile" lewat Rute & Geofence. (bisa diubah)
-- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
+- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam ke-n sejak awal hari produksi, per hari, bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+### 26 Des 2026 (permintaan 24 Des)
+
+1. **Kata "produksi" di site yang punya internal dan external**: diganti "Total diangkut" di halaman Produksi dan KPI Site Monitor. Dipisah per jenis sesudah ada foto contoh.
+2. **Breakdown yang baru terkirim sesudah operatornya keluar**: control room dapat alert "laporan breakdown telat". Status unit tidak diubah otomatis.
 
 - **Unit pendukung di zoom jauh** (1 Des): Abel minta tampil semua. Penyaringan dihapus, loop peta 10 fps di zoom jauh tetap.
 
@@ -124,5 +147,5 @@ Keputusan sementara (bisa diubah):
 
 1. **Satu fleet beberapa titik muat/buang?** Untuk saat ini satu titik dulu.
 2. **Truk breakdown di MF dan saran dispatch?** Harus dikeluarkan dari hitungan atau diberi penanda, supaya dispatcher tahu truk sedang breakdown dan bisa mencari pengganti atau substitusinya.
-3. **Cari pengganti untuk excavator rusak?** Ya, sekalian ditangani untuk excavator.
+3. **Cari pengganti untuk excavator rusak?** Ya, sekalian ditangani untuk excavator. (Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman, cuma truk yang dicarikan pengganti.)
 4. **Demo Panel boleh dipakai dispatcher?** Boleh.

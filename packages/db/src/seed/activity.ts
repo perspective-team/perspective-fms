@@ -72,17 +72,17 @@ export async function seedActivity(
   const threads: [string, string | null, string, string | null][][] = [
     // [pengirim, kode cepat, isi, null] berurutan; 'op' = operator, 'dsp' = dispatcher
     [
-      ['op', 'Q02', 'Antri lama di loading', null],
+      ['op', 'Q02', 'Antre lama di loading', null],
       ['dsp', null, `Oke, 2 unit berikutnya saya arahkan ke ${front} dulu.`, null],
       ['op', 'Q01', 'Siap, laksanakan', null],
     ],
     [
-      ['op', 'Q05', 'Minta izin isi BBM', null],
-      ['dsp', 'C03', 'Isi BBM sekarang di Fuel Station', null],
+      ['op', 'Q05', 'Minta izin isi fuel', null],
+      ['dsp', 'C03', 'Isi fuel sekarang di Fuel Station', null],
       ['op', 'Q09', 'Selesai, siap kerja lagi', null],
     ],
     [
-      ['dsp', 'C02', 'Kurangi kecepatan, perhatikan batas speed', null],
+      ['dsp', 'C02', 'Kurangi kecepatan, perhatikan batas kecepatan', null],
       ['op', 'Q01', 'Siap, laksanakan', null],
     ],
     [
@@ -91,7 +91,7 @@ export async function seedActivity(
     ],
     [
       ['op', 'Q04', 'Ada material tumpah di jalan', null],
-      ['dsp', null, 'Terima kasih, sudah diteruskan ke tim road maintenance.', null],
+      ['dsp', null, 'Terima kasih, sudah diteruskan ke tim perawatan jalan.', null],
     ],
     [
       ['op', 'Q06', 'Unit kurang enak, minta dicek mekanik', null],
@@ -189,7 +189,7 @@ export async function seedActivity(
   const kinds: [string, string | null][] = [
     ['standby', 'Standby, tunggu jalan dibersihkan grader'],
     ['resume', null],
-    ['refuel', 'Isi BBM sebelum ISHOMA'],
+    ['refuel', 'Isi fuel sebelum ISHOMA'],
     ['go_to_workshop', 'Cek rem, keluhan operator'],
     ['standby', 'Standby di tempat aman, hujan'],
     ['resume', 'Hujan reda, lanjut kerja'],
@@ -232,7 +232,7 @@ export async function seedActivity(
       const acts = done(
         at,
         'dispatcher',
-        st === 'dismissed' ? 'Menunggu antrian, wajar.' : 'Operator sudah diingatkan matikan mesin.',
+        st === 'dismissed' ? 'Menunggu antrean, wajar.' : 'Operator sudah diingatkan matikan mesin.',
         st === 'dismissed',
       )
       alerts.push({
@@ -241,7 +241,7 @@ export async function seedActivity(
         unitId: u.id,
         title: `${u.id} idle lebih dari 5 menit`,
         message:
-          'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.',
+          'Mesin hidup tanpa bergerak di luar area kerja. Fuel terbuang selama idle tercatat di laporan Fuel.',
         location: rng.pick(LOCATIONS),
         roles: ['dispatcher'],
         status: st,
@@ -306,7 +306,8 @@ export async function seedActivity(
     }
   }
   // zona terlarang (3x) dan operator belum fit (5x)
-  for (const d of [3, 11, 22]) {
+  // mbma tidak punya area terlarang: tanpa alert, bukan "masuk undefined"
+  for (const d of restricted.length > 0 ? [3, 11, 22] : []) {
     const u = rng.pick(trucks)
     const zone = rng.pick(restricted)
     const at = cutoff - d * DAY + rng.range(1, 10) * H

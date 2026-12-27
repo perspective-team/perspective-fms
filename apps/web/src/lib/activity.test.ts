@@ -40,6 +40,50 @@ describe('label log aktivitas', () => {
     expect(actionLabel('fleet_create')).toBe('Tambah fleet')
     expect(actionLabel('login_failed')).toBe('Percobaan masuk gagal')
     expect(actionLabel('aksi_baru')).toBe('aksi_baru')
+    expect(actionLabel('role_delete')).toBe('Hapus role')
+  })
+
+  it('batas hauler per fleet: label dan angka lama ke baru', () => {
+    expect(actionLabel('fleet_limit_update')).toBe('Ubah batas hauler per fleet')
+    expect(
+      activityDetail({
+        kind: 'change',
+        entity: 'site_setting',
+        entityId: 'fleet_limit',
+        data: { from: 60, to: 80 },
+      }),
+    ).toBe('60 jadi 80')
+  })
+
+  it('saklar Masuk cepat punya label, percobaan yang ditolaknya punya alasan', () => {
+    expect(actionLabel('quick_login_update')).toBe('Ubah saklar Masuk cepat')
+    const base = { kind: 'change' as const, entity: 'app_setting', entityId: 'quick_login' }
+    expect(activityDetail({ ...base, data: { from: true, to: false } })).toBe('Dimatikan')
+    expect(activityDetail({ ...base, data: { from: false, to: true } })).toBe('Dinyalakan')
+    expect(
+      activityDetail({
+        kind: 'login_failed',
+        entity: 'app_user',
+        entityId: 'admin',
+        data: { reason: 'quick_login_off', username: 'admin' },
+      }),
+    ).toBe('Masuk cepat dimatikan, username "admin"')
+  })
+
+  it('perubahan pengguna punya label, detailnya username', () => {
+    for (const a of ['user_create', 'user_access', 'user_status', 'user_global_role', 'user_password_reset'])
+      expect(actionLabel(a), a).not.toBe(a)
+    expect(activityDetail({ kind: 'change', entity: 'account', entityId: 'budi.s', data: {} })).toBe('budi.s')
+  })
+
+  it('perubahan role menampilkan nama role, bukan id acaknya', () => {
+    const row = { kind: 'change' as const, entity: 'role', entityId: 'c_1a2b3c4d' }
+    expect(activityDetail({ ...row, data: { name: 'Pengawas' } })).toBe('Pengawas')
+    const changes = [{ roleId: 'safety' }, { roleId: 'c_1a2b3c4d', roleName: 'Pengawas' }]
+    expect(activityDetail({ ...row, entityId: 'safety,c_1a2b3c4d', data: { changes } })).toBe(
+      'safety, Pengawas',
+    )
+    expect(activityDetail({ ...row, entity: 'fleet', entityId: 'F2', data: { name: 'Fleet 2' } })).toBe('F2')
   })
 
   it('filter Semua mencakup semua jenis, filter lain tidak tumpang tindih', () => {

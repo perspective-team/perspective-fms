@@ -1,6 +1,6 @@
 // Geofence dengan kode material yang tidak ada ditolak 400 (bukan 500 dari FK).
 import { type Db, destinationIdFor } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { KEYS } from '@fms/shared'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -43,7 +43,7 @@ const SQUARE = {
 }
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     bindTx(sql)
     try {
       return await fn(sql)

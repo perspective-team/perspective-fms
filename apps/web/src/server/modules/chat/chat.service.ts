@@ -1,9 +1,11 @@
 import 'server-only'
-import { CHANNELS, type UiEvent } from '@fms/shared'
+import { channelsFor, type UiEvent } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
+import { publishUi } from '../../ops'
 import { redis } from '../../redis'
+import { currentSite } from '../../site-context'
 import { siteNow } from '../units/units.controller'
 import {
   broadcastTargets,
@@ -19,8 +21,9 @@ import type { BroadcastInput, SendMessageInput } from './chat.schema'
 async function publishMessage(m: MessageDto, unitIds: string[]) {
   const ev: UiEvent = { type: 'message', data: m as unknown as Record<string, unknown> }
   const raw = JSON.stringify(ev)
-  const p = redis().pipeline().publish(CHANNELS.uiEvents, raw)
-  for (const id of unitIds) p.publish(CHANNELS.uiUnit(id), raw)
+  const { uiEvents, uiUnit } = channelsFor(currentSite().id)
+  const p = redis().pipeline().publish(uiEvents, raw)
+  for (const id of unitIds) p.publish(uiUnit(id), raw)
   await p.exec()
 }
 
@@ -54,8 +57,13 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
   return m
 }
 
-/** Operator kirim pesan dari tablet. */
-export async function sendFromOperator(unitId: string, operatorId: string, input: SendMessageInput) {
+/** Operator kirim pesan dari tablet. `at` = jam operator menekan tombol, untuk kiriman tertunda. */
+export async function sendFromOperator(
+  unitId: string,
+  operatorId: string,
+  input: SendMessageInput,
+  at?: Date,
+) {
   const conversationId = `unit:${unitId}`
   if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan unit'))
   const { message: m, created } = await insertMessage(db(), {
@@ -66,7 +74,7 @@ export async function sendFromOperator(unitId: string, operatorId: string, input
     operatorId,
     body: input.body,
     quickCode: input.quickCode ?? null,
-    at: await siteNow(),
+    at: at ?? (await siteNow()),
     clientId: input.clientId ?? null,
   })
   if (created) await publishMessage(m, [unitId])
@@ -101,10 +109,7 @@ export async function read(conversationId: string, reader: 'dispatcher' | 'opera
       type: 'message',
       data: { kind: 'read', conversationId, ids, readAt: at.toISOString(), reader },
     }
-    const raw = JSON.stringify(ev)
-    const p = redis().pipeline().publish(CHANNELS.uiEvents, raw)
-    if (conversationId.startsWith('unit:')) p.publish(CHANNELS.uiUnit(conversationId.slice(5)), raw)
-    await p.exec()
+    await publishUi(ev, conversationId.startsWith('unit:') ? conversationId.slice(5) : undefined)
   }
   return { read: ids.length }
 }

@@ -4,7 +4,7 @@ import { PageBody } from '@/components/shell/page-header'
 import { LoadingRows } from '@/components/states/states'
 import { pageTitle } from '@/server/i18n'
 
-export const generateMetadata = pageTitle('Alert Center')
+export const generateMetadata = pageTitle('Fleet Update')
 
 export default function AlertsPage() {
   return (

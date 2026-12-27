@@ -30,6 +30,10 @@ export type UnitLite = {
   fuel?: number
   /** level tangki (L), dibulatkan ikut `fuel` supaya hanya berubah per 1% */
   fuelL?: number
+  /** HM sesudah koreksi control room, dibulatkan 0,1 supaya cuma berubah tiap 6 menit; null = alat belum mengirim HM */
+  hm?: number | null
+  /** muatan sekarang, null = kosong */
+  payload?: number | null
 }
 
 export type ClockEvent = {
@@ -109,7 +113,6 @@ export type KpiShift = {
   ritase: number
   units: Record<'operating' | 'delay' | 'standby' | 'breakdown' | 'maintenance' | 'offline', number>
   pa: number | null
-  ma: number | null
   ua: number | null
   eu: number | null
   fuelRatio: Record<string, number | null>
@@ -174,11 +177,12 @@ export type UiEvent =
           | 'materials'
           | 'fleets'
           | 'road'
-          | 'profile'
           | 'basemap'
           /** status konversi/upload berubah, peta aktif tetap: cuma daftar versi (Site Editor) yang diambil ulang */
           | 'basemap_status'
           | 'overlay'
+          /** data shift dikoreksi, ditutup, atau dibuka lagi */
+          | 'cutover'
         id?: string
       }
     }

@@ -1,26 +1,26 @@
 import 'server-only'
 import { isMechanicAssignee, seesAllAlerts } from '@fms/domain'
-import { CHANNELS, type Role, type UiEvent } from '@fms/shared'
+import type { BuiltinRole } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
-import { redis } from '../../redis'
+import { publishUi } from '../../ops'
 import { getBreakdown } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { siteNow } from '../units/units.controller'
 import { countOpen, getAlert, listAlerts, updateAlertStatus } from './alerts.repository'
 import { type AlertAction, alertWindow, type ListAlertsQuery } from './alerts.schema'
 
-export async function list(q: ListAlertsQuery, role: Role) {
+export async function list(q: ListAlertsQuery, baseRole: BuiltinRole) {
   const [items, open] = await Promise.all([
-    listAlerts(q, role, alertWindow(q, await siteNow())),
-    countOpen(role),
+    listAlerts(q, baseRole, alertWindow(q, await siteNow())),
+    countOpen(baseRole),
   ])
   return { items, open }
 }
 
-export async function detail(id: number, role: Role) {
+export async function detail(id: number, baseRole: BuiltinRole) {
   const a = await getAlert(id)
-  if (!a || (!seesAllAlerts(role) && !a.targetRoles.includes(role))) throw Errors.notFound('Alert')
+  if (!a || (!seesAllAlerts(baseRole) && !a.targetRoles.includes(baseRole))) throw Errors.notFound('Alert')
   // alert breakdown: tahap & mekanik saat ini, supaya drawer memakai aturan papan Breakdown
   const b = a.refTable === 'breakdown' && a.refId ? await getBreakdown(a.refId) : null
   return { ...a, breakdown: b ? { status: b.status, assignedTo: b.assignedTo } : null }
@@ -44,8 +44,8 @@ const ACTION_LABEL: Record<Act, string> = {
   dismiss: 'dismissed',
 }
 
-export async function act(id: number, kind: Act, input: AlertAction, userId: string, role: Role) {
-  const existing = await detail(id, role)
+export async function act(id: number, kind: Act, input: AlertAction, userId: string, baseRole: BuiltinRole) {
+  const existing = await detail(id, baseRole)
   if ((kind === 'ack' || kind === 'assign') && ['resolved', 'dismissed'].includes(existing.status)) {
     throw Errors.conflict(tr('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.'))
   }
@@ -61,7 +61,7 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
     (kind === 'ack' || kind === 'assign' || kind === 'resolve')
   ) {
     const done = await breakdownAction(existing.refId, kind, input, userId)
-    if (done) return detail(id, role)
+    if (done) return detail(id, baseRole)
   }
   // kirim ulang (respons hilang, ketuk dua kali) = jawaban sama, resolved_by tidak ditimpa
   if (
@@ -77,9 +77,8 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
   // diselesaikan orang lain sejak dibaca (alert ada, `detail` di atas sudah memastikan)
   if (!updated)
     throw Errors.conflict(tr('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.'))
-  const ev: UiEvent = { type: 'alert_updated', data: updated }
-  await redis().publish(CHANNELS.uiEvents, JSON.stringify(ev))
-  return detail(id, role)
+  await publishUi({ type: 'alert_updated', data: updated })
+  return detail(id, baseRole)
 }
 
 /**

@@ -5,10 +5,11 @@ import {
   type AccessKey,
   type AccessMap,
   ROLE_NAMES,
-  type Role,
+  type RoleId,
 } from '@fms/shared'
 import type { Route } from 'next'
 import { localized } from '@/lib/i18n'
+import { splitSite } from '@/lib/site-path'
 
 /** Menu rail = kunci katalog hak akses (`packages/shared/src/access.ts`) yang punya halaman. */
 export type MenuItem = {
@@ -24,19 +25,20 @@ export type MenuItem = {
 
 /** Halaman per kunci. Kunci tanpa entri tidak tampil di rail. */
 const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
-  live: { href: '/live', short: 'Peta' },
+  live: { href: '/live', short: 'Monitor' },
   units: { href: '/units', short: 'Unit' },
   overview: { href: '/overview', short: 'Ringkasan' },
-  alerts: { href: '/alerts', short: 'Alert' },
+  alerts: { href: '/alerts', short: 'Update' },
   attendance: { href: '/attendance', short: 'Hadir' },
   operators: { href: '/operators', short: 'Operator' },
   cameras: { href: '/cameras', short: 'Kamera' },
   dispatch: { href: '/dispatch', short: 'Dispatch' },
   chat: { href: '/chat', short: 'Chat' },
-  geofences: { href: '/site', short: 'Site' },
+  geofences: { href: '/site', short: 'Editor' },
   site_editor: { href: '/site/editor', short: 'Editor' },
   maintenance: { href: '/maintenance', short: 'Breakdown' },
-  performance: { href: '/performance', short: 'Performa' },
+  cutover: { href: '/cutover', short: 'Koreksi' },
+  performance: { href: '/performance', short: 'Performance' },
   production: { href: '/production', short: 'Produksi' },
   fuel: { href: '/fuel', short: 'Fuel' },
   safety: { href: '/safety', short: 'Safety' },
@@ -67,6 +69,14 @@ const MENU_RAW: MenuItem[] = ACCESS_CATALOG.flatMap((c) => {
 
 export const MENU: readonly MenuItem[] = localized(localized(localized(MENU_RAW)))
 
+/**
+ * Site Editor satu menu dengan dua tampilan: role yang boleh View masuk lewat View, Editor view dibuka dari tombol di
+ * halamannya. Role yang cuma punya Editor view melihat menunya sendiri.
+ */
+export function menuKeyOf(key: AccessKey, keys: readonly AccessKey[]): AccessKey {
+  return key === 'site_editor' && keys.includes('geofences') ? 'geofences' : key
+}
+
 /** Kunci yang punya halaman (boleh jadi halaman awal). */
 export const PAGE_KEYS: readonly AccessKey[] = MENU_RAW.map((m) => m.key)
 
@@ -81,9 +91,9 @@ export const GROUP_LABEL: Record<AccessGroup, string> = localized(
   ),
 )
 
-export const ROLE_LABEL: Record<Role, string> = localized(localized(localized({ ...ROLE_NAMES })))
+export const ROLE_LABEL: Record<RoleId, string> = localized(localized(localized({ ...ROLE_NAMES })))
 
-export function menuFor(access: AccessMap, role: Role): MenuItem[] {
+export function menuFor(access: AccessMap, role: RoleId): MenuItem[] {
   return MENU.filter((m) => canAccess(access, role, m.key))
 }
 
@@ -91,7 +101,7 @@ export function menuFor(access: AccessMap, role: Role): MenuItem[] {
  * Halaman pertama setelah login: halaman awal role kalau boleh dibuka, selain itu menu pertama yang boleh.
  * Role tanpa halaman sama sekali: null (jangan redirect, cegah redirect berulang).
  */
-export function homeFor(access: AccessMap, role: Role): Route | null {
+export function homeFor(access: AccessMap, role: RoleId): Route | null {
   const entry = access[role]
   if (!entry) return null
   const home = MENU.find((m) => m.key === entry.homeKey)
@@ -111,13 +121,19 @@ export function menuForPath(pathname: string): MenuItem | undefined {
   return best
 }
 
+/** Di path: `//`, segmen `.` dan `..`, serta bentuk encoded dari titik, garis miring, dan karakter kontrol. */
+const UNSAFE_PATH = /\/\/|\/\.{1,2}(?:\/|$)|%(?:[01]|2[ef]|5c|7f)/i
+
 /**
- * Validasi parameter `next` setelah login: hanya path internal yang dikenal menu (cegah open redirect,
- * termasuk trik `//host` dan `/\\host`).
+ * Validasi parameter `next` setelah login: cuma halaman menu, dengan atau tanpa awalan site, atau `/<site>` saja.
+ * Query bebas (ASCII tanpa `\`): cuma path yang menentukan tujuan. Mencegah open redirect (`//host`, `/\host`) dan
+ * pindah ke site lain lewat `..`. Akses ke site-nya dicek pemanggil.
  */
-export function safeNextPath(raw: unknown): string | null {
-  if (typeof raw !== 'string' || raw.length > 200) return null
-  if (!/^\/(?![/\\])[A-Za-z0-9/_\-?=&.%]*$/.test(raw)) return null
-  const pathname = raw.split('?')[0] ?? ''
-  return menuForPath(pathname) ? raw : null
+export function safeNextPath(raw: unknown): { site: string | null; path: string } | null {
+  if (typeof raw !== 'string' || raw.length > 300) return null
+  const [, rawPath = ''] = /^(\/[A-Za-z0-9/_\-=&.%]*)(?:\?[ -[\]-~]*)?$/.exec(raw) ?? []
+  if (!rawPath || UNSAFE_PATH.test(rawPath)) return null
+  const next = splitSite(raw)
+  const pathname = next.path.split('?')[0] ?? ''
+  return menuForPath(pathname) || (next.site && pathname === '/') ? next : null
 }

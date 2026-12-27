@@ -56,8 +56,11 @@ export const SHIFT_NAMES: Record<ShiftCode, string> = { DS: 'Shift Siang', NS: '
 
 type ScheduleHolder = typeof globalThis & { __fmsShiftSchedule?: ShiftSchedule }
 
+// Bukan globalThis, alasannya sama dengan `resolveSiteTz` di format.ts
+let resolveSchedule: (() => ShiftSchedule) | null = null
+
 /**
- * Pasang jadwal aktif proses ini (web per request, worker/simulator saat berubah, browser dari API).
+ * Pasang jadwal aktif proses ini (worker dan simulator saat berubah, browser dari API). Server web memakai resolver.
  * Disimpan di `globalThis` karena Next bisa memuat modul lebih dari sekali.
  */
 export function setShiftSchedule(s: ShiftSchedule): void {
@@ -65,7 +68,12 @@ export function setShiftSchedule(s: ShiftSchedule): void {
 }
 
 export function currentShiftSchedule(): ShiftSchedule {
-  return (globalThis as ScheduleHolder).__fmsShiftSchedule ?? INITIAL_SCHEDULE
+  return resolveSchedule?.() ?? (globalThis as ScheduleHolder).__fmsShiftSchedule ?? INITIAL_SCHEDULE
+}
+
+/** Jadwal per request (web multi site). null = balik ke `setShiftSchedule`. */
+export function setShiftScheduleResolver(r: (() => ShiftSchedule) | null): void {
+  resolveSchedule = r
 }
 
 // ---------------------------------------------------------------- helper waktu

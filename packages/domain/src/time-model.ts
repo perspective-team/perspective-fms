@@ -1,5 +1,5 @@
 /**
- * Model waktu unit: PA, MA, UA, EU. Lihat docs/03-domain-mining.md bagian 3.
+ * Model waktu unit: PA, UA, EU. Lihat docs/03-domain-mining.md bagian 3.
  * W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R. Offline tidak dihitung.
  * EWH (Effective Working Hours) = jam operating saja (W tanpa delay), dasar produktivitas per jam.
  */
@@ -21,7 +21,6 @@ export type TimeModel = {
   SRain: number
   /** fraksi 0..1, null kalau penyebut 0 */
   PA: number | null
-  MA: number | null
   UA: number | null
   EU: number | null
 }
@@ -32,7 +31,7 @@ function ratio(a: number, b: number): number | null {
 
 /**
  * `rainStandbyS` = detik standby di jam hujan (S_hujan). Hujan di luar kendali operasi, jadi cuma UA yang
- * memakainya: UA = W / (W + S - S_hujan). PA, MA, EU tidak berubah.
+ * memakainya: UA = W / (W + S - S_hujan). PA, EU tidak berubah.
  */
 export function computeTimeModel(s: StatusSeconds, rainStandbyS = 0): TimeModel {
   const operating = s.operating ?? 0
@@ -52,7 +51,6 @@ export function computeTimeModel(s: StatusSeconds, rainStandbyS = 0): TimeModel 
     EWH: operating,
     SRain,
     PA: ratio(W + S, T),
-    MA: ratio(W, W + R),
     UA: ratio(W, W + S - SRain),
     EU: ratio(W, T),
   }

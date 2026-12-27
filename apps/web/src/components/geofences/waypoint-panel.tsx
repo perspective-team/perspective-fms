@@ -42,8 +42,8 @@ const colorName = (c: WaypointColor) =>
 const KIND_LABEL: Record<string, string> = localized({
   waypoint: 'Way point',
   junction: 'Persimpangan',
-  loading_point: 'Titik muat',
-  dump_point: 'Titik buang',
+  loading_point: 'Front loading',
+  dump_point: 'Dumping point',
   facility: 'Fasilitas',
   pit_exit: 'Keluar pit',
   checkpoint: 'Checkpoint',
@@ -124,7 +124,7 @@ export function WaypointAddBar({ editor: e, className }: { editor: WaypointEdito
       <p className="flex min-w-0 items-center gap-2 text-ui text-ink">
         <MapPin className="size-4 shrink-0 text-accent-text" aria-hidden />
         <span>
-          <span className="font-semibold">{tr('Klik di garis road untuk menaruh way point.')}</span>{' '}
+          <span className="font-semibold">{tr('Klik di garis jalan untuk menaruh way point.')}</span>{' '}
           {tr('Ruas dipecah di titik itu. Esc batal.')}
         </span>
       </p>
@@ -148,7 +148,7 @@ export function WaypointPanel({
       <div className="p-4">
         <EmptyState
           title={tr('Way point baru')}
-          description={tr('Klik di garis road untuk menaruh way point. Ruas dipecah di titik itu.')}
+          description={tr('Klik di garis jalan untuk menaruh way point. Ruas dipecah di titik itu.')}
         />
         <Button variant="ghost" size="sm" className="mt-2" onClick={e.cancel}>
           {tr('Batal')}

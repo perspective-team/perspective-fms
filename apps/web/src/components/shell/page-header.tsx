@@ -29,7 +29,7 @@ export function PageHeader({
 export const PAGE_GUTTER = 'px-5 py-5'
 
 /**
- * Wadah halaman standar (bukan halaman peta penuh seperti Peta Live, Site, Komunikasi).
+ * Wadah halaman standar (bukan halaman peta penuh seperti Site Monitor, Site, Komunikasi).
  * Isi selebar layar; halaman formulir boleh membatasi lebar dengan max-w-*, tetap rata kiri.
  */
 export function PageBody({ children, className }: { children: React.ReactNode; className?: string }) {

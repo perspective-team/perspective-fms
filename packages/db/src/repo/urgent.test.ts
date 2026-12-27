@@ -1,7 +1,7 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi + seed. Semua data uji di dalam withRollback.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi + seed. Semua data uji di dalam withFleetRollback.
 import { describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { dbReady, withRollback } from '../test-db'
+import { dbReady, withFleetRollback } from '../test-db'
 import { closeUrgentIfTargetMet, urgentProgress } from './urgent'
 
 const ready = await dbReady()
@@ -24,7 +24,7 @@ async function rit(sql: Db, at: string, payload: number, status = 'valid') {
 
 describe.skipIf(skip)('request material: target', () => {
   it('capaian dihitung sejak urgentSince, cuma ritase valid', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`DELETE FROM cycle WHERE dump_geofence_id = 'GF-DZ-T1'`
       await makeUrgent(sql, { unit: 'rit', value: 3 })
       await rit(sql, '2026-11-08T00:30:00Z', 30) // sebelum dinyalakan
@@ -35,7 +35,7 @@ describe.skipIf(skip)('request material: target', () => {
   })
 
   it('target ritase tercapai: nonaktif, closedBy target, audit worker, tidak tertutup dua kali', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await sql`DELETE FROM cycle WHERE dump_geofence_id = 'GF-DZ-T1'`
       await makeUrgent(sql, { unit: 'rit', value: 2 })
       await rit(sql, '2026-11-08T01:10:00Z', 30)
@@ -55,7 +55,7 @@ describe.skipIf(skip)('request material: target', () => {
   })
 
   it('tanpa target atau bukan request material: tidak pernah ditutup', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await makeUrgent(sql, null)
       await rit(sql, '2026-11-08T01:10:00Z', 30)
       expect(await closeUrgentIfTargetMet(sql, 'GF-DZ-T1', new Date())).toBeNull()

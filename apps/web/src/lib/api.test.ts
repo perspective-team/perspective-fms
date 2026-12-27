@@ -1,5 +1,24 @@
-import { describe, expect, it } from 'vitest'
-import { ApiError, shouldRetry } from './api'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, api, shouldRetry } from './api'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('api', () => {
+  it('memanggil API site di alamat tab, API global tanpa awalan', async () => {
+    const fetchMock = vi.fn(async (_url: string) => Response.json({ data: 1 }))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('window', { location: { pathname: '/mbma/live' } })
+    await api('/api/units')
+    await api('/api/auth/logout')
+    vi.stubGlobal('window', { location: { pathname: '/live' } })
+    await api('/api/units')
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/mbma/api/units',
+      '/api/auth/logout',
+      '/api/units',
+    ])
+  })
+})
 
 describe('shouldRetry', () => {
   it('putus jaringan (status 0) dan 5xx dicoba lagi sampai 2x', () => {

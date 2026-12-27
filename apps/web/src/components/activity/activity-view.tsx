@@ -25,6 +25,8 @@ import { ACTIVITY_FILTERS, type ActivityData, type ActivityFilter, FILTER_LABEL 
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { failed } from '@/lib/query-client'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { ActivityTable } from './activity-table'
 
@@ -41,6 +43,7 @@ type Card = {
 }
 
 export function ActivityView({ nav }: { nav?: React.ReactNode }) {
+  const path = useSitePath()
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [kind, setKind] = useState<ActivityFilter>('all')
   const [user, setUser] = useState('')
@@ -133,7 +136,7 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
               {tr('Muat ulang')}
             </Button>
             <Button asChild>
-              <a href={`/api/activity?${params}&format=xlsx`} download>
+              <a href={path(`/api/activity?${params}&format=xlsx`)} download>
                 <FileSpreadsheet /> Export Excel
               </a>
             </Button>
@@ -201,9 +204,9 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
 
       {query.isPending ? (
         <LoadingRows rows={10} />
-      ) : query.isError ? (
+      ) : failed(query) ? (
         <ErrorState
-          title={tr('Log aktivitas belum bisa dimuat')}
+          title={tr('Log aktivitas gagal dimuat')}
           message={query.error.message}
           onRetry={() => void query.refetch()}
         />

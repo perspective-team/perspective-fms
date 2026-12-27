@@ -1,6 +1,6 @@
 import { localized } from '@/lib/i18n'
 
-/** Label + titik warna tingkat alert (Alert Center dan lonceng navbar). */
+/** Label + titik warna tingkat alert (Fleet Update dan lonceng navbar). */
 export const SEV = localized(
   localized(
     localized({

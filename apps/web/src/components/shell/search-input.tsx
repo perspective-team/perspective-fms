@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-/** Kotak cari seragam (ikon kaca pembesar + tombol hapus), sama dengan Kehadiran dan Peta Live. */
+/** Kotak cari seragam (ikon kaca pembesar + tombol hapus), sama dengan Kehadiran dan Site Monitor. */
 export function SearchInput({
   value,
   onChange,

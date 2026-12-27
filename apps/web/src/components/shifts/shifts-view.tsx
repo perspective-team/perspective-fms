@@ -43,6 +43,8 @@ import {
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
 import { tr, trData } from '@/lib/i18n'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
 import type { PreviewResult, ShiftsOverview, ShiftVersionRow, ShiftVersionStatus } from '@/lib/shifts'
 import { cn } from '@/lib/utils'
 import { describePlan, lengthLabel } from './describe'
@@ -110,6 +112,7 @@ function pendingPlan(base: ShiftSchedule, row: ShiftVersionRow) {
 }
 
 export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
+  const readOnly = useReadOnly()
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['shifts'], queryFn: () => api<ShiftsOverview>('/api/shifts') })
   const derived = useMemo(() => (q.data ? derive(q.data) : null), [q.data])
@@ -125,7 +128,7 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
       {nav}
       {q.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
+      ) : failed(q) ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : q.data && derived ? (
         <>
@@ -137,17 +140,19 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
               onCancelled={(next) => qc.setQueryData(['shifts'], next)}
             />
           ) : null}
-          <EditSection
-            key={`${derived.latest.dsStart}-${derived.latest.nsStart}-${derived.latest.dsIshomaStart}-${derived.latest.nsIshomaStart}`}
-            data={q.data}
-            derived={derived}
-            onSaved={(next) => qc.setQueryData(['shifts'], next)}
-          />
+          {readOnly ? null : (
+            <EditSection
+              key={`${derived.latest.dsStart}-${derived.latest.nsStart}-${derived.latest.dsIshomaStart}-${derived.latest.nsIshomaStart}`}
+              data={q.data}
+              derived={derived}
+              onSaved={(next) => qc.setQueryData(['shifts'], next)}
+            />
+          )}
           <HistorySection versions={q.data.versions} />
         </>
       ) : (
         <ErrorState
-          message={tr('Jadwal shift belum bisa dibaca. Muat ulang halaman.')}
+          message={tr('Jadwal shift gagal dibaca. Muat ulang halaman.')}
           onRetry={() => q.refetch()}
         />
       )}
@@ -259,6 +264,7 @@ function PendingCard({
   onCancelled: (next: ShiftsOverview) => void
 }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   const [open, setOpen] = useState(false)
   const text = describePlan(plan)
   const running = row.status === 'transition'
@@ -291,7 +297,7 @@ function PendingCard({
           )}
           <h2 className="text-section font-semibold text-ink">{label}</h2>
         </div>
-        {running ? null : (
+        {running || readOnly ? null : (
           <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
             <Ban />
             {tr('Batalkan perubahan')}

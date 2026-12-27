@@ -12,7 +12,7 @@ describe('engineSecondsBetween', () => {
   })
 })
 
-describe('model waktu PA/MA/UA/EU', () => {
+describe('model waktu PA/UA/EU', () => {
   it('rumus sesuai 03-domain bagian 3', () => {
     // W = 8 jam (7 operasi + 1 delay), S = 2 jam, R = 1 jam, T = 11 jam
     const h = 3600
@@ -25,20 +25,19 @@ describe('model waktu PA/MA/UA/EU', () => {
     })
     expect(tm.W).toBe(8 * h)
     expect(tm.PA).toBeCloseTo(10 / 11)
-    expect(tm.MA).toBeCloseTo(8 / 9)
     expect(tm.UA).toBeCloseTo(8 / 10)
     expect(tm.EU).toBeCloseTo(8 / 11)
     expect(tm.EWH).toBe(7 * h) // operating saja, delay tidak dihitung
   })
 
-  it('standby saat hujan tidak menurunkan UA, PA/MA/EU tetap', () => {
+  it('standby saat hujan tidak menurunkan UA, PA/EU tetap', () => {
     const h = 3600
     const s = { operating: 7 * h, delay: 1 * h, standby: 2 * h, breakdown: 1 * h }
     const dry = computeTimeModel(s)
     const wet = computeTimeModel(s, 1.5 * h)
     expect(wet.SRain).toBe(1.5 * h)
     expect(wet.UA).toBeCloseTo(8 / 8.5)
-    expect([wet.PA, wet.MA, wet.EU]).toEqual([dry.PA, dry.MA, dry.EU])
+    expect([wet.PA, wet.EU]).toEqual([dry.PA, dry.EU])
     // S_hujan tidak pernah lebih dari S atau negatif
     expect(computeTimeModel(s, 9 * h).UA).toBe(1)
     expect(computeTimeModel(s, -5).UA).toBeCloseTo(0.8)

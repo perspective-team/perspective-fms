@@ -7,6 +7,7 @@ const plan = (month: string, productionTon: number, extra: Partial<HaulPlan> = {
   group: 'internal',
   month,
   productionTon,
+  reportedTon: null,
   distanceM: 28_000,
   fuelL: 31_000,
   fuelRatio: 0.07,

@@ -12,6 +12,7 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl'
+import { sitePath } from '@/lib/site-path'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { iconId } from './icons'
 
@@ -160,7 +161,7 @@ export function basemapSource(
     return {
       type: 'raster',
       // v: tile di-cache immutable, id bisa dipakai ulang setelah reset; versi baru = URL baru = source diganti
-      tiles: [`/api/map/tiles/${basemap.id}/{z}/{x}/{y}?v=${basemap.version}`],
+      tiles: [sitePath(`/api/map/tiles/${basemap.id}/{z}/{x}/{y}?v=${basemap.version}`)],
       tileSize: 256,
       bounds: basemap.bounds,
       minzoom: basemap.minZoom,
@@ -169,7 +170,7 @@ export function basemapSource(
   const base = theme === 'dark' ? meta.basemap.dark : meta.basemap.light
   return {
     type: 'image',
-    url: `/api/map/site/${hiDpi ? base.url_2x : base.url}`,
+    url: sitePath(`/api/map/site/${hiDpi ? base.url_2x : base.url}`),
     coordinates: meta.basemap.coordinates as [
       [number, number],
       [number, number],
@@ -832,14 +833,14 @@ export function buildStyle(
     sources: {
       basemap: basemapSource(meta, theme, hiDpi, site?.basemap ?? null),
       design: { type: 'geojson', data: designData(site) },
-      contours: { type: 'geojson', data: '/api/map/site/contours.geojson' },
+      contours: { type: 'geojson', data: sitePath('/api/map/site/contours.geojson') },
       // nama pit/disposal ikut profil site aktif (basemap tetap gambar bka)
-      layout: { type: 'geojson', data: '/api/map/layout' },
-      roads: { type: 'geojson', data: '/api/map/site/road-network.geojson' },
-      km: { type: 'geojson', data: '/api/map/site/km-markers.geojson' },
+      layout: { type: 'geojson', data: sitePath('/api/map/layout') },
+      roads: { type: 'geojson', data: sitePath('/api/map/site/road-network.geojson') },
+      km: { type: 'geojson', data: sitePath('/api/map/site/km-markers.geojson') },
       sta: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       signs: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      cameras: { type: 'geojson', data: '/api/map/site/cameras.geojson' },
+      cameras: { type: 'geojson', data: sitePath('/api/map/site/cameras.geojson') },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       // diisi peta live dari geofence (`areaLabelPoints`); peta lain tetap kosong
       'area-labels': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },

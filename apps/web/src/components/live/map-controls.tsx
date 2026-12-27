@@ -14,7 +14,7 @@ const LAYER_LABEL: Record<LayerGroup, string> = localized(
     localized({
       geofences: 'Geofence (muat, buang, zona)',
       areaLabels: 'Nama area',
-      roads: 'Jalan & batas speed',
+      roads: 'Jalan & batas kecepatan',
       km: 'Patok KM',
       contours: 'Kontur',
       benches: 'Jenjang pit & disposal',
@@ -107,7 +107,7 @@ export function MapControls({
           </ul>
           <p className="mb-1 text-ui font-semibold text-ink">{tr('Area di peta')}</p>
           <ul className="flex flex-col gap-1 text-dense text-ink-2">
-            <li>{tr('Biru: area muat. Ungu: area buang.')}</li>
+            <li>{tr('Biru: front loading. Ungu: dumping point.')}</li>
             <li>{tr('Garis kuning putus-putus: zona batas kecepatan.')}</li>
             <li>{tr('Garis miring merah: area terlarang.')}</li>
           </ul>

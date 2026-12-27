@@ -98,12 +98,12 @@ const DETAIL_LABEL: Record<string, () => string> = {
   status: () => 'Status',
   zone: () => tr('Zona'),
   zoneType: () => tr('Jenis area'),
-  limit: () => tr('Batas speed'),
+  limit: () => tr('Batas kecepatan'),
   endsAt: () => tr('Shift selesai pukul'),
   fleet: () => 'Fleet',
   loader: () => tr('Alat muat'),
-  load: () => tr('Titik muat'),
-  dump: () => tr('Titik buang'),
+  load: () => tr('Front loading'),
+  dump: () => tr('Dumping point'),
   material: () => tr('Material'),
   task: () => tr('Tugas'),
   note: () => tr('Catatan'),
@@ -198,7 +198,6 @@ function ToastModal({
   const act = actionFor(t)
   const rows = Object.entries(t.detail ?? {}).filter(([k]) => k in DETAIL_LABEL)
   const rit = t.detail?.rit
-  const target = t.detail?.target
   // Pesan dispatcher cuma tertutup lewat Tutup atau Buka Chat (MoM 5 Des poin 12): latar tidak bisa diklik
   // dan Esc tidak berlaku, supaya tidak tertutup sentuhan tidak sengaja di kabin yang bergetar.
   // Jenis lain tertutup sendiri setelah 5 detik (timer di store), latar dan Esc boleh menutup.
@@ -247,10 +246,7 @@ function ToastModal({
         </div>
 
         {rit != null ? (
-          <p className="tabular stretch-condensed text-hero font-semibold text-ink">
-            {rit}
-            {target != null ? <span className="text-title font-medium text-ink-2"> / {target}</span> : null}
-          </p>
+          <p className="tabular stretch-condensed text-hero font-semibold text-ink">{rit}</p>
         ) : null}
         {t.body ? <p className="text-section whitespace-pre-line text-ink">{t.body}</p> : null}
 
@@ -321,9 +317,11 @@ function ChatModal({
   const time = t.detail?.time
 
   async function reply(q: QuickReply) {
-    if (!(await send(q.text, q.code))) return
+    const r = await send(q.text, q.code)
+    if (!r) return
     markDispatcherRead()
-    toast.success(tr('Balasan terkirim: {0}', q.text))
+    // masuk antrean: kabar "belum terkirim" sudah tampil dari antreannya
+    if (r === 'sent') toast.success(tr('Balasan terkirim: {0}', q.text))
     onClose()
   }
 

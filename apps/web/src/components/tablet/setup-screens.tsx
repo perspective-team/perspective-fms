@@ -21,6 +21,16 @@ import { searchOperators } from '@/lib/operator-search'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
+import { clearDrafts, readDraft, saveDraft } from './local'
+import { flushBeforeClose } from './offline-queue'
+
+type P2hDraft = {
+  answers: Record<string, boolean>
+  reasons: Record<string, string>
+  /** cuma kalau operator mengetik sendiri, selain itu HM sistem yang terbaru */
+  hm: string | null
+  note: string
+}
 
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
@@ -41,10 +51,12 @@ export function LeaveUnitButton({ onLeft, className }: { onLeft: () => void; cla
       confirmLabel: tr('Keluar dari unit'),
       destructive: true,
       onConfirm: () =>
-        api('/api/tablet/logout', { method: 'POST' }).catch((e: unknown) => {
-          toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
-          throw e
-        }),
+        flushBeforeClose()
+          .then(() => api('/api/tablet/logout', { method: 'POST' }))
+          .catch((e: unknown) => {
+            toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
+            throw e
+          }),
     })
     if (ok) onLeft()
   }
@@ -103,6 +115,8 @@ type RosterOperator = { id: string; name: string; employeeNo: string | null; pho
 type Roster = {
   shiftName: string
   crew: string
+  /** operator yang dipilih control room untuk unit ini */
+  expected: string | null
   operators: (RosterOperator & { isRoster: boolean })[]
   /** operator crew yang sama yang terjadwal di unit lain (kotak cari) */
   others: (RosterOperator & { unitId: string })[]
@@ -156,12 +170,14 @@ export function LoginScreen({
   onUnpair,
 }: {
   unitId: string
-  onLogin: () => void
+  onLogin: () => Promise<void>
   onUnpair: () => void
 }) {
   const roster = useQuery({
     queryKey: ['tablet-roster', unitId],
     queryFn: () => api<Roster>(`/api/tablet/roster?unit=${unitId}`),
+    // control room bisa memilih operator saat layar ini sudah terbuka
+    refetchInterval: 30_000,
   })
   // unit tersimpan di tablet sudah tidak ada (mis. profil site diganti): balik ke pilih unit
   const gone = roster.error instanceof ApiError && roster.error.status === 404
@@ -190,6 +206,17 @@ export function LoginScreen({
     setError(null)
   }
 
+  const expected = roster.data?.operators.find((o) => o.id === roster.data.expected)
+  const expectedId = expected?.id
+  const expectedName = expected?.name
+  useEffect(() => {
+    if (!expectedId || !expectedName) return
+    setOpId(expectedId)
+    setOpName(expectedName)
+    setPin('')
+    setError(null)
+  }, [expectedId, expectedName])
+
   async function submit(p = pin) {
     if (!opId || p.length < 4) return
     setBusy(true)
@@ -197,7 +224,7 @@ export function LoginScreen({
     void unlock() // klik login = interaksi pertama, aktifkan suara peringatan
     try {
       await api('/api/tablet/login', { method: 'POST', json: { unitId, operatorId: opId, pin: p } })
-      onLogin()
+      await onLogin()
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : tr('Gagal masuk. Coba lagi.')
       setError(msg)
@@ -251,7 +278,13 @@ export function LoginScreen({
                   <OperatorButton
                     unitId={unitId}
                     op={o}
-                    sub={o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
+                    sub={
+                      o.id === expectedId
+                        ? tr('Dipilih control room')
+                        : o.isRoster
+                          ? tr('Operator unit ini')
+                          : tr('Operator cadangan')
+                    }
                     selected={opId === o.id}
                     onPick={() => pick(o.id, o.name)}
                   />
@@ -383,14 +416,17 @@ export function LoginScreen({
  */
 export function P2hScreen({
   unitId,
+  sessionId,
   template: templateProp,
   lastHm,
   prevHm,
   liveHm,
   onDone,
   onLeave,
+  onSessionEnded,
 }: {
   unitId: string
+  sessionId: number
   template: P2hTemplate | null
   /** HM menurut sistem (HM terakhir unit atau telemetri, yang lebih besar): isian awal kolom HM */
   lastHm: number | null
@@ -402,14 +438,26 @@ export function P2hScreen({
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
   /** sudah keluar dari unit (sesi ditutup) */
   onLeave: () => void
+  /** sesi ditutup dari luar, mis. operator diganti control room */
+  onSessionEnded: () => void
 }) {
-  const [answers, setAnswers] = useState<Record<string, boolean>>({})
-  const [reasons, setReasons] = useState<Record<string, string>>({})
+  // isian yang belum dikirim bertahan di tablet sesudah halaman dimuat ulang
+  const [draft] = useState(() => readDraft<P2hDraft>('p2h', sessionId))
+  const [answers, setAnswers] = useState<Record<string, boolean>>(() => {
+    // poin yang sudah tidak ada di formulir tidak ikut
+    const keys = new Set((templateProp?.items ?? []).map((i) => i.key))
+    return Object.fromEntries(Object.entries(draft?.answers ?? {}).filter(([k]) => keys.has(k)))
+  })
+  const [reasons, setReasons] = useState<Record<string, string>>(draft?.reasons ?? {})
   // HM awal terisi otomatis dengan HM sistem, operator cukup mengganti kalau HM meter berbeda (Abel 16 Des)
-  const [hmText, setHmText] = useState(() => (lastHm != null ? fmtHmInput(lastHm) : ''))
-  const [hmTouched, setHmTouched] = useState(false)
+  const [hmText, setHmText] = useState(() => draft?.hm ?? (lastHm != null ? fmtHmInput(lastHm) : ''))
+  const [hmTouched, setHmTouched] = useState(draft?.hm != null)
   // catatan bebas, opsional: hal yang tidak masuk poin mana pun (bunyi aneh, kondisi jalan, cuaca)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(draft?.note ?? '')
+  useEffect(() => {
+    const d: P2hDraft = { answers, reasons, hm: hmTouched ? hmText : null, note }
+    saveDraft('p2h', sessionId, d)
+  }, [sessionId, answers, reasons, hmTouched, hmText, note])
   useEffect(() => {
     if (!hmTouched && lastHm != null) setHmText(fmtHmInput(lastHm))
   }, [lastHm, hmTouched])
@@ -462,11 +510,13 @@ export function P2hScreen({
           json: { items: answers, reasons: sentReasons, hm, note: note.trim() || undefined },
         },
       )
+      clearDrafts()
       if (r.ok && r.warnings.length > 0) {
         toast.warning(tr('P2H lolos dengan {0} poin yang harus diperbaiki.', String(r.warnings.length)))
       }
       await onDone({ breakdown: !r.ok })
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return onSessionEnded()
       setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
     } finally {
       setBusy(false)

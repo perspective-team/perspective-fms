@@ -3,6 +3,8 @@ import { shiftAt } from '@fms/domain'
 import type { MaterialUnit } from '@fms/shared'
 import { Errors } from '../../http'
 import { cyclesByUnit, fuelByUnit, materials } from '../reports/reports.repository'
+import { expectedOperator } from '../tablet/expected-operator'
+import { liveUnit } from './live.service'
 import {
   lastBreakdownHm,
   lastHmByUnit,
@@ -20,11 +22,13 @@ export async function getUnits() {
 export async function getUnitShiftStats(id: string, now: Date) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
   const s = shiftAt(now)
-  const [stats, hm, login, bd] = await Promise.all([
+  const [stats, hm, login, bd, expected, live] = await Promise.all([
     unitShiftStats(id, s.shiftDate, s.code, s.start, s.end),
     lastHmByUnit(id),
     openLoginAt(id),
     lastBreakdownHm(id),
+    expectedOperator(id),
+    liveUnit(id),
   ])
   return {
     shiftDate: s.shiftDate,
@@ -35,6 +39,10 @@ export async function getUnitShiftStats(id: string, now: Date) {
     hmBreakdownAt: bd?.reportedAt.toISOString() ?? null,
     hmBreakdownEngineSeconds: bd?.engineSeconds ?? null,
     loginAt: login?.toISOString() ?? null,
+    /** dipilih control room, belum login di tablet */
+    expectedOperatorId: expected,
+    /** berubah tiap detik, jadi tidak ikut event `units` */
+    live: live && { fuelLph: live.fuelLph, ts: live.ts },
   }
 }
 

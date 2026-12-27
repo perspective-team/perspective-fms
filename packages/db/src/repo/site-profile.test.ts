@@ -1,14 +1,17 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua di dalam withRollback.
 import { DEFAULT_SITE_TZ, siteTimeZone } from '@fms/domain'
 import { activeSiteProfile } from '@fms/shared/config'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { dbReady, withRollback } from '../test-db'
 import { activateSiteProfile, applySiteProfile, loadSiteProfileId, saveSiteProfile } from './site-profile'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
-afterEach(() => applySiteProfile('bka'))
+afterEach(() => {
+  applySiteProfile('bka')
+  vi.unstubAllEnvs()
+})
 
 describe('applySiteProfile', () => {
   it('memasang profil dan zona waktu site dari site.json profil', () => {
@@ -25,7 +28,8 @@ describe.skipIf(skip)('site_setting site_profile', () => {
     if (!ready) throw new Error('DB belum siap. Jalankan `make migrate && make seed`, lalu ulangi tes ini.')
   })
 
-  it('tidak ada baris = null (bka), simpan lalu baca, env menang saat aktivasi', async () => {
+  it('tidak ada baris = null (site di FMS_SITE), simpan lalu baca, env menang saat aktivasi', async () => {
+    vi.stubEnv('FMS_SITE', 'mbma')
     const r = await withRollback(async (sql) => {
       await sql`DELETE FROM site_setting WHERE key = 'site_profile'`
       const none = await loadSiteProfileId(sql)
@@ -41,12 +45,24 @@ describe.skipIf(skip)('site_setting site_profile', () => {
     })
     expect(r).toEqual({
       none: null,
-      fallback: 'bka',
+      fallback: 'mbma',
       saved: 'wbn',
       fromDb: 'wbn',
       tz: 'Asia/Jayapura',
       fromEnv: 'bka',
       broken: null,
     })
+  })
+
+  it('tanda seed belum selesai tidak mengganggu pembacaan, dan hilang di simpan terakhir', async () => {
+    const r = await withRollback(async (sql) => {
+      const value = async () =>
+        (await sql<{ value: unknown }[]>`SELECT value FROM site_setting WHERE key = 'site_profile'`)[0]?.value
+      await saveSiteProfile(sql, 'wbn', null, true)
+      const during = { value: await value(), id: await loadSiteProfileId(sql) }
+      await saveSiteProfile(sql, 'wbn', null)
+      return { during, after: await value() }
+    })
+    expect(r).toEqual({ during: { value: { id: 'wbn', seeding: true }, id: 'wbn' }, after: { id: 'wbn' } })
   })
 })

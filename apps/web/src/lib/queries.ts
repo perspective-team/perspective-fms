@@ -12,6 +12,7 @@ import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 import { useEventRefetch } from './live/event-refetch'
 import { type PeriodValue, periodKey } from './period-range'
+import { sitePath } from './site-path'
 
 export type UnitMaster = {
   id: string
@@ -63,6 +64,10 @@ export type UnitStats = {
   /** detik mesin hidup selama breakdown itu (null kalau belum tercatat / masih terbuka) */
   hmBreakdownEngineSeconds: number | null
   loginAt: string | null
+  /** operator yang dipilih control room, belum login di tablet */
+  expectedOperatorId: string | null
+  /** fuel rate dan waktu data terakhir, segar tiap panel mengambil ulang */
+  live: { fuelLph: number | null; ts: string } | null
 }
 
 const STATIC = { staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY }
@@ -203,14 +208,15 @@ export function useReasonNames(): Map<string, string> {
 
 export { reasonText } from './status'
 
-export function useSiteMeta() {
+export function useSiteMeta(enabled = true) {
   return useQuery({
     queryKey: ['site-meta'],
     queryFn: async () => {
-      const res = await fetch('/api/map/site/site-meta.json')
+      const res = await fetch(sitePath('/api/map/site/site-meta.json'))
       if (!res.ok) throw new Error('Data peta tidak bisa dimuat')
       return (await res.json()) as SiteMetaLite
     },
+    enabled,
     ...STATIC,
   })
 }

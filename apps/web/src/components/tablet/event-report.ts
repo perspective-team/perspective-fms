@@ -1,4 +1,5 @@
 import { matchesQuery } from '@/components/shell/search-input'
+import { tr } from '@/lib/i18n'
 
 /** Alasan Standby dan Delay yang dipilih operator sendiri di tablet (sisanya diisi sistem, mis. S04, S06, D01). */
 export const STANDBY_CODES = ['S01', 'S11', 'S12', 'S13', 'S14']
@@ -7,7 +8,7 @@ export const DELAY_CODES = ['D03', 'D04', 'D05', 'D06']
 /** Idle = problem produktivitas (lembar remarks site). Disimpan sebagai status delay dengan kode F/R/P. */
 export const IDLE_GROUPS = [
   { prefix: 'F', label: 'Front', short: 'F' },
-  { prefix: 'R', label: 'Road', short: 'R' },
+  { prefix: 'R', label: 'Jalan|road', short: 'R' },
   { prefix: 'P', label: 'Disposal', short: 'D' },
 ] as const
 export type IdleGroup = (typeof IDLE_GROUPS)[number]
@@ -48,6 +49,6 @@ export function reasonStatus(c: Pick<ReasonOption, 'category'>): 'standby' | 'de
 export function searchReasons<T extends ReasonOption>(list: T[], q: string): T[] {
   return list.filter((c) => {
     const g = IDLE_GROUPS.find((x) => x.prefix === c.code[0])
-    return matchesQuery(q, c.code, c.name, g ? `${idleLabel(c.code)} idle ${g.label}` : c.category)
+    return matchesQuery(q, c.code, c.name, g ? `${idleLabel(c.code)} idle ${tr(g.label)}` : c.category)
   })
 }

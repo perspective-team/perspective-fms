@@ -1,15 +1,14 @@
 'use client'
 
-import type { Route } from 'next'
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useMounted } from '@/lib/use-mounted'
 
-type QuickUser = { username: string; name: string; title: string }
+type QuickUser = { id: string; fullName: string; title: string | null }
 type LoginResult = { redirectTo: string }
 
 export function LoginForm({
@@ -17,23 +16,24 @@ export function LoginForm({
   quickUsers,
   demoPassword,
 }: {
-  next: string | null
+  next: string | undefined
   quickUsers: QuickUser[]
   demoPassword: string | null
 }) {
-  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
+  // sebelum JavaScript siap, browser mengirim form sendiri: tombol mati dan POST menjaga password tidak masuk alamat
+  const mounted = useMounted()
   const [busyUser, setBusyUser] = useState<string | null>(null)
 
   async function submit(username: string, password: string) {
     setError(null)
     try {
-      const res = await api<LoginResult>('/api/auth/login', { method: 'POST', json: { username, password } })
-      startTransition(() => {
-        router.replace((next ?? res.redirectTo) as Route)
-        router.refresh()
+      const res = await api<LoginResult>('/api/auth/login', {
+        method: 'POST',
+        json: { username, password, next },
       })
+      // muat ulang penuh: data user sebelumnya tidak tertinggal di memori
+      window.location.assign(res.redirectTo)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tr('Gagal masuk. Coba lagi.'))
       setBusyUser(null)
@@ -43,6 +43,7 @@ export function LoginForm({
   return (
     <div className="flex flex-col gap-8">
       <form
+        method="post"
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
@@ -55,13 +56,27 @@ export function LoginForm({
           <Label htmlFor="username" required>
             Username
           </Label>
-          <Input id="username" name="username" autoComplete="username" required autoFocus />
+          <Input
+            id="username"
+            placeholder={tr('Masukkan username')}
+            name="username"
+            autoComplete="username"
+            required
+            autoFocus
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="password" required>
             Password
           </Label>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <Input
+            id="password"
+            placeholder={tr('Masukkan password')}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </div>
         {error ? (
           <p
@@ -71,7 +86,7 @@ export function LoginForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" disabled={pending || busyUser !== null}>
+        <Button type="submit" size="lg" disabled={!mounted || busyUser !== null}>
           {busyUser === 'form' ? tr('Memeriksa...') : tr('Masuk')}
         </Button>
       </form>
@@ -86,22 +101,22 @@ export function LoginForm({
           </div>
           <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
             {quickUsers.map((u) => (
-              <li key={u.username}>
+              <li key={u.id}>
                 <button
                   type="button"
                   disabled={busyUser !== null}
                   onClick={() => {
-                    setBusyUser(u.username)
-                    void submit(u.username, demoPassword)
+                    setBusyUser(u.id)
+                    void submit(u.id, demoPassword)
                   }}
                   className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:opacity-60"
                 >
                   <span className="flex flex-col">
-                    <span className="text-ui font-medium text-ink">{u.name}</span>
+                    <span className="text-ui font-medium text-ink">{u.fullName}</span>
                     <span className="text-label text-ink-2">{u.title}</span>
                   </span>
                   <span className="stretch-dense text-label text-ink-3">
-                    {busyUser === u.username ? tr('Masuk...') : u.username}
+                    {busyUser === u.id ? tr('Masuk...') : u.id}
                   </span>
                 </button>
               </li>

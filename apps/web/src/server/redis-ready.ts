@@ -9,7 +9,6 @@ const DOWN = new Set(['wait', 'connecting', 'reconnecting', 'close', 'end'])
  * Klien Redis kalau tersambung, kalau tidak null. Untuk perintah yang punya fallback: saat Redis mati perintah
  * ioredis antri selamanya (maxRetriesPerRequest: null), jadi `.catch()` tidak pernah jalan dan request hang.
  */
-export function readyRedis(): Redis | null {
-  const r = redis()
+export function readyRedis(r: Redis = redis()): Redis | null {
   return DOWN.has(r.status) ? null : r
 }

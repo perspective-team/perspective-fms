@@ -19,7 +19,7 @@ async function guard() {
 
 /**
  * Aksi yang mengubah keadaan (skenario, kecepatan, cuaca, reset): butuh hak akses Dispatch, role yang
- * menjalankan demo (dispatcher, admin, developer). Role lain cuma melihat.
+ * menjalankan demo (dispatcher, admin, admin pusat, developer). Role lain cuma melihat.
  */
 async function guardAction() {
   enabled()

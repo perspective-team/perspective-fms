@@ -9,13 +9,16 @@ import {
   insertAlert,
   insertAlertOnce,
   insertBreakdown,
+  isShiftClosed,
   latestOpenBreakdownId,
+  lockShift,
   openSessions,
   openSimSession,
-  operatorShiftRitase,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
+  tabletRitase,
+  tripNear,
 } from '@fms/db'
 import {
   type CycleRecord,
@@ -45,7 +48,7 @@ import type {
   UnitLive,
   UnitStatus,
 } from '@fms/shared'
-import { CHANNELS, isHauler } from '@fms/shared'
+import { isHauler, type SiteChannels } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import {
   type Ctx,
@@ -63,6 +66,12 @@ import { resetTargetShift } from './kpi'
 import { applySessionEvent, loggedInOperator, NO_OPERATOR_REASON } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
+
+/** Unit dianggap berjalan (bukan geser posisi parkir) di atas kecepatan ini, terus-menerus selama ini. */
+const STANDBY_MOVE_KMH = 5
+const STANDBY_MOVE_MS = 60_000
+
+const shiftKey = (s: { shiftDate: string; code: string }) => `${s.shiftDate}:${s.code}`
 
 export type LiveUnit = {
   id: string
@@ -108,12 +117,19 @@ export type LiveUnit = {
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
   opSince: number
+  /** control room terakhir mengubah status atau menyelesaikan breakdown; opsional supaya snapshot lama tetap aman */
+  controlAt?: number
   /** operator yang login di tablet (menimpa roster default) */
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
   noOperator?: boolean
-  /** operator simulasi yang sedang login (sesi sim terbuka); atribusi tetap roster */
+  /** operator simulasi yang sedang login (sesi sim terbuka) */
   simOperatorId?: string | null
+  /** shift saat operator simulasi login: di luar shift itu atribusi kembali ke roster */
+  simShiftKey?: string
+  /** Standby dari control room tapi unit bergerak: sejak kapan, dan sudah diberi alert atau belum */
+  standbyMoveSince?: number
+  standbyMoveAlerted?: boolean
   /** detik mesin hidup selama breakdown terbuka (ditulis ke breakdown.engine_seconds saat selesai) */
   bdEngineS?: number
 }
@@ -149,7 +165,7 @@ const ALERT_COOLDOWN_MS = 10 * 60_000
 export function opsDedupeExtra(e: OpsEvent): string {
   switch (e.type) {
     case 'status_set':
-      return `${e.status}:${e.reasonCode}`
+      return `${e.status}:${e.reasonCode}:${e.eventId ?? ''}`
     case 'breakdown_updated':
       return e.status
     case 'sim_operator_session':
@@ -177,6 +193,7 @@ const RELOAD_OPS = new Set<OpsEvent['type']>([
   'shift_schedule_changed',
   'materials_changed',
   'units_changed',
+  'cycles_corrected',
   'fleet_changed',
   'geofence_changed',
   'road_changed',
@@ -200,7 +217,11 @@ export class Processor {
     private readonly sql: Db,
     private readonly redis: Redis,
     private readonly writer: DbWriter,
-    private readonly opts: { saveIntervalS: number; log?: { error: (obj: object, msg: string) => void } },
+    private readonly opts: {
+      channels: SiteChannels
+      saveIntervalS: number
+      log?: { error: (obj: object, msg: string) => void }
+    },
   ) {}
 
   // ---------------------------------------------------------------- state
@@ -237,7 +258,15 @@ export class Processor {
 
   /** Unit di Master Data berubah: daftar unit dimuat ulang, unit baru langsung punya state (#24). */
   private async reloadUnits() {
+    const offsets = new Map([...this.ctx.units.values()].map((i) => [i.id, i.hmOffset ?? 0]))
     await reloadUnits(this.sql, this.ctx)
+    // HM yang tampil ikut bergeser sekarang juga: unit yang diam tidak menunggu telemetri berikutnya, dan koreksi
+    // kedua tidak dihitung dari angka lama
+    for (const info of this.ctx.units.values()) {
+      const u = this.units.get(info.id)
+      const shift = (info.hmOffset ?? 0) - (offsets.get(info.id) ?? info.hmOffset ?? 0)
+      if (u?.hm != null && shift !== 0) u.hm += shift
+    }
     const added = [...this.ctx.units.values()].filter((info) => !this.units.has(info.id))
     if (added.length === 0) return
     const openBy = await this.openLogs()
@@ -305,8 +334,10 @@ export class Processor {
     if (live?.sessionOperatorId) return live.sessionOperatorId
     const info = this.ctx.units.get(id)
     if (!info) return null
-    const crew = shiftAt(new Date(ts)).code === 'DS' ? 'A' : 'B'
-    return info.roster[crew]
+    const shift = shiftAt(new Date(ts))
+    // operator tiruan yang dipilih control room bisa beda dari roster
+    if (live?.simOperatorId && live.simShiftKey === shiftKey(shift)) return live.simOperatorId
+    return info.roster[shift.code === 'DS' ? 'A' : 'B']
   }
 
   // ---------------------------------------------------------- publikasi
@@ -314,8 +345,8 @@ export class Processor {
   publish(ev: UiEvent, unitId?: string) {
     if (!this.live) return
     const payload = JSON.stringify(ev)
-    void this.redis.publish(CHANNELS.uiEvents, payload)
-    if (unitId) void this.redis.publish(CHANNELS.uiUnit(unitId), payload)
+    void this.redis.publish(this.opts.channels.uiEvents, payload)
+    if (unitId) void this.redis.publish(this.opts.channels.uiUnit(unitId), payload)
   }
 
   /** `once`: alert tanpa tabel event sendiri, replay batch tidak menggandakan (`insertAlertOnce`). */
@@ -395,7 +426,8 @@ export class Processor {
       const { status, reason, activity } = u
       u.logShiftKey = ''
       u.status = '' as UnitStatus // paksa transisi
-      this.transition(u, boundary, status, reason, activity, u.opSource)
+      // Operasi/Delay otomatis tetap `auto`, sama dengan transisi biasa: ganti shift bukan perubahan oleh orang
+      this.transition(u, boundary, status, reason, activity, u.opStatus === 'operating' ? 'auto' : u.opSource)
     }
   }
 
@@ -441,14 +473,16 @@ export class Processor {
     u.hdg = t.headingDeg
     u.ign = t.ignition
     u.payload = t.payload ?? (r.loaded ? u.payload : null)
-    u.hm = t.hm ?? u.hm
+    const hm = t.hm != null ? t.hm + (info.hmOffset ?? 0) : null
+    u.hm = hm ?? u.hm
     u.zones = r.zones.map((z) => z.id)
     u.limit = r.limitKmh
     u.ovs = r.overspeedActive
     // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
-    u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
-    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan)
-    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts)
+    const sensorLoaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : null
+    u.loaded = sensorLoaded ?? r.loaded
+    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan), Dumping langsung yang tersisa batal
+    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts, r.loaded)
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
     const tankL = info.specs.tank_l
@@ -488,13 +522,13 @@ export class Processor {
         fuelOutLph: t.fuelOutLph ?? null,
         fuelTotalL: t.fuelTotalL ?? null,
         payload: t.payload ?? null,
-        hm: t.hm ?? null,
+        hm,
       })
     }
     if (r.fuel) this.writer.addFuel(t.unitId, r.fuel.hourStart, r.fuel)
 
     this.handleZones(u, r)
-    if (r.cycle) this.handleCycle(u, r.cycle, ts)
+    if (r.cycle) this.handleCycle(u, r.cycle, ts, sensorLoaded)
     if (r.cycleClose) {
       const close = r.cycleClose
       this.writer.enqueue('cycle-close', async (sql) => {
@@ -531,6 +565,7 @@ export class Processor {
         true,
       )
     }
+    this.checkStandbyMoving(u, t.speedKmh, ts)
     if (t.dms) this.handleDms(u, t.dms, t.lon, t.lat, ts)
     // idle hanya berarti kalau unit memang bertugas sejak sebelum idle mulai
     if (
@@ -547,7 +582,7 @@ export class Processor {
         unitId: u.id,
         title: `${u.id} idle lebih dari ${this.ctx.rules.idle.min_minutes} menit`,
         message:
-          'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.',
+          'Mesin hidup tanpa bergerak di luar area kerja. Fuel terbuang selama idle tercatat di laporan Fuel.',
         locationLabel: loc.label,
         lon: t.lon,
         lat: t.lat,
@@ -569,7 +604,7 @@ export class Processor {
         type: 'fuel_anomaly',
         severity: 'warning',
         unitId: u.id,
-        title: `Sensor BBM ${u.id} janggal`,
+        title: `Sensor fuel ${u.id} janggal`,
         message:
           'Aliran balik hampir sama dengan aliran masuk saat unit bekerja. Cek flow meter, kemungkinan dimanipulasi.',
         targetRoles: ['dispatcher', 'maintenance'],
@@ -658,7 +693,34 @@ export class Processor {
     }
   }
 
-  private handleCycle(u: LiveUnit, c: CycleRecord, ts: number) {
+  /** Standby dari control room tidak berakhir sendiri: unit yang tetap jalan diberi satu alert per Standby. */
+  private checkStandbyMoving(u: LiveUnit, speedKmh: number, ts: number) {
+    if (u.opStatus !== 'standby' || u.opSource !== 'dispatcher' || speedKmh <= STANDBY_MOVE_KMH) {
+      u.standbyMoveSince = undefined
+      return
+    }
+    u.standbyMoveSince ??= ts
+    if (u.standbyMoveAlerted || ts - u.standbyMoveSince < STANDBY_MOVE_MS) return
+    u.standbyMoveAlerted = true
+    this.alert(
+      {
+        type: 'standby_moving',
+        severity: 'warning',
+        unitId: u.id,
+        title: `${u.id} bergerak saat Standby`,
+        message:
+          'Control room mengatur unit ini Standby, tapi unit berjalan lebih dari 1 menit. Ubah statusnya kalau unit memang bekerja.',
+        locationLabel: this.ctx.locator.describe(u.lon, u.lat).label,
+        lon: u.lon,
+        lat: u.lat,
+        targetRoles: ['dispatcher'],
+        createdAt: new Date(ts),
+      },
+      true,
+    )
+  }
+
+  private handleCycle(u: LiveUnit, c: CycleRecord, ts: number, sensorLoaded: boolean | null) {
     const info = this.ctx.units.get(u.id)
     if (!info) return
     // truk dipindah fleet di tengah siklus: siklus yang selesai tetap milik fleet loader tempat ia dimuat
@@ -677,10 +739,11 @@ export class Processor {
     const shift = shiftAt(new Date(c.dumpEndAt))
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
-    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
-    // truk benar-benar buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sesudah onCycle supaya
-    // Dumping langsung dicek dulu terhadap area buangnya
-    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump') this.dispatch?.onDumped(u.id)
+    // truk keluar area buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sebelum onCycle supaya Dumping
+    // langsung sudah ditutup waktu Next to load memindah truk
+    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump')
+      this.dispatch?.onDumped(u.id, c, sensorLoaded)
+    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
     if (c.status === 'valid') {
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
@@ -690,7 +753,24 @@ export class Processor {
     }
     const d = (x: number | null) => (x === null ? null : new Date(x))
     this.writer.enqueue('cycle', async (sql) => {
-      const [row] = await sql<{ id: number }[]>`
+      const row = await sql.begin(async (tx) => {
+        if (c.status === 'valid') {
+          const q = tx as unknown as Db
+          const shiftKey = { shiftDate: shift.shiftDate, shiftCode: shift.code }
+          await lockShift(q, shiftKey)
+          // ritase telat yang shift-nya sudah ditutup, atau yang sudah ditambah tangan di control room: tidak
+          // dihitung, masuk daftar perlu dicek
+          const suspectReason = (await isShiftClosed(q, shiftKey))
+            ? 'shift_closed'
+            : (await tripNear(q, { unitId: u.id, at: new Date(c.dumpEndAt), addedOnly: true }))
+              ? 'duplicate'
+              : null
+          if (suspectReason) {
+            c = { ...c, status: 'suspect', suspectReason }
+            if (u.ritShiftKey === key) u.rit--
+          }
+        }
+        const [r] = await tx<{ id: number }[]>`
         INSERT INTO cycle (unit_id, operator_id, loader_unit_id, fleet_id, material_code, load_geofence_id, dump_geofence_id,
                            shift_date, shift_code, queue_load_at, load_start_at, load_end_at, dump_arrive_at, dump_start_at,
                            dump_end_at, queue_load_s, load_s, haul_s, queue_dump_s, dump_s, payload, payload_source,
@@ -702,6 +782,8 @@ export class Processor {
                 ${c.status}, ${c.suspectReason}, 'geofence')
         ON CONFLICT (unit_id, dump_end_at) DO NOTHING
         RETURNING id`
+        return r
+      })
       if (!row) return // replay batch: ritase ini sudah tercatat (#5)
       if (c.status === 'valid' && row) u.lastCycleId = row.id
       else if (c.status !== 'valid') u.lastCycleId = null
@@ -714,15 +796,10 @@ export class Processor {
           this.publish({ type: 'site_changed', data: { kind: 'geofence', id: closed.id } })
         }
       }
-      // ritase operator shift ini dihitung dari DB sesudah baris masuk: tahan restart worker dan replay (tablet)
-      const operatorRit =
-        opId && c.status === 'valid'
-          ? await operatorShiftRitase(sql, {
-              operatorId: opId,
-              shiftDate: shift.shiftDate,
-              shiftCode: shift.code,
-            })
-          : null
+      // ritase untuk tablet dihitung dari DB sesudah baris masuk: tahan restart worker dan replay
+      const shiftKey = { shiftDate: shift.shiftDate, shiftCode: shift.code }
+      const n =
+        c.status === 'valid' ? await tabletRitase(sql, { operatorId: opId, unitId: u.id, ...shiftKey }) : null
       this.publish(
         {
           type: 'cycle',
@@ -736,7 +813,10 @@ export class Processor {
             ts: new Date(ts).toISOString(),
             rit: u.rit,
             operatorId: opId,
-            operatorRit,
+            ...shiftKey,
+            operatorRit: opId && n ? n.operatorShift : null,
+            operatorDayRit: opId && n ? n.operatorDay : null,
+            unitDayRit: n?.unitDay ?? null,
           },
         },
         u.id,
@@ -816,6 +896,10 @@ export class Processor {
   }
 
   private async applyOps(e: OpsEvent) {
+    // unit dipegang tablet asli: status operator tiruan yang telat (Reset demo tepat sebelum login) diabaikan.
+    // Sebelum alreadySeen: kalau kuncinya tercatat, ketukan operator dengan status sama di detik itu ikut dibuang
+    if (e.type === 'status_set' && e.actor === 'sim_operator' && this.units.get(e.unitId)?.sessionOperatorId)
+      return
     // muat ulang selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
     if (!RELOAD_OPS.has(e.type) && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
@@ -860,6 +944,7 @@ export class Processor {
             e.unitId,
           )
         })
+        u.controlAt = ts
         if (u.opStatus === 'breakdown') {
           // unit bertablet menunggu Mulai kerja (S06), unit ditahan tetap tanpa operator (S07), lainnya Operasi
           const next = statusAfterRepair({
@@ -953,6 +1038,13 @@ export class Processor {
       case 'units_changed':
         await this.reloadUnits()
         return
+      case 'cycles_corrected': {
+        // ritase yang masih antre ditulis dulu, baru dihitung ulang
+        await this.writer.flush()
+        const s = shiftAt(new Date(this.now))
+        await this.loadRitase(s.shiftDate, s.code)
+        return
+      }
       case 'materials_changed':
         await reloadMaterials(this.sql, this.ctx)
         // material baru/aktif tengah shift: target shift berjalan perlu diisi (insert ON CONFLICT DO NOTHING)
@@ -960,7 +1052,10 @@ export class Processor {
         return
       case 'shift_schedule_changed':
         // web sudah mengirim `cmd:sim shift_schedule`
-        await loadScheduleIntoProcess(this.sql, this.redis, { notifySim: false })
+        await loadScheduleIntoProcess(this.sql, this.redis, {
+          channels: this.opts.channels,
+          notifySim: false,
+        })
         return
       default:
         return
@@ -969,7 +1064,13 @@ export class Processor {
 
   /** Status dasar unit dari operator/dispatcher/tablet (jalur `status_set`). Selama breakdown, status lain diabaikan. */
   private setOpStatus(
-    e: { unitId: string; status: UnitStatus; reasonCode: string | null; source: LiveUnit['opSource'] },
+    e: {
+      unitId: string
+      status: UnitStatus
+      reasonCode: string | null
+      source: LiveUnit['opSource']
+      queued?: boolean
+    },
     ts: number,
   ) {
     const u = this.units.get(e.unitId)
@@ -977,10 +1078,15 @@ export class Processor {
     // breakdown hanya selesai lewat breakdown_updated resolved (control room). Status lain yang datang
     // selama breakdown terbuka (mis. operator tiruan simulator yang memulihkan state lama) diabaikan.
     if (u.opStatus === 'breakdown' && e.status !== 'breakdown') return
+    // kiriman tertunda tablet tidak menimpa perubahan control room yang lebih baru
+    if (e.queued && ts < (u.controlAt ?? 0)) return
+    if (e.source === 'dispatcher') u.controlAt = ts
     if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
     u.opStatus = e.status
     u.opReason = e.reasonCode
     u.opSource = e.source
+    u.standbyMoveSince = undefined
+    u.standbyMoveAlerted = false
     const eff = this.effective(u, { status: 'operating', reason: null })
     // aktivitas dipertahankan; status 'operating' akan dihitung ulang dari telemetri berikutnya
     this.transition(u, ts, eff.status, eff.reason, u.activity, e.source)
@@ -1005,7 +1111,8 @@ export class Processor {
 
   /**
    * Operator simulasi login/logout (data mentah dari simulator). Worker yang menulis sesi `source = 'sim'`.
-   * Unit yang dipegang tablet asli diabaikan. Atribusi operator tidak berubah (operator sim = roster).
+   * Unit yang dipegang tablet asli diabaikan. Control room bisa mengganti operatornya di tengah shift: interval
+   * status dipotong di situ dan unit yang ditinggalkannya kembali ke roster.
    */
   private onSimSession(e: Extract<OpsEvent, { type: 'sim_operator_session' }>, ts: number) {
     const u = this.units.get(e.unitId)
@@ -1013,9 +1120,21 @@ export class Processor {
     const at = new Date(ts)
     if (e.action === 'login') {
       if (u.sessionOperatorId) return
+      const shiftOfLogin = shiftKey(shiftAt(at))
+      const replaced = u.simOperatorId && u.simOperatorId !== e.operatorId && u.simShiftKey === shiftOfLogin
+      for (const other of this.units.values()) {
+        if (other === u || other.simOperatorId !== e.operatorId) continue
+        other.simOperatorId = null
+        this.operatorChanged(other.id, e.ts)
+      }
       u.simOperatorId = e.operatorId
+      u.simShiftKey = shiftOfLogin
       // unit ditahan yang dilepas simulator di awal shift kembali teratribusi ke roster
       u.noOperator = false
+      if (replaced) {
+        u.logShiftKey = '' // paksa interval baru atas nama operator pengganti
+        this.transition(u, ts, u.status, u.reason, u.activity, u.opSource)
+      }
       this.writer.enqueue('sim-session', async (sql) => {
         const shift = shiftAt(at)
         const r = await openSimSession(sql, {
@@ -1087,7 +1206,7 @@ export class Processor {
         at.getTime(),
       )
       await this.redis.publish(
-        CHANNELS.simCommand,
+        this.opts.channels.simCommand,
         JSON.stringify({ cmd: 'tablet', unitId: u.id, attached: false, hold: true } satisfies SimCommand),
       )
     }
@@ -1199,7 +1318,7 @@ export class Processor {
           unitId: u.id,
           refTable: 'refuel_event',
           refId: row?.id ?? null,
-          title: `Selisih BBM ${u.id}: ${dev.toFixed(1).replace('.', ',')}%`,
+          title: `Selisih fuel ${u.id}: ${dev.toFixed(1).replace('.', ',')}%`,
           message: `Isi ulang ${e.liters} L, terbakar menurut flow meter ${Math.round(consumed ?? 0)} L sejak isi sebelumnya.`,
           locationLabel: 'Fuel Station',
           lon: e.lon,
@@ -1265,6 +1384,8 @@ export class Processor {
         rit: u.ritShiftKey === shiftKey ? u.rit : 0,
         // tanpa bacaan sensor field tidak ada sama sekali (UI tampil '-'), worker tidak mengarang angka
         ...(fuel && { fuel: fuel.pct, fuelL: fuel.liters }),
+        hm: u.hm != null ? Math.round(u.hm * 10) / 10 : null,
+        payload: u.payload,
       })
     }
     return out
@@ -1297,7 +1418,7 @@ export class Processor {
         ovs: u.ovs,
         payload: u.payload,
         fuelLph: u.fuelLph != null ? Math.round(u.fuelLph * 10) / 10 : null,
-        hm: u.hm,
+        hm: l.hm ?? null,
         ign: u.ign,
         zones: u.zones,
         since: new Date(u.since).toISOString(),
@@ -1306,18 +1427,16 @@ export class Processor {
     })
   }
 
-  /** Ritase shift berjalan per unit dari DB (dipakai saat start). */
+  /** Ritase shift berjalan per unit dari DB (saat start dan sesudah koreksi control room). */
   async loadRitase(shiftDate: string, shiftCode: string) {
     const rows = await this.sql<{ unitId: string; n: number }[]>`
       SELECT unit_id, count(*)::int AS n FROM cycle
-      WHERE shift_date = ${shiftDate} AND shift_code = ${shiftCode} AND status = 'valid' GROUP BY unit_id`
+      WHERE shift_date = ${shiftDate} AND shift_code = ${shiftCode} AND status <> 'suspect' GROUP BY unit_id`
     const key = `${shiftDate}:${shiftCode}`
-    for (const r of rows) {
-      const u = this.units.get(r.unitId)
-      if (u) {
-        u.rit = r.n
-        u.ritShiftKey = key
-      }
+    const count = new Map(rows.map((r) => [r.unitId, r.n]))
+    for (const u of this.units.values()) {
+      u.rit = count.get(u.id) ?? 0
+      u.ritShiftKey = key
     }
   }
 }

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Presentation, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { DiscardDialog } from '@/components/access/access-dialogs'
 import { useDemoPanel } from '@/components/demo/demo-panel'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -12,12 +13,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
+import { limitUnsaved } from '@/lib/fleet-limit'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
+import { failed } from '@/lib/query-client'
+import { useReadOnly } from '@/lib/read-only'
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard'
 import { cn } from '@/lib/utils'
+import { FleetLimitSection, useFleetLimit } from './fleet-limit-section'
 import { HaulPlanSection } from './haul-plan-section'
+import { QuickLoginSection } from './quick-login-section'
 import { useSettingsTab } from './settings-tabs'
-import { SiteProfileSection } from './site-profile-section'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -49,13 +55,13 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
     localized([
       {
         title: 'Overspeed',
-        description: 'Kapan unit dianggap melanggar batas speed jalan atau zona.',
+        description: 'Kapan unit dianggap melanggar batas kecepatan jalan atau zona.',
         fields: [
           {
             group: 'overspeed',
             key: 'tolerance_kmh',
             label: 'Toleransi',
-            help: 'Speed di atas batas + toleransi baru dihitung pelanggaran.',
+            help: 'Kecepatan di atas batas + toleransi baru dihitung pelanggaran.',
             unit: 'km/jam',
             min: 0,
             max: 15,
@@ -73,7 +79,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
       },
       {
         title: 'Idle',
-        description: 'Mesin hidup tapi unit diam, di luar area front, disposal, dan fasilitas.',
+        description: 'Mesin hidup tapi unit diam, di luar front loading, disposal, dan fasilitas.',
         fields: [
           {
             group: 'idle',
@@ -151,6 +157,13 @@ const TZ_NAMES: Record<string, string> = localized({
   'Asia/Jayapura': 'Waktu Indonesia Timur',
 })
 
+const flat = (f: Form): Record<string, string> => ({
+  ...f.targets,
+  ...Object.fromEntries(
+    Object.entries(f.rules).flatMap(([g, o]) => Object.entries(o).map(([k, v]) => [`${g}.${k}`, v])),
+  ),
+})
+
 function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
@@ -162,10 +175,11 @@ export function SettingsView({
 }: {
   nav?: React.ReactNode
   demo?: boolean
-  /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
+  /** role developer: tab Umum menampilkan sakelar Masuk cepat (API juga cuma menerima developer) */
   developer?: boolean
 }) {
   const qc = useQueryClient()
+  const readOnly = useReadOnly()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
   const setDemoOpen = useDemoPanel((s) => s.setOpen)
@@ -177,6 +191,8 @@ export function SettingsView({
     .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
   const [section, setSection] = useState(0)
+  const [limit, setLimit] = useState<string | null>(null)
+  const storedLimit = useFleetLimit(developer).data?.maxTrucks
 
   useEffect(() => {
     if (q.data) setForm(toForm(q.data.effective))
@@ -219,7 +235,13 @@ export function SettingsView({
   })
 
   const d = q.data
-  const dirty = !!(form && d && JSON.stringify(form) !== JSON.stringify(toForm(d.effective)))
+  const saved = d ? flat(toForm(d.effective)) : {}
+  const changes = form && d ? Object.entries(flat(form)).filter(([k, v]) => v !== saved[k]).length : 0
+  const unsaved = changes + (limitUnsaved(limit, storedLimit) ? 1 : 0)
+  const guard = useUnsavedGuard(unsaved > 0, () => {
+    if (d) setForm(toForm(d.effective))
+    setLimit(null)
+  })
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
@@ -230,7 +252,7 @@ export function SettingsView({
           'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai tanpa restart.',
         )}
         actions={
-          d && form ? (
+          d && form && !readOnly ? (
             <>
               <Button
                 variant="ghost"
@@ -243,7 +265,7 @@ export function SettingsView({
               </Button>
               <Button
                 size="sm"
-                disabled={!dirty || Object.keys(errors).length > 0 || save.isPending}
+                disabled={changes === 0 || Object.keys(errors).length > 0 || save.isPending}
                 onClick={() => save.mutate(form)}
               >
                 {save.isPending ? tr('Menyimpan') : tr('Simpan')}
@@ -255,7 +277,7 @@ export function SettingsView({
       {nav}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError || mq.isError ? (
+      ) : failed(q) || failed(mq) ? (
         <ErrorState
           message={q.error?.message ?? mq.error?.message ?? tr('Pengaturan gagal dimuat')}
           onRetry={() => {
@@ -405,8 +427,9 @@ export function SettingsView({
               </dl>
             </section>
           ) : null}
-          {tab === 'general' && developer ? <SiteProfileSection /> : null}
-          {tab === 'demo' && demo ? (
+          {tab === 'general' && developer ? <FleetLimitSection text={limit} setText={setLimit} /> : null}
+          {tab === 'general' && developer ? <QuickLoginSection /> : null}
+          {tab === 'demo' && demo && !readOnly ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
               <header className="border-b border-line-subtle px-5 py-3">
                 <h2 className="text-section font-semibold text-ink">Demo Panel</h2>
@@ -438,6 +461,12 @@ export function SettingsView({
           )}
         </div>
       ) : null}
+      <DiscardDialog
+        open={guard.pendingHref !== null}
+        count={unsaved}
+        onStay={guard.stay}
+        onLeave={guard.leave}
+      />
     </PageBody>
   )
 }
@@ -466,8 +495,10 @@ function NumberRow(p: {
         <div className="flex items-center gap-2">
           <Input
             id={p.id}
+            placeholder={tr('Isi angka')}
             inputMode="decimal"
             aria-required
+            disabled={useReadOnly()}
             value={p.value}
             aria-invalid={!!p.error}
             aria-describedby={`${p.id}-hint`}

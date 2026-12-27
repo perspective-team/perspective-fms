@@ -511,7 +511,7 @@ export async function zoneViolations(from: Date, to: Date) {
     WHERE type = 'geofence_violation' AND created_at >= ${from} AND created_at < ${to} ORDER BY created_at DESC LIMIT 100`
 }
 
-/** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Alert Center. */
+/** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Fleet Update. */
 export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
   return db()<
     {
