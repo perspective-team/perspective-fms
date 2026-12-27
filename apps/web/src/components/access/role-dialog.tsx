@@ -167,6 +167,7 @@ function RoleForm({
           </label>
           <Input
             id={`${uid}-name`}
+            placeholder={tr('Contoh: Pengawas lapangan')}
             aria-required
             value={name}
             maxLength={40}

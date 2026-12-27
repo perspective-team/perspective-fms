@@ -88,7 +88,7 @@ export function SearchSelect<V extends string>({
           )}
         >
           {current?.icon}
-          <span className={cn('min-w-0 flex-1 truncate', !current && 'text-ink-3')}>
+          <span className={cn('min-w-0 flex-1 truncate', !current && 'font-light text-ink-3')}>
             {current?.label ?? placeholder}
           </span>
           <ChevronDown className="size-4 shrink-0 text-ink-3" aria-hidden />

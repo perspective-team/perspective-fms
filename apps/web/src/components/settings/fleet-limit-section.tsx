@@ -81,6 +81,7 @@ export function FleetLimitSection({
             </label>
             <Input
               id="fleet-limit"
+              placeholder={tr('Contoh: 60')}
               inputMode="numeric"
               maxLength={3}
               aria-required

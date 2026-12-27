@@ -19,7 +19,7 @@ export function buildPreview({ image, roads, areas }: Input): SitePreview {
     ...roads.flatMap((r) => r.geometry.coordinates),
     ...shown.flatMap((a) => a.geometry.coordinates.flat(2)),
   ]
-  if (all.length === 0) return { viewBox: null, image: null, roads: '', areas: [] }
+  if (all.length === 0) return { viewBox: null, image: null, roads: '', areas: [], project: [0, 0, 0, 0] }
 
   let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity]
   for (const [lng = 0, lat = 0] of all) {
@@ -61,5 +61,6 @@ export function buildPreview({ image, roads, areas }: Input): SitePreview {
           .join(''),
       }
     }).filter((a) => a.shape),
+    project: [w, n, shrink * scale, scale],
   }
 }

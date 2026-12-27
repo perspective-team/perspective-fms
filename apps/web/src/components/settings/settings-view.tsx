@@ -495,6 +495,7 @@ function NumberRow(p: {
         <div className="flex items-center gap-2">
           <Input
             id={p.id}
+            placeholder={tr('Isi angka')}
             inputMode="decimal"
             aria-required
             disabled={useReadOnly()}

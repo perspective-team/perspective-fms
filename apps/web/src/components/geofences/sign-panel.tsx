@@ -334,6 +334,7 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
             <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>
             <Input
               id="sign-limit"
+              placeholder={tr('Contoh: 40')}
               aria-required
               inputMode="numeric"
               value={f.speedLimitKmh}

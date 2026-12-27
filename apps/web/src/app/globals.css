@@ -205,6 +205,14 @@ select:not([multiple]):not([size]) {
   }
 }
 
+@layer base {
+  /* contoh isian: lebih tipis dan abu daripada teks yang diketik */
+  ::placeholder {
+    font-weight: 300;
+    color: var(--ink-3);
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

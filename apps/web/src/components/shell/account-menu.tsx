@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtDateTime } from '@fms/domain'
-import { ChevronDown, LogOut, MapPinned, Users } from 'lucide-react'
+import { ChevronDown, LogOut, MapPinned } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,15 +60,7 @@ export function AccountMenu({
             </a>
           </DropdownMenuItem>
         ) : null}
-        {links.users ? (
-          <DropdownMenuItem asChild>
-            <a href="/users">
-              <Users className="size-4" aria-hidden />
-              {tr('Pengguna|judul')}
-            </a>
-          </DropdownMenuItem>
-        ) : null}
-        {links.sites || links.users ? <DropdownMenuSeparator /> : null}
+        {links.sites ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={() => leavePage(() => void logout())}>
           <LogOut className="size-4" aria-hidden />
           {tr('Keluar')}

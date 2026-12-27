@@ -96,12 +96,13 @@ describe('redirectTo sesudah login', () => {
 
 const seal = async (data: object) => jar.set('fms_session', await sealData(data, { password: SECRET }))
 
-it('cookie cuma berisi userId dan tanda password, sisa cookie lama dibuang', async () => {
+it('cookie cuma berisi userId, tanda password, dan waktu login, sisa cookie lama dibuang', async () => {
   await seal({ userId: 'lama', role: 'developer', name: 'Lama' })
   await redirectAfterLogin()
   expect(await unsealData(jar.get('fms_session') ?? '', { password: SECRET })).toEqual({
     userId: 'u1',
     pw: 'tanda',
+    loginAt: expect.any(Number),
   })
   expect(accountSites).toHaveBeenCalledWith({ userId: 'u1', pw: 'tanda' })
 })

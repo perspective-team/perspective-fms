@@ -66,6 +66,7 @@ export function PasswordForm({ username }: { username: string }) {
         </Label>
         <Input
           id="current"
+          placeholder={tr('Masukkan password dari admin')}
           name="current"
           type="password"
           autoComplete="current-password"
@@ -79,6 +80,7 @@ export function PasswordForm({ username }: { username: string }) {
         </Label>
         <Input
           id="next"
+          placeholder={tr('Buat password baru')}
           name="next"
           type="password"
           autoComplete="new-password"
@@ -93,7 +95,14 @@ export function PasswordForm({ username }: { username: string }) {
         <Label htmlFor="repeat" required>
           {tr('Ulangi password baru')}
         </Label>
-        <Input id="repeat" name="repeat" type="password" autoComplete="new-password" required />
+        <Input
+          id="repeat"
+          placeholder={tr('Ketik sekali lagi')}
+          name="repeat"
+          type="password"
+          autoComplete="new-password"
+          required
+        />
       </div>
       {error ? (
         <p

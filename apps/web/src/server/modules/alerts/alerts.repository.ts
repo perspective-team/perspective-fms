@@ -40,6 +40,18 @@ export async function listAlerts(
   return rows.map(toAlertLite)
 }
 
+/** Alert terbuka untuk Sites overview: yang dibuat sesudah `freshFrom` dulu, lalu kritis, lalu yang terbaru. Tanpa tingkat info. */
+export async function topOpen(baseRole: BuiltinRole, freshFrom: Date, limit: number): Promise<AlertLite[]> {
+  const sql = db()
+  const rows = await sql<Row[]>`
+    SELECT ${sql.unsafe(ALERT_COLUMNS)} FROM alert
+    WHERE status IN ('open', 'acknowledged', 'in_progress') AND severity IN ('critical', 'warning')
+      ${seesAllAlerts(baseRole) ? sql`` : sql`AND ${baseRole} = ANY(target_roles)`}
+    ORDER BY created_at >= ${freshFrom} DESC, severity = 'critical' DESC, created_at DESC
+    LIMIT ${limit}`
+  return rows.map(toAlertLite)
+}
+
 export async function countOpen(baseRole: BuiltinRole): Promise<number> {
   const sql = db()
   const [r] = await sql<{ n: number }[]>`

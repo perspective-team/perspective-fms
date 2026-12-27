@@ -496,6 +496,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
           <LabelText required={isNew}>{tr('Kode road')}</LabelText>
           <Input
             id="road-code"
+            placeholder={tr('Contoh: H1')}
             aria-required={isNew}
             value={f.roadCode}
             disabled={!isNew}
@@ -507,6 +508,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
           <LabelText required>{tr('Nama road')}</LabelText>
           <Input
             id="road-name"
+            placeholder={tr('Contoh: Jalan hauling utama')}
             aria-required
             value={f.roadName}
             onChange={(ev) => set('roadName', ev.target.value)}
@@ -527,6 +529,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>
             <Input
               id="road-limit"
+              placeholder={tr('Contoh: 40')}
               aria-required
               inputMode="numeric"
               value={f.speedLimitKmh}
@@ -538,6 +541,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             <LabelText required>{tr('Lebar (m)')}</LabelText>
             <Input
               id="road-width"
+              placeholder={tr('Contoh: 25')}
               aria-required
               inputMode="numeric"
               value={f.widthM}

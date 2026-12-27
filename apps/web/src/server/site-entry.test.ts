@@ -41,6 +41,7 @@ describe('pintu masuk memasang site', () => {
     'app/api/auth/password/route.ts',
     'app/api/brand/[file]/route.ts',
     'app/api/sites/route.ts',
+    'app/api/sites/tv/route.ts',
     'app/api/users/[id]/global-role/route.ts',
     'app/api/users/[id]/password/route.ts',
     'app/api/users/[id]/sites/[siteId]/route.ts',
@@ -83,6 +84,7 @@ describe('pintu masuk memasang site', () => {
     'app/manifest.ts',
     'app/page.tsx',
     'app/password/page.tsx',
+    'app/tv/page.tsx',
   ]
 
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
