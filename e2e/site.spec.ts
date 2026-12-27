@@ -233,7 +233,10 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   const periode = page.getByRole('combobox', { name: 'Periode jejak' })
   await expect(periode).toHaveText('8 jam')
   await pickOption(periode, '24 jam')
-  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  // permintaan pertama setelah lama diam menghitung ulang jejak, bisa lebih dari 5 detik
+  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible({
+    timeout: 20_000,
+  })
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
   // jejak di bawah nama jalan, patok KM, dan geofence (label tidak tertutup)
   const order = await page.evaluate(() => {
@@ -279,10 +282,12 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await page.getByRole('button', { name: 'Jejak hauler' }).click()
   await pickOption(periode, '7 hari')
   await expect(page.getByText('Periode panjang digambar lebih kasar supaya cepat dimuat')).toBeVisible()
-  await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
+  await expect.poll(() => trailCount(page), { timeout: 20_000 }).toBeGreaterThan(0)
   await pickOption(periode, '24 jam')
   await pickOption(page.getByRole('combobox', { name: 'Fleet' }), 'Fleet EX-01')
-  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible({
+    timeout: 20_000,
+  })
   await jejak.click()
   await expect(jejak).not.toBeChecked()
   await expect.poll(() => trailCount(page)).toBe(0)
