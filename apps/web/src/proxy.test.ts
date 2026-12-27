@@ -288,13 +288,16 @@ describe('alamat tanpa site', () => {
     cookie = {}
     for (const legacy of ['', 'xyz', 'tablet', 'tutup']) {
       envMock.LEGACY_TABLET_SITE = legacy
-      expect((await go('/api/tablet/state')).status).toBe(404)
+      for (const p of ['/api/tablet/state', '/api/map/layout']) expect((await go(p)).status, p).toBe(404)
       const page = await go('/tablet')
       expect([page.headers.get('x-middleware-next'), siteOf(page)]).toEqual(['1', null])
     }
     envMock.LEGACY_TABLET_SITE = 'mbma'
     const api = await go('/api/tablet/state')
     expect([rewriteOf(api), siteOf(api)]).toEqual(['http://x/api/tablet/state', 'mbma'])
+    const map = await go('/api/map/site/site-meta.json')
+    expect([rewriteOf(map), siteOf(map)]).toEqual(['http://x/api/map/site/site-meta.json', 'mbma'])
+    expect((await go('/api/units')).status).toBe(404)
     expect(await landing('/tablet?a=1')).toEqual([307, 'http://x/mbma/tablet?a=1'])
   })
 })

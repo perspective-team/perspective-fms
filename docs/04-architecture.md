@@ -188,7 +188,7 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 - Tanpa login control room, cukup site-nya ada dan aktif: `/<site>/tablet`, `/<site>/api/tablet/*`, `/<site>/api/map/(tiles|site|layout)` (sesi dicek controller), `/<site>/manifest.webmanifest`.
 - Selain itu wajib akun: tanpa login, API 401 dan halaman ke `/login?next=`. Site yang tidak ada dan site tanpa akses sama-sama 404.
 - Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404. `/` dan login tanpa `next` memakai `landingPath()` (`server/sites.ts`): satu site ke `/<site>`, selain itu (lebih dari satu, role global, atau tanpa site) ke `/sites`. Akun tanpa site selalu dialihkan ke `/sites`.
-- `/tablet` (307) dan `/api/tablet/*` (diteruskan) tanpa awalan memakai `LEGACY_TABLET_SITE` untuk aplikasi Android lama; kosong = 404.
+- `/tablet` (307), `/api/tablet/*`, dan `/api/map/(tiles|site|layout)` (diteruskan) tanpa awalan memakai `LEGACY_TABLET_SITE`, untuk aplikasi Android yang alamat servernya belum diberi nama site; kosong = 404. File peta tetap butuh cookie sesi site itu.
 - Matcher proxy cuma mengecualikan file statis (`_next/static`, `_next/image`, `map/`, `brand/`, `media/`, `favicon.ico`, `icon.svg`). `PUBLIC_PREFIXES` yang lama sudah tidak ada.
 - Body lewat proxy ditampung di memori web sampai 22 MB (`proxyClientMaxBodySize`); batas per path di reverse proxy: `docs/09-deploy.md`.
 

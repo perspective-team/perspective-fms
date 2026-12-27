@@ -63,8 +63,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       return (await findSite(id)) ? toSite(id) : notFound()
   } else {
     if (isGlobalPath(route) || route === MANIFEST) return next()
-    if (TABLET_PAGE.test(route) || route.startsWith('/api/tablet/')) {
-      // aplikasi Android lama belum tahu site
+    if (TABLET_PAGE.test(route) || OWN_CHECK.test(route)) {
+      // aplikasi Android yang alamat servernya belum diberi nama site; file petanya ikut, supaya petanya tidak hilang
       const legacy = await findSite(env().LEGACY_TABLET_SITE)
       if (!legacy) return notFound()
       return isApi ? toSite(legacy.id) : redirect(withSite(legacy.id, path) + search)
