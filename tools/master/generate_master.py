@@ -88,7 +88,7 @@ SITE_CFG = {
         "fuel": {"standard_deviation_pct": 15, "refuel_reconciliation_pct": 5, "tamper_return_ratio": 0.98,
                  "flow_sample_s": 10},
         "offline": {"timeout_s": 60},
-        "chat": {"block_free_text_over_kmh": 5},
+        "chat": {"block_free_text_over_kmh": 999},
         "geofence_restricted_alert_roles": ["safety", "dispatcher"],
     },
     "weather_default": "cerah",
