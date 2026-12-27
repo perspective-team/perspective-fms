@@ -201,7 +201,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
       await expect(startWork(t)).rejects.toMatchObject({
         status: 409,
         code: 'NO_ASSIGNMENT',
-        message: 'Belum ada penugasan. Tunggu arahan dispatcher.',
+        message: 'Belum ada penugasan. Tunggu dispatcher.',
       })
       expect(published).toEqual([])
     })

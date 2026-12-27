@@ -21,7 +21,7 @@ export async function createSta(
       throw new AppError(
         400,
         'STA_NO_ROAD',
-        tr('Titik STA lebih dari 30 m dari road. Klik lebih dekat ke road.'),
+        tr('Titik STA lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.'),
       )
     // klik/retry dua kali di titik yang sama: STA yang sudah ada dipakai
     const same = await repo.samePointAt(tx, { ...at, kind: 'sta', signType: null })

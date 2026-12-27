@@ -188,23 +188,23 @@ export function fleetIssueText(issue: FleetIssue, names: { front?: string | null
     case 'front_inactive':
       return tr('{0} nonaktif. Aktifkan di Site Editor atau pilih front lain.', front)
     case 'load_area_no_node':
-      return tr('{0} belum terhubung ke jalan. Perluas area front di Site Editor.', front)
+      return tr('{0} belum terhubung ke jalan. Perluas areanya di Site Editor.', front)
     case 'material_required':
       return tr('Pilih material.')
     case 'material_inactive':
       return tr('Material {0} nonaktif. Pilih material yang aktif.', issue.ref ?? '')
     case 'dump_required':
-      return tr('Pilih titik buang.')
+      return tr('Pilih dumping point.')
     case 'dump_inactive':
-      return tr('Titik buang ini nonaktif. Pilih titik buang lain.')
+      return tr('Dumping point ini nonaktif. Pilih dumping point lain.')
     case 'dump_no_node':
       return tr(
-        'Titik buang ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.',
+        'Dumping point ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.',
       )
     case 'dump_material_mismatch':
-      return tr('Titik buang ini khusus material {0}. Pilih titik buang yang cocok.', issue.ref ?? '')
+      return tr('Dumping point ini khusus material {0}. Pilih dumping point yang cocok.', issue.ref ?? '')
     case 'dump_same_as_load':
-      return tr('Titik buang sama dengan titik muat. Pilih titik buang lain.')
+      return tr('Dumping point sama dengan front loading. Pilih dumping point lain.')
     case 'truck_model_incompatible':
       return tr('{0} tidak dikenal atau bukan hauler. Pilih truk lain.', units)
     case 'truck_no_payload':

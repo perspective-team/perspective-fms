@@ -55,13 +55,13 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
     localized([
       {
         title: 'Overspeed',
-        description: 'Kapan unit dianggap melanggar batas speed jalan atau zona.',
+        description: 'Kapan unit dianggap melanggar batas kecepatan jalan atau zona.',
         fields: [
           {
             group: 'overspeed',
             key: 'tolerance_kmh',
             label: 'Toleransi',
-            help: 'Speed di atas batas + toleransi baru dihitung pelanggaran.',
+            help: 'Kecepatan di atas batas + toleransi baru dihitung pelanggaran.',
             unit: 'km/jam',
             min: 0,
             max: 15,
@@ -79,7 +79,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
       },
       {
         title: 'Idle',
-        description: 'Mesin hidup tapi unit diam, di luar area front, disposal, dan fasilitas.',
+        description: 'Mesin hidup tapi unit diam, di luar front loading, disposal, dan fasilitas.',
         fields: [
           {
             group: 'idle',

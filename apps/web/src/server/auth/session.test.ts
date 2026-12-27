@@ -168,7 +168,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
         expect(res.status).toBe(403)
         expect((await res.json()).error).toEqual({
           code: 'FORBIDDEN',
-          message: 'Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.',
+          message: 'Role Owner hanya bisa melihat. Minta admin kalau ada data yang perlu diubah.',
         })
       }),
     )

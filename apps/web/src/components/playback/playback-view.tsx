@@ -66,7 +66,7 @@ const BAND_BG: Record<Band, string> = {
 }
 const BAND_LABEL: Record<Band, string> = localized({
   loading: 'Loading',
-  queue: 'Antri',
+  queue: 'Antre',
   dumping: 'Dumping',
   travel: 'Jalan',
   delay: 'Delay',
@@ -328,7 +328,7 @@ export function PlaybackView() {
         ],
         series: [
           {
-            name: 'Speed',
+            name: 'Kecepatan',
             type: 'line',
             data: pts.map((p) => Math.round(p.spd)),
             areaStyle: { opacity: 0.08 },
@@ -441,7 +441,7 @@ export function PlaybackView() {
         />
         {pts.length > 0 ? (
           <>
-            <Chart title="Speed" build={buildSpeed} marker={curIdx} height={210} />
+            <Chart title="Kecepatan" build={buildSpeed} marker={curIdx} height={210} />
             <ul aria-label={tr('Legenda pita aktivitas')} className="flex flex-wrap gap-x-4 gap-y-1.5">
               {BANDS.map((b) => (
                 <li key={b} className="flex items-center gap-1.5 text-label text-ink-2">

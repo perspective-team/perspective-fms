@@ -395,7 +395,7 @@ async function buildReport(
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Operator', key: 'operatorName', width: 22 },
               { header: tr('Lokasi'), key: 'locationLabel', width: 34 },
-              { header: tr('Speed tertinggi'), key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
+              { header: tr('Kecepatan tertinggi'), key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
               { header: tr('Batas'), key: 'speedLimitKmh', numFmt: FMT.int },
               { header: tr('Durasi (dtk)'), key: 'durationS', numFmt: FMT.int, width: 12 },
               { header: tr('Tingkat'), key: 'sev', width: 10 },

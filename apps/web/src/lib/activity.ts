@@ -97,7 +97,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   'breakdown.hm': 'Ubah HM breakdown',
   cutover_cycle_add: 'Tambah ritase',
   cutover_cycle_edit: 'Ubah ritase',
-  cutover_cycle_void: 'Batalkan ritase',
+  cutover_cycle_void: 'Jangan hitung',
   cutover_cycle_accept: 'Hitung ritase',
   cutover_fuel: 'Ubah fuel shift',
   cutover_session_hm: 'Ubah HM sesi operator',

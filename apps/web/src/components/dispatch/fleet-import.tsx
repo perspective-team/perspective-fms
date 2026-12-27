@@ -175,7 +175,7 @@ export function FleetImport({ open, onClose }: { open: boolean; onClose: () => v
                     <th className="py-1 pr-2 font-normal">{tr('Nama fleet')}</th>
                     <th className="py-1 pr-2 font-normal">{tr('Front loading')}</th>
                     <th className="py-1 pr-2 font-normal">Material</th>
-                    <th className="py-1 pr-2 font-normal">{tr('Titik buang')}</th>
+                    <th className="py-1 pr-2 font-normal">{tr('Dumping point')}</th>
                     <th className="py-1 pr-2 font-normal">{tr('Truk')}</th>
                     <th className="py-1 font-normal">{tr('Status')}</th>
                   </tr>

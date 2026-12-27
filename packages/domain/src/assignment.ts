@@ -11,7 +11,7 @@ export const SHIFT_CHANGE_REASON = 'S04'
 export const READY_REASON = 'S06'
 /** Standby "Tidak ada operator": unit ditinggal operator. */
 export const NO_OPERATOR_REASON = 'S07'
-/** Standby "Standby due to Ready": unit siap (perbaikan selesai) tapi belum ada operator yang login lagi. */
+/** Standby "Standby, unit siap": unit siap (perbaikan selesai) tapi belum ada operator yang login lagi. */
 export const READY_NO_OPERATOR_REASON = 'S14'
 /** Unit dianggap tiba di tujuan perintah kalau sedekat ini (meter) ... */
 export const ARRIVAL_RADIUS_M = 30
@@ -23,7 +23,7 @@ const SUPPORT_TASKS: Record<string, string> = {
   disposal_timur: 'Dozing disposal timur',
   disposal_barat: 'Dozing disposal barat',
   dust_control: 'Penyiraman debu',
-  field_refuel: 'Isi BBM lapangan',
+  field_refuel: 'Isi fuel lapangan',
 }
 
 /** Label tugas unit support dari `unit.role` (`support:<tugas>`), null kalau bukan unit support. */

@@ -20,7 +20,7 @@ export function GeofenceInfo({
   ]
   if (p.type === 'destination') rows.push([tr('Area kerja'), pairName ?? p.parentId ?? '-'])
   if (p.type === 'loading' || p.type === 'dumping')
-    rows.push([tr('Kotak antrian'), pairName ?? tr('Belum punya kotak antrian')])
+    rows.push([tr('Kotak antrean'), pairName ?? tr('Belum punya kotak antrean')])
   if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
   if (p.type === 'loading')
     rows.push([
@@ -28,7 +28,7 @@ export function GeofenceInfo({
       tr('{0} mnt per truk', fmtNumber(p.loadMin ?? DEFAULT_LOAD_MIN, 1)) +
         (p.loadMin == null ? ` (${tr('bawaan')})` : ''),
     ])
-  if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])
+  if (p.speedLimitKmh) rows.push([tr('Batas kecepatan'), tr('{0} km/jam', p.speedLimitKmh)])
   const t = p.urgent ? p.urgentTarget : null
   if (t) {
     const d = t.unit === 'rit' ? 0 : 1

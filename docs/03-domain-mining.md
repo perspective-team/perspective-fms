@@ -68,7 +68,7 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 - **HM terisi sistem, operator boleh mengganti** (meeting 11 Des, diketik lagi sejak 20 Des): `systemHm(...)` = angka terbesar dari HM terakhir sesi lain unit itu dan HM live unit (telemetri). Angka itu jadi isian awal kolom HM awal (Kirim P2H) dan HM akhir (Shift selesai, ikut juga HM awal sesi ini); operator cukup mengganti kalau HM meter beda, tidak dikirim = angka sistem. HM awal di bawah HM terakhir unit ditolak. HM akhir dicek `checkHmEnd`: tidak boleh di bawah HM awal, selisih lebih dari jam kerja + `HM_GAP_TOLERANCE_H` (1 jam) butuh konfirmasi. Sumber `operator` kalau beda dari HM sistem, selain itu `system`. Kalau sistem belum punya angka HM dan operator tidak mengisi, HM akhir kosong lalu diisi HM awal P2H operator berikutnya (`next_operator`).
 - **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa sampai batas umur login (akhir shift sesudah shift sesinya + 2 jam): lewat itu tablet minta PIN lagi dan sesi lama bisa ditutup otomatis.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
-- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
 
 ### Kehadiran operator
 
@@ -101,7 +101,7 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 - **PA** (Physical Availability) = (W + S) / T
 - **UA** (Use of Availability) = W / (W + S). Standby yang jatuh di jam hujan tidak dihitung (UA = W / (W + S - S_hujan), lihat Hujan di bawah).
 - **EU** (Effective Utilization) = W / T
-- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Performance detail unit.
 
 Target demo: PA 90%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
@@ -114,13 +114,13 @@ Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Huj
 - **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
 - **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 
-Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Site Monitor, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
+Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Site Monitor, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Performance detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 
 Rumus di `packages/domain/src/report.ts`:
 
-- **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antri muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
+- **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antre muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
 - **Batang grafik per jam** (`chartSlots`) = jam ke-n sejak awal hari produksi, bukan jam dinding, jadi benar juga untuk shift yang mulai di menit :15/:30/:45. Dikenali dari urutannya karena hari ganti jadwal (25 jam) mengulang satu label jam. BBM per jam tetap per jam penuh, jadi di batas seperti itu bisa bergeser maksimal 1 jam.
 - **Plan per jam fleet** = `fleet.calibration.productivity_per_hour` (angka perencanaan Setting fleet, sudah memasukkan JOB_EFF 0,83).
 - **Actual per jam ke-i shift** = volume ritase fleet yang dump di jam ke-i shift / jumlah shift (kode sama, mulai di periode) yang jam ke-i-nya sudah selesai. Jam yang sedang berjalan tidak dihitung. Kolom jam ikut shift terakhir di periode.
@@ -138,13 +138,13 @@ Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri;
 | P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                               |
 | Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                     |
 | P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                              |
-| Mulai kerja di kartu Arahan penugasan                              | Operasi                                                                                              |
+| Mulai kerja di kartu Penugasan                              | Operasi                                                                                              |
 | Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                              |
 | Terima standby                                                     | Standby kode perintah (default S06)                                                                  |
 | Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                        |
 | Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                        |
-| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby due to Ready"; operator login + P2H dari awal (11 Nov) |
-| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby due to Ready" (unit siap, menunggu operator)                                    |
+| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby, unit siap"; operator login + P2H dari awal (11 Nov) |
+| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby, unit siap" (unit siap, menunggu operator)                                    |
 | Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                              |
 
 **HM breakdown** (otomatis, 11 Nov): `hm_at_report` = HM telemetri saat lapor, `hm_at_resolve` = HM saat selesai, `engine_seconds` = detik mesin hidup selama breakdown terbuka (selang telemetri berturut dengan ignition hidup, selang lebih dari 30 detik atau data telat dianggap 0, `engineSecondsBetween` di `packages/domain/src/time-model.ts`).
@@ -182,7 +182,7 @@ Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Proc
 - Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
 - **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
 
-### Aturan lama (area tanpa kotak antrian, dan ritase sebelum 13 Nov 2026)
+### Aturan lama (area tanpa kotak antrean, dan ritase sebelum 13 Nov 2026)
 
 Angka di `site.json > rules`:
 
@@ -195,7 +195,7 @@ Sejak 9 Des 2026 (excavator bukan unit, fleet dikunci front): "dekat excavator" 
 
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
-**Koreksi control room** (Cutover shift, 25 Des 2026):
+**Koreksi control room** (Koreksi & tutup shift, 25 Des 2026):
 - Yang dihitung di semua angka = `status <> 'suspect'`, jadi `valid` dan `manual` (ditambah atau dikoreksi orang).
 - Ritase yang dibatalkan = `suspect` dengan alasan `voided`: tidak dihitung, tidak dihapus.
 - Ritase yang datang telat ke shift yang sudah ditutup = `suspect` dengan alasan `shift_closed`. Yang jatuh dalam 2 menit dari ritase tambahan control room = `suspect` dengan alasan `duplicate`.
@@ -293,7 +293,7 @@ Deteksi anomali (alert `fuel_anomaly`):
 
 Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle_lph, return_ratio). Contoh HD785-7: kerja ~52 L/jam, idle ~11 L/jam, aliran balik ~55% dari aliran masuk.
 
-**Level BBM** (panel unit): persen = bacaan sensor level yang sudah dihaluskan worker / `tank_l` model; di bawah 25% (`FUEL_LOW_PCT`, sama dengan pemicu isi ulang simulator) ditandai Rendah. Angka ini cuma tampilan, tidak dipakai untuk fuel rate, rekonsiliasi, atau alert.
+**Level fuel** (panel unit): persen = bacaan sensor level yang sudah dihaluskan worker / `tank_l` model; di bawah 25% (`FUEL_LOW_PCT`, sama dengan pemicu isi ulang simulator) ditandai Rendah. Angka ini cuma tampilan, tidak dipakai untuk fuel rate, rekonsiliasi, atau alert.
 
 ## 7. Kecepatan dan overspeed
 
@@ -350,5 +350,5 @@ Permintaan klien MBMA (24 Des 2026). Berlaku di site yang fleet atau unitnya pun
 - **12 bulan** (Performance): capaian = aktual / plan, selisih = aktual - plan. Aktual bulanan = `haul_plan.reported_ton` dari Excel klien, bukan ritase FMS. Belum ada aktual = tidak dihitung.
 - **Tab Semua** menjumlahkan internal dan eksternal. Eksternal mengangkut lagi material hasil internal, jadi angkanya ditulis **Total diangkut**, bukan produksi, dengan keterangan di layar dan export. KPI Site Monitor di site yang membagi hauling juga ditulis begitu (keputusan Abel 27 Des).
 - Export per fleet di tab Semua tetap memuat fleet tanpa kelompok, tanpa plan.
-- Ritase yang ditambah manual di Cutover shift memakai jarak rute hauling fleet-nya, supaya ton km dan fuel ratio ikut benar.
+- Ritase yang ditambah manual di Koreksi & tutup shift memakai jarak rute hauling fleet-nya, supaya ton km dan fuel ratio ikut benar.
 - Kolom `Plan PA` dan `Plan UA` di file klien berisi **jumlah unit**, bukan persen (Plan UA x Plan EWH / Unit = Plan EWH di semua bulan). Disimpan, tapi target PA/UA persen di layar tetap dari `site.json`.

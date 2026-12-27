@@ -233,7 +233,7 @@ describe('owner cuma melihat', () => {
   it.each(writes)('%s %s ditolak 403', async (method, path) => {
     const res = await viaProxy(method, path, 'mbma')
     expect(res.status).toBe(403)
-    expect((await res.json()).error.message).toMatch(/^Role Owner cuma bisa melihat/)
+    expect((await res.json()).error.message).toMatch(/^Role Owner hanya bisa melihat/)
     expect(touched).not.toHaveBeenCalled()
   })
 

@@ -92,5 +92,5 @@ export function issueText(i: AccessIssue, roleName?: string): string {
 
 /** Alasan admin site cuma bisa melihat Hak akses. Dipakai di halaman dan di penolakan API. */
 export function manageRolesNotice(): string {
-  return tr('Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.')
+  return tr('Hanya Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.')
 }

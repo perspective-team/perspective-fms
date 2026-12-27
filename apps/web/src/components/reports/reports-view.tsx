@@ -137,7 +137,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
       ) : null}
       {query.trim() ? (
         <p className="-mt-2 text-label text-ink-2 print:hidden">
-          {tr('Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.')}
+          {tr('Pencarian dan urutan hanya di layar. Export dan cetak tetap berisi semua baris.')}
         </p>
       ) : null}
 

@@ -115,7 +115,7 @@ export function UnitLiveColumn({
                   ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
-              <Row label={tr('Speed')}>
+              <Row label={tr('Kecepatan')}>
                 <span className={cn(over && 'text-sev-serious')}>{fmtQty(u.spd, tr('km/jam'))}</span>{' '}
                 <span className="text-ink-3">
                   {u.limit != null ? tr('Batas {0} km/jam', u.limit) : tr('Di luar jalan')}
@@ -189,7 +189,7 @@ export function UnitLiveColumn({
           ) : null}
           {canDispatch && hauler ? (
             <Button variant="secondary" size="sm" onClick={() => setAssignOpen(true)}>
-              <Send /> {tr('Assign')}
+              <Send /> {tr('Beri penugasan')}
             </Button>
           ) : canDispatch ? (
             <Button variant="secondary" size="sm" asChild>

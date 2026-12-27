@@ -42,7 +42,7 @@ export function QuickLoginSection() {
         <h2 className="text-section font-semibold text-ink">{tr('Masuk cepat')}</h2>
         <p className="text-dense text-ink-2">
           {tr(
-            'Tombol akun demo di halaman masuk, untuk semua site. Mati = akun demo tidak bisa masuk. Cuma terlihat oleh developer.',
+            'Tombol akun demo di halaman masuk, untuk semua site. Mati = akun demo tidak bisa masuk. Hanya terlihat oleh developer.',
           )}
         </p>
       </header>

@@ -136,7 +136,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'cutover',
     group: 'controlling',
-    label: 'Cutover shift',
+    label: 'Koreksi & tutup shift',
     description: 'Betulkan data satu shift lalu tutup shift',
     lockedTo: null,
   },
@@ -158,7 +158,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     key: 'fuel',
     group: 'reporting',
     label: 'Fuel',
-    description: 'Pemakaian BBM, isi BBM, dan anomali',
+    description: 'Pemakaian fuel, isi fuel, dan anomali',
     lockedTo: null,
   },
   {

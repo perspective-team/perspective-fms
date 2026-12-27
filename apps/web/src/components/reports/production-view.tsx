@@ -223,7 +223,7 @@ export function ProductionView() {
               <div className="p-4">
                 <EmptyState
                   title={tr('Belum ada ritase di periode ini')}
-                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar area disposal.')}
+                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar dumping point.')}
                 />
               </div>
             ) : (
@@ -238,7 +238,7 @@ export function ProductionView() {
                       <th className="px-4 py-2 text-right font-medium">Volume</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Payload rata-rata')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('CT rata-rata (mnt)')}</th>
-                      <th className="px-4 py-2 text-right font-medium">{tr('Antri (mnt)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Antre (mnt)')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Rit/jam')}</th>
                     </tr>
                   </thead>
@@ -339,7 +339,7 @@ function UnitCycles({
         <SheetHeader className="border-b border-line p-5">
           <SheetTitle className="text-title text-ink">{tr('Ritase {0}', unitId)}</SheetTitle>
           <SheetDescription className="text-ink-2">
-            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar area disposal.')}
+            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar dumping point.')}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">
@@ -358,7 +358,7 @@ function UnitCycles({
                   <th className="px-3 py-2 text-left font-medium">{tr('Selesai buang')}</th>
                   <th className="px-3 py-2 text-left font-medium">{tr('Front loading')}</th>
                   <th className="px-3 py-2 text-right font-medium">Payload</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Antri')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Antre')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Loading')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Travel load')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Dumping')}</th>

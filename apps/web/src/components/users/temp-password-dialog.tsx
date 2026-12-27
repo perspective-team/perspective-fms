@@ -83,7 +83,7 @@ function Issued({ user, password, onClose }: IssuedPassword & { onClose: () => v
           {copied ? tr('Tersalin') : tr('Salin')}
         </Button>
       </div>
-      <p className="text-ui text-ink">{tr('Password ini tidak bisa dilihat lagi sesudah ditutup.')}</p>
+      <p className="text-ui text-ink">{tr('Password ini tidak bisa dilihat lagi setelah ditutup.')}</p>
       <p role="status" className="text-dense text-ink-2 empty:hidden">
         {copied === false ? tr('Belum tersalin. Pilih teksnya lalu salin manual.') : null}
       </p>

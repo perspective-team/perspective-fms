@@ -44,19 +44,19 @@
         "duration_s": 9,
         "position": "unit_moves_onto_edge_then_speeds"
       },
-      "talking_point": "Data speed dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat."
+      "talking_point": "Data kecepatan dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat."
     },
     {
       "id": "SCN-03",
-      "title": "Selisih BBM DT-106",
+      "title": "Selisih fuel DT-106",
       "unit_id": "DT-106",
       "kind": "fuel_anomaly",
-      "summary": "Isi ulang tercatat 640 L, tapi flow meter cuma catat 520 L kepakai sejak isi sebelumnya. Selisih 18,8%.",
+      "summary": "Isi ulang tercatat 640 L, tapi flow meter hanya catat 520 L kepakai sejak isi sebelumnya. Selisih 18,8%.",
       "params": {
         "refuel_l": 640,
         "consumed_l": 520
       },
-      "talking_point": "Sensor baca BBM masuk & balik dari mesin tanpa ngebolongin tangki, jadi selisih kelihatan per unit."
+      "talking_point": "Sensor baca fuel masuk & balik dari mesin tanpa melubangi tangki, jadi selisih kelihatan per unit."
     },
     {
       "id": "SCN-04",
@@ -73,10 +73,10 @@
     },
     {
       "id": "SCN-05",
-      "title": "Antri panjang di EX-02",
+      "title": "Antre panjang di EX-02",
       "unit_id": null,
       "kind": "dispatch_suggestion",
-      "summary": "Fleet EX-02 kelebihan truk (antri), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.",
+      "summary": "Fleet EX-02 kelebihan truk (antre), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.",
       "params": {
         "from_fleet": "F2",
         "to_fleet": "F4",
@@ -85,7 +85,7 @@
           "DT-209"
         ]
       },
-      "talking_point": "Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve.",
+      "talking_point": "Ini bagian Controlling: bukan hanya liat, tapi sistem kasih saran dan dispatcher tinggal approve.",
       "expected": {
         "before": {
           "F2": {
@@ -143,7 +143,7 @@
       "params": {
         "geofence": "GF-RZ-WALL"
       },
-      "talking_point": "Geofence bukan cuma buat ritase, tapi juga pagar keselamatan."
+      "talking_point": "Geofence bukan hanya buat ritase, tapi juga pagar keselamatan."
     },
     {
       "id": "SCN-08",

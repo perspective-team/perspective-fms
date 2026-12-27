@@ -59,7 +59,7 @@ function useNodeNames() {
     queryKey: ['road-nodes'],
     queryFn: async () => {
       const res = await fetch(sitePath('/api/map/site/road-nodes.geojson'))
-      if (!res.ok) throw new Error('Titik road tidak bisa dimuat')
+      if (!res.ok) throw new Error('Titik jalan tidak bisa dimuat')
       const fc = (await res.json()) as { features: { properties: { id: string; name: string } }[] }
       return Object.fromEntries(fc.features.map((f) => [f.properties.id, f.properties.name])) as Record<
         string,
@@ -197,7 +197,7 @@ export function RouteList({ editor: e, readOnly = false }: { editor: RouteEditor
           <div className="p-3">
             <EmptyState
               title={tr('Belum ada rute')}
-              description={tr('Buat rute baru dari titik di jaringan road.')}
+              description={tr('Buat rute baru dari titik di jaringan jalan.')}
             />
           </div>
         ) : (
@@ -322,7 +322,7 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
       >
         <div className="border-b border-line-subtle px-4 py-3">
           <h2 className="text-section font-semibold text-ink">{tr('Rute baru')}</h2>
-          <p className="text-label text-ink-3">{tr('Sistem mencari jalur tercepat lewat jaringan road.')}</p>
+          <p className="text-label text-ink-3">{tr('Sistem mencari jalur tercepat lewat jaringan jalan.')}</p>
         </div>
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
           <label className="flex flex-col gap-1.5 text-label text-ink-2" htmlFor="route-name">

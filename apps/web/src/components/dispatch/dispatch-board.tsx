@@ -425,14 +425,14 @@ export function DispatchBoard() {
                           {band === 'over'
                             ? tr('Kelebihan truk')
                             : band === 'under'
-                              ? tr('Gantung (kurang truk)')
+                              ? tr('Kekurangan truk')
                               : band === 'balanced'
                                 ? tr('Seimbang')
                                 : tr('Tanpa truk')}
                         </span>
                         <span className="tabular text-label text-ink-3">
                           {tr(
-                            'Antri {0} mnt/rit',
+                            'Antre {0} mnt/rit',
                             fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1),
                           )}
                         </span>
@@ -709,7 +709,7 @@ function TruckCard({
               {tr('Lanjut kerja')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
-              {tr('Isi BBM di Fuel Station')}
+              {tr('Isi fuel di Fuel Station')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
               {tr('Ke Workshop')}
@@ -830,7 +830,7 @@ function MoveDialog({
       <DialogContent className="border-line bg-surface-2">
         <DialogHeader>
           <DialogTitle>
-            {tr('Pindahkan {0} ke {1}', move?.unitId, to ? to.name : tr('tanpa assignment'))}
+            {tr('Pindahkan {0} ke {1}', move?.unitId, to ? to.name : tr('tanpa penugasan'))}
           </DialogTitle>
           <DialogDescription>
             {to
@@ -854,7 +854,7 @@ function MoveDialog({
                   decimals={2}
                 />
                 <FigRow
-                  label={tr('Antri')}
+                  label={tr('Antre')}
                   before={preview.data.from.before.queueMin}
                   after={preview.data.from.after.queueMin}
                   unit={tr('mnt')}
@@ -878,7 +878,7 @@ function MoveDialog({
                   decimals={2}
                 />
                 <FigRow
-                  label={tr('Gantung (kurang truk)')}
+                  label={tr('Kekurangan truk')}
                   before={preview.data.to.before.hangMin}
                   after={preview.data.to.after.hangMin}
                   unit={tr('mnt')}
@@ -959,7 +959,7 @@ function ActivateDialog({
           <DialogTitle>{tr('Aktifkan {0}', fleet?.name)}</DialogTitle>
           <DialogDescription>
             {tr(
-              '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa assignment.',
+              '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa penugasan.',
               fleet?.loadName,
               fleet?.materialName.toLowerCase(),
               fleet?.dumpName,
@@ -969,7 +969,7 @@ function ActivateDialog({
         <ul className="flex max-h-[50dvh] flex-col gap-1.5 overflow-y-auto">
           {unassigned.length === 0 ? (
             <li className="text-dense text-ink-2">
-              {tr('Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.')}
+              {tr('Tidak ada truk tanpa penugasan. Pindahkan truk dari fleet lain lewat papan.')}
             </li>
           ) : null}
           {unassigned.map((t) => (

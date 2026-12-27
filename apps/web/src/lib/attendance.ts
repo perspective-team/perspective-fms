@@ -115,7 +115,7 @@ export const P2H_STATE_LABEL: Record<P2hState, string> = localized({
 export const SESSION_SOURCE_LABEL: Record<SessionSource, string> = localized({
   tablet: 'Tablet',
   sim: 'Simulasi',
-  import: 'Impor histori',
+  import: 'Import histori',
 })
 
 export function lateText(min: number): string {

@@ -57,7 +57,7 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         const state = await waitLive(page, 'standby', 'S06')
         expect(state.assignment.kind).toBe('fleet')
-        const card = page.getByRole('region', { name: 'Arahan penugasan' })
+        const card = page.getByRole('region', { name: 'Penugasan' })
         await expect(card).toBeVisible()
         await expect(card).toContainText('Fleet EX-01')
         await expect(card).toContainText('EX-01')
@@ -67,11 +67,11 @@ for (const vp of VIEWPORTS) {
         // tombol Laporan Event tidak lagi menulis status (feedback 12 Nov), status cukup di panel kanan
         await expect(page.getByRole('button', { name: 'Laporan Event', exact: true })).toBeVisible()
         // meeting 11 Des: arahan yang belum diputuskan = popup besar di tengah yang mengunci layar, bukan di panel kanan
-        const modal = page.getByRole('alertdialog', { name: 'Arahan penugasan' })
+        const modal = page.getByRole('alertdialog', { name: 'Penugasan' })
         await expect(modal).toBeVisible()
-        await expect(
-          page.getByRole('complementary').getByRole('region', { name: 'Arahan penugasan' }),
-        ).toHaveCount(0)
+        await expect(page.getByRole('complementary').getByRole('region', { name: 'Penugasan' })).toHaveCount(
+          0,
+        )
         const box = await modal.boundingBox()
         const vw = page.viewportSize()?.width ?? 0
         expect(box?.width ?? 0, 'popup selebar layar (maks 960)').toBeGreaterThanOrEqual(
@@ -117,7 +117,7 @@ for (const vp of VIEWPORTS) {
         const panel = page.getByRole('region', { name: 'Penugasan aktif' })
         await expect(panel).toBeVisible()
         // tanpa baris Alat muat: excavator sudah keluar dari data (fleet = front, 11 Des)
-        for (const label of ['Titik muat', 'Titik buang'])
+        for (const label of ['Front loading', 'Dumping point'])
           await expect(panel.getByText(label, { exact: true })).toBeVisible()
         await expect(panel).toContainText(state.assignment.dump.name)
         await expect(page.getByRole('button', { name: /^Shift selesai/ })).toBeInViewport()
@@ -168,8 +168,8 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         const state = await waitLive(page, 'standby', 'S06')
         expect(state.assignment.kind).toBe('none')
-        const card = page.getByRole('region', { name: 'Arahan penugasan' })
-        await expect(card).toContainText('Menunggu arahan dispatcher')
+        const card = page.getByRole('region', { name: 'Penugasan' })
+        await expect(card).toContainText('Menunggu penugasan dari dispatcher')
         await expect(card.getByRole('button', { name: 'Mulai kerja' })).toHaveCount(0)
         await expect(card.getByRole('button', { name: 'Lapor kendala' })).toBeVisible()
         await noHorizontalOverflow(page)
@@ -179,11 +179,11 @@ for (const vp of VIEWPORTS) {
         // Laporan Event: status sekarang di atas, tombol status aktif ditandai (aria-pressed + centang)
         await card.getByRole('button', { name: 'Lapor kendala' }).click()
         await expect(page.getByText('Status sekarang: Standby: Menunggu perintah')).toBeVisible()
-        await page.getByRole('button', { name: /^D03 Isi BBM/ }).click()
+        await page.getByRole('button', { name: /^D03 Isi fuel/ }).click()
         await waitLive(page, 'delay', 'D03')
         await page.getByRole('button', { name: /^Laporan Event/ }).click()
-        await expect(page.getByText('Status sekarang: Delay: Isi BBM')).toBeVisible()
-        await expect(page.getByRole('button', { name: /^D03 Isi BBM/ })).toHaveAttribute(
+        await expect(page.getByText('Status sekarang: Delay: Isi fuel')).toBeVisible()
+        await expect(page.getByRole('button', { name: /^D03 Isi fuel/ })).toHaveAttribute(
           'aria-pressed',
           'true',
         )

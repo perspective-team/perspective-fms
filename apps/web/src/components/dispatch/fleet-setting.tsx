@@ -24,7 +24,7 @@ export const MF_BAND_LABEL = (mf: number) => {
   return band === 'over'
     ? tr('Kelebihan truk')
     : band === 'under'
-      ? tr('Gantung (kurang truk)')
+      ? tr('Kekurangan truk')
       : band === 'balanced'
         ? tr('Seimbang')
         : tr('Tanpa truk')
@@ -60,7 +60,7 @@ export function FleetSetting() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-dense text-ink-2">
-          {tr('Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.')}
+          {tr('Satu fleet = satu alat muat, satu front loading, satu dumping point, dan truknya.')}
         </p>
         <div className="flex flex-wrap gap-2">
           <SearchBox value={search} onChange={setSearch} label={tr('Cari fleet, unit, atau operator')} />
@@ -89,7 +89,7 @@ export function FleetSetting() {
           icon={Truck}
           title={tr('Belum ada fleet')}
           description={
-            readOnly ? undefined : tr('Buat fleet pertama: pilih front loading, titik buang, dan truknya.')
+            readOnly ? undefined : tr('Buat fleet pertama: pilih front loading, dumping point, dan truknya.')
           }
           action={
             readOnly ? undefined : (

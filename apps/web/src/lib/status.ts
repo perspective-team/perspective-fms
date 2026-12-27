@@ -127,7 +127,7 @@ export const SUSPECT_REASON: Record<string, string> = localized({
   dump_without_load: 'Buang tanpa muat',
   dwell_too_short: 'Durasi muat/buang terlalu singkat',
   cycle_too_long: 'Siklus lebih dari 120 menit',
-  voided: 'Dibatalkan control room',
+  voided: 'Tidak dihitung oleh control room',
   shift_closed: 'Datang setelah shift ditutup',
   duplicate: 'Sudah ditambah control room',
 })

@@ -103,9 +103,9 @@ function StopNote({ reason, minutes }: { reason: StopReason; minutes: number | n
     <span data-stop={reason} className="ml-2 inline-flex items-center gap-1.5 text-dense text-ink-2">
       {label ? <span className={cn(reason === 'unknown' && 'text-st-delay')}>{label}</span> : null}
       {dur ? (
-        <span className="tabular inline-flex items-center gap-1 text-ink-3" title={tr('Lama diam')}>
+        <span className="tabular inline-flex items-center gap-1 text-ink-3" title={tr('Lama berhenti')}>
           <Timer className="size-3.5" aria-hidden />
-          <span className="sr-only">{tr('Lama diam')}</span>
+          <span className="sr-only">{tr('Lama berhenti')}</span>
           {dur}
         </span>
       ) : null}

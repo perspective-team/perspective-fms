@@ -128,7 +128,7 @@ test('admin demo: halaman terbuka, semua tombol simpan mati, POST /api/users 403
   await page.goto('/users')
   await expect(page.getByRole('button', { name: 'Tambah pengguna' })).toBeDisabled()
   const panel = await openPanel(page, DISPATCHER)
-  await expect(panel.getByText(/^Akun demo cuma bisa melihat/)).toBeVisible()
+  await expect(panel.getByText(/^Akun demo hanya bisa melihat/)).toBeVisible()
   for (const control of [
     panel.getByRole('combobox'),
     panel.getByRole('switch'),

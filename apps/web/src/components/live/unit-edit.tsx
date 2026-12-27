@@ -191,7 +191,7 @@ function TripsDialog({ unitId, shift, onClose }: Props & { shift: ShiftRange }) 
           <LoadingRows rows={5} />
         ) : failed(q) ? (
           <ErrorState
-            title={tr('Ritase belum bisa dimuat')}
+            title={tr('Ritase gagal dimuat')}
             message={q.error instanceof ApiError ? q.error.message : tr('Coba lagi sebentar.')}
             onRetry={() => void q.refetch()}
           />

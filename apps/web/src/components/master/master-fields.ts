@@ -221,7 +221,7 @@ export const delayCodeConfig = {
       upper: true,
       maxLength: 3,
       placeholder: 'S14',
-      hint: tr('Awalan F, R, P masuk grup Idle di tablet (Front, Road, Disposal).'),
+      hint: tr('Awalan F, R, P masuk grup Idle di tablet (Front, Jalan, Disposal).'),
     },
     {
       key: 'category',

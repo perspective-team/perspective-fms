@@ -259,7 +259,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
     const pkgNo = features.filter((f) => f.properties.type === pkg).length + 1
     setForm(
       parent
-        ? { ...EMPTY_FORM, name: tr('Antrian {0}', parent.name), type: 'destination' }
+        ? { ...EMPTY_FORM, name: tr('Antrean {0}', parent.name), type: 'destination' }
         : shape === 'pencil'
           ? { ...EMPTY_FORM, type: 'facility' }
           : shape === 'dispo'
@@ -396,7 +396,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
       notify.success(tr('{0} disimpan dan langsung berlaku', r.id))
       // area kerja baru tanpa jalan yang memotong: kotak antrian harus digambar manual
       if (r.destinationId === null)
-        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak antrian manual.'))
+        notify.warning(tr('Belum ada jalan yang memotong area ini. Gambar kotak antrean manual.'))
       if (r.fleets?.updated.length) {
         notify.success(tr('Rute fleet {0} dihitung ulang', r.fleets.updated.join(', ')))
         void qc.invalidateQueries({ queryKey: ['fleet-setting'] })
@@ -507,11 +507,11 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
     const done = async (): Promise<true> => {
       await qc.invalidateQueries({ queryKey: ['roads'] })
       void qc.invalidateQueries({ queryKey: ['routes'] })
-      if (undoing) notify.success(tr('Road dikembalikan'))
+      if (undoing) notify.success(tr('Jalan dikembalikan'))
       else {
         if (was)
           nodeUndo.current = [...nodeUndo.current, { kind: 'seg' as const, id, coords: was }].slice(-20)
-        notify.successAction(tr('Titik road digeser'), tr('Urungkan'), () => void undoNodeMove())
+        notify.successAction(tr('Titik jalan digeser'), tr('Urungkan'), () => void undoNodeMove())
       }
       return true
     }
@@ -520,7 +520,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
       return await done()
     } catch (e) {
       if (!(e instanceof ApiError && e.code === 'ROAD_ROUTE_CONFIRM')) {
-        notify.error(errMsg(e, tr('Gagal mengubah road')))
+        notify.error(errMsg(e, tr('Gagal mengubah jalan')))
         return false
       }
       let moved = false
@@ -566,10 +566,10 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
     mutationFn: (id: string) =>
       api<{ id: string }>(`/api/site/geofences/${id}/destination`, { method: 'POST' }),
     onSuccess: (r) => {
-      notify.success(tr('{0} dibuat ulang dari road masuk', r.id))
+      notify.success(tr('{0} dibuat ulang dari jalan masuk', r.id))
       void invalidate()
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak antrian'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak antrean'))),
   })
 
   const remove = useMutation({
@@ -806,7 +806,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
             {(
               [
                 ['geofence', 'Geofence', Hexagon],
-                ['road', tr('Road'), Spline],
+                ['road', tr('Jalan|road'), Spline],
                 ['sta', tr('Rambu & STA'), Signpost],
                 ['route', tr('Rute'), RouteIcon],
                 // peta dasar & desain pit: API khusus site_editor, tidak ada di mode lihat
@@ -1185,14 +1185,14 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
               <ToolButton
                 active={tool === 'dispo' && form.type === 'loading'}
-                label={tr('Loading point dengan kotak antrian')}
+                label={tr('Loading point dengan kotak antrean')}
                 onClick={() => startNew('dispo', undefined, 'loading')}
               >
                 <PackageIcon tone="text-gf-loading" />
               </ToolButton>
               <ToolButton
                 active={tool === 'dispo' && form.type === 'dumping'}
-                label={tr('Dumping point dengan kotak antrian')}
+                label={tr('Dumping point dengan kotak antrean')}
                 onClick={() => startNew('dispo', undefined, 'dumping')}
               >
                 <PackageIcon tone="text-gf-dumping" />
@@ -1295,7 +1295,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               description={
                 tool === 'dispo'
                   ? tr(
-                      'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak antrian kuning di road masuknya dibuat otomatis saat disimpan.',
+                      'Klik di jalan tempat truk berhenti. Lingkaran langsung jadi, kotak antrean kuning di jalan masuknya dibuat otomatis saat disimpan.',
                     )
                   : tool === 'circle'
                     ? tr('Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.')
@@ -1342,9 +1342,9 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               const id = mode.id
               if (!destinationOf(id)) return rebuild.mutate(id)
               void confirm({
-                title: tr('Buat ulang kotak antrian?'),
+                title: tr('Buat ulang kotak antrean?'),
                 message: tr(
-                  'Bentuk kotak antrian {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
+                  'Bentuk kotak antrean {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.',
                   nameOf(id) ?? id,
                 ),
                 confirmLabel: tr('Buat ulang'),
@@ -1472,7 +1472,7 @@ function MapHint({
       draft?.shape === 'polygon' && draft.ring.length >= 3
         ? tr('Klik titik pertama atau tekan Enter untuk menutup polygon')
         : tr('Klik di peta untuk menambah titik')
-  else if (tool === 'dispo') text = tr('Klik di road tempat truk berhenti')
+  else if (tool === 'dispo') text = tr('Klik di jalan tempat truk berhenti')
   else if (tool === 'circle')
     text =
       draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')

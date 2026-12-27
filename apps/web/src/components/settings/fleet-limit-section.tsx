@@ -55,7 +55,7 @@ export function FleetLimitSection({
         <h2 className="text-section font-semibold text-ink">{tr('Batas hauler per fleet')}</h2>
         <p className="text-dense text-ink-2">
           {tr(
-            'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.',
+            'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Hanya terlihat oleh developer.',
           )}
         </p>
       </header>

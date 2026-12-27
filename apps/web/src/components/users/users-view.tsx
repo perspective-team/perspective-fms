@@ -102,7 +102,7 @@ export function UsersView() {
         <LoadingRows rows={8} />
       ) : !d || failure?.status === 403 ? (
         <ErrorState
-          title={tr('Daftar pengguna belum bisa dimuat')}
+          title={tr('Daftar pengguna gagal dimuat')}
           message={query.error?.message ?? ''}
           onRetry={() => void query.refetch()}
         />

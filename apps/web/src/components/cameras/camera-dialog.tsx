@@ -90,7 +90,7 @@ function DashcamUnitInfo({ unitId }: { unitId: string }) {
             <dd className="text-right text-ink">{ACTIVITY_LABEL[act]}</dd>
           </>
         )}
-        <dt className="text-ink-2">{tr('Speed')}</dt>
+        <dt className="text-ink-2">{tr('Kecepatan')}</dt>
         <dd className={`tabular text-right ${u.ovs ? 'text-sev-serious' : 'text-ink'}`}>
           {u.limit != null ? tr('{0} / {1} km/jam', u.spd, u.limit) : tr('{0} km/jam', u.spd)}
         </dd>

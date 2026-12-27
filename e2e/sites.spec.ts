@@ -147,7 +147,7 @@ test('server gagal: keterangan dan Coba lagi. Tab tersembunyi tidak memuat ulang
   await login(page, ONE, SECRET)
   await page.goto('/sites')
   await expect(page.getByRole('status', { name: 'Memuat data' })).toBeVisible()
-  await expect(page.getByText('Daftar site belum bisa dimuat')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Daftar site gagal dimuat')).toBeVisible({ timeout: 20_000 })
   await expect(cards(page)).toHaveCount(0)
   // muat ulang berikutnya sedang jalan: layar galat tetap, tidak kembali ke kerangka
   let answer = () => {}
@@ -181,7 +181,7 @@ test('offline: kartu lama diganti keterangan galat, kembali sendiri saat tersamb
   await login(page, CENTRAL, SECRET)
   await expect(cards(page)).toHaveCount(sites.length)
   await page.context().setOffline(true)
-  await expect(page.getByText('Daftar site belum bisa dimuat')).toBeVisible()
+  await expect(page.getByText('Daftar site gagal dimuat')).toBeVisible()
   await expect(page.getByText('Koneksi ke server putus. Cek jaringan lalu coba lagi.')).toBeVisible()
   await expect(cards(page)).toHaveCount(0)
   await page.context().setOffline(false)

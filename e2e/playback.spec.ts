@@ -27,7 +27,7 @@ test('playback: pita aktivitas di bawah grafik speed', async ({ page }) => {
   if (data.points.length > 0) {
     await expect(legend.getByRole('listitem')).toHaveText([
       'Loading',
-      'Antri',
+      'Antre',
       'Dumping',
       'Jalan',
       'Delay',

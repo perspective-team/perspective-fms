@@ -497,7 +497,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     const ExcelJS = (await import('exceljs')).default
     const wb = new ExcelJS.Workbook()
     const ws = wb.addWorksheet('Fleet')
-    ws.addRow(['Nama fleet', 'Front loading', 'Material', 'Titik buang', 'Truk', 'Aktif'])
+    ws.addRow(['Nama fleet', 'Front loading', 'Material', 'Dumping point', 'Truk', 'Aktif'])
     ws.addRow(['Fleet Impor', 'gf-lz-05', 'COAL', 'GF-DZ-ROM', 'DT-305, DT-306', 'Ya'])
     ws.addRow(['Fleet EX-01', 'GF-LZ-01', 'COAL', 'GF-DZ-ROM', '', 'Ya'])
     ws.addRow(['Fleet Bentrok', 'Area Front EX-02', 'OB', 'GF-DZ-B1', '', 'Ya'])

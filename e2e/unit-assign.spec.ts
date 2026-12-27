@@ -6,12 +6,12 @@ import { login } from './helpers'
 test('detail dump truck: Assign Next to dump lalu Batalkan', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/units/DT-103')
-  await page.getByRole('button', { name: 'Assign', exact: true }).click()
+  await page.getByRole('button', { name: 'Beri penugasan', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Penugasan baru DT-103' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('radio', { name: 'Next to dump' }).check()
-  await dialog.getByRole('combobox', { name: 'Area dumping' }).click()
+  await dialog.getByRole('combobox', { name: 'Dumping point' }).click()
   await page.getByRole('option').first().click()
   await dialog.getByRole('button', { name: 'Kirim penugasan' }).click()
   // penugasan lama yang masih menunggu: konfirmasi ganti

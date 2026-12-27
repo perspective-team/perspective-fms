@@ -84,7 +84,8 @@ export function loadMinOf(v: string): number | null {
 
 export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')
-  if (f.type === 'speed_zone' && !f.speedLimitKmh) return tr('Zona speed wajib punya batas speed.')
+  if (f.type === 'speed_zone' && !f.speedLimitKmh)
+    return tr('Zona batas kecepatan wajib punya batas kecepatan.')
   if (f.urgent && !f.materialCode) return tr('Request material wajib punya material.')
   const target = targetValueOf(f.targetValue)
   if (f.urgent && target !== null && !(target > 0))
@@ -96,7 +97,7 @@ export function formProblem(f: GfForm, draft: Draft | null): string | null {
     return tr('Waktu muat 0,5 sampai 30 menit per truk, atau kosongkan.')
   const lim = Number(f.speedLimitKmh)
   if (f.speedLimitKmh && (!Number.isInteger(lim) || lim < 5 || lim > 80))
-    return tr('Batas speed 5 sampai 80 km/jam.')
+    return tr('Batas kecepatan 5 sampai 80 km/jam.')
   if (draft && !draft.closed) return tr('Bentuk belum tertutup. Klik titik pertama untuk menutup.')
   if (draft && selfIntersects(draft))
     return tr('Garis bentuk saling silang. Geser titik sampai tidak menyilang.')
@@ -127,7 +128,7 @@ export function GeofenceForm(p: Props) {
     >
       <div className="flex flex-col gap-1 border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">
-          {p.isNew ? (isDest ? tr('Kotak antrian baru') : tr('Geofence baru')) : f.name || p.id}
+          {p.isNew ? (isDest ? tr('Kotak antrean baru') : tr('Geofence baru')) : f.name || p.id}
         </h2>
         <p className="text-label text-ink-3">
           {p.isNew ? tr('Kode dibuat otomatis saat disimpan') : p.id}
@@ -170,7 +171,7 @@ export function GeofenceForm(p: Props) {
         ) : (
           <label className={fieldCls} htmlFor="gf-limit">
             <LabelText required={f.type === 'speed_zone'}>
-              {tr('Batas speed (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
+              {tr('Batas kecepatan (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
             </LabelText>
             <Input
               id="gf-limit"
@@ -178,7 +179,7 @@ export function GeofenceForm(p: Props) {
               inputMode="numeric"
               value={f.speedLimitKmh}
               onChange={(e) => set('speedLimitKmh', e.target.value.replace(/\D/g, '').slice(0, 2))}
-              placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas road')}
+              placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas jalan')}
               className="tabular-nums"
             />
           </label>
@@ -211,7 +212,7 @@ export function GeofenceForm(p: Props) {
                     label:
                       p.savedNode.nodeId && !p.savedNode.manual
                         ? tr('Otomatis ({0})', p.savedNode.nodeId)
-                        : tr('Otomatis (titik road terdekat)'),
+                        : tr('Otomatis (titik jalan terdekat)'),
                   },
                   ...p.stopOptions.map((o) => ({
                     value: o.id,
@@ -231,12 +232,12 @@ export function GeofenceForm(p: Props) {
           ) : p.savedNode.nodeId ? (
             <p className="flex items-start gap-2 text-label text-ink-3">
               <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr('Terhubung ke road di {0}', p.savedNode.nodeId)}
+              {tr('Terhubung ke jalan di {0}', p.savedNode.nodeId)}
             </p>
           ) : (
             <p className="flex items-start gap-2 text-label text-sev-serious" role="status">
               <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr('Belum terhubung ke road. Perluas area sampai menutupi titik road tempat truk berhenti.')}
+              {tr('Belum terhubung ke jalan. Perluas area sampai menutupi titik jalan tempat truk berhenti.')}
             </p>
           )
         ) : null}
@@ -261,8 +262,8 @@ export function GeofenceForm(p: Props) {
             <p className="flex items-center gap-2 text-label text-ink-2">
               <span className="size-2 rounded-full bg-gf-destination" aria-hidden />
               {p.destination.exists
-                ? tr('Punya kotak antrian (antri) di road masuk')
-                : tr('Belum punya kotak antrian')}
+                ? tr('Punya kotak antrean (antre) di jalan masuk')
+                : tr('Belum punya kotak antrean')}
             </p>
             <Button
               type="button"
@@ -272,12 +273,12 @@ export function GeofenceForm(p: Props) {
               onClick={p.onRebuildDestination}
             >
               <RefreshCw />
-              {tr('Buat ulang dari road masuk')}
+              {tr('Buat ulang dari jalan masuk')}
             </Button>
             {p.destination.exists ? null : (
               <Button type="button" variant="ghost" size="sm" onClick={p.onDrawDestination}>
                 <SquareDashed />
-                {tr('Gambar kotak antrian')}
+                {tr('Gambar kotak antrean')}
               </Button>
             )}
           </div>
@@ -287,7 +288,7 @@ export function GeofenceForm(p: Props) {
             <span>
               {tr('Request material')}
               <span className="block text-label text-ink-3">
-                {tr('Area muat darurat, tanpa kotak antrian')}
+                {tr('Area muat darurat, tanpa kotak antrean')}
               </span>
             </span>
             <Switch
@@ -318,23 +319,23 @@ export function GeofenceForm(p: Props) {
         {p.isNew && (f.type === 'loading' || f.type === 'dumping') && !f.urgent ? (
           <p className="flex items-start gap-2 text-label text-ink-3">
             <SquareDashed className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            {tr('Kotak antrian dibuat otomatis di road yang masuk ke area ini saat disimpan.')}
+            {tr('Kotak antrean dibuat otomatis di jalan yang masuk ke area ini saat disimpan.')}
           </p>
         ) : null}
         {p.editingShape && !p.isNew && (f.type === 'loading' || f.type === 'dumping') ? (
           <div className="flex items-center justify-between gap-3 text-ui text-ink">
             <span>
-              {tr('Ujung road ikut digeser')}
+              {tr('Ujung jalan ikut digeser')}
               <span className="block text-label text-ink-3">
                 {tr(
-                  'Titik muat/buang di dalam area pindah bersama area. Matikan kalau cuma mau memindah area.',
+                  'Titik loading dan dumping di dalam area pindah bersama area. Matikan kalau hanya mau memindah area.',
                 )}
               </span>
             </span>
             <Switch
               checked={f.moveRoadEnd}
               onCheckedChange={(v) => set('moveRoadEnd', v)}
-              aria-label={tr('Ujung road ikut digeser')}
+              aria-label={tr('Ujung jalan ikut digeser')}
             />
           </div>
         ) : null}

@@ -60,14 +60,14 @@ export function CutoverView() {
   return (
     <PageBody className="gap-4">
       <PageHeader
-        title={tr('Cutover shift')}
+        title={tr('Koreksi & tutup shift')}
         description={tr('Betulkan data satu shift, lalu tutup shiftnya supaya angkanya terkunci.')}
       />
       {shifts.isPending ? (
         <LoadingRows rows={8} />
       ) : !shift ? (
         <ErrorState
-          title={tr('Daftar shift belum bisa dimuat')}
+          title={tr('Daftar shift gagal dimuat')}
           message={errText(shifts.error)}
           onRetry={() => void shifts.refetch()}
         />
@@ -125,7 +125,7 @@ function ShiftBar({
               {tr('Masih ada {0} ritase yang perlu dicek dan belum dihitung.', fmtNumber(suspects))}
             </span>
           ) : null}
-          {tr('Data shift ini tidak bisa diubah lagi. Cuma admin yang bisa membukanya.')}
+          {tr('Data shift ini tidak bisa diubah lagi. Hanya admin yang bisa membukanya.')}
         </>
       ),
       confirmLabel: tr('Tutup shift'),
@@ -184,7 +184,7 @@ function ShiftBar({
           ) : (
             <Button
               disabled={!shift.ended}
-              title={shift.ended ? undefined : tr('Bisa ditutup sesudah jam shift selesai')}
+              title={shift.ended ? undefined : tr('Bisa ditutup setelah jam shift selesai')}
               onClick={() => void close()}
             >
               <Lock aria-hidden /> {tr('Tutup shift')}
@@ -224,7 +224,7 @@ function ShiftData({ shift }: { shift: ShiftOption }) {
   if (!d)
     return (
       <ErrorState
-        title={tr('Data shift belum bisa dimuat')}
+        title={tr('Data shift gagal dimuat')}
         message={errText(q.error)}
         onRetry={() => void q.refetch()}
       />
@@ -556,7 +556,7 @@ function StatesTab({
   if (failed(q))
     return (
       <ErrorState
-        title={tr('Riwayat status belum bisa dimuat')}
+        title={tr('Riwayat status gagal dimuat')}
         message={errText(q.error)}
         onRetry={() => void q.refetch()}
       />

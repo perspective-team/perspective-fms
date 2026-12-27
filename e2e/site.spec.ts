@@ -126,9 +126,9 @@ test('Site Editor View: tab Road dan Rambu & STA tanpa tombol ubah', async ({ pa
   await expect(tabs).toHaveCount(4)
   const widths = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
-  await page.getByRole('tab', { name: 'Road', exact: true }).click()
+  await page.getByRole('tab', { name: 'Jalan', exact: true }).click()
   await expect(page.getByRole('button', { name: /^HR-01/ }).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Road baru' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Jalan baru' })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Rambu & STA' }).click()
   await expect(page.getByRole('button', { name: 'Tambah STA' })).toHaveCount(0)
 })
@@ -175,7 +175,7 @@ test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async (
 test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  const group = page.getByRole('region', { name: 'Kotak antrian' })
+  const group = page.getByRole('region', { name: 'Kotak antrean' })
   await expect(group).toBeVisible()
   await pickGeofence(page, 'Destination Area Front EX-01')
   await expect(page.getByLabel('Tipe')).toBeDisabled()
@@ -188,13 +188,13 @@ test('Site Editor: area front punya tombol buat ulang, label Dumping point', asy
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
   await pickGeofence(page, 'Area Front EX-01')
-  await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Buat ulang dari jalan masuk' })).toBeVisible()
   await page.getByLabel('Cari geofence').fill('')
   await expect(page.getByRole('region', { name: 'Dumping point' })).toBeVisible()
   // opsi destination tidak ada di pilihan tipe geofence lain
   await page.getByRole('combobox', { name: 'Tipe' }).click()
   await expect(page.getByRole('option').first()).toBeVisible()
-  await expect(page.getByRole('option', { name: 'Kotak antrian' })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: 'Kotak antrean' })).toHaveCount(0)
   await page.keyboard.press('Escape')
 })
 
@@ -203,10 +203,10 @@ test('Site Editor: buat ulang kotak antrian dari jalan masuk (konfirmasi)', asyn
   await page.goto('/site/editor')
   await pickGeofence(page, 'Area Front EX-01')
   const res = page.waitForResponse((r) => r.url().endsWith('/api/site/geofences/GF-LZ-01/destination'))
-  await page.getByRole('button', { name: 'Buat ulang dari road masuk' }).click()
-  await confirmDialog(page, 'Buat ulang kotak antrian?', 'Buat ulang')
+  await page.getByRole('button', { name: 'Buat ulang dari jalan masuk' }).click()
+  await confirmDialog(page, 'Buat ulang kotak antrean?', 'Buat ulang')
   expect((await res).status()).toBe(200)
-  await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari road masuk')).toBeVisible()
+  await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari jalan masuk')).toBeVisible()
 })
 
 const trailCount = (page: import('@playwright/test').Page) =>
@@ -306,9 +306,9 @@ test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
 test('Site Editor View: kotak antrian tampil di peta, tanpa tombol', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
-  await expect(page.getByRole('region', { name: 'Kotak antrian' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Kotak antrean' })).toBeVisible()
   await pickGeofence(page, 'Area Front EX-01')
-  await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Buat ulang dari jalan masuk' })).toHaveCount(0)
   // baca data sumber, bukan tile: querySourceFeatures kosong selama tile belum termuat (flaky)
   await expect
     .poll(() =>
@@ -433,7 +433,7 @@ test('Site Editor: klik garis jalan di peta pindah ke tab Road dan memilih ruas'
   await page.getByRole('tab', { name: 'Rambu & STA' }).click()
   const p = await screenAt(page, await segmentMid(page, 'E01'), 17)
   await page.mouse.click(p.x, p.y)
-  await expect(page.getByRole('tab', { name: 'Road', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Jalan', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('aside button[aria-current="true"]')).toHaveCount(1)
 })
 
@@ -476,8 +476,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
     const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
     await page.goto('/site/editor')
     await roads
-    await page.getByRole('tab', { name: 'Road', exact: true }).click()
-    await page.getByRole('button', { name: 'Road baru' }).click()
+    await page.getByRole('tab', { name: 'Jalan', exact: true }).click()
+    await page.getByRole('button', { name: 'Jalan baru' }).click()
     // WS (Workshop) lalu dua titik ke selatan, jauh dari jalan lain
     const ws: [number, number] = [116.856384, -0.633127]
     const a = await screenAt(page, ws, 16)
@@ -497,8 +497,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
         ),
       )
       .toBe(true)
-    await page.getByLabel('Kode road').fill('E2E-01')
-    await page.getByLabel('Nama road').fill('Jalan Uji E2E')
+    await page.getByLabel('Kode jalan').fill('E2E-01')
+    await page.getByLabel('Nama jalan').fill('Jalan Uji E2E')
     await page.getByRole('button', { name: 'Simpan' }).click()
     await expect(page.getByText(/E2E-01 disimpan/)).toBeVisible()
     await expect(page.getByRole('button', { name: /^E2E-01/ })).toBeVisible()
@@ -523,8 +523,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
         )
       })
       .toContain('STA 0+050')
-    await page.getByRole('button', { name: 'Hapus road' }).click()
-    await confirmDialog(page, /^Hapus ruas /, 'Hapus road')
+    await page.getByRole('button', { name: 'Hapus jalan' }).click()
+    await confirmDialog(page, /^Hapus ruas /, 'Hapus jalan')
     await expect(page.getByRole('button', { name: /^E2E-01/ })).toHaveCount(0, { timeout: 15_000 })
   })
 
@@ -644,23 +644,23 @@ test.describe('Rambu', () => {
     // pilihan bercari: ketik lalu pilih opsi (ikon + nama)
     await page.getByRole('combobox', { name: 'Jenis rambu' }).click()
     await page.getByRole('textbox', { name: 'Cari' }).fill('batas')
-    await page.getByRole('option', { name: 'Batas speed' }).click()
-    await expect(page.getByRole('combobox', { name: 'Jenis rambu' })).toContainText('Batas speed')
+    await page.getByRole('option', { name: 'Batas kecepatan' }).click()
+    await expect(page.getByRole('combobox', { name: 'Jenis rambu' })).toContainText('Batas kecepatan')
     // 75 lalu 65: tetap jauh di atas batas jalan, tidak ada truk live yang jadi overspeed
-    await page.getByLabel('Batas speed (km/jam)').fill('75')
+    await page.getByLabel('Batas kecepatan (km/jam)').fill('75')
     await page.getByLabel('Teks', { exact: true }).fill('E2E batas 75')
     await page.getByRole('button', { name: 'Simpan' }).click()
     await expect(page.getByText(/disimpan/).first()).toBeVisible()
-    const item = page.getByRole('button', { name: /Batas speed 75/ })
+    const item = page.getByRole('button', { name: /Batas kecepatan 75/ })
     await expect(item).toBeVisible()
     await expect.poll(() => signLabelsAt(page, km1, 17), { timeout: 15_000 }).toContain('E2E batas 75')
     await item.click()
-    await page.getByLabel('Batas speed (km/jam)').fill('65')
+    await page.getByLabel('Batas kecepatan (km/jam)').fill('65')
     await page.getByRole('button', { name: 'Simpan' }).click()
-    await expect(page.getByRole('button', { name: /Batas speed 65/ })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /Batas kecepatan 65/ })).toBeVisible({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Hapus rambu' }).click()
-    await confirmDialog(page, /^Hapus rambu Batas speed 65/, 'Hapus rambu')
-    await expect(page.getByRole('button', { name: /Batas speed 65/ })).toHaveCount(0, { timeout: 15_000 })
+    await confirmDialog(page, /^Hapus rambu Batas kecepatan 65/, 'Hapus rambu')
+    await expect(page.getByRole('button', { name: /Batas kecepatan 65/ })).toHaveCount(0, { timeout: 15_000 })
   })
 
   test('Rambu: akses safety ditolak, Site Editor View tanpa tombol tambah', async ({ page }) => {
@@ -695,7 +695,7 @@ test.describe('Import DXF', () => {
     await page.getByRole('button', { name: 'Pratinjau' }).click()
     const rows = page.getByRole('table', { name: 'Baris' }).locator('tbody tr')
     await expect(rows).toHaveCount(14)
-    await expect(page.getByText('Lebih dari 30 m dari road')).toHaveCount(1)
+    await expect(page.getByText('Lebih dari 30 m dari jalan')).toHaveCount(1)
     await expect(page.getByText('Blok belum dipetakan')).toHaveCount(1)
     await expect
       .poll(() =>

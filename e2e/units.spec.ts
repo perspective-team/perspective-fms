@@ -45,7 +45,7 @@ test('daftar unit: 35 baris, cari, chip, buka detail', async ({ page }) => {
 
 test('diam saat operasi: tiap baris punya alasan diam', async ({ page }) => {
   await openUnits(page)
-  const chip = page.getByRole('button', { name: /^Diam saat operasi/ })
+  const chip = page.getByRole('button', { name: /^Berhenti pada saat status Operasi/ })
   await chip.click()
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(rows(page).first().or(page.getByText('Tidak ada unit yang cocok'))).toBeVisible()
@@ -77,7 +77,7 @@ test('detail: kolom kiri, tab, peta mini ke Site Monitor', async ({ page }) => {
   await page.goto('/units/DT-103')
   await expect(page.getByRole('heading', { name: 'DT-103', level: 1 })).toBeVisible()
   const tabs = page.getByRole('tab')
-  await expect(tabs).toHaveText(['Kinerja', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
+  await expect(tabs).toHaveText(['Performance', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
   const live = page.getByRole('region', { name: 'Keadaan DT-103 sekarang' })
   await expect(live.getByText('HM saat breakdown terakhir', { exact: true })).toBeVisible()
 
@@ -137,7 +137,7 @@ test('tab kinerja dan fuel tampil tanpa error', async ({ page }) => {
 
   await page.goto('/units/DZ-01?tab=kinerja')
   await expect(panel.getByText('PA', { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('Antri muat')).toHaveCount(0)
+  await expect(page.getByText('Antre muat')).toHaveCount(0)
 })
 
 test('tab keselamatan dan perawatan tampil tanpa error', async ({ page }) => {

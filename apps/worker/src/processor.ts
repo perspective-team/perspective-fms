@@ -582,7 +582,7 @@ export class Processor {
         unitId: u.id,
         title: `${u.id} idle lebih dari ${this.ctx.rules.idle.min_minutes} menit`,
         message:
-          'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.',
+          'Mesin hidup tanpa bergerak di luar area kerja. Fuel terbuang selama idle tercatat di laporan Fuel.',
         locationLabel: loc.label,
         lon: t.lon,
         lat: t.lat,
@@ -604,7 +604,7 @@ export class Processor {
         type: 'fuel_anomaly',
         severity: 'warning',
         unitId: u.id,
-        title: `Sensor BBM ${u.id} janggal`,
+        title: `Sensor fuel ${u.id} janggal`,
         message:
           'Aliran balik hampir sama dengan aliran masuk saat unit bekerja. Cek flow meter, kemungkinan dimanipulasi.',
         targetRoles: ['dispatcher', 'maintenance'],
@@ -1318,7 +1318,7 @@ export class Processor {
           unitId: u.id,
           refTable: 'refuel_event',
           refId: row?.id ?? null,
-          title: `Selisih BBM ${u.id}: ${dev.toFixed(1).replace('.', ',')}%`,
+          title: `Selisih fuel ${u.id}: ${dev.toFixed(1).replace('.', ',')}%`,
           message: `Isi ulang ${e.liters} L, terbakar menurut flow meter ${Math.round(consumed ?? 0)} L sejak isi sebelumnya.`,
           locationLabel: 'Fuel Station',
           lon: e.lon,

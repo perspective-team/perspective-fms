@@ -133,7 +133,7 @@ export function FuelView() {
       <PageHeader
         title={tr('Fuel')}
         description={tr(
-          'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.',
+          'Data dari flow meter di jalur masuk & balik mesin, tanpa melubangi tangki. Fuel terpakai = aliran masuk dikurangi aliran balik.',
         )}
         actions={<PeriodRange value={period} onChange={setPeriod} />}
       />

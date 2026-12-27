@@ -271,10 +271,10 @@ async function assignTarget(
   if (!place.fleetId)
     throw Errors.conflict(tr('{0} belum punya fleet. Pindahkan ke fleet dulu.', input.unitId))
   const area = await dumpingArea(input.dumpGeofenceId ?? '')
-  if (!area) throw Errors.notFound(tr('Area dumping'))
+  if (!area) throw Errors.notFound(tr('Dumping point'))
   if (!area.isActive || !area.nodeId)
     throw Errors.conflict(
-      tr('{0} tidak aktif atau belum tersambung jalan. Pilih area dumping lain.', area.name),
+      tr('{0} tidak aktif atau belum tersambung jalan. Pilih dumping point lain.', area.name),
     )
   if (area.id === place.dumpGeofenceId)
     throw Errors.conflict(tr('{0} sudah dumping ke {1}.', input.unitId, area.name))

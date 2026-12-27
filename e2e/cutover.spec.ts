@@ -60,7 +60,7 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
 }) => {
   await login(page, 'dispatcher')
   await page.goto(s('/cutover'))
-  await expect(page.getByRole('heading', { name: 'Cutover shift' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: 'Koreksi & tutup shift' })).toBeVisible({ timeout: 60_000 })
   await oldestShift(page)
   const shift = await page.getByRole('combobox', { name: 'Shift' }).textContent()
   const night = /Malam/.test(shift ?? '')
@@ -89,7 +89,7 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
   })
 
   await page.getByRole('searchbox', { name: 'Cari unit, operator, atau lokasi' }).fill(UNIT)
-  await pickOption(page.getByRole('combobox', { name: 'Hitungan' }), 'Dihitung, dikoreksi')
+  await pickOption(page.getByRole('combobox', { name: 'Status ritase' }), 'Dihitung, dikoreksi')
   const row = page.getByRole('row').filter({ hasText: UNIT })
   await expect(row).toHaveCount(1)
 
@@ -102,10 +102,10 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
   })
 
   await test.step('batalkan: hilang dari hitungan, tercatat di riwayat koreksi', async () => {
-    await row.getByRole('button', { name: /^Batalkan ritase/ }).click()
+    await row.getByRole('button', { name: /^Jangan hitung ritase/ }).click()
     await reason(page).fill(REASON)
-    await page.getByRole('dialog').getByRole('button', { name: 'Batalkan ritase' }).click()
-    await expect(page.getByText('Ritase dibatalkan')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Jangan hitung' }).click()
+    await expect(page.getByText('Ritase tidak dihitung lagi')).toBeVisible()
     await page.getByRole('tab', { name: 'Riwayat koreksi' }).click()
     const change = page.getByRole('row').filter({ hasText: 'Ubah ritase' }).first()
     await expect(change).toContainText('Payload 41,5')
@@ -128,7 +128,9 @@ test('Cutover shift: tambah, ubah, batalkan ritase, tutup shift, admin membuka l
     const admin = await ctx.newPage()
     await login(admin, 'admin')
     await admin.goto(s('/cutover'))
-    await expect(admin.getByRole('heading', { name: 'Cutover shift' })).toBeVisible({ timeout: 60_000 })
+    await expect(admin.getByRole('heading', { name: 'Koreksi & tutup shift' })).toBeVisible({
+      timeout: 60_000,
+    })
     await oldestShift(admin)
     await admin.getByRole('button', { name: 'Buka lagi' }).click()
     await reason(admin).fill(REASON)

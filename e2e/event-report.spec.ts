@@ -53,7 +53,7 @@ for (const vp of VIEWPORTS) {
         const sheet = page.getByRole('dialog', { name: 'Laporan Event' })
         // Lapor breakdown sebaris dengan Lanjut operasi: kelihatan tanpa gulir (feedback 14 Nov)
         await expect(sheet.getByRole('button', { name: 'Lapor breakdown' })).toBeInViewport()
-        await expect(sheet.getByRole('button', { name: /Standby due to Ready/ })).toBeVisible()
+        await expect(sheet.getByRole('button', { name: /Standby, unit siap/ })).toBeVisible()
         // S01 Hujan disematkan: tombol pertama di bagian Standby
         await expect(sheet.getByRole('button', { name: /Hujan/ }).first()).toContainText('Disematkan')
         await noHorizontalOverflow(page)

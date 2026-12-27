@@ -76,7 +76,7 @@ export function TripsTable({
     },
     { key: 'loadName', label: tr('Front loading'), cell: (t) => t.loadName ?? '-' },
     { key: 'dumpName', label: tr('Dumping'), cell: (t) => t.dumpName ?? '-' },
-    { key: 'status', label: tr('Hitungan'), cell: (t) => <TripStatus trip={t} /> },
+    { key: 'status', label: tr('Status ritase'), cell: (t) => <TripStatus trip={t} /> },
   ]
   const filters = useMemo((): Filter<Trip>[] => {
     const units = [...new Set(trips.map((t) => t.unitId))].sort()
@@ -95,12 +95,12 @@ export function TripsTable({
           ]),
       {
         key: 'status',
-        label: tr('Hitungan'),
+        label: tr('Status ritase'),
         all: tr('Semua ritase'),
         options: [
           { value: 'valid', label: tr('Dihitung') },
           { value: 'manual', label: tr('Dihitung, dikoreksi') },
-          { value: 'suspect', label: tr('Perlu dicek atau dibatalkan') },
+          { value: 'suspect', label: tr('Perlu dicek atau tidak dihitung') },
         ],
         match: (t: Trip, v: string) => t.status === v,
       },
@@ -145,7 +145,7 @@ export function TripsTable({
                     <Button
                       variant="outline"
                       size="icon-sm"
-                      aria-label={tr('Batalkan ritase {0} jam {1}', t.unitId, fmtTime(t.dumpEndAt))}
+                      aria-label={tr('Jangan hitung ritase {0} jam {1}', t.unitId, fmtTime(t.dumpEndAt))}
                       onClick={() => setOpen({ kind: 'status', trip: t })}
                     >
                       <Ban aria-hidden />

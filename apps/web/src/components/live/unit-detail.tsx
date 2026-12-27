@@ -54,10 +54,10 @@ function Row({
 function FuelLevelRow({ unitId }: { unitId: string }) {
   const pct = useUnits((s) => s.units[unitId]?.fuel)
   const liters = useUnits((s) => s.units[unitId]?.fuelL)
-  if (pct == null) return <Row label={tr('Level BBM')}>-</Row>
+  if (pct == null) return <Row label={tr('Level fuel')}>-</Row>
   const low = pct < FUEL_LOW_PCT
   return (
-    <Row label={tr('Level BBM')}>
+    <Row label={tr('Level fuel')}>
       <span className={cn(low && 'font-semibold text-st-delay')}>
         {low ? `${tr('Rendah')} ` : null}
         {fmtPct(pct / 100)}

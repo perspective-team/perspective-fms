@@ -208,8 +208,8 @@ try {
           await sleep(300)
         }
       }
-      // P2H lolos = Standby S06: kartu Arahan penugasan, lalu Mulai kerja
-      await t.getByRole('region', { name: 'Arahan penugasan' }).waitFor({ timeout: 30_000 })
+      // P2H lolos = Standby S06: kartu Penugasan, lalu Mulai kerja
+      await t.getByRole('region', { name: 'Penugasan' }).waitFor({ timeout: 30_000 })
       await settle(t, 4000)
       await dismiss()
       await step('17', () => shot(t, '17', 'tablet-assignment'))

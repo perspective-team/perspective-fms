@@ -247,7 +247,7 @@ export function AlertsView() {
           icon={Bell}
           title={filter === 'open' ? tr('Tidak ada alert terbuka') : tr('Belum ada alert di periode ini')}
           description={tr(
-            'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.',
+            'Breakdown dari tablet, overspeed, anomali fuel, dan pelanggaran zona akan muncul di sini begitu terjadi.',
           )}
         />
       ) : items.length === 0 ? (
@@ -595,7 +595,7 @@ function PayloadRows({ type, payload }: { type: AlertType; payload: Record<strin
     return (
       <>
         <div>
-          <dt className="text-label text-ink-2">{tr('Speed tertinggi')}</dt>
+          <dt className="text-label text-ink-2">{tr('Kecepatan tertinggi')}</dt>
           <dd className="tabular font-semibold text-sev-serious">
             {tr('{0} km/jam', fmtNumber(n('maxSpeedKmh')))}
           </dd>

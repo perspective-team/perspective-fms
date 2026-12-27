@@ -20,7 +20,7 @@ test('control room offline: papan Dispatch yang sudah tampil tidak diganti layar
   await expect.poll(() => failedCalls).toBeGreaterThanOrEqual(3)
   await page.waitForTimeout(1_000)
   await expect(board).toBeVisible()
-  await expect(page.getByText('Data belum bisa dimuat')).toHaveCount(0)
+  await expect(page.getByText('Data gagal dimuat')).toHaveCount(0)
   await expect(page.getByRole('banner').getByText('Terputus', { exact: true })).toBeVisible()
   await page.context().setOffline(false)
   await expect(page.getByRole('banner').getByText('Live', { exact: true })).toBeVisible()

@@ -74,7 +74,7 @@ test.describe
       const fleetName = `${E2E_FLEET_PREFIX}${Date.now()}`
       await page.getByLabel('Nama fleet').fill(fleetName)
       await page.getByRole('radio', { name: 'Area Front EX-05' }).check()
-      await expect(page.getByText('Titik muat di Area Front EX-05.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Front loading di Area Front EX-05.', { exact: false })).toBeVisible()
       await expect(page.getByRole('radio', { name: 'Area Front EX-02' })).toBeDisabled()
       await pickOption(page.getByRole('combobox', { name: 'Material' }), 'Batubara')
       await page.getByRole('radio', { name: 'Area Disposal ROM' }).check()

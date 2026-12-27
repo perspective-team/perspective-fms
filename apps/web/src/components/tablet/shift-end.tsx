@@ -461,7 +461,7 @@ export function ShiftEndSheet({
         ) : failed(q) ? (
           closed ? null : (
             <ErrorState
-              title={tr('Ringkasan shift belum bisa dimuat')}
+              title={tr('Ringkasan shift gagal dimuat')}
               message={q.error.message}
               onRetry={() => void q.refetch()}
             />

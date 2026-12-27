@@ -67,20 +67,20 @@ test(`${UNIT}: laporan saat putus menunggu di antrean, lalu terkirim sekali sesu
   // pesan cepat boleh menunggu, pesan ketikan tidak
   await page.getByRole('button', { name: /^Chat/ }).click()
   await expect(page.getByLabel('Tulis pesan')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Antri lama di loading' }).click()
+  await page.getByRole('button', { name: 'Antre lama di loading' }).click()
   await expect(page.getByRole('dialog').getByText('Belum terkirim', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Tutup' }).click()
   await expect(bar).toContainText('Belum terkirim (1)')
 
   await page.getByRole('button', { name: 'Laporan Event' }).click()
-  await page.getByRole('button', { name: 'Isi BBM' }).first().click()
+  await page.getByRole('button', { name: 'Isi fuel' }).first().click()
   await expect(bar).toContainText('Belum terkirim (2)')
 
   await context.setOffline(false)
   await expect(bar).toHaveCount(0, { timeout: 60_000 })
   await waitLive(page, 'delay')
   await page.getByRole('button', { name: /^Chat/ }).click()
-  await expect(page.getByRole('dialog').getByText('Antri lama di loading').first()).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Antre lama di loading').first()).toBeVisible()
   await expect(page.getByRole('dialog').getByText('Belum terkirim', { exact: true })).toHaveCount(0)
 })
 

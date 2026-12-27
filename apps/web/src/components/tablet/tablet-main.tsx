@@ -412,7 +412,7 @@ export function TabletMain({
           className="flex shrink-0 items-center gap-2 border-b border-st-breakdown bg-st-breakdown/15 px-4 py-2 text-section text-ink max-md:px-3 max-md:text-dense"
         >
           <WifiOff className="size-5 shrink-0" aria-hidden />
-          {tr('Koneksi putus sejak {0}. Speed dan posisi tidak live.', fmtTime(downSince))}
+          {tr('Koneksi putus sejak {0}. Kecepatan dan posisi tidak live.', fmtTime(downSince))}
         </p>
       ) : null}
       <QueueBar onOpen={() => setOverlay('queue')} />
@@ -831,8 +831,8 @@ function LoadIndicator({
         <span className={cn('truncate text-dense', loaded ? 'text-accent-ink' : 'text-ink-2')}>
           {loaded
             ? material
-              ? tr('Membawa {0} ke area disposal', material)
-              : tr('Menuju area disposal')
+              ? tr('Membawa {0} ke dumping point', material)
+              : tr('Menuju dumping point')
             : tr('Menuju front untuk dimuat')}
         </span>
       </span>
@@ -1124,7 +1124,7 @@ function EventReportSheet({
 
   if (group) {
     return (
-      <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
+      <Sheet title={tr('Idle: {0}', tr(group.label))} onClose={onClose}>
         <div className="flex flex-col gap-4 p-1.5">
           {/* key: jangan pakai ulang elemen tombol kuning "Lanjut operasi" (transisi warna kuning ke abu-abu) */}
           <Button
@@ -1194,7 +1194,7 @@ function EventReportSheet({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={tr('Cari: hujan, licin, BBM')}
+              placeholder={tr('Cari: hujan, licin, fuel')}
               aria-label={tr('Cari masalah')}
               className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
@@ -1306,7 +1306,7 @@ function IdleSection({
                 {g.short}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="text-title font-semibold text-ink">{g.label}</span>
+                <span className="text-title font-semibold text-ink">{tr(g.label)}</span>
                 <span className="text-dense text-ink-2">{tr('{0} masalah', count(g))}</span>
               </span>
               {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
@@ -1565,7 +1565,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
             <p className="rounded-control border border-st-delay/60 bg-st-delay/10 px-4 py-3 text-section text-ink">
               {connected
                 ? tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')
-                : tr('Tanpa koneksi cuma pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.')}
+                : tr('Tanpa koneksi hanya pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.')}
             </p>
           ) : (
             <form

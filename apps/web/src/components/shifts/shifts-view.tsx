@@ -152,7 +152,7 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
         </>
       ) : (
         <ErrorState
-          message={tr('Jadwal shift belum bisa dibaca. Muat ulang halaman.')}
+          message={tr('Jadwal shift gagal dibaca. Muat ulang halaman.')}
           onRetry={() => q.refetch()}
         />
       )}

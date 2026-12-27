@@ -123,7 +123,7 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
         <LoadingRows rows={8} />
       ) : failed(list) ? (
         <ErrorState
-          title={tr('Daftar operator belum bisa dimuat')}
+          title={tr('Daftar operator gagal dimuat')}
           message={list.error.message}
           onRetry={() => void list.refetch()}
         />

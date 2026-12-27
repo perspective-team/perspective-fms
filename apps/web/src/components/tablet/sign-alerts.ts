@@ -77,7 +77,7 @@ export function routeLimitDrops(
 
 /** Judul toast batas speed otomatis: "Batas speed 20 km/jam dalam 200 m" (jarak dibulatkan 10 m). */
 export function limitToastTitle(limit: number, distM: number): string {
-  return tr('Batas speed {0} km/jam dalam {1} m', limit, fmtNumber(Math.round(distM / 10) * 10))
+  return tr('Batas kecepatan {0} km/jam dalam {1} m', limit, fmtNumber(Math.round(distM / 10) * 10))
 }
 
 /**

@@ -206,7 +206,7 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
         <LoadingRows rows={10} />
       ) : failed(query) ? (
         <ErrorState
-          title={tr('Log aktivitas belum bisa dimuat')}
+          title={tr('Log aktivitas gagal dimuat')}
           message={query.error.message}
           onRetry={() => void query.refetch()}
         />

@@ -56,7 +56,7 @@ export function SitesView() {
       ) : query.isPending || query.isError ? (
         // data lama tidak ditampilkan: lencana "Online" yang tidak diperbarui lagi menyesatkan
         <ErrorState
-          title={tr('Daftar site belum bisa dimuat')}
+          title={tr('Daftar site gagal dimuat')}
           message={lastError.current}
           onRetry={() => void query.refetch()}
         />

@@ -146,9 +146,9 @@ it('penuh atau tablet tidak bisa menyimpan: ditolak dan bilang, yang lama tidak 
 it('ditolak atau cuma dicatat: tetap tampil dengan alasannya, tidak dikirim lagi, hilang sesudah Mengerti', async () => {
   await standby()
   await flushQueue()
-  accept('recorded', 'Shift sudah ditutup control room. Cuma jadi catatan.')
+  accept('recorded', 'Shift sudah ditutup control room. Hanya jadi catatan.')
   expect(await flushQueue()).toBe('empty')
-  expect(loadQueue()).toMatchObject([{ rejected: 'Shift sudah ditutup control room. Cuma jadi catatan.' }])
+  expect(loadQueue()).toMatchObject([{ rejected: 'Shift sudah ditutup control room. Hanya jadi catatan.' }])
   expect(toasts.some(([kind]) => kind === 'success')).toBe(false)
   calls.length = 0
   await flushQueue()

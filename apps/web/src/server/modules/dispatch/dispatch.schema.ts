@@ -32,7 +32,7 @@ export const createOrderSchema = z
     path: ['fleetId'],
   })
   .refine((o) => !(o.kind === 'next_dump' || o.kind === 'dump_now') || o.dumpGeofenceId, {
-    message: 'Pilih area dumping tujuan',
+    message: 'Pilih dumping point tujuan',
     path: ['dumpGeofenceId'],
   })
   .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, {

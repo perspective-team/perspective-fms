@@ -38,15 +38,15 @@ type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
-  loading: (n) => tr('Area front: {0}', n),
-  dumping: (n) => tr('Processor: {0}', n),
-  speed_zone: (n) => tr('Zona batas speed: {0}', n),
+  loading: (n) => tr('Front loading: {0}', n),
+  dumping: (n) => tr('Dumping point: {0}', n),
+  speed_zone: (n) => tr('Zona batas kecepatan: {0}', n),
 }
 const ZONE_TYPE: Record<string, () => string> = {
   restricted: () => tr('Area terlarang'),
-  loading: () => tr('Area front'),
-  dumping: () => tr('Processor'),
-  speed_zone: () => tr('Zona batas speed'),
+  loading: () => tr('Front loading'),
+  dumping: () => tr('Dumping point'),
+  speed_zone: () => tr('Zona batas kecepatan'),
 }
 
 /** Kiriman tertunda dicoba lagi tiap sekian selama halaman terbuka. */

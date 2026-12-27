@@ -761,7 +761,7 @@ export async function startWork(
     throw startWorkError('ALREADY_OPERATING', tr('Unit sudah Operasi.'))
   }
   if ((await assignmentFor(db(), t.unitId)).kind === 'none') {
-    throw startWorkError('NO_ASSIGNMENT', tr('Belum ada penugasan. Tunggu arahan dispatcher.'))
+    throw startWorkError('NO_ASSIGNMENT', tr('Belum ada penugasan. Tunggu dispatcher.'))
   }
   const at = queuedAt ?? (await siteNow())
   const ack = queuedAt ? null : await recordAssignmentAck({ ...t, at })

@@ -26,7 +26,7 @@ const MF_TEXT = localized(
   localized(
     localized({
       over: 'kelebihan truk',
-      under: 'gantung (kurang truk)',
+      under: 'kekurangan truk',
       balanced: 'seimbang',
       idle: 'tidak aktif',
     } as const),
@@ -170,7 +170,7 @@ export function FleetPanel({
                 {g.fleet?.active ? (
                   <p className="tabular text-label text-ink-3">
                     {tr(
-                      '{0} truk, antri {1} mnt/rit, {2} rit',
+                      '{0} truk, antre {1} mnt/rit, {2} rit',
                       g.fleet.trucks.length,
                       fmtNumber(g.fleet.queueMin, 1),
                       fmtNumber(g.fleet.ritase),

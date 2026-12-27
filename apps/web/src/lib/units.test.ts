@@ -130,7 +130,7 @@ describe('stopReason', () => {
     expect(stopReason({ st: 'operating', spd: 0, act: 'hauling' })).toBe('unknown')
     expect(stopReason({ st: 'operating', spd: 0, act: 'idle' })).toBe('unknown')
     expect(stopReason({ st: 'operating', spd: 0, act: null })).toBe('unknown')
-    expect(stopLabel('unknown')).toBe('Diam tanpa alasan')
+    expect(stopLabel('unknown')).toBe('Berhenti tanpa alasan')
     expect(stopLabel('delay')).toBeNull()
     expect(stopLabel('queue_load')).toBe('Queue loading')
   })

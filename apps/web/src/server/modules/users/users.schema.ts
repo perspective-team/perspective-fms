@@ -31,7 +31,7 @@ export const createUserSchema = z
   )
   .refine(
     (u) => new Set(u.grants.map((g) => g.siteId)).size === u.grants.length,
-    'Satu site cuma boleh dipilih sekali',
+    'Satu site hanya boleh dipilih sekali',
   )
 export type CreateUserInput = z.infer<typeof createUserSchema>
 

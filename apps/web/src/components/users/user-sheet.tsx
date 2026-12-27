@@ -99,7 +99,7 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
       title: tr('Cabut akses {0} di {1}?', user.fullName, site.name),
       message: stuckOff
         ? tr(
-            'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+            'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi setelah orangnya mengganti password.',
           )
         : tr('Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.'),
       confirmLabel: tr('Cabut akses'),
@@ -118,7 +118,7 @@ function UserPanel({ data, user, save, saving }: Props & { user: UserAdminRow })
         ? tr('Akun ini akan membuka semua site dengan role itu. Akses per site tidak dipakai lagi.')
         : user.mustChangePassword
           ? tr(
-              'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.',
+              'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi setelah orangnya mengganti password.',
             )
           : tr('Akses akun ini di semua site ikut nonaktif. Aktifkan lagi satu per satu di site yang perlu.'),
       confirmLabel: value ? tr('Beri role') : tr('Cabut role'),

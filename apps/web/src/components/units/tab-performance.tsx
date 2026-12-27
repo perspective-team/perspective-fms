@@ -30,10 +30,10 @@ function phaseRows(d: UnitPerformance): [string, number | null][] {
   const p = d.phases
   if (!p) return []
   return [
-    [tr('Antri muat'), p.queueLoadS],
+    [tr('Antre muat'), p.queueLoadS],
     [tr('Muat'), p.loadS],
     [tr('Angkut'), p.haulS],
-    [tr('Antri buang'), p.queueDumpS],
+    [tr('Antre buang'), p.queueDumpS],
     [tr('Buang'), p.dumpS],
     [tr('Kembali'), p.returnS],
   ]
@@ -96,7 +96,7 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Per
   if (failed(q) || !d)
     return (
       <ErrorState
-        message={q.error?.message ?? tr('Data kinerja gagal dimuat')}
+        message={q.error?.message ?? tr('Data performance gagal dimuat')}
         onRetry={() => void q.refetch()}
       />
     )

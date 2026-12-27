@@ -8,7 +8,6 @@ export const EN: Record<string, string> = {
   // laporan hauling internal/eksternal + plan bulanan
   '{0}, plan {1}': '{0}, plan {1}',
   Performance: 'Performance',
-  Performa: 'Performance',
   'Plan vs aktual, pencapaian per jam, dan pareto kendala':
     'Plan vs actual, hourly achievement, and constraint Pareto',
   'KPI shift berjalan: produksi, ketersediaan alat, dan fuel':
@@ -132,7 +131,6 @@ export const EN: Record<string, string> = {
   // menu & kerangka
   Kamera: 'Cameras',
   Komunikasi: 'Communication',
-  BBM: 'Fuel',
   'Site Monitor': 'Site Monitor',
   Ringkasan: 'Overview',
   'Produksi & Ritase': 'Production & Trips',
@@ -193,7 +191,7 @@ export const EN: Record<string, string> = {
   'Buka Fleet Update': 'Open Fleet Update',
   '{0} shift selesai, {1}': '{0} shift ended, {1}',
   Keluar: 'Log out',
-  'Data belum bisa dimuat': 'Data could not be loaded',
+  'Data gagal dimuat': 'Data could not be loaded',
   Bahasa: 'Language',
   'Coba lagi': 'Try again',
   'Memuat data': 'Loading data',
@@ -234,14 +232,13 @@ export const EN: Record<string, string> = {
     'Click a geofence in the list or on the map to see its details.',
   'Pilih rute di daftar untuk melihat jalurnya.': 'Pick a route in the list to see its path.',
   Front: 'Front',
-  Processor: 'Processor',
-  'Kotak antrian': 'Queue box',
+  'Kotak antrean': 'Queue box',
   'Patok STA': 'STA marker',
   'Lihat peta site, geofence, jalan, dan rambu': 'View the site map, geofences, roads, and signs',
   'Ubah geofence, jalan, STA, rambu, dan rute': 'Edit geofences, roads, STA, signs, and routes',
   'Papan breakdown dan perbaikan unit': 'Breakdown board and unit repairs',
   'Produksi, ritase, dan cycle time': 'Production, trips, and cycle time',
-  'Pemakaian BBM, isi BBM, dan anomali': 'Fuel usage, refuelling, and anomalies',
+  'Pemakaian fuel, isi fuel, dan anomali': 'Fuel usage, refuelling, and anomalies',
   'Overspeed dan pembinaan operator': 'Overspeed and operator coaching',
   'Putar ulang jejak unit': 'Replay unit tracks',
   'Laporan harian dan export Excel': 'Daily reports and Excel export',
@@ -272,7 +269,7 @@ export const EN: Record<string, string> = {
     '{0} was just changed by another user. Reload, then redo your change.',
 
   // role yang cuma melihat (server/auth/session.ts)
-  'Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.':
+  'Role Owner hanya bisa melihat. Minta admin kalau ada data yang perlu diubah.':
     'The Owner role is view only. Ask an admin if any data needs to change.',
 
   // role buatan sendiri (modul access, components/access/role-dialog.tsx)
@@ -317,7 +314,7 @@ export const EN: Record<string, string> = {
   Akses: 'Access',
   'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':
     'Choose which menus each role may open. Changes apply right away to everyone who is signed in.',
-  'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.':
+  'Hanya Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.':
     'Only central admins and developers can change the menus of each role, because it applies to every site.',
   Menu: 'Menu',
   '{0} pengguna': 'Users: {0}',
@@ -379,7 +376,7 @@ export const EN: Record<string, string> = {
   'Masuk cepat dimatikan': 'Quick login is turned off',
   'Masuk cepat menyala. Siapa pun yang tahu alamat ini bisa masuk memakai akun demo.':
     'Quick login is on. Anyone who knows this address can log in with a demo account.',
-  'Tombol akun demo di halaman masuk, untuk semua site. Mati = akun demo tidak bisa masuk. Cuma terlihat oleh developer.':
+  'Tombol akun demo di halaman masuk, untuk semua site. Mati = akun demo tidak bisa masuk. Hanya terlihat oleh developer.':
     'Demo account buttons on the login page, for all sites. Off = demo accounts cannot log in. Only developers see this.',
   'Matikan masuk cepat?': 'Turn off quick login?',
   'Akun demo yang sedang masuk akan keluar.': 'Demo accounts that are logged in will be logged out.',
@@ -451,7 +448,7 @@ export const EN: Record<string, string> = {
   '30 hari': '30 days',
   'Tidak ada alert terbuka': 'No open alerts',
   'Belum ada alert di periode ini': 'No alerts in this period',
-  'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.':
+  'Breakdown dari tablet, overspeed, anomali fuel, dan pelanggaran zona akan muncul di sini begitu terjadi.':
     'Breakdowns from tablets, overspeed, fuel anomalies, and zone violations appear here as soon as they happen.',
   Waktu: 'Time',
   Tingkat: 'Severity',
@@ -474,7 +471,7 @@ export const EN: Record<string, string> = {
   'Tambah catatan penanganan': 'Add a handling note',
   Catat: 'Save note',
   'oleh {0}': 'by {0}',
-  'Speed tertinggi': 'Top speed',
+  'Kecepatan tertinggi': 'Top speed',
   '{0} km/jam': '{0} km/h',
   Batas: 'Limit',
   'Isi ulang': 'Refuel',
@@ -713,7 +710,7 @@ export const EN: Record<string, string> = {
   'Ctrl+Shift+D untuk buka/tutup': 'Ctrl+Shift+D to open/close',
   'Tutup Demo Panel': 'Close Demo Panel',
   Simulasi: 'Simulation',
-  'Impor histori': 'History import',
+  'Import histori': 'History import',
   'Unit support': 'Support unit',
   Lanjutkan: 'Resume',
   Jeda: 'Pause',
@@ -751,7 +748,7 @@ export const EN: Record<string, string> = {
     'A fleet can have at most {0} haulers, counting those already on their way to it ({1}).',
   'Satu fleet maksimal 200 hauler.': 'A fleet can have at most 200 haulers.',
   'Batas hauler per fleet': 'Hauler limit per fleet',
-  'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Cuma terlihat oleh developer.':
+  'Berlaku saat fleet dibuat, diubah, diimport, atau diaktifkan, sedangkan memindahkan satu truk selalu boleh. Fleet yang sudah melebihi batas tidak berubah. Hanya terlihat oleh developer.':
     'Applies when a fleet is created, edited, imported, or activated, while moving a single truck is always allowed. Fleets already above the limit stay as they are. Visible to developers only.',
   'Hauler maksimal': 'Maximum haulers',
   'Isi angka {0} sampai {1}': 'Enter a number from {0} to {1}',
@@ -786,10 +783,10 @@ export const EN: Record<string, string> = {
   Dumping: 'Dumping',
   'Travel empty': 'Travel empty',
   'Kelebihan truk': 'Too many trucks',
-  'Gantung (kurang truk)': 'Underloaded (short of trucks)',
+  'Kekurangan truk': 'Underloaded (short of trucks)',
   Seimbang: 'Balanced',
   'Tanpa truk': 'No trucks',
-  'Antri {0} mnt/rit': 'Queue {0} min/trip',
+  'Antre {0} mnt/rit': 'Queue {0} min/trip',
   'Aktifkan fleet': 'Activate fleet',
   'Geser truk ke sini untuk mulai.': 'Drag a truck here to start.',
   'Nonaktifkan fleet': 'Deactivate fleet',
@@ -803,7 +800,7 @@ export const EN: Record<string, string> = {
   'Menunggu perintah': 'Waiting for orders',
   'Standby, menunggu perintah': 'Standby, waiting for orders',
   'Lanjut kerja': 'Resume work',
-  'Isi BBM di Fuel Station': 'Refuel at the Fuel Station',
+  'Isi fuel di Fuel Station': 'Refuel at the Fuel Station',
   'Ke Workshop': 'Go to Workshop',
   'Status perintah': 'Order status',
   'Belum ada perintah 2 jam terakhir. Perintah dari papan ini akan tercatat di sini.':
@@ -811,19 +808,19 @@ export const EN: Record<string, string> = {
   Perintah: 'Order',
   Respon: 'Response',
   'Belum diterima {0}': 'Not accepted for {0}',
-  'tanpa assignment': 'unassigned',
+  'tanpa penugasan': 'unassigned',
   'Pindahkan {0} ke {1}': 'Move {0} to {1}',
   'Rute baru: {0} ke {1}. Berlaku setelah buang berikutnya.':
     'New route: {0} to {1}. Applies after the next dump.',
   'Truk merapat ke parkir dan standby.': 'Truck moves to the parking area and stands by.',
-  Antri: 'Queue',
+  Antre: 'Queue',
   Produksi: 'Production',
   '/jam': '/h',
   'Kirim perintah': 'Send order',
   'Aktifkan {0}': 'Activate {0}',
-  '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa assignment.':
+  '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa penugasan.':
     '{0} starts {1}, dumps at {2}. Select trucks from the unassigned list.',
-  'Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.':
+  'Tidak ada truk tanpa penugasan. Pindahkan truk dari fleet lain lewat papan.':
     'No unassigned trucks. Move trucks from another fleet on the board.',
 
   // geofence & rute
@@ -866,9 +863,9 @@ export const EN: Record<string, string> = {
   'Geser titik untuk mengubah bentuk, seret sudut kotak untuk mengubah ukuran, lalu Simpan':
     'Drag points to reshape, drag a box corner to resize, then Save',
   'Isi nama minimal 3 huruf.': 'Enter a name of at least 3 letters.',
-  'Zona speed wajib punya batas speed.': 'A speed zone must have a speed limit.',
+  'Zona batas kecepatan wajib punya batas kecepatan.': 'A speed zone must have a speed limit.',
   'Request material wajib punya material.': 'A material request must have a material.',
-  'Batas speed 5 sampai 80 km/jam.': 'Speed limit 5 to 80 km/h.',
+  'Batas kecepatan 5 sampai 80 km/jam.': 'Speed limit 5 to 80 km/h.',
   'Bentuk belum tertutup. Klik titik pertama untuk menutup.':
     'The shape is not closed. Click the first point to close it.',
   'Garis bentuk saling silang. Geser titik sampai tidak menyilang.':
@@ -878,9 +875,9 @@ export const EN: Record<string, string> = {
   ', luas {0} ha': ', area {0} ha',
   Nama: 'Name',
   ', opsional': ', optional',
-  'Batas speed (km/jam){0}': 'Speed limit (km/h){0}',
+  'Batas kecepatan (km/jam){0}': 'Speed limit (km/h){0}',
   'Contoh 20': 'For example 20',
-  'Ikut batas road': 'Follow road limit',
+  'Ikut batas jalan': 'Follow road limit',
   'Tidak ditentukan': 'Not specified',
   'Excavator terkait': 'Related excavator',
   'Tidak ada': 'None',
@@ -903,29 +900,29 @@ export const EN: Record<string, string> = {
   'Loading point': 'Loading point',
   'Loading point {0}': 'Loading point {0}',
   'Dumping point {0}': 'Dumping point {0}',
-  'Loading point dengan kotak antrian': 'Loading point with queue box',
-  'Dumping point dengan kotak antrian': 'Dumping point with queue box',
+  'Loading point dengan kotak antrean': 'Loading point with queue box',
+  'Dumping point dengan kotak antrean': 'Dumping point with queue box',
   'Loading point satu grup': 'Loading point group',
   'Dumping point satu grup': 'Dumping point group',
-  'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak antrian kuning di road masuknya dibuat otomatis saat disimpan.':
+  'Klik di jalan tempat truk berhenti. Lingkaran langsung jadi, kotak antrean kuning di jalan masuknya dibuat otomatis saat disimpan.':
     'Click on the road where trucks stop. The circle appears at once, and the yellow queue box on its entry road is created on save.',
-  'Klik di road tempat truk berhenti': 'Click on the road where trucks stop',
+  'Klik di jalan tempat truk berhenti': 'Click on the road where trucks stop',
   'Persimpangan selalu tampil sebagai titik persimpangan, tanpa pilihan warna.':
     'Intersections always show as an intersection dot, with no color choice.',
-  'Disposal dengan kotak antrian': 'Disposal with queue box',
+  'Disposal dengan kotak antrean': 'Disposal with queue box',
   'Disposal satu paket': 'Disposal package',
-  'Klik di ujung road masuk disposal. Lingkaran processor langsung jadi, kotak antrian di road masuknya dibuat otomatis saat disimpan.':
+  'Klik di ujung jalan masuk disposal. Lingkaran dumping point langsung jadi, kotak antrean di jalan masuknya dibuat otomatis saat disimpan.':
     'Click at the end of the road into the disposal. The processor circle appears at once, and the queue box on its entry road is created on save.',
-  'Klik di ujung road masuk disposal': 'Click at the end of the road into the disposal',
+  'Klik di ujung jalan masuk disposal': 'Click at the end of the road into the disposal',
   'Area Disposal {0}': 'Disposal Area {0}',
-  'Kotak antrian dibuat otomatis di road yang masuk ke area ini saat disimpan.':
+  'Kotak antrean dibuat otomatis di jalan yang masuk ke area ini saat disimpan.':
     'The queue box is created on the road into this area when you save.',
-  'Ujung road ikut digeser': 'Move the road end too',
-  'Titik muat/buang di dalam area pindah bersama area. Matikan kalau cuma mau memindah area.':
+  'Ujung jalan ikut digeser': 'Move the road end too',
+  'Titik loading dan dumping di dalam area pindah bersama area. Matikan kalau hanya mau memindah area.':
     'The load/dump point inside the area moves with it. Turn off to move only the area.',
-  'Road dikembalikan': 'Road restored',
-  'Titik road digeser': 'Road point moved',
-  'Gagal mengubah road': 'Could not change the road',
+  'Jalan dikembalikan': 'Road restored',
+  'Titik jalan digeser': 'Road point moved',
+  'Gagal mengubah jalan': 'Could not change the road',
   'Seret titik putih di garis untuk menggeser engsel road, klik kanan titik untuk menghapusnya.':
     'Drag a white dot on the line to move a road bend, right-click a dot to delete it.',
   'Ruas {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menyimpan.':
@@ -943,21 +940,21 @@ export const EN: Record<string, string> = {
   'Way point {0} dibuat': 'Way point {0} created',
   'Gagal membuat way point': 'Could not create the way point',
   'Gagal mengganti warna way point': 'Could not change the way point color',
-  'Klik di garis road untuk menaruh way point.': 'Click on a road line to place the way point.',
+  'Klik di garis jalan untuk menaruh way point.': 'Click on a road line to place the way point.',
   'Ruas dipecah di titik itu. Esc batal.': 'The segment is split there. Esc to cancel.',
-  'Klik di garis road untuk menaruh way point. Ruas dipecah di titik itu.':
+  'Klik di garis jalan untuk menaruh way point. Ruas dipecah di titik itu.':
     'Click on a road line to place the way point. The segment is split there.',
   'Warna way point': 'Way point color',
   'Seret titik way point di peta untuk menggeser. Ruas yang menempel dan rute ikut dihitung ulang.':
     'Drag the way point on the map to move it. Connected segments and routes are recalculated.',
   'Sudah ada simpul {0} di dekat titik ini. Klik lebih jauh dari simpul itu.':
     'Node {0} is already near this point. Click further from that node.',
-  'Way point harus di atas road. Klik di garis road, maksimal 25 m darinya.':
+  'Way point harus di atas jalan. Klik di garis jalan, maksimal 25 m darinya.':
     'A way point must be on a road. Click on the road line, at most 25 m from it.',
   'Titik ini terlalu dekat ujung ruas {0}. Klik lebih ke tengah ruas.':
     'This point is too close to the end of segment {0}. Click closer to the middle of the segment.',
   'Pindah dan kirim perintah': 'Move and send orders',
-  'Simpul road': 'Road node',
+  'Simpul jalan': 'Road node',
   'Simpul {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menggeser.':
     'Node {0} is used by active fleet route {1}. The route is recalculated too. Confirm before moving it.',
   'Gambar bebas': 'Free draw',
@@ -967,19 +964,19 @@ export const EN: Record<string, string> = {
   'Lepas untuk menutup bentuk': 'Release to close the shape',
   'Tekan lalu gores di peta. Lepas untuk menutup bentuknya.':
     'Press and draw on the map. Release to close the shape.',
-  'Area muat darurat, tanpa kotak antrian': 'Emergency loading area, without a queue box',
-  'Request material cuma untuk processor. Ganti tipe area dulu.':
+  'Area muat darurat, tanpa kotak antrean': 'Emergency loading area, without a queue box',
+  'Request material hanya untuk dumping point. Ganti tipe area dulu.':
     'A material request is only for a processor. Change the area type first.',
   'Request material wajib punya material. Pilih material dulu.':
     'A material request must have a material. Pick a material first.',
   'Geser titik di peta': 'Drag points on the map',
   'Ubah bentuk': 'Edit shape',
-  'Terhubung ke road di {0}': 'Connected to the road at {0}',
-  'Belum terhubung ke road. Perluas area sampai menutupi titik road tempat truk berhenti.':
+  'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
+  'Belum terhubung ke jalan. Perluas area sampai menutupi titik jalan tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road point where trucks stop.',
   'Titik henti truk': 'Truck stop point',
   'Otomatis ({0})': 'Automatic ({0})',
-  'Otomatis (titik road terdekat)': 'Automatic (nearest road point)',
+  'Otomatis (titik jalan terdekat)': 'Automatic (nearest road point)',
   '{0} {1}, di dalam area': '{0} {1}, inside the area',
   '{0} {1}, {2} m dari area': '{0} {1}, {2} m from the area',
   'Truk berhenti di sini untuk muat atau buang. Rute fleet aktif ikut dihitung ulang saat disimpan.':
@@ -1022,18 +1019,18 @@ export const EN: Record<string, string> = {
     'Material is empty. Enter a material code, e.g. COAL.',
   'Material {0} tidak dikenal. Pakai kode dari sheet Petunjuk.':
     'Material {0} is unknown. Use a code from the Petunjuk sheet.',
-  'Kolom Titik buang kosong. Isi ID atau nama titik buang.':
+  'Kolom Dumping point kosong. Isi ID atau nama dumping point.':
     'Dump point is empty. Enter the dump point ID or name.',
-  'Titik buang {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
+  'Dumping point {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
     'Dump point {0} is unknown. Use an ID or name from the Petunjuk sheet.',
   'Truk {0} tidak dikenal. Pakai kode dari sheet Petunjuk.':
     'Truck {0} is unknown. Use a code from the Petunjuk sheet.',
   'Kolom Aktif diisi Ya atau Tidak.': 'The Aktif column takes Ya or Tidak.',
   'Isi sheet Fleet mulai baris 2, satu baris satu fleet (maksimal {0}).':
     'Fill the Fleet sheet from row 2, one row per fleet (at most {0}).',
-  'Excavator: kode alat muat, mis. EX-05. Titik muat ikut area front excavator itu.':
+  'Excavator: kode alat muat, mis. EX-05. Front loading ikut front loading excavator itu.':
     'Excavator: loader code, e.g. EX-05. The loading point follows that excavator front area.',
-  'Material: kode atau nama material. Titik buang: ID atau nama area Processor.':
+  'Material: kode atau nama material. Dumping point: ID atau nama dumping point.':
     'Material: material code or name. Titik buang: ID or name of the Processor area.',
   'Truk: kode dump truck dipisah koma, boleh kosong. Aktif: Ya atau Tidak (kosong = Ya).':
     'Truk: dump truck codes separated by commas, may be empty. Aktif: Ya or Tidak (empty = Ya).',
@@ -1043,18 +1040,18 @@ export const EN: Record<string, string> = {
     'Example: Fleet EX-05 | EX-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya',
   'Pilih file Excel dulu.': 'Pick an Excel file first.',
   'File lebih dari 2 MB.': 'The file is larger than 2 MB.',
-  '{0} sudah dipakai baris {1}. Satu truk cuma boleh di satu fleet.':
+  '{0} sudah dipakai baris {1}. Satu truk hanya boleh di satu fleet.':
     '{0} is already used in row {1}. A truck can only be in one fleet.',
   'Baris {0} tidak valid: {1} Pratinjau ulang lalu import.':
     'Row {0} is invalid: {1} Preview again, then import.',
   'Hitung ulang rute fleet?': 'Recalculate fleet routes?',
-  'Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.':
+  'Titik henti hanya untuk front loading atau dumping point. Ganti tipe area dulu.':
     'A stop point is only for a front area or processor. Change the area type first.',
-  'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik road di dalam atau dekat area.':
+  'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik jalan di dalam atau dekat area.':
     'Point {0} does not exist or is more than 20 m from the area. Pick a road point inside or near the area.',
-  'Titik {0} tidak tersambung lewat road ke pasangan fleet aktif {1}. Pilih titik lain.':
+  'Titik {0} tidak tersambung lewat jalan ke pasangan fleet aktif {1}. Pilih titik lain.':
     'Point {0} is not connected by road to the other end of active fleet {1}. Pick another point.',
-  'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.':
+  'Area ini dipakai fleet aktif {0} dan harus punya titik henti di jalan. Perluas area sampai mencakup simpul jalan.':
     'This area is used by active fleet {0} and needs a stop point on the road. Enlarge the area until it covers a road node.',
   'Rute {0} ikut dihitung ulang dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
     'Route {0} will be recalculated and up to {1} trucks get a new order. Confirm before saving.',
@@ -1065,19 +1062,18 @@ export const EN: Record<string, string> = {
   Menyimpan: 'Saving',
   Simpan: 'Save',
   Hapus: 'Delete',
-  'Area front': 'Front area',
-  'Zona speed': 'Speed zone',
+  'Zona batas kecepatan': 'Speed zone',
   'Area kerja': 'Work area',
   'Area kerja: {0}': 'Work area: {0}',
-  'Belum punya kotak antrian': 'No queue box yet',
-  'Punya kotak antrian (antri) di road masuk': 'Has a destination (queue) box on the access road',
-  'Buat ulang dari road masuk': 'Rebuild from access road',
-  'Gambar kotak antrian': 'Draw queue box',
-  'Kotak antrian baru': 'New queue box',
-  'Antrian {0}': 'Queue {0}',
-  '{0} dibuat ulang dari road masuk': '{0} rebuilt from the access road',
-  'Gagal membuat ulang kotak antrian': 'Could not rebuild the queue box',
-  'Belum ada road yang memotong area ini. Gambar kotak antrian manual.':
+  'Belum punya kotak antrean': 'No queue box yet',
+  'Punya kotak antrean (antre) di jalan masuk': 'Has a destination (queue) box on the access road',
+  'Buat ulang dari jalan masuk': 'Rebuild from access road',
+  'Gambar kotak antrean': 'Draw queue box',
+  'Kotak antrean baru': 'New queue box',
+  'Antrean {0}': 'Queue {0}',
+  '{0} dibuat ulang dari jalan masuk': '{0} rebuilt from the access road',
+  'Gagal membuat ulang kotak antrean': 'Could not rebuild the queue box',
+  'Belum ada jalan yang memotong area ini. Gambar kotak antrean manual.':
     'No road crosses this area yet. Draw the queue box manually.',
   Fasilitas: 'Facility',
   Angkut: 'Hauling',
@@ -1090,7 +1086,7 @@ export const EN: Record<string, string> = {
   'Klik titik lain untuk menambah waypoint': 'Click another point to add a waypoint',
   'Rute baru': 'New route',
   'Belum ada rute': 'No routes yet',
-  'Buat rute baru dari titik di jaringan road.': 'Create a new route from points on the road network.',
+  'Buat rute baru dari titik di jaringan jalan.': 'Create a new route from points on the road network.',
   'Klik titik di peta': 'Click a point on the map',
   'Belum dipilih': 'Not selected',
   'Hapus {0}': 'Delete {0}',
@@ -1101,7 +1097,7 @@ export const EN: Record<string, string> = {
   'Isi nama rute minimal 3 huruf.': 'Enter a route name of at least 3 letters.',
   'Pilih titik asal dan tujuan di peta.': 'Select the origin and destination points on the map.',
   'Rute tidak bisa dihitung': 'Route could not be calculated',
-  'Sistem mencari jalur tercepat lewat jaringan road.':
+  'Sistem mencari jalur tercepat lewat jaringan jalan.':
     'The system finds the fastest path through the road network.',
   'Contoh: Pit Utara ke Workshop lewat J2': 'Example: Pit Utara to Workshop via J2',
   Asal: 'Origin',
@@ -1135,7 +1131,7 @@ export const EN: Record<string, string> = {
   'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.':
     'No events since this page opened. Completed trips, alerts, and units entering or leaving work areas appear here.',
   'kelebihan truk': 'too many trucks',
-  'gantung (kurang truk)': 'underloaded (short of trucks)',
+  'kekurangan truk': 'underloaded (short of trucks)',
   'tidak aktif': 'inactive',
   ', ke {0}': ', to {0}',
   Armada: 'Fleet',
@@ -1155,7 +1151,7 @@ export const EN: Record<string, string> = {
   'Belum ada kejadian dengan prioritas ini. Pilih Semua untuk melihat semua kejadian.':
     'No events with this priority yet. Choose All to see every event.',
   'Match factor: {0}': 'Match factor: {0}',
-  '{0} truk, antri {1} mnt/rit, {2} rit': '{0} trucks, queue {1} min/trip, {2} trips',
+  '{0} truk, antre {1} mnt/rit, {2} rit': '{0} trucks, queue {1} min/trip, {2} trips',
   'Fleet tidak aktif': 'Fleet inactive',
   'Belum ada data': 'No data yet',
   'Menunggu KPI shift dari server. Angka muncul dalam beberapa detik.':
@@ -1168,7 +1164,7 @@ export const EN: Record<string, string> = {
     'Map data or the unit list could not be loaded. Check the server connection, then reload the page.',
   'Geofence (muat, buang, zona)': 'Geofences (loading, dumping, zones)',
   'Nama area': 'Area names',
-  'Jalan & batas speed': 'Roads & speed limits',
+  'Jalan & batas kecepatan': 'Roads & speed limits',
   'Patok KM': 'KM markers',
   Kontur: 'Contours',
   'Jenjang pit & disposal': 'Pit & disposal benches',
@@ -1187,7 +1183,7 @@ export const EN: Record<string, string> = {
   'Lingkaran merah berkedip: breakdown. Lingkaran oranye: overspeed.':
     'Blinking red circle: breakdown. Orange circle: overspeed.',
   'Area di peta': 'Areas on the map',
-  'Biru: area muat. Ungu: area buang.': 'Blue: loading area. Purple: dumping area.',
+  'Biru: front loading. Ungu: dumping point.': 'Blue: loading area. Purple: dumping area.',
   'Garis kuning putus-putus: zona batas kecepatan.': 'Dashed yellow line: speed limit zone.',
   'Garis miring merah: area terlarang.': 'Red diagonal lines: restricted area.',
   'Tampilkan seluruh site': 'Show the whole site',
@@ -1198,7 +1194,6 @@ export const EN: Record<string, string> = {
   'Tutup semua notifikasi ({0})': 'Close all notifications ({0})',
   'Fleet {0}': 'Fleet {0}',
   Aktivitas: 'Activity',
-  Speed: 'Speed',
   '{0} / {1} km/jam': '{0} / {1} km/h',
   'Belum ada data live dari unit ini. Data muncul begitu GPS unit mengirim posisi.':
     'No live data from this unit yet. Data appears once the unit GPS sends a position.',
@@ -1217,7 +1212,7 @@ export const EN: Record<string, string> = {
   'Kembali ke unit saya': 'Back to my unit',
   'L/jam': 'L/h',
   'Fuel shift ini': 'Fuel this shift',
-  'Level BBM': 'Fuel level',
+  'Level fuel': 'Fuel level',
   Rendah: 'Low',
   'Overspeed shift': 'Shift overspeed',
   'Data terakhir': 'Last data',
@@ -1248,12 +1243,12 @@ export const EN: Record<string, string> = {
   'Izin alat': 'Equipment permit',
   'Berlaku sampai': 'Valid until',
   ' (segera habis)': ' (expiring soon)',
-  'Batas speed (km/jam)': 'Speed limit (km/h)',
-  'Batas speed {0}': 'Speed limit {0}',
+  'Batas kecepatan (km/jam)': 'Speed limit (km/h)',
+  'Batas kecepatan {0}': 'Speed limit {0}',
   Segmen: 'Segment',
   Jenis: 'Type',
   Lebar: 'Width',
-  'Batas speed': 'Speed limit',
+  'Batas kecepatan': 'Speed limit',
   Kode: 'Code',
   // Master Data CRUD + kotak cari (feedback 22, 25)
   'Unit, operator, material, geofence, jalan, kode delay, dan pesan cepat. Data profil simulator operator tidak pernah ditampilkan.':
@@ -1303,7 +1298,7 @@ export const EN: Record<string, string> = {
   'PIN tablet': 'Tablet PIN',
   '4 sampai 6 angka, dipakai login di tablet.': '4 to 6 digits, used to log in on the tablet.',
   'Kosongkan kalau PIN tidak diganti.': 'Leave empty to keep the current PIN.',
-  'Awalan F, R, P masuk grup Idle di tablet (Front, Road, Disposal).':
+  'Awalan F, R, P masuk grup Idle di tablet (Front, Jalan, Disposal).':
     'Prefixes F, R, P go into the Idle groups on the tablet (Front, Road, Disposal).',
   Arah: 'Direction',
   'Boleh pakai isian {loader}, {lokasi}, atau {jam}.': 'You can use the fields {loader}, {lokasi}, or {jam}.',
@@ -1359,7 +1354,7 @@ export const EN: Record<string, string> = {
   'Minimal 3 huruf. Mekanik yang menentukan kategorinya.':
     'At least 3 letters. The mechanic sets the category.',
   'Kirim laporan breakdown': 'Send breakdown report',
-  'Cari: hujan, licin, BBM': 'Search: rain, slippery, fuel',
+  'Cari: hujan, licin, fuel': 'Search: rain, slippery, fuel',
   'Cari masalah': 'Search problems',
   '{0} alasan cocok': '{0} matching reasons',
   'Tidak ada yang cocok. Coba kata lain, atau tekan Lapor breakdown kalau unit rusak.':
@@ -1371,8 +1366,8 @@ export const EN: Record<string, string> = {
   'Gagal keluar. Cek sinyal lalu coba lagi.': 'Could not leave. Check the signal and try again.',
   'Kerja sudah dimulai: keluar dari unit lewat Shift selesai.':
     'Work has started: leave the unit through End of shift.',
-  'Membawa {0} ke area disposal': 'Hauling {0} to the disposal area',
-  'Menuju area disposal': 'Heading to the disposal area',
+  'Membawa {0} ke dumping point': 'Hauling {0} to the disposal area',
+  'Menuju dumping point': 'Heading to the disposal area',
   'Menuju front untuk dimuat': 'Heading to the front to load',
   'Menuju {0}': 'To {0}',
   'Perbaikan {0} selesai. Silakan login lagi.': 'Repair of {0} finished. Please log in again.',
@@ -1391,7 +1386,7 @@ export const EN: Record<string, string> = {
   'Belum ada jejak di rentang ini': 'No trail in this range',
   'Jejak GPS disimpan tiap 5 detik. Pilih rentang lain atau unit lain, maksimal 24 jam.':
     'GPS trails are saved every 5 seconds. Select another range or unit, at most 24 hours.',
-  'Rentang playback harus diisi, akhir sesudah awal, maksimal 24 jam':
+  'Rentang playback harus diisi, akhir setelah awal, maksimal 24 jam':
     'Playback range is required, end after start, at most 24 hours',
   Putar: 'Play',
   'Posisi waktu playback': 'Playback time position',
@@ -1399,7 +1394,7 @@ export const EN: Record<string, string> = {
   // laporan: BBM
   '{0} L/jam': '{0} L/h',
   Standar: 'Standard',
-  'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.':
+  'Data dari flow meter di jalur masuk & balik mesin, tanpa melubangi tangki. Fuel terpakai = aliran masuk dikurangi aliran balik.':
     'Data from flow meters on the engine supply and return lines, with no tank drilling. Fuel burned = supply flow minus return flow.',
   'Data fuel gagal dimuat': 'Fuel data failed to load',
   '{0}, target {1}': '{0}, target {1}',
@@ -1427,9 +1422,9 @@ export const EN: Record<string, string> = {
   // laporan: ringkasan & produksi
   '{0} dari target {1} {2}': '{0} of target {1} {2}',
   '{0} mnt': '{0} min',
-  'Antri muat': 'Queue to load',
+  'Antre muat': 'Queue to load',
   Muat: 'Loading',
-  'Antri buang': 'Queue to dump',
+  'Antre buang': 'Queue to dump',
   Buang: 'Dumping',
   Ritase: 'Trips',
   Operasi: 'Operating',
@@ -1476,11 +1471,11 @@ export const EN: Record<string, string> = {
   'Data produksi gagal dimuat': 'Production data failed to load',
   'Ritase per unit': 'Trips by unit',
   'Belum ada ritase di periode ini': 'No trips in this period',
-  'Ritase akan muncul begitu truk selesai buang dan keluar area disposal.':
+  'Ritase akan muncul begitu truk selesai buang dan keluar dumping point.':
     'Trips appear once a truck finishes dumping and leaves the disposal area.',
   'Payload rata-rata': 'Average payload',
   'CT rata-rata (mnt)': 'Average CT (min)',
-  'Antri (mnt)': 'Queue (min)',
+  'Antre (mnt)': 'Queue (min)',
   'Rit/jam': 'Trips/h',
   'Produktivitas excavator': 'Excavator productivity',
   'Jam kerja': 'Working hours',
@@ -1490,7 +1485,7 @@ export const EN: Record<string, string> = {
     'Excluded from production totals until a supervisor reviews them.',
   'Tidak ada ritase janggal di periode ini.': 'No suspect trips in this period.',
   'Ritase {0}': 'Trips {0}',
-  'Setiap baris = satu ritase dari geofence muat sampai keluar area disposal.':
+  'Setiap baris = satu ritase dari geofence muat sampai keluar dumping point.':
     'Each row = one trip from the loading geofence until leaving the disposal area.',
   'Selesai buang': 'Dump finished',
   'Produksi harian': 'Daily production',
@@ -1504,11 +1499,11 @@ export const EN: Record<string, string> = {
   'Periode {0}': 'Period {0}',
   'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal':
     'Custom period is at most 92 days, and the end date cannot be before the start date',
-  'Jam akhir harus sesudah jam awal, maksimal 92 hari': 'End time must be after start time, at most 92 days',
+  'Jam akhir harus setelah jam awal, maksimal 92 hari': 'End time must be after start time, at most 92 days',
   'Tanggal & jam': 'Date & time',
   Sampai: 'To',
   'Isi tanggal dan jam': 'Fill in the date and time',
-  'Jam akhir harus sesudah jam awal': 'End time must be after start time',
+  'Jam akhir harus setelah jam awal': 'End time must be after start time',
   'Rentang tanggal': 'Date range',
   'Laporan telat sampai, status unit tidak diubah jadi Breakdown. Control room dapat peringatan, kabari juga lewat radio.':
     'The report arrived late, so the unit was not set to Breakdown. The control room got a warning, also tell them by radio.',
@@ -1516,12 +1511,12 @@ export const EN: Record<string, string> = {
   'Build {0}': 'Built {0}',
   'Bulan ini': 'This month',
   'Waktu awal tidak boleh di masa depan': 'Start time cannot be in the future',
-  'Waktu akhir harus sesudah waktu awal': 'End time must be after start time',
+  'Waktu akhir harus setelah waktu awal': 'End time must be after start time',
   'Rentang maksimal {0}': 'Range is at most {0}',
   '{0} hari': '{0} days',
   'Tanggal {0}': 'Date {0}',
   'Jam {0}': 'Time {0}',
-  'Waktu akhir harus sesudah waktu awal, maksimal 92 hari':
+  'Waktu akhir harus setelah waktu awal, maksimal 92 hari':
     'End time must be after start time, at most 92 days',
   Terapkan: 'Apply',
   'Tidak ada data': 'No data',
@@ -1554,7 +1549,7 @@ export const EN: Record<string, string> = {
   Skor: 'Score',
   'Kejadian overspeed': 'Overspeed events',
   '{0} kejadian, {1}': '{0} events, {1}',
-  'Speed / batas': 'Speed / limit',
+  'Kecepatan / batas': 'Speed / limit',
   Durasi: 'Duration',
   'Tindak lanjut': 'Follow-up',
   '/ {0} km/jam': '/ {0} km/h',
@@ -1580,15 +1575,15 @@ export const EN: Record<string, string> = {
   'Bagian aturan alert': 'Alert rule sections',
   'Cek isian': 'Check input',
   Diubah: 'Changed',
-  'Kapan unit dianggap melanggar batas speed jalan atau zona.':
+  'Kapan unit dianggap melanggar batas kecepatan jalan atau zona.':
     'When a unit counts as breaking a road or zone speed limit.',
   Toleransi: 'Tolerance',
-  'Speed di atas batas + toleransi baru dihitung pelanggaran.':
+  'Kecepatan di atas batas + toleransi baru dihitung pelanggaran.':
     'Only speed above the limit plus tolerance counts as a violation.',
   'Durasi minimum': 'Minimum duration',
   'Lebih singkat dari ini tidak dicatat (mis. lonjakan GPS).':
     'Anything shorter is not recorded (e.g. GPS spikes).',
-  'Mesin hidup tapi unit diam, di luar area front, disposal, dan fasilitas.':
+  'Mesin hidup tapi unit diam, di luar front loading, disposal, dan fasilitas.':
     'Engine on but unit not moving, outside front, disposal, and facility areas.',
   'Ambang idle': 'Idle threshold',
   'Alert idle muncul setelah diam selama ini.': 'The idle alert appears after this long without moving.',
@@ -1793,10 +1788,9 @@ export const EN: Record<string, string> = {
   Zona: 'Zone',
   'Breakdown: {0}': 'Breakdown: {0}',
   'Area terlarang: {0}': 'Restricted area: {0}',
-  'Area front: {0}': 'Front area: {0}',
-  'Processor: {0}': 'Processor: {0}',
-  'Zona batas speed: {0}': 'Speed limit zone: {0}',
-  'Zona batas speed': 'Speed limit zone',
+  'Front loading: {0}': 'Front area: {0}',
+  'Dumping point: {0}': 'Processor: {0}',
+  'Zona batas kecepatan: {0}': 'Speed limit zone: {0}',
   'Perintah selesai': 'Order completed',
   'Perintah dibatalkan': 'Order cancelled',
   'Ritase ke-{0} tercatat': 'Trip {0} recorded',
@@ -1827,12 +1821,12 @@ export const EN: Record<string, string> = {
   'Pesan: {0}': 'Message: {0}',
   'Masih ada laporan yang belum terkirim. Tunggu sinyal, lalu coba lagi.':
     'Some reports are not sent yet. Wait for a signal, then try again.',
-  'Tanpa koneksi cuma pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.':
+  'Tanpa koneksi hanya pesan cepat yang bisa dipakai, dikirim saat sinyal kembali.':
     'Without a connection only quick messages work. They are sent when the signal is back.',
   'Laporan operator sebelumnya': 'Reports from the previous operator',
   'Laporan ini tidak diterima control room. Sampaikan lewat radio kalau masih perlu.':
     'The control room did not accept these reports. Use the radio if they still matter.',
-  'Belum ada koneksi. Login bisa sesudah laporan ini terkirim.':
+  'Belum ada koneksi. Login bisa setelah laporan ini terkirim.':
     'No connection yet. You can log in once these reports are sent.',
   'Server belum bisa memproses laporan ini. Coba lagi sebentar lagi.':
     'The server cannot process these reports yet. Try again shortly.',
@@ -1847,15 +1841,15 @@ export const EN: Record<string, string> = {
     "This report belongs to another operator's session, so it was not sent.",
   'Sesi sudah berakhir sebelum ini terkirim. Control room tidak menerimanya.':
     'The session ended before this was sent. The control room did not receive it.',
-  'Sesi sudah ditutup sebelum ini terkirim. Cuma jadi catatan, control room tidak menerimanya.':
+  'Sesi sudah ditutup sebelum ini terkirim. Hanya jadi catatan, control room tidak menerimanya.':
     'The session was closed before this was sent. It is only kept as a record, the control room did not receive it.',
-  'Shift sudah ditutup control room. Cuma jadi catatan.':
+  'Shift sudah ditutup control room. Hanya jadi catatan.':
     'The control room already closed the shift. It is only kept as a record.',
-  'Status unit sudah diubah lagi sesudah ini. Cuma jadi catatan, cek status sekarang.':
+  'Status unit sudah diubah lagi setelah ini. Hanya jadi catatan, cek status sekarang.':
     'The unit status changed after this. It is only kept as a record, check the current status.',
-  'Mulai kerja cuma bisa saat ada koneksi.': 'Work can only be started with a connection.',
+  'Mulai kerja hanya bisa saat ada koneksi.': 'Work can only be started with a connection.',
   'Status yang lebih baru sudah berlaku.': 'A newer status already applies.',
-  'Koneksi putus sejak {0}. Speed dan posisi tidak live.':
+  'Koneksi putus sejak {0}. Kecepatan dan posisi tidak live.':
     'Connection lost since {0}. Speed and position are not live.',
   'Shift ini {0} / {1}': 'This shift {0} / {1}',
   'Shift ini {0}': 'This shift {0}',
@@ -1886,7 +1880,7 @@ export const EN: Record<string, string> = {
   'Standby di tempat aman{0}.': 'Stand by in a safe place{0}.',
   'Lanjut kerja, kondisi aman.': 'Resume work, conditions are safe.',
   'Merapat ke Workshop.': 'Go to the Workshop.',
-  'Isi BBM sekarang di Fuel Station.': 'Refuel now at the Fuel Station.',
+  'Isi fuel sekarang di Fuel Station.': 'Refuel now at the Fuel Station.',
   'dari control room': 'from the control room',
   'Ikuti rute {0}. Garis rute sudah di peta.': 'Follow route {0}. The route line is on the map.',
   'titik yang ditandai di peta': 'the point marked on the map',
@@ -1912,7 +1906,7 @@ export const EN: Record<string, string> = {
   'event,': 'events,',
   terbuka: 'open',
   sampai: 'to',
-  'truk, antri': 'trucks, queue',
+  'truk, antre': 'trucks, queue',
   'mnt/rit,': 'min/trip,',
   'mnt/rit': 'min/trip',
 
@@ -1992,10 +1986,10 @@ export const EN: Record<string, string> = {
     'The polygon is not closed. Close the shape by clicking the first point',
   'Nama minimal 3 huruf': 'Name needs at least 3 letters',
   'Excavator tidak valid': 'Invalid excavator',
-  'Zona speed wajib punya batas speed': 'A speed zone must have a speed limit',
+  'Zona batas kecepatan wajib punya batas kecepatan': 'A speed zone must have a speed limit',
   'Tidak ada yang diubah': 'Nothing was changed',
   'Isi lon dan lat sekaligus': 'Fill in lon and lat together',
-  'Ujung road di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.':
+  'Ujung jalan di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.':
     'The road end at point {0} moves with the area and is used by active fleet route {1}. Confirm before saving.',
   'Target request material harus angka lebih dari 0, atau kosongkan.':
     'The material request target must be a number above 0, or leave it empty.',
@@ -2007,12 +2001,12 @@ export const EN: Record<string, string> = {
     'When reached, this area turns itself off. Leave empty to close it manually.',
   'Ditutup otomatis: target {0} tercapai.': 'Closed automatically: target {0} reached.',
   'Capaian {0} dari {1} ({2}%)': '{0} of {1} done ({2}%)',
-  'Target cuma untuk request material. Nyalakan Request material dulu.':
+  'Target hanya untuk request material. Nyalakan Request material dulu.':
     'A target is only for a material request. Turn on Material request first.',
-  'Target cuma untuk request material': 'A target is only for a material request',
+  'Target hanya untuk request material': 'A target is only for a material request',
   'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.':
     'Invalid geofence shape (its lines cross). Drag points until none cross.',
-  'Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.':
+  'Excavator terkait hanya untuk front loading. Kosongkan excavator atau ganti tipe.':
     'A related excavator is for front areas only. Clear the excavator or change the type.',
   'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.':
     'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
@@ -2020,44 +2014,41 @@ export const EN: Record<string, string> = {
   // Site Editor: jalan custom dan STA
   'Rambu & STA': 'Signs & STA',
   'Ruas {0} dipecah di titik sambungan': 'Segment {0} was split at the junction point',
-  'Gagal menyimpan road': 'Failed to save the road',
-  'Gagal menghapus road': 'Failed to delete the road',
-  'Klik untuk menambah titik road. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.':
+  'Gagal menyimpan jalan': 'Failed to save the road',
+  'Gagal menghapus jalan': 'Failed to delete the road',
+  'Klik untuk menambah titik jalan. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.':
     'Click to add road points. Ends snap to a node or segment within 25 m. Double click or Enter to finish.',
-  Road: 'Roads',
-  'Road baru': 'New road',
-  'Belum ada road': 'No roads yet',
-  'Gambar road baru dengan tombol di atas.': 'Draw a new road with the button above.',
+  'Jalan|road': 'Roads',
+  'Jalan baru': 'New road',
+  'Belum ada jalan': 'No roads yet',
+  'Gambar jalan baru dengan tombol di atas.': 'Draw a new road with the button above.',
   ', editor': ', editor',
-  'Isi nama road.': 'Fill in the road name.',
-  'Lebar road 4 sampai 60 m.': 'Road width is 4 to 60 m.',
-  'Gambar road': 'Draw road',
+  'Isi nama jalan.': 'Fill in the road name.',
+  'Lebar jalan 4 sampai 60 m.': 'Road width is 4 to 60 m.',
+  'Gambar jalan': 'Draw road',
   '{0} titik': '{0} points',
-  'Pilih road': 'Pick a road',
+  'Pilih jalan': 'Pick a road',
   'Klik ruas di daftar untuk melihat detailnya.': 'Click a segment in the list to see its details.',
-  'Klik ruas di daftar untuk mengubah, atau gambar road baru.':
+  'Klik ruas di daftar untuk mengubah, atau gambar jalan baru.':
     'Click a segment in the list to edit it, or draw a new road.',
-  'Kode road': 'Road code',
-  'Nama road': 'Road name',
-  'Lokasi road': 'Road',
+  'Kode jalan': 'Road code',
   Editor: 'Editor',
   Site: 'Site',
-  '{0} titik, ujung menempel ke road saat disimpan': '{0} points, ends snap to roads when saved',
+  '{0} titik, ujung menempel ke jalan saat disimpan': '{0} points, ends snap to roads when saved',
   'Lebar (m)': 'Width (m)',
   'Dua arah': 'Two way',
-  'Kalau nonaktif, road ini tidak dipakai untuk rute': 'When inactive, this road is not used for routes',
-  'Hapus road': 'Delete road',
+  'Kalau nonaktif, jalan ini tidak dipakai untuk rute': 'When inactive, this road is not used for routes',
   'Gagal menyimpan STA': 'Failed to save the STA',
   'Gagal menghapus STA': 'Failed to delete the STA',
-  'Klik di road untuk menaruh STA manual': 'Click on a road to place a manual STA',
+  'Klik di jalan untuk menaruh STA manual': 'Click on a road to place a manual STA',
   'Tambah STA': 'Add STA',
-  'STA otomatis tiap 50 m per road tampil di peta. Di sini STA manual.':
+  'STA otomatis tiap 50 m per jalan tampil di peta. Di sini STA manual.':
     'Automatic STA every 50 m per road shows on the map. Manual STA are listed here.',
   'Belum ada STA manual': 'No manual STA yet',
   'STA manual dibuat di Site Editor.': 'Manual STA are made in the Site Editor.',
   'Belum ada STA manual. Tambah dengan tombol di atas.': 'No manual STA yet. Add one with the button above.',
   'STA manual baru': 'New manual STA',
-  'Titik menempel ke road terdekat (maks 30 m) saat disimpan':
+  'Titik menempel ke jalan terdekat (maks 30 m) saat disimpan':
     'The point snaps to the nearest road (max 30 m) when saved',
   'Label STA': 'STA label',
   'Kosong = STA di posisi itu': 'Empty = STA at that position',
@@ -2070,22 +2061,22 @@ export const EN: Record<string, string> = {
   'Ramp disposal': 'Dump ramp',
   'ID ruas tidak valid': 'Invalid segment ID',
   'ID STA tidak valid': 'Invalid STA ID',
-  'Titik STA lebih dari 30 m dari road. Klik lebih dekat ke road.':
+  'Titik STA lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
     'The STA point is more than 30 m from a road. Click closer to the road.',
-  'Kode road 2 sampai 16 huruf/angka/strip, mis. JC-01':
+  'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01':
     'Road code is 2 to 16 letters, digits or dashes, e.g. JC-01',
-  'Kode road {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
-  'Road terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
+  'Kode jalan {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
+  'Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
     'The road is too short (minimum 20 m). Add a point further away.',
-  'Kedua ujung road menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.':
+  'Kedua ujung jalan menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.':
     'Both road ends snap to the same node or segment. Move one of the ends.',
   'Ruas {0} dipakai rute fleet aktif {1}. Ubah fleet di Setting fleet dulu.':
     'Segment {0} is used by the route of active fleet {1}. Change the fleet in Fleet setting first.',
-  'Road bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
+  'Jalan bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
     'Built-in site roads cannot be deleted. Deactivate it if unused.',
   'Ruas ini sudah pernah dipakai rute, jadi disimpan sebagai riwayat. Nonaktifkan saja.':
     'This segment has been used by a route, so it is kept as history. Deactivate it instead.',
-  'Ruas {0} satu-satunya road ke {1}. Buat road pengganti dulu.':
+  'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.':
     'Segment {0} is the only road to {1}. Build an alternative road first.',
   'Rute ini melewati ruas nonaktif {0}. Aktifkan ruasnya atau buat rute baru.':
     'This route passes inactive segment {0}. Activate the segment or make a new route.',
@@ -2093,24 +2084,24 @@ export const EN: Record<string, string> = {
     'Built-in site map geofences cannot be deleted. Deactivate it if unused.',
   'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.':
     'This geofence already has trip or unit entry history. Deactivate it instead.',
-  'Kotak antrian wajib punya area kerja': 'A queue box must belong to a work area',
-  'Kotak antrian cuma untuk area front atau processor. Pilih area kerja dulu.':
+  'Kotak antrean wajib punya area kerja': 'A queue box must belong to a work area',
+  'Kotak antrean hanya untuk front loading atau dumping point. Pilih area kerja dulu.':
     'Queue boxes are for front or processor areas only. Pick a work area first.',
-  'Area ini sudah punya kotak antrian. Ubah bentuknya atau buat ulang dari road masuk.':
+  'Area ini sudah punya kotak antrean. Ubah bentuknya atau buat ulang dari jalan masuk.':
     'This area already has a queue box. Reshape it or rebuild it from the access road.',
-  'Kotak antrian habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.':
+  'Kotak antrean habis tertimpa area kerja. Gambar kotak di jalan masuk, di luar area.':
     'The queue box is fully covered by the work area. Draw it on the access road, outside the area.',
-  'Kotak antrian lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.':
+  'Kotak antrean lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.':
     'The queue box is more than 30 m from its work area. Move it until it touches the area.',
-  'Kotak antrian menimpa area kerja lain. Perkecil atau geser kotak.':
+  'Kotak antrean menimpa area kerja lain. Perkecil atau geser kotak.':
     'The queue box overlaps another work area. Shrink or move it.',
-  'Kotak antrian ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.':
+  'Kotak antrean ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.':
     'The queue box moved with the area and now overlaps {0}. Move the area less or edit the box first.',
-  'Tipe, area kerja, material, dan excavator kotak antrian tidak bisa diubah.':
+  'Tipe, area kerja, material, dan excavator kotak antrean tidak bisa diubah.':
     'The type, work area, material, and excavator of a queue box cannot be changed.',
-  'Kotak antrian ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.':
+  'Kotak antrean ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari jalan masuk atau ubah bentuknya.':
     'A queue box belongs to its work area and cannot be deleted on its own. Rebuild it from the access road or reshape it.',
-  'Belum ada road yang memotong batas area ini. Gambar kotak antrian manual.':
+  'Belum ada jalan yang memotong batas area ini. Gambar kotak antrean manual.':
     'No road crosses this area boundary yet. Draw the queue box manually.',
   '{0}, periode {1}': '{0}, period {1}',
   'Hari ini, {0}': 'Today, {0}',
@@ -2126,7 +2117,7 @@ export const EN: Record<string, string> = {
   Aktual: 'Actual',
   Capaian: 'Achievement',
   'Per fleet': 'By fleet',
-  'Antri muat (mnt)': 'Queue to load (min)',
+  'Antre muat (mnt)': 'Queue to load (min)',
   'Harian 30 hari': 'Daily, 30 days',
   'Perlu dicek': 'Needs review',
   Alasan: 'Reason',
@@ -2219,7 +2210,7 @@ export const EN: Record<string, string> = {
     'After the shift ends, the unit stays in Breakdown and the tablet returns to the login screen.',
   'Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.':
     'After the shift ends, the unit goes to Standby and the tablet returns to the login screen.',
-  'Ringkasan shift belum bisa dimuat': 'The shift summary could not be loaded',
+  'Ringkasan shift gagal dimuat': 'The shift summary could not be loaded',
   'HM akhir (jam)': 'End hour meter (hours)',
   'Menutup shift': 'Closing shift',
   'Ya, HM sudah benar': 'Yes, the HM is correct',
@@ -2262,8 +2253,7 @@ export const EN: Record<string, string> = {
     'From {0} {1}: Day Shift {2} to {3}, Night Shift {3} to {2}.',
   'Atur jam mulai Shift Siang, Shift Malam, dan ISHOMA. Perubahan berlaku mulai shift berikutnya lewat satu shift transisi, shift yang sedang berjalan dan data lama tidak berubah.':
     'Set the start times of Day Shift, Night Shift, and ISHOMA. Changes take effect from the next shift through one transition shift; the running shift and past data stay the same.',
-  'Jadwal shift belum bisa dibaca. Muat ulang halaman.':
-    'The shift schedule could not be read. Reload the page.',
+  'Jadwal shift gagal dibaca. Muat ulang halaman.': 'The shift schedule could not be read. Reload the page.',
   'Jadwal sekarang': 'Current schedule',
   'Setelah diubah': 'After the change',
   Giliran: 'Rotation',
@@ -2321,16 +2311,15 @@ export const EN: Record<string, string> = {
   'Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.':
     'The unit is still broken down. Start work after the control room completes the repair.',
   'Unit sudah Operasi.': 'The unit is already operating.',
-  'Belum ada penugasan. Tunggu arahan dispatcher.': 'No assignment yet. Wait for dispatcher instructions.',
+  'Belum ada penugasan. Tunggu dispatcher.': 'No assignment yet. Wait for dispatcher instructions.',
   // kartu dan panel Arahan penugasan di tablet
-  'Arahan penugasan': 'Assignment',
   'Penugasan aktif': 'Current assignment',
   // modal konfirmasi Shift selesai
   'Selesaikan shift sekarang?': 'End the shift now?',
   Penugasan: 'Assignment',
   'Lapor kendala': 'Report a problem',
   'Kirim P2H': 'Send P2H',
-  'Menunggu arahan dispatcher': 'Waiting for dispatcher instructions',
+  'Menunggu penugasan dari dispatcher': 'Waiting for dispatcher instructions',
   'Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.':
     'This unit has no assignment yet. The dispatcher will send an order to this tablet.',
   '{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.':
@@ -2338,8 +2327,6 @@ export const EN: Record<string, string> = {
   'Unit tetap diam sampai Mulai kerja ditekan.': 'The unit stays put until you press Start work.',
   'Unit tetap diam sampai Lanjut kerja ditekan.': 'The unit stays put until you press Resume work.',
   'Alat muat': 'Loader',
-  'Titik muat': 'Loading point',
-  'Titik buang': 'Dumping point',
   Material: 'Material',
   Target: 'Target',
   Truk: 'Trucks',
@@ -2350,7 +2337,7 @@ export const EN: Record<string, string> = {
   Dari: 'From',
   'Penugasan awal shift': 'Start of shift assignment',
   'Penugasan baru: {0}': 'New assignment: {0}',
-  'Penugasan selesai. Tunggu arahan dispatcher.': 'Assignment ended. Wait for dispatcher instructions.',
+  'Penugasan selesai. Tunggu penugasan berikutnya.': 'Assignment ended. Wait for dispatcher instructions.',
   'Mulai kerja belum terkirim, coba lagi': 'Start work was not sent, try again',
   // lencana kartu truk papan Dispatch
   Siap: 'Ready',
@@ -2538,7 +2525,7 @@ export const EN: Record<string, string> = {
   'Shift berjalan': 'Current shift',
   'Cari nama atau NIK': 'Search name or employee no.',
   'Hapus pencarian': 'Clear search',
-  'Kehadiran belum bisa dimuat': 'Attendance could not be loaded',
+  'Kehadiran gagal dimuat': 'Attendance could not be loaded',
   'Belum ada jadwal untuk shift ini': 'No schedule for this shift yet',
   'Operator terjadwal diambil dari roster unit di Master Data. Pilih tanggal atau shift lain.':
     'Scheduled operators come from the unit roster in Master Data. Choose another date or shift.',
@@ -2555,7 +2542,6 @@ export const EN: Record<string, string> = {
     'Longer periods are drawn coarser so they load fast',
   '+{0} unit lain': '+{0} more units',
   '{0} lintasan': '{0} passes',
-  'Di luar road': 'Off road',
   lintasan: 'passes',
   'unit lewat': 'units passed',
   'jalur disorot': 'highlighted path',
@@ -2587,13 +2573,13 @@ export const EN: Record<string, string> = {
   'Kode {0}': 'Code {0}',
   'Nama fleet': 'Fleet name',
   'Pindahkan semua truk dulu': 'Move all trucks out first',
-  'Tanpa area front': 'No front area',
-  'Titik muat ikut posisi {0}: {1}': 'Loading point follows {0}: {1}',
+  'Tanpa front loading': 'No front area',
+  'Front loading ikut posisi {0}: {1}': 'Loading point follows {0}: {1}',
   'Pilih material': 'Pick a material',
-  'Material area front {0} ikut diganti jadi {1} saat disimpan.':
+  'Material front loading {0} ikut diganti jadi {1} saat disimpan.':
     'The material of front area {0} changes to {1} when you save.',
   'Belum terhubung ke jalan': 'Not connected to the road',
-  'Pilih alat muat, material, dan titik buang untuk melihat rute.':
+  'Pilih alat muat, material, dan dumping point untuk melihat rute.':
     'Pick a loader, material, and dump point to see the route.',
   'Jarak angkut {0}': 'Haul distance {0}',
   'Angkut {0} mnt': 'Haul {0} min',
@@ -2605,7 +2591,7 @@ export const EN: Record<string, string> = {
   'Angka perencanaan memakai {0} untuk semua truk.': 'Planning figures use {0} for all trucks.',
   'Angka perencanaan': 'Planning figures',
   'Waktu muat': 'Loading time',
-  'Cycle time tanpa antri': 'Cycle time without queue',
+  'Cycle time tanpa antre': 'Cycle time without queue',
   'Perkiraan per shift': 'Estimate per shift',
   'Ritase per truk per shift': 'Trips per truck per shift',
   'Fuel ratio perkiraan': 'Estimated fuel ratio',
@@ -2625,11 +2611,11 @@ export const EN: Record<string, string> = {
   'Rute {0} dan {1} ikut dihapus.': 'Routes {0} and {1} are deleted too.',
   'Pratinjau rute: garis tebal angkut, garis putus-putus kembali':
     'Route preview: thick line haul, dashed line return',
-  'Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.':
+  'Satu fleet = satu alat muat, satu front loading, satu dumping point, dan truknya.':
     'One fleet = one loader, one loading point, one dump point, and its trucks.',
   'Setting fleet gagal dimuat': 'Fleet setup could not be loaded',
   'Belum ada fleet': 'No fleets yet',
-  'Buat fleet pertama: pilih alat muat, titik buang, dan truknya.':
+  'Buat fleet pertama: pilih alat muat, dumping point, dan truknya.':
     'Create the first fleet: pick a loader, a dump point, and its trucks.',
   'Jarak angkut': 'Haul distance',
   'MF rencana': 'Planned MF',
@@ -2680,7 +2666,7 @@ export const EN: Record<string, string> = {
   'Tidak bisa memuat semua model truk fleet ini': 'Cannot load every truck model of this fleet',
   '{0} sekarang alat muat {1}': '{0} is now the loader of {1}',
   'Ganti {0} dengan {1}?': 'Replace {0} with {1}?',
-  '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.':
+  '{0} memuat {1} mulai sekarang; front loading, dumping point, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.':
     '{0} loads {1} from now on; the load point, dump point, and trucks stay the same. After {2} is repaired, return it from the Breakdown board.',
   '{0} dinonaktifkan dan {1} truknya menerima perintah pindah ke tanpa fleet.':
     '{0} is deactivated and its {1} trucks get an order to leave the fleet.',
@@ -2720,7 +2706,7 @@ export const EN: Record<string, string> = {
   'Penggantian excavator Breakdown #{0}': 'Excavator replacement for Breakdown #{0}',
   '{0} masih breakdown. Selesaikan perbaikan dulu, baru kembalikan.':
     '{0} is still broken down. Finish the repair first, then return it.',
-  'Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).':
+  'Cari pengganti hanya untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).':
     'Find replacement is only for haulers (dump truck, ADT) and loaders (excavator, wheel loader).',
   'Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.':
     'The loader of {0} was already replaced or the fleet changed. Reload the panel.',
@@ -2736,20 +2722,20 @@ export const EN: Record<string, string> = {
   'Pilih alat muat.': 'Pick a loader.',
   '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.':
     '{0} is in use by the active {1}. Deactivate {1} first or pick another excavator.',
-  '{0} belum punya area front aktif. Buat area front untuk {0} di Site Editor dulu.':
+  '{0} belum punya front loading aktif. Buat front loading untuk {0} di Site Editor dulu.':
     '{0} has no active front area yet. Create a front area for {0} in Site Editor first.',
-  'Area front {0} belum terhubung ke jalan. Perluas area front di Site Editor.':
+  'Front loading {0} belum terhubung ke jalan. Perluas areanya di Site Editor.':
     'The front area of {0} is not connected to the road yet. Enlarge it in Site Editor.',
   'Pilih material.': 'Pick a material.',
   'Material {0} nonaktif. Pilih material yang aktif.': 'Material {0} is inactive. Pick an active material.',
-  'Pilih titik buang.': 'Pick a dump point.',
-  'Titik buang ini nonaktif. Pilih titik buang lain.':
+  'Pilih dumping point.': 'Pick a dump point.',
+  'Dumping point ini nonaktif. Pilih dumping point lain.':
     'This dump point is inactive. Pick another dump point.',
-  'Titik buang ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.':
+  'Dumping point ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.':
     'This dump point is not connected to the road yet. Enlarge its area in Site Editor or pick another point.',
-  'Titik buang ini khusus material {0}. Pilih titik buang yang cocok.':
+  'Dumping point ini khusus material {0}. Pilih dumping point yang cocok.':
     'This dump point only takes {0}. Pick a matching dump point.',
-  'Titik buang sama dengan titik muat. Pilih titik buang lain.':
+  'Dumping point sama dengan front loading. Pilih dumping point lain.':
     'The dump point is the same as the loading point. Pick another dump point.',
   '{0} tidak bisa dimuat {1}. Pilih truk lain.': '{1} cannot load {0}. Pick other trucks.',
   'Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.':
@@ -2765,11 +2751,11 @@ export const EN: Record<string, string> = {
   '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.':
     '{0} is in use by the active {1}. Deactivate {1} first.',
   'fleet lain': 'another fleet',
-  'Titik buang tidak tersambung ke titik muat lewat jalan. Pilih titik buang lain atau perluas areanya.':
+  'Dumping point tidak tersambung ke front loading lewat jalan. Pilih dumping point lain atau perluas areanya.':
     'The dump point is not connected to the loading point by road. Pick another dump point or enlarge its area.',
   'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.':
     'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
-  '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
+  '{0} atau front loading-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
     '{0} or its front area was just taken by another active fleet. Reload, then pick another excavator.',
   'Rute {0} berubah dan sampai {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
     'The route of {0} changes and up to {1} trucks get a new order. Confirm before saving.',
@@ -2783,7 +2769,6 @@ export const EN: Record<string, string> = {
   'Buka detail': 'Open details',
   Kemarin: 'Yesterday',
   'Kemarin, {0}': 'Yesterday, {0}',
-  Kinerja: 'Performance',
   Keselamatan: 'Safety',
   Perawatan: 'Maintenance',
   '{0} dari total, {1} kali': '{0} of total, {1} times',
@@ -2829,15 +2814,15 @@ export const EN: Record<string, string> = {
   'Semua fleet': 'All fleets',
   'Tidak ada unit yang cocok': 'No matching units',
   'Tidak ada unit yang cocok dengan pencarian dan filter.': 'The search and filters do not match any unit.',
-  'Diam saat operasi': 'Stopped while operating',
-  'Unit yang diam padahal statusnya operasi atau delay':
+  'Berhenti pada saat status Operasi': 'Stopped while operating',
+  'Unit yang berhenti padahal statusnya Operasi atau Delay':
     'Operating or Delay units at speed 0, with the reason',
-  'Diam tanpa alasan': 'Stopped, no reason',
+  'Berhenti tanpa alasan': 'Stopped, no reason',
   '< 1 mnt': '< 1 min',
-  'Lama diam': 'Stopped for',
+  'Lama berhenti': 'Stopped for',
   'Aktivitas belum tercatat': 'Activity not recorded',
   'Legenda pita aktivitas': 'Activity band legend',
-  'Daftar unit belum bisa dimuat': 'Unit list could not be loaded',
+  'Daftar unit gagal dimuat': 'Unit list could not be loaded',
   'Belum ada unit': 'No units yet',
   'Unit ditambahkan di Master data.': 'Units are added in Master data.',
   'Unit tidak ditemukan': 'Unit not found',
@@ -2861,7 +2846,7 @@ export const EN: Record<string, string> = {
   Fase: 'Phase',
   Menit: 'Minutes',
   'Ritase per hari': 'Daily trips',
-  'Data kinerja gagal dimuat': 'Performance data failed to load',
+  'Data performance gagal dimuat': 'Performance data failed to load',
   'Total liter': 'Total liters',
   'Saat mesin menyala': 'While the engine is on',
   'Fuel ratio (L/BCM)': 'Fuel ratio (L/BCM)',
@@ -2895,12 +2880,12 @@ export const EN: Record<string, string> = {
   'Fuel rate': 'Fuel rate',
   Volume: 'Volume',
   Fuelman: 'Fuelman',
-  'Jendela jejak harus 1, 8, atau 24 jam': 'The trail window must be 1, 8, or 24 hours',
+  'Periode jejak harus 1, 8, atau 24 jam': 'The trail window must be 1, 8, or 24 hours',
   'Jejak hauler': 'Hauler trail',
   'Tampilkan jejak hauler': 'Show hauler trail',
   'Periode jejak': 'Trail period',
   'Lapisan peta': 'Map layers',
-  'Titik biru STA di road, mulai zoom 15': 'Blue road STA points, from zoom 15',
+  'Titik biru STA di jalan, mulai zoom 15': 'Blue road STA points, from zoom 15',
   'Tampilan peta': 'Map view',
   'Sembunyikan tampilan peta': 'Hide map view',
   'Tampilkan pilihan tampilan peta': 'Show map view options',
@@ -2908,9 +2893,9 @@ export const EN: Record<string, string> = {
   'Tampilkan panel': 'Show panels',
   'Sembunyikan panel kiri dan kanan supaya peta lebih luas': 'Hide the left and right panels for a wider map',
   Sembunyikan: 'Hide',
-  'Road nonaktif': 'Inactive road',
+  'Jalan nonaktif': 'Inactive road',
   'Terpilih (berdenyut)': 'Selected (pulsing)',
-  'Rambu road, mulai zoom 14,5': 'Road signs, from zoom 14.5',
+  'Rambu jalan, mulai zoom 14,5': 'Road signs, from zoom 14.5',
   'Jejak hauler, tebal = sering dilewati': 'Hauler trail, thick = often driven',
   '1 jam': '1 hour',
   '8 jam': '8 hours',
@@ -2921,9 +2906,9 @@ export const EN: Record<string, string> = {
   // Site Editor S5: rambu, toast tablet, import DXF
   Rambu: 'Road sign',
   'ID rambu tidak valid': 'Invalid road sign ID',
-  'Rambu lebih dari 30 m dari road. Klik lebih dekat ke road.':
+  'Rambu lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
     'The road sign is more than 30 m from a road. Click closer to the road.',
-  'Rambu batas speed butuh angka batas (5 sampai 80 km/jam).':
+  'Rambu batas kecepatan butuh angka batas (5 sampai 80 km/jam).':
     'A speed limit sign needs a limit (5 to 80 km/h).',
   'Rambu teks bebas butuh isi teks.': 'A custom text sign needs its text.',
   'Rambu jalan (zoom dekat)': 'Road signs (close zoom)',
@@ -2932,7 +2917,7 @@ export const EN: Record<string, string> = {
   '{0} disimpan, langsung tampil di tablet': '{0} saved, shown on tablets right away',
   'Gagal menyimpan rambu': 'Failed to save the road sign',
   'Gagal menghapus rambu': 'Failed to delete the road sign',
-  'Klik di road untuk menaruh rambu. Titik menempel ke road dalam 30 m.':
+  'Klik di jalan untuk menaruh rambu. Titik menempel ke jalan dalam 30 m.':
     'Click on a road to place the sign. The point snaps to a road within 30 m.',
   'Belum ada rambu. Rambu dibuat di Site Editor.': 'No road signs yet. Signs are made in the Site Editor.',
   'Belum ada rambu. Tambah dengan tombol di atas.': 'No road signs yet. Add one with the button above.',
@@ -3020,16 +3005,16 @@ export const EN: Record<string, string> = {
   'ID overlay tidak valid': 'Invalid overlay ID',
   'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
     'Row {0} is not valid: {1}. Preview again, then save.',
-  'lebih dari 30 m dari road': 'more than 30 m from a road',
+  'lebih dari 30 m dari jalan': 'more than 30 m from a road',
   'jenis rambu belum dipilih': 'no sign type chosen',
   'Sistem koordinat tidak didukung': 'Coordinate system not supported',
   Oke: 'OK',
-  'Lebih dari 30 m dari road': 'More than 30 m from a road',
+  'Lebih dari 30 m dari jalan': 'More than 30 m from a road',
   'Blok belum dipetakan': 'Block not mapped yet',
   'Angka batas tidak ditemukan': 'No limit number found',
   '{0} rambu dan {1} STA diimport (batch {2})': '{0} signs and {1} STA imported (batch {2})',
   'Gagal mengimport DXF': 'Failed to import the DXF',
-  'Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis road tidak diimport.':
+  'Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis jalan tidak diimport.':
     'Sign blocks (INSERT) and STA points (POINT) from a CAD drawing. Road lines are not imported.',
   'File DXF (maks 5 MB)': 'DXF file (max 5 MB)',
   'Sistem koordinat': 'Coordinate system',
@@ -3156,7 +3141,7 @@ export const EN: Record<string, string> = {
   lurus: 'continue straight',
   'Lalu lurus {0}, {1}': 'Then {0} straight, {1}',
   Pelanggaran: 'Violation',
-  'Batas speed {0} km/jam dalam {1} m': 'Speed limit {0} km/h in {1} m',
+  'Batas kecepatan {0} km/jam dalam {1} m': 'Speed limit {0} km/h in {1} m',
   'Overspeed {0} / {1} km/jam': 'Overspeed {0} / {1} km/h',
   'Masuk zona terlarang: {0}': 'Entered restricted zone: {0}',
   'Tiba di {0}': 'Arriving at {0}',
@@ -3187,7 +3172,7 @@ export const EN: Record<string, string> = {
   // dialog konfirmasi Site Editor
   'Ya, lanjut': 'Yes, continue',
   'Hapus ruas {0}?': 'Delete segment {0}?',
-  'Ruas {0} di road {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.':
+  'Ruas {0} di jalan {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.':
     'Segment {0} on road {1} will be removed from the map, routes, and simulator. This cannot be undone.',
   'Hapus STA {0}?': 'Delete STA {0}?',
   'STA manual di {0} {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.':
@@ -3198,8 +3183,8 @@ export const EN: Record<string, string> = {
   'Hapus rute {0}?': 'Delete route {0}?',
   'Rute {0} tidak bisa dikirim ke tablet lagi. Tindakan ini tidak bisa dibatalkan.':
     'Route {0} can no longer be sent to tablets. This cannot be undone.',
-  'Buat ulang kotak antrian?': 'Rebuild the queue box?',
-  'Bentuk kotak antrian {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.':
+  'Buat ulang kotak antrean?': 'Rebuild the queue box?',
+  'Bentuk kotak antrean {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.':
     'The queue box shape of {0} will be replaced by the access road result. This cannot be undone.',
   'Buat ulang': 'Rebuild',
   'Hapus geofence {0}?': 'Delete geofence {0}?',
@@ -3247,7 +3232,7 @@ export const EN: Record<string, string> = {
   'JPG, PNG, atau WebP. Foto dipotong persegi dan dikecilkan otomatis.':
     'JPG, PNG, or WebP. The photo is cropped square and resized automatically.',
   'Cari nama, NIK, atau unit': 'Search name, employee no., or unit',
-  'Daftar operator belum bisa dimuat': 'Operator list could not be loaded',
+  'Daftar operator gagal dimuat': 'Operator list could not be loaded',
   'Belum ada operator': 'No operators yet',
   'Tambah operator di Master Data, tab Operator.': 'Add operators in Master Data, Operator tab.',
   'Pencarian atau filter tidak cocok dengan operator mana pun.':
@@ -3336,7 +3321,7 @@ export const EN: Record<string, string> = {
   'Semua site': 'All sites',
   // halaman Semua site (25 Des)
   'Kondisi shift berjalan di tiap site yang bisa kamu buka.': 'The current shift at each site you can open.',
-  'Daftar site belum bisa dimuat': 'The site list could not be loaded',
+  'Daftar site gagal dimuat': 'The site list could not be loaded',
   'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
   'Minta admin memberi akses.': 'Ask an admin to give access.',
   'Total unit': 'Total units',
@@ -3347,7 +3332,7 @@ export const EN: Record<string, string> = {
   '({0} offline)': '({0} offline)',
   'Peta {0}': 'Map of {0}',
   'Site ini belum punya peta.': 'This site has no map yet.',
-  'Peta belum bisa dimuat.': 'The map could not be loaded.',
+  'Peta gagal dimuat.': 'The map could not be loaded.',
   'Pindah ke {0}': 'Switching to {0}',
   'Menyiapkan data.': 'Preparing the data.',
   'Role kamu di site ini belum punya menu. Minta admin menambah akses.':
@@ -3368,12 +3353,12 @@ export const EN: Record<string, string> = {
     'For {0}, username {1}. It must be changed at the first sign-in.',
   Tersalin: 'Copied',
   Salin: 'Copy',
-  'Password ini tidak bisa dilihat lagi sesudah ditutup.':
+  'Password ini tidak bisa dilihat lagi setelah ditutup.':
     'This password cannot be shown again after you close this.',
   'Belum tersalin. Pilih teksnya lalu salin manual.': 'Not copied yet. Select the text and copy it yourself.',
   'Pilih role di minimal satu site': 'Choose a role for at least one site',
   'Akun belum tersimpan. Coba lagi.': 'The account was not saved. Try again.',
-  'Password sementara dibuat otomatis dan tampil sekali sesudah akun dibuat.':
+  'Password sementara dibuat otomatis dan tampil sekali setelah akun dibuat.':
     'A temporary password is generated and shown once after the account is created.',
   '3 sampai 32 karakter: huruf kecil, angka, titik, garis bawah, atau strip. Tidak bisa diganti.':
     '3 to 32 characters: lowercase letters, digits, dots, underscores, or hyphens. It cannot be changed later.',
@@ -3386,9 +3371,9 @@ export const EN: Record<string, string> = {
   'Cabut akses {0} di {1}?': 'Revoke access for {0} at {1}?',
   'Akun ini tidak bisa membuka site itu lagi. Role-nya disimpan, jadi bisa diaktifkan lagi.':
     'This account can no longer open that site. Its role is kept, so it can be turned on again.',
-  'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+  'Akun ini tidak bisa membuka site itu lagi. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi setelah orangnya mengganti password.':
     'This account can no longer open that site. Its password is still temporary, so access can only be turned on again after the person changes it.',
-  'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi sesudah orangnya mengganti password.':
+  'Akses akun ini di semua site ikut nonaktif. Password-nya masih sementara, jadi aksesnya baru bisa diaktifkan lagi setelah orangnya mengganti password.':
     'Access for this account is turned off at every site. Its password is still temporary, so access can only be turned on again after the person changes it.',
   'Cabut akses': 'Revoke access',
   'Jadikan {0} {1}?': 'Make {0} a {1}?',
@@ -3422,7 +3407,7 @@ export const EN: Record<string, string> = {
   nonaktif: 'inactive',
   Akun: 'Account',
   'Akun control room dan akses tiap site.': 'Control room accounts and their access to each site.',
-  'Daftar pengguna belum bisa dimuat': 'The user list could not be loaded',
+  'Daftar pengguna gagal dimuat': 'The user list could not be loaded',
   'Daftar belum bisa diperbarui. Yang tampil adalah data terakhir.':
     'The list could not be refreshed. You are seeing the last data.',
   'Cari nama atau username': 'Search name or username',
@@ -3463,7 +3448,7 @@ export const EN: Record<string, string> = {
   'Jenis aktivitas': 'Activity type',
   'Semua pengguna': 'All users',
   'Cari nama, username, IP, atau kode': 'Search name, username, IP, or code',
-  'Log aktivitas belum bisa dimuat': 'Activity log could not be loaded',
+  'Log aktivitas gagal dimuat': 'Activity log could not be loaded',
   '{0}: {1}. Tampilkan {2}': '{0}: {1}. Show {2}',
   'Tidak ada aktivitas yang cocok': 'No matching activity',
   'Filter dan kata cari tidak cocok dengan aktivitas mana pun di {0}.':
@@ -3529,15 +3514,15 @@ export const EN: Record<string, string> = {
   'Ubah role semua site': 'Change all-sites role',
   'Ubah status akun': 'Change account status',
   'Reset password pengguna': 'Reset user password',
-  'Akun demo cuma bisa melihat. Masuk dengan akun sendiri untuk mengubah pengguna.':
+  'Akun demo hanya bisa melihat. Masuk dengan akun sendiri untuk mengubah pengguna.':
     'Demo accounts can only view. Sign in with your own account to change users.',
-  'Cuma admin yang bisa mengelola pengguna. Minta admin kalau ada akun yang perlu diubah.':
+  'Hanya admin yang bisa mengelola pengguna. Minta admin kalau ada akun yang perlu diubah.':
     'Only admins can manage users. Ask an admin if an account needs changing.',
   'Akun atau site tidak ditemukan. Muat ulang halaman lalu coba lagi.':
     'Account or site not found. Reload the page and try again.',
   'Akun sendiri tidak bisa diubah di sini. Minta admin lain yang mengubahnya.':
     'You cannot change your own account here. Ask another admin to do it.',
-  'Akun ini membuka semua site, jadi aksesnya tidak diatur per site. Yang lain cuma bisa diubah developer.':
+  'Akun ini membuka semua site, jadi aksesnya tidak diatur per site. Yang lain hanya bisa diubah developer.':
     'This account opens every site, so its access is not set per site. Only a developer can change the rest.',
   'Akun demo memakai password demo dan tidak bisa membuka semua site. Buat akun baru untuk orangnya.':
     'Demo accounts use the demo password and cannot open every site. Create a new account for this person.',
@@ -3546,14 +3531,14 @@ export const EN: Record<string, string> = {
   'Password akun ini masih sementara. Minta orangnya masuk dan mengganti password dulu, lalu coba lagi. Untuk akun baru, beri semua site sekaligus saat akun dibuat.':
     'This account still uses its temporary password. Ask the person to log in and change it first, then try again. For a new account, give all sites at once when you create it.',
   'Pilih role untuk site ini dulu.': 'Choose a role for this site first.',
-  'Cuma developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',
+  'Hanya developer yang bisa mengatur role semua site.': 'Only a developer can set the all-sites role.',
   'Username harus 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip':
     'Username must be 3 to 32 lowercase letters, digits, dots, underscores, or hyphens',
   'Nama wajib diisi': 'Name is required',
   'Pilih minimal satu site, atau role semua site': 'Pick at least one site, or an all-sites role',
   'Akun dengan role semua site tidak butuh akses per site':
     'An account with an all-sites role does not need per-site access',
-  'Satu site cuma boleh dipilih sekali': 'Each site can only be picked once',
+  'Satu site hanya boleh dipilih sekali': 'Each site can only be picked once',
   'Username {0} sudah dipakai. Pilih username lain.': 'Username {0} is already taken. Pick another one.',
   'Role yang dipilih tidak bisa diberikan. Muat ulang halaman lalu pilih role lain.':
     'The selected role cannot be granted. Reload the page and pick another role.',
@@ -3585,13 +3570,13 @@ export const EN: Record<string, string> = {
   // fleet dikunci front (9 Des 2026)
   'Fleet untuk pesan cepat': 'Fleet for quick messages',
   'Waktu muat {0} mnt per truk': 'Loading time {0} min per truck',
-  'Belum ada area front. Gambar area front di Site Editor dulu.':
+  'Belum ada front loading. Gambar front loading di Site Editor dulu.':
     'No front area yet. Draw a front area in the Site Editor first.',
-  'Titik muat di {0}. Waktu muat diatur di Site Editor.':
+  'Front loading di {0}. Waktu muat diatur di Site Editor.':
     'Loading point at {0}. Loading time is set in the Site Editor.',
   'Pilih material dulu.': 'Pick a material first.',
   'Tidak ada truk dengan payload material ini.': 'No truck has a payload for this material.',
-  'Buat fleet pertama: pilih front loading, titik buang, dan truknya.':
+  'Buat fleet pertama: pilih front loading, dumping point, dan truknya.':
     'Create the first fleet: pick the front loading, dumping point, and trucks.',
   '{0} mnt per truk': '{0} min per truck',
   'Periksa truk standby di fleet lain, atau isi payload material truk di Master Data.':
@@ -3610,17 +3595,17 @@ export const EN: Record<string, string> = {
     '{0} is used by active {1}. Deactivate {1} first or pick another front.',
   '{0} nonaktif. Aktifkan di Site Editor atau pilih front lain.':
     '{0} is inactive. Activate it in the Site Editor or pick another front.',
-  '{0} belum terhubung ke jalan. Perluas area front di Site Editor.':
+  '{0} belum terhubung ke jalan. Perluas areanya di Site Editor.':
     '{0} is not connected to a road yet. Widen the front area in the Site Editor.',
   '{0} tidak dikenal atau bukan hauler. Pilih truk lain.':
     '{0} is unknown or not a hauler. Pick another truck.',
   'Judul kolom tidak cocok dengan template (Nama fleet, Front loading, Material, ...). Unduh template lalu isi ulang.':
     'Column headers do not match the template (Nama fleet, Front loading, Material, ...). Download the template and fill it in again.',
-  'Kolom Front loading kosong. Isi ID atau nama area front.':
+  'Kolom Front loading kosong. Isi ID atau nama front loading.':
     'The Front loading column is empty. Fill in the front area ID or name.',
   'Front loading {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
     'Front loading {0} is unknown. Use an ID or name from the Petunjuk sheet.',
-  'Front loading: ID atau nama area front, mis. GF-LZ-05. Titik muat ikut area front itu.':
+  'Front loading: ID atau nama front loading, mis. GF-LZ-05.':
     'Front loading: front area ID or name, e.g. GF-LZ-05. The loading point follows that front area.',
   'Contoh: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya':
     'Example: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya',
@@ -3629,7 +3614,7 @@ export const EN: Record<string, string> = {
   '{0} baru saja dipakai fleet aktif lain. Muat ulang lalu pilih front lain.':
     '{0} was just taken by another active fleet. Reload, then pick another front.',
   // Assign dari detail unit
-  Assign: 'Assign',
+  'Beri penugasan': 'Assign',
   'Data gagal diambil': 'Could not load',
   '(diubah)': '(changed)',
   'Penugasan dibatalkan': 'Assignment cancelled',
@@ -3643,22 +3628,21 @@ export const EN: Record<string, string> = {
   'Penugasan baru {0}': 'New assignment {0}',
   'Sekarang: loading {0}, dumping {1}': 'Now: loading at {0}, dumping at {1}',
   'Memuat penugasan': 'Loading assignment',
-  'Penugasan belum bisa dimuat.': 'Assignment could not be loaded.',
+  'Penugasan gagal dimuat.': 'Assignment could not be loaded.',
   'Jenis penugasan': 'Assignment type',
-  'Belum ada area dumping aktif lain yang tersambung jalan.':
+  'Belum ada dumping point aktif lain yang tersambung jalan.':
     'No other active dumping area connected to a road.',
   'Belum ada fleet aktif lain. Aktifkan fleet di papan Dispatch.':
     'No other active fleet. Activate a fleet on the Dispatch board.',
-  'Area dumping': 'Dumping area',
-  'Pilih area dumping': 'Choose dumping area',
+  'Pilih dumping point': 'Choose dumping area',
   'Pilih front loading': 'Choose loading front',
   'Catatan (opsional)': 'Note (optional)',
   'Kirim penugasan': 'Send assignment',
   'Next to dump': 'Next to dump',
   'Next to load': 'Next to load',
-  'Loading langsung': 'Load now',
-  'Dumping langsung': 'Dump now',
-  'Muatan berikutnya dibuang di sini, sesudah itu kembali ke titik buang fleet.':
+  'Pindah front sekarang': 'Load now',
+  'Dumping sekarang': 'Dump now',
+  'Muatan berikutnya dibuang di sini, setelah itu kembali ke dumping point fleet.':
     'The next load is dumped here, then the truck returns to its fleet dump point.',
   'Pindah front loading setelah dumping berikutnya.': 'Move to the new loading front after the next dump.',
   'Langsung menuju front loading baru. Hanya untuk unit kosong.':
@@ -3677,7 +3661,7 @@ export const EN: Record<string, string> = {
   'Unit masih bermuatan. Dumping dulu atau pakai Next to load.':
     'The unit is still loaded. Dump first or use Next to load.',
   '{0} belum punya fleet. Pindahkan ke fleet dulu.': '{0} has no fleet yet. Move it to a fleet first.',
-  '{0} tidak aktif atau belum tersambung jalan. Pilih area dumping lain.':
+  '{0} tidak aktif atau belum tersambung jalan. Pilih dumping point lain.':
     '{0} is inactive or not connected to a road. Choose another dumping area.',
   '{0} sudah dumping ke {1}.': '{0} already dumps at {1}.',
   'Unit kosong. Pakai Next to dump.': 'The unit is empty. Use Next to dump.',
@@ -3687,7 +3671,7 @@ export const EN: Record<string, string> = {
   'Batalkan penugasan unit': 'Cancel unit assignment',
   // Laporan: cari, urut, rincian P2H
   'Cari di tabel laporan': 'Search report tables',
-  'Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.':
+  'Pencarian dan urutan hanya di layar. Export dan cetak tetap berisi semua baris.':
     'Search and sorting apply on screen only. Export and print still include every row.',
   'Tidak ada baris yang cocok': 'No matching rows',
   'Tidak ada baris yang cocok dengan "{0}". Ubah atau hapus pencarian.':
@@ -3703,7 +3687,7 @@ export const EN: Record<string, string> = {
   'Checklist P2H': 'P2H checklist',
   'Operator belum mengirim P2H di sesi ini.': 'The operator has not submitted P2H in this session.',
   'Rincian checklist tidak tersedia': 'Checklist details not available',
-  'Sesi simulasi atau impor hanya menyimpan hasil P2H, tanpa jawaban per poin.':
+  'Sesi simulasi atau import hanya menyimpan hasil P2H, tanpa jawaban per poin.':
     'Simulated or imported sessions only store the P2H result, without per-item answers.',
   'Form bugar belum diisi.': 'Fit to work form not filled in yet.',
   'Diisi {0}': 'Filled in {0}',
@@ -3775,7 +3759,8 @@ export const EN: Record<string, string> = {
   Sama: 'Same',
   'Server sedang terganggu. Coba lagi sebentar lagi.': 'The server is having trouble. Try again in a moment.',
   // Cutover shift dan ubah data dari Site Monitor
-  'Cutover shift': 'Shift cutover',
+  Koreksi: 'Cutover',
+  'Koreksi & tutup shift': 'Shift cutover',
   'Betulkan data satu shift lalu tutup shift': "Correct one shift's data, then close the shift",
   'dibetulkan control room': 'corrected by the control room',
   'Ubah ritase {0} jam {1}': 'Edit trip {0} at {1}',
@@ -3789,15 +3774,15 @@ export const EN: Record<string, string> = {
   'Di luar jam shift ini': "Outside this shift's hours",
   'Pilih operator': 'Select an operator',
   'Hitung ritase {0} jam {1}?': 'Count trip {0} at {1}?',
-  'Batalkan ritase {0} jam {1}?': 'Void trip {0} at {1}?',
+  'Jangan hitung ritase {0} jam {1}?': 'Void trip {0} at {1}?',
   'Ritase ini masuk ke hitungan produksi.': 'This trip will count towards production.',
   'Ritase ini tidak dihitung lagi, tapi tetap ada di daftar dan bisa dihitung lagi.':
     'This trip no longer counts, but it stays in the list and can be counted again.',
   Hitung: 'Count',
   'Hitung ritase': 'Count trip',
-  'Batalkan ritase': 'Void trip',
+  'Jangan hitung': 'Void trip',
   'Ritase dihitung': 'Trip counted',
-  'Ritase dibatalkan': 'Trip voided',
+  'Ritase tidak dihitung lagi': 'Trip voided',
   'Ubah fuel {0}': 'Edit fuel {0}',
   'Ubah fuel shift': 'Edit shift fuel',
   'Total pemakaian satu shift. Sekarang {0}.': 'Total use for the shift. Now {0}.',
@@ -3809,7 +3794,7 @@ export const EN: Record<string, string> = {
   'Login {0} di {1}': 'Logged in {0} on {1}',
   'HM {0} diubah': 'HM for {0} updated',
   'Desimal pakai koma': 'Use a comma for decimals',
-  'Diisi sesudah operator selesai shift': 'Filled in after the operator ends the shift',
+  'Diisi setelah operator selesai shift': 'Filled in after the operator ends the shift',
   'Lebih kecil dari HM awal': 'Lower than the start HM',
   'Pilih status': 'Select a status',
   'Alasan {0}': '{0} reason',
@@ -3823,15 +3808,15 @@ export const EN: Record<string, string> = {
   'Status {0} diubah': 'Status of {0} changed',
   'Dari jam': 'From',
   'Sampai jam': 'To',
-  'Harus sesudah jam mulai': 'Must be after the start time',
+  'Harus setelah jam mulai': 'Must be after the start time',
   'Coba lagi sebentar.': 'Try again in a moment.',
   'Betulkan data satu shift, lalu tutup shiftnya supaya angkanya terkunci.':
     "Correct one shift's data, then close the shift to lock its numbers.",
-  'Daftar shift belum bisa dimuat': 'Shift list could not be loaded',
+  'Daftar shift gagal dimuat': 'Shift list could not be loaded',
   'Tutup {0}?': 'Close {0}?',
   'Masih ada {0} ritase yang perlu dicek dan belum dihitung.':
     '{0} trips still need checking and are not counted yet.',
-  'Data shift ini tidak bisa diubah lagi. Cuma admin yang bisa membukanya.':
+  'Data shift ini tidak bisa diubah lagi. Hanya admin yang bisa membukanya.':
     "This shift's data can no longer be changed. Only an admin can reopen it.",
   'Tutup shift': 'Close shift',
   'Shift ditutup': 'Shift closed',
@@ -3842,12 +3827,12 @@ export const EN: Record<string, string> = {
   'Buka lagi': 'Reopen',
   'Buka lagi shift': 'Reopen shift',
   'Minta admin untuk membukanya lagi': 'Ask an admin to reopen it',
-  'Bisa ditutup sesudah jam shift selesai': 'Can be closed after the shift ends',
+  'Bisa ditutup setelah jam shift selesai': 'Can be closed after the shift ends',
   'Buka lagi {0}?': 'Reopen {0}?',
   'Data shift ini bisa diubah lagi sampai ditutup ulang.':
     "This shift's data can be changed again until it is closed.",
   'Shift dibuka lagi': 'Shift reopened',
-  'Data shift belum bisa dimuat': 'Shift data could not be loaded',
+  'Data shift gagal dimuat': 'Shift data could not be loaded',
   'Ritase per login': 'Trips per login',
   'Semua ritase': 'All trips',
   'Riwayat status': 'Status history',
@@ -3867,7 +3852,7 @@ export const EN: Record<string, string> = {
   'Login operator di tablet muncul di sini.': 'Operator logins on the tablet appear here.',
   Sekarang: 'Now',
   'Otomatis dari alat': 'Automatic from the device',
-  'Riwayat status belum bisa dimuat': 'Status history could not be loaded',
+  'Riwayat status gagal dimuat': 'Status history could not be loaded',
   'Riwayat status {0}': 'Status history {0}',
   'Cari status atau alasan': 'Search status or reason',
   'Ubah rentang jam': 'Edit a time range',
@@ -3888,11 +3873,11 @@ export const EN: Record<string, string> = {
   'Contoh: dicek lewat radio': 'Example: checked by radio',
   'Dihitung, dikoreksi': 'Counted, corrected',
   Dihitung: 'Counted',
-  Hitungan: 'Counting',
-  'Perlu dicek atau dibatalkan': 'Needs checking or voided',
+  'Status ritase': 'Counting',
+  'Perlu dicek atau tidak dihitung': 'Needs checking or voided',
   'Daftar ritase': 'Trip list',
   'Cari unit, operator, atau lokasi': 'Search unit, operator, or location',
-  'Batalkan ritase {0} jam {1}': 'Void trip {0} at {1}',
+  'Jangan hitung ritase {0} jam {1}': 'Void trip {0} at {1}',
   'Belum ada ritase': 'No trips yet',
   'Ritase muncul begitu truk selesai buang.': 'Trips appear once a truck has finished dumping.',
   'Buka papan Breakdown': 'Open the Breakdown board',
@@ -3915,14 +3900,14 @@ export const EN: Record<string, string> = {
   'Ritase dan payload {0}': 'Trips and payload {0}',
   'Ritase shift ini. Perubahan langsung masuk ke hitungan produksi.':
     'Trips in this shift. Changes go straight into the production count.',
-  'Ritase belum bisa dimuat': 'Trips could not be loaded',
+  'Ritase gagal dimuat': 'Trips could not be loaded',
   'Dipilih control room': 'Selected by the control room',
   'Ritase {0} dihitung': 'Trip {0} counted',
   'Ritase {0} tidak dihitung': 'Trip {0} not counted',
   'Shift ini belum mulai.': 'This shift has not started yet.',
   'Ritase ini belum dihitung. Tekan Hitung dulu, baru datanya diubah.':
     'This trip is not counted yet. Press Count first, then edit it.',
-  'Ritase cuma untuk unit pengangkut.': 'Trips are only for hauling units.',
+  'Ritase hanya untuk unit pengangkut.': 'Trips are only for hauling units.',
   'Jam buang harus di dalam shift ini dan sudah lewat.':
     'The dump time must be within this shift and in the past.',
   'Unit ini sudah punya ritase di sekitar jam itu. Periksa daftarnya dulu.':
@@ -3930,7 +3915,7 @@ export const EN: Record<string, string> = {
   'Ritase ini baru saja diubah orang lain. Muat ulang daftarnya.':
     'Someone else just changed this trip. Reload the list.',
   'Sesi operator': 'Operator session',
-  'Sesi ini masih berjalan. HM akhir diisi sesudah operator selesai shift.':
+  'Sesi ini masih berjalan. HM akhir diisi setelah operator selesai shift.':
     'This session is still open. The end HM is filled in after the operator ends the shift.',
   'HM akhir tidak boleh lebih kecil dari HM awal.': 'The end HM cannot be lower than the start HM.',
   'Jam mulai harus sebelum jam selesai, dan keduanya di dalam shift ini.':
@@ -3941,17 +3926,17 @@ export const EN: Record<string, string> = {
   'Shift ini sudah ditutup. Minta admin membukanya lagi.': 'This shift is closed. Ask an admin to reopen it.',
   'Pilihan sudah tidak ada. Muat ulang lalu pilih lagi.':
     'That option no longer exists. Reload and choose again.',
-  'Shift ini masih berjalan. Tutup sesudah jam shift selesai.':
+  'Shift ini masih berjalan. Tutup setelah jam shift selesai.':
     'This shift is still running. Close it after the shift ends.',
   'Shift ini sudah ditutup.': 'This shift is already closed.',
   'Shift ini belum ditutup.': 'This shift is not closed.',
   'Unit masih breakdown. Selesaikan dulu di papan Breakdown.':
     'The unit is still in breakdown. Resolve it on the Breakdown board first.',
-  'Operator belum mengirim P2H. Unit baru bisa Operasi sesudah P2H dikirim.':
+  'Operator belum mengirim P2H. Unit baru bisa Operasi setelah P2H dikirim.':
     'The operator has not submitted the P2H. The unit can only operate after that.',
   'Belum ada operator yang login di unit ini. Pilih operatornya dulu.':
     'No operator is logged in to this unit. Select the operator first.',
-  'Status unit ini sudah begitu. Tidak ada yang diubah.':
+  'Status unit ini sudah sama. Tidak ada yang diubah.':
     'The unit already has this status. Nothing was changed.',
   'Operator ini tidak aktif. Pilih operator lain.': 'This operator is inactive. Choose another operator.',
   '{0} sedang login di unit {1}. Pilih operator lain.':
@@ -3959,11 +3944,11 @@ export const EN: Record<string, string> = {
   '{0} sudah login di unit ini.': '{0} is already logged in to this unit.',
   'Unit ini tidak punya tablet. Atur operatornya di Master Data.':
     'This unit has no tablet. Set its operator in Master Data.',
-  'Unit ini belum mengirim HM. Betulkan HM sesi operatornya di halaman Cutover shift.':
+  'Unit ini belum mengirim HM. Betulkan HM sesi operatornya di halaman Koreksi & tutup shift.':
     'This unit has not sent an HM yet. Correct the operator session HM on the Shift cutover page.',
   'HM sudah sama. Tidak ada yang diubah.': 'The HM is already the same. Nothing was changed.',
   'Bergerak saat Standby': 'Moving while on Standby',
-  'Dibatalkan control room': 'Voided by the control room',
+  'Tidak dihitung oleh control room': 'Voided by the control room',
   'Datang setelah shift ditutup': 'Arrived after the shift was closed',
   'Sudah ditambah control room': 'Already added by the control room',
   'Masih ada operator yang login dari shift ini: {0}. Minta Shift selesai di tabletnya, atau ganti operatornya di Site Monitor, lalu tutup lagi.':
@@ -3990,12 +3975,16 @@ export const EN_DATA: Record<string, string> = {
   'Safety talk': 'Safety talk',
   'Menunggu perintah': 'Waiting for orders',
   'Tidak ada operator': 'No operator',
+  'Standby, unit siap': 'Standby due to Ready',
   'Standby due to Ready': 'Standby due to Ready',
   'Peledakan (blasting)': 'Blasting',
   'Visibilitas rendah (kabut/debu)': 'Low visibility (fog/dust)',
   'Alat muat tidak tersedia': 'Loader unavailable',
+  'Antre muat': 'Queue to load',
   'Antri muat': 'Queue to load',
+  'Antre buang': 'Queue to dump',
   'Antri buang': 'Queue to dump',
+  'Isi fuel': 'Refueling',
   'Isi BBM': 'Refueling',
   'Perbaikan jalan': 'Road repair',
   'Menunggu dozer di disposal': 'Waiting for dozer at disposal',
@@ -4026,16 +4015,20 @@ export const EN_DATA: Record<string, string> = {
   'Disposal berair': 'Wet disposal',
   // pesan cepat
   'Siap, laksanakan': 'Copy, will do',
+  'Antre lama di loading': 'Long queue at loading',
   'Antri lama di loading': 'Long queue at loading',
   'Jalan licin, mohon dicek': 'Slippery road, please check',
   'Ada material tumpah di jalan': 'Spilled material on the road',
+  'Minta izin isi fuel': 'Requesting permission to refuel',
   'Minta izin isi BBM': 'Requesting permission to refuel',
   'Unit kurang enak, minta dicek mekanik': 'Unit not running well, requesting a mechanic check',
   'Disposal penuh, butuh dozer': 'Disposal full, dozer needed',
   'Visibilitas rendah': 'Low visibility',
   'Selesai, siap kerja lagi': 'Done, ready to work again',
   'Setelah dumping, pindah ke {loader}': 'After dumping, move to {loader}',
+  'Kurangi kecepatan, perhatikan batas kecepatan': 'Slow down, watch the speed limit',
   'Kurangi kecepatan, perhatikan batas speed': 'Slow down, watch the speed limit',
+  'Isi fuel sekarang di Fuel Station': 'Refuel now at the Fuel Station',
   'Isi BBM sekarang di Fuel Station': 'Refuel now at the Fuel Station',
   'Merapat ke Workshop': 'Go to the Workshop',
   'Standby di tempat aman': 'Stand by in a safe place',
@@ -4058,13 +4051,19 @@ export const EN_DATA: Record<string, string> = {
   'Overspeed di HR-02 arah Simpang Tengah': 'Overspeed on HR-02 toward Simpang Tengah',
   'DT-103 (kosong, balik dari Disposal Timur) jalan 52 km/jam di jalan batas 40 km/jam selama 9 detik. Tablet operator langsung kasih peringatan, tim Safety dapat notif.':
     'DT-103 (empty, returning from Disposal Timur) drives 52 km/h on a 40 km/h road for 9 seconds. The operator tablet warns right away and the Safety team is notified.',
+  'Selisih fuel DT-106': 'Fuel difference DT-106',
   'Selisih BBM DT-106': 'Fuel difference DT-106',
+  'Isi ulang tercatat 640 L, tapi flow meter hanya catat 520 L kepakai sejak isi sebelumnya. Selisih 18,8%.':
+    'A 640 L refuel was recorded, but the flow meter shows only 520 L used since the previous refuel. Difference 18.8%.',
   'Isi ulang tercatat 640 L, tapi flow meter cuma catat 520 L kepakai sejak isi sebelumnya. Selisih 18,8%.':
     'A 640 L refuel was recorded, but the flow meter shows only 520 L used since the previous refuel. Difference 18.8%.',
   'Hujan, semua standby': 'Rain, all standby',
   'Dispatcher kirim broadcast hujan. Semua unit masuk Standby S01, lalu lanjut kerja setelah 3 menit.':
     'The dispatcher broadcasts a rain notice. All units go to Standby S01, then resume work after 3 minutes.',
+  'Antre panjang di EX-02': 'Long queue at EX-02',
   'Antri panjang di EX-02': 'Long queue at EX-02',
+  'Fleet EX-02 kelebihan truk (antre), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.':
+    'Fleet EX-02 has too many trucks (queue), Fleet EX-04 too few (excavator waiting). The system suggests moving 2 trucks.',
   'Fleet EX-02 kelebihan truk (antri), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.':
     'Fleet EX-02 has too many trucks (queue), Fleet EX-04 too few (excavator waiting). The system suggests moving 2 trucks.',
   'Aktifkan Fleet EX-05': 'Activate Fleet EX-05',
@@ -4082,16 +4081,24 @@ export const EN_DATA: Record<string, string> = {
   // talking point skenario demo
   'Dulu lewat WhatsApp, sekarang 2 tap dari tablet langsung muncul di control room lengkap titiknya.':
     'It used to go through WhatsApp. Now 2 taps on the tablet put it in the control room with the exact spot.',
+  'Data kecepatan dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat.':
+    'Speed data from GPS and dashcam reaches the dashboard, so Safety knows who, where, and how fast right away.',
   'Data speed dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat.':
     'Speed data from GPS and dashcam reaches the dashboard, so Safety knows who, where, and how fast right away.',
+  'Sensor baca fuel masuk & balik dari mesin tanpa melubangi tangki, jadi selisih kelihatan per unit.':
+    'Sensors read fuel going in and returning from the engine without drilling the tank, so differences show per unit.',
   'Sensor baca BBM masuk & balik dari mesin tanpa ngebolongin tangki, jadi selisih kelihatan per unit.':
     'Sensors read fuel going in and returning from the engine without drilling the tank, so differences show per unit.',
   'Satu klik broadcast ke semua tablet, jam standby karena hujan otomatis kecatat buat laporan.':
     'One click broadcasts to every tablet, and rain standby hours are recorded for the report automatically.',
+  'Ini bagian Controlling: bukan hanya liat, tapi sistem kasih saran dan dispatcher tinggal approve.':
+    'This is Controlling: not just watching, the system suggests and the dispatcher only has to approve.',
   'Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve.':
     'This is Controlling: not just watching, the system suggests and the dispatcher only has to approve.',
   'Rute baru langsung muncul di tablet operator, ritase dihitung otomatis dari geofence.':
     'The new route appears on the operator tablet right away, and trips are counted automatically from geofences.',
+  'Geofence bukan hanya buat ritase, tapi juga pagar keselamatan.':
+    'Geofences are not only for counting trips, they are also a safety fence.',
   'Geofence bukan cuma buat ritase, tapi juga pagar keselamatan.':
     'Geofences are not only for counting trips, they are also a safety fence.',
   'Data yang telat masuk tetap disimpan (buffer di device), jadi laporan tetap utuh.':
@@ -4118,6 +4125,8 @@ export const EN_DATA: Record<string, string> = {
   'Shift Malam': 'Night Shift',
   'Semua unit': 'All units',
   'Lokasi tidak dikenal': 'Unknown location',
+  'Mesin hidup tanpa bergerak di luar area kerja. Fuel terbuang selama idle tercatat di laporan Fuel.':
+    'Engine on without moving outside a work area. Fuel wasted while idle is recorded in the fuel report.',
   'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.':
     'Engine on without moving outside a work area. Fuel wasted while idle is recorded in the fuel report.',
   'Aliran balik hampir sama dengan aliran masuk saat unit bekerja. Cek flow meter, kemungkinan dimanipulasi.':
@@ -4138,6 +4147,7 @@ export const EN_DATA: Record<string, string> = {
   'Dozing disposal timur': 'East disposal dozing',
   'Dozing disposal barat': 'West disposal dozing',
   'Penyiraman debu': 'Dust suppression',
+  'Isi fuel lapangan': 'Field refuelling',
   'Isi BBM lapangan': 'Field refuelling',
   'Control room mengatur unit ini Standby, tapi unit berjalan lebih dari 1 menit. Ubah statusnya kalau unit memang bekerja.':
     'The control room set this unit to Standby, but it has been moving for more than 1 minute. Change its status if the unit is working.',
@@ -4152,7 +4162,7 @@ const P2H_LABELS: string[] = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.la
 /** Pola teks buatan worker/seed/lokasi yang berisi angka atau kode. Harus cocok seluruh teks. */
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
-  [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
+  [/^Sensor (?:BBM|fuel) (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
   [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
   [/^(\S+) keluar (.+) masih bermuatan$/, '$1 left $2 still loaded'],
   [
@@ -4170,7 +4180,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, s, n) =>
       `${{ ringan: 'Minor', sedang: 'Moderate', berat: 'Severe' }[s as 'ringan']} severity, ${n} seconds above the limit.`,
   ],
-  [/^Selisih BBM (.+): (-?[\d.,]+)%$/, (_, u, n) => `Fuel difference ${u}: ${num(n as string)}%`],
+  [/^Selisih (?:BBM|fuel) (.+): (-?[\d.,]+)%$/, (_, u, n) => `Fuel difference ${u}: ${num(n as string)}%`],
   [
     /^Isi ulang (\d+) L, terbakar menurut flow meter (\d+) L sejak isi sebelumnya\.$/,
     'Refuel $1 L, flow meter shows $2 L burned since the previous refuel.',
@@ -4181,7 +4191,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     'No data for more than $1 seconds. Data held on the device arrives automatically when the signal returns.',
   ],
   [
-    /^Pindahkan (.+) dari (.+?) ke (.+?)\. Antri .+? ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
+    /^Pindahkan (.+) dari (.+?) ke (.+?)\. Antr[ie] .+? ([\d.,]+) jadi ([\d.,]+) mnt\/rit, produksi naik ~([\d.,]+) (\S+)\/jam\.$/,
     (_, u, a, b, q1, q2, g, unit) =>
       `Move ${u} from ${a} to ${b}. Queue at ${a} ${num(q1 as string)} to ${num(q2 as string)} min/trip, production up about ${num(g as string)} ${unit}/h.`,
   ],

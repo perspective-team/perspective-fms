@@ -190,7 +190,7 @@ export function AttendanceView() {
         </>
       ) : failed(view) ? (
         <ErrorState
-          title={tr('Kehadiran belum bisa dimuat')}
+          title={tr('Kehadiran gagal dimuat')}
           message={view.error.message}
           onRetry={() => void view.refetch()}
         />

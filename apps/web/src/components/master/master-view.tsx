@@ -81,11 +81,11 @@ type CrudTab = 'units' | 'operators' | 'codes' | 'quick'
 const GF_TYPE: Record<string, string> = localized(
   localized(
     localized({
-      loading: 'Area front',
-      dumping: 'Processor',
-      destination: 'Kotak antrian',
+      loading: 'Front loading',
+      dumping: 'Dumping point',
+      destination: 'Kotak antrean',
       checkpoint: 'Checkpoint',
-      speed_zone: 'Zona speed',
+      speed_zone: 'Zona batas kecepatan',
       restricted: 'Terlarang',
       facility: 'Fasilitas',
     }),
@@ -383,7 +383,7 @@ export function MasterView() {
                     <Th>{tr('Nama')}</Th>
                     <Th>{tr('Tipe')}</Th>
                     <Th>Material</Th>
-                    <Th right>{tr('Batas speed (km/jam)')}</Th>
+                    <Th right>{tr('Batas kecepatan (km/jam)')}</Th>
                     <Th>{tr('Aktif')}</Th>
                   </tr>
                 </thead>
@@ -402,7 +402,7 @@ export function MasterView() {
                             min={5}
                             max={80}
                             defaultValue={g.speedLimitKmh}
-                            aria-label={tr('Batas speed {0}', g.name)}
+                            aria-label={tr('Batas kecepatan {0}', g.name)}
                             onBlur={(e) => {
                               const v = Number(e.target.value)
                               if (v && v !== g.speedLimitKmh)
@@ -437,7 +437,7 @@ export function MasterView() {
                     <Th right>{tr('Panjang')}</Th>
                     <Th right>{tr('Lebar')}</Th>
                     <Th right>Grade</Th>
-                    <Th right>{tr('Batas speed')}</Th>
+                    <Th right>{tr('Batas kecepatan')}</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">

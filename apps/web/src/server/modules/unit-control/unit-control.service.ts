@@ -41,7 +41,7 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
     // Operasi dari control room tidak boleh melewati P2H
     const [session] = await openSessions(db(), { unitId, source: 'tablet' })
     if (session && !(await p2hInfo(session.id, unitId)).done) {
-      throw Errors.conflict(tr('Operator belum mengirim P2H. Unit baru bisa Operasi sesudah P2H dikirim.'))
+      throw Errors.conflict(tr('Operator belum mengirim P2H. Unit baru bisa Operasi setelah P2H dikirim.'))
     }
     if (!session && !now?.loggedIn && (await unitHasTablet(unitId))) {
       throw Errors.conflict(tr('Belum ada operator yang login di unit ini. Pilih operatornya dulu.'))
@@ -54,7 +54,7 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
     label = `${input.status === 'standby' ? 'Standby' : 'Delay'}, ${code.name}`
   }
   if (now?.st === input.status && (now.rs ?? null) === reasonCode) {
-    throw Errors.conflict(tr('Status unit ini sudah begitu. Tidak ada yang diubah.'))
+    throw Errors.conflict(tr('Status unit ini sudah sama. Tidak ada yang diubah.'))
   }
   const at = await siteNow()
   await audit(db(), actor, 'unit_status_set', 'unit', unitId, {
@@ -149,7 +149,7 @@ export async function setHm(unitId: string, input: SetHmInput, actor: string) {
   const liveHm = (await liveUnit(unitId))?.hm
   if (liveHm == null) {
     throw Errors.conflict(
-      tr('Unit ini belum mengirim HM. Betulkan HM sesi operatornya di halaman Cutover shift.'),
+      tr('Unit ini belum mengirim HM. Betulkan HM sesi operatornya di halaman Koreksi & tutup shift.'),
     )
   }
   const current = Math.round(liveHm * 10) / 10

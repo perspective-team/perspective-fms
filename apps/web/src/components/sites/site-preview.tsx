@@ -26,7 +26,7 @@ export function SitePreview({ id, name }: { id: string; name: string }) {
   if (!data?.viewBox)
     return (
       <div className={`${FRAME} flex items-center justify-center text-dense text-ink-2`}>
-        {data ? tr('Site ini belum punya peta.') : tr('Peta belum bisa dimuat.')}
+        {data ? tr('Site ini belum punya peta.') : tr('Peta gagal dimuat.')}
       </div>
     )
   const image = `/${id}/api/map/site/basemap-${theme}.webp`

@@ -25,7 +25,7 @@ test('filter waktu Rentang tanggal: validasi dan jalan pintas', async ({ page })
   // awal bawaan = hari ini 00.00, akhir = sekarang (tanggalnya sama)
   await dialog.getByLabel('Jam sampai').fill(await dialog.getByLabel('Jam dari').inputValue())
   await dialog.getByLabel('Jam sampai').blur()
-  await expect(dialog.getByRole('alert')).toHaveText('Waktu akhir harus sesudah waktu awal')
+  await expect(dialog.getByRole('alert')).toHaveText('Waktu akhir harus setelah waktu awal')
   await expect(dialog.getByRole('button', { name: 'Terapkan' })).toBeDisabled()
 
   const loaded = page.waitForResponse((r) => r.url().includes('period=custom') && r.status() === 200)

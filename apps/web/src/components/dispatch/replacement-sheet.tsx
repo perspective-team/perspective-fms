@@ -104,7 +104,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
               <p>
                 {v.reason === 'unsupported'
                   ? tr(
-                      'Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).',
+                      'Cari pengganti hanya untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).',
                     )
                   : v.reason === 'not_in_breakdown'
                     ? tr('{0} tidak sedang breakdown.', v.unitId)
@@ -152,7 +152,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
                 : v?.kind === 'loader' && loaderPick
                   ? [
                       tr(
-                        '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.',
+                        '{0} memuat {1} mulai sekarang; front loading, dumping point, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.',
                         loaderPick.unitId,
                         v.fleet.name,
                         v.unitId,

@@ -121,7 +121,7 @@ async function cycleEdit(tx: Tx, c: CorrectionOf<'cycle_edit'>): Promise<Applied
 }
 
 async function cycleAdd(tx: Tx, c: CorrectionOf<'cycle_add'>, s: ShiftInfo, now: Date): Promise<Applied> {
-  if (!isHauler(await unitClass(c.unitId))) throw Errors.badRequest(tr('Ritase cuma untuk unit pengangkut.'))
+  if (!isHauler(await unitClass(c.unitId))) throw Errors.badRequest(tr('Ritase hanya untuk unit pengangkut.'))
   const at = new Date(c.dumpEndAt)
   if (at < s.start || at >= s.end || at > now) {
     throw Errors.badRequest(tr('Jam buang harus di dalam shift ini dan sudah lewat.'))
@@ -172,7 +172,7 @@ async function sessionHm(tx: Tx, c: CorrectionOf<'session_hm'>): Promise<Applied
   const s = await repo.sessionForUpdate(tx, c, c.id)
   if (!s) throw Errors.notFound(tr('Sesi operator'))
   if (c.hmLogout != null && !s.logoutAt) {
-    throw Errors.conflict(tr('Sesi ini masih berjalan. HM akhir diisi sesudah operator selesai shift.'))
+    throw Errors.conflict(tr('Sesi ini masih berjalan. HM akhir diisi setelah operator selesai shift.'))
   }
   if (c.hmLogin != null && c.hmLogout != null && c.hmLogout < c.hmLogin) {
     throw Errors.badRequest(tr('HM akhir tidak boleh lebih kecil dari HM awal.'))
@@ -301,7 +301,7 @@ export async function correct(c: Correction, actor: string) {
 export async function close(key: ShiftKey, actor: string) {
   const now = await siteNow()
   if (shiftOf(key, now).end > now) {
-    throw Errors.conflict(tr('Shift ini masih berjalan. Tutup sesudah jam shift selesai.'))
+    throw Errors.conflict(tr('Shift ini masih berjalan. Tutup setelah jam shift selesai.'))
   }
   await db().begin(async (tx) => {
     await lockShift(asDb(tx), key)

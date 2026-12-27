@@ -144,7 +144,7 @@ const noRoute = () =>
     422,
     'NO_ROUTE',
     tr(
-      'Titik buang tidak tersambung ke titik muat lewat jalan. Pilih titik buang lain atau perluas areanya.',
+      'Dumping point tidak tersambung ke front loading lewat jalan. Pilih dumping point lain atau perluas areanya.',
     ),
   )
 
@@ -577,7 +577,7 @@ async function checkImport(
         errors.push(fleetIssueText(i, { front: frontName(d, r.draft) }))
       for (const t of r.draft.truckIds) {
         const at = truckRow.get(t)
-        if (at) errors.push(tr('{0} sudah dipakai baris {1}. Satu truk cuma boleh di satu fleet.', t, at))
+        if (at) errors.push(tr('{0} sudah dipakai baris {1}. Satu truk hanya boleh di satu fleet.', t, at))
       }
     }
     let create: CreatePlan | undefined

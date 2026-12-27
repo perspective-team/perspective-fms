@@ -83,7 +83,7 @@ test('owner melihat Fleet Update dan Breakdown tanpa tombol ubah, dan bisa logou
   // penjaga sebenarnya: server
   const post = await page.request.post(`/${SITE}/api/alerts/${alert.id}/ack`, { data: {} })
   expect(post.status()).toBe(403)
-  expect((await post.json()).error.message).toMatch(/^Role Owner cuma bisa melihat/)
+  expect((await post.json()).error.message).toMatch(/^Role Owner hanya bisa melihat/)
 
   expect(writes).toEqual([])
   const out = await page.request.post('/api/auth/logout')

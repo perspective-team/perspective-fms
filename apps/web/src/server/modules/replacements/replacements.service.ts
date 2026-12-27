@@ -286,7 +286,7 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
   if (isLoader((await repo.unitInfo(input.brokenUnitId))?.cls)) return replaceLoader(input, actor, view)
   if (view.kind === 'not_needed' && view.reason === 'unsupported')
     throw Errors.badRequest(
-      tr('Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).'),
+      tr('Cari pengganti hanya untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).'),
     )
   if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown') throw notBreakdown(input.brokenUnitId)
   if (view.kind !== 'truck') throw noFleet(input.brokenUnitId)

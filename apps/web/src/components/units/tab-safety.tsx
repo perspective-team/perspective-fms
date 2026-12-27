@@ -62,7 +62,7 @@ export function TabSafety({ unitId, period }: { unitId: string; period: PeriodVa
           <tr className="border-b border-line">
             <th className={TH}>{tr('Jam')}</th>
             <th className={TH}>{tr('Lokasi')}</th>
-            <th className={`${TH} text-right`}>{tr('Speed / batas')}</th>
+            <th className={`${TH} text-right`}>{tr('Kecepatan / batas')}</th>
             <th className={TH}>{tr('Tingkat')}</th>
             <th className={TH}>Operator</th>
           </tr>

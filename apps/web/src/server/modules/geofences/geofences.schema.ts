@@ -101,13 +101,16 @@ export const createGeofenceSchema = z
     /** area kerja pemilik kotak antrian (wajib untuk tipe `destination`, kosong untuk tipe lain) */
     parentId: geofenceIdSchema.nullable().default(null),
   })
-  .refine(needsLimit, { message: 'Zona speed wajib punya batas speed', path: ['speedLimitKmh'] })
+  .refine(needsLimit, {
+    message: 'Zona batas kecepatan wajib punya batas kecepatan',
+    path: ['speedLimitKmh'],
+  })
   .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
-    message: 'Kotak antrian wajib punya area kerja',
+    message: 'Kotak antrean wajib punya area kerja',
     path: ['parentId'],
   })
   .refine((o) => !o.urgent || o.type === 'dumping', {
-    message: 'Request material cuma untuk processor',
+    message: 'Request material hanya untuk dumping point',
     path: ['urgent'],
   })
   .refine((o) => !o.urgent || o.materialCode !== null, {
@@ -115,7 +118,7 @@ export const createGeofenceSchema = z
     path: ['materialCode'],
   })
   .refine((o) => o.urgent || o.urgentTarget === null, {
-    message: 'Target cuma untuk request material',
+    message: 'Target hanya untuk request material',
     path: ['urgentTarget'],
   })
 export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
@@ -123,7 +126,7 @@ export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 export const updateGeofenceSchema = z
   .object({
     name: fields.name.optional(),
-    // tipe destination cuma lewat "Gambar kotak antrian" (create dengan parentId)
+    // tipe destination cuma lewat "Gambar kotak antrean" (create dengan parentId)
     type: fields.type.exclude(['destination']).optional(),
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),

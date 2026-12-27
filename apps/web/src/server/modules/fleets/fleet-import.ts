@@ -12,7 +12,7 @@ export const IMPORT_COLUMNS = [
   { key: 'name', header: 'Nama fleet', width: 24 },
   { key: 'front', header: 'Front loading', width: 24 },
   { key: 'material', header: 'Material', width: 12 },
-  { key: 'dump', header: 'Titik buang', width: 24 },
+  { key: 'dump', header: 'Dumping point', old: 'Titik buang', width: 24 },
   { key: 'trucks', header: 'Truk', width: 40 },
   { key: 'active', header: 'Aktif', width: 8 },
 ] as const
@@ -49,7 +49,11 @@ export async function readFleetSheet(file: ArrayBuffer): Promise<{ rows: RawRow[
     if (!cols) {
       const found: Partial<Record<Key, number>> = {}
       row.eachCell((cell, i) => {
-        const c = IMPORT_COLUMNS.find((x) => norm(x.header) === norm(String(cell.text ?? '')))
+        const title = norm(String(cell.text ?? ''))
+        // file dari template sebelum 27 Des masih memakai judul lama
+        const c = IMPORT_COLUMNS.find(
+          (x) => norm(x.header) === title || ('old' in x && norm(x.old) === title),
+        )
         if (c) found[c.key] = i
       })
       if (Object.keys(found).length >= 3) cols = found
@@ -95,7 +99,7 @@ export function rowToDraft(
 ): { draft: FleetDraft; dumpName: string | null; errors: string[] } {
   const errors: string[] = []
   const front = l.fronts.find((f) => norm(f.id) === norm(r.front) || norm(f.name) === norm(r.front))
-  if (!r.front) errors.push(tr('Kolom Front loading kosong. Isi ID atau nama area front.'))
+  if (!r.front) errors.push(tr('Kolom Front loading kosong. Isi ID atau nama front loading.'))
   else if (!front)
     errors.push(tr('Front loading {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.', r.front))
 
@@ -107,9 +111,9 @@ export function rowToDraft(
     errors.push(tr('Material {0} tidak dikenal. Pakai kode dari sheet Petunjuk.', r.material))
 
   const dump = l.dumps.find((d) => norm(d.id) === norm(r.dump) || norm(d.name) === norm(r.dump))
-  if (!r.dump) errors.push(tr('Kolom Titik buang kosong. Isi ID atau nama titik buang.'))
+  if (!r.dump) errors.push(tr('Kolom Dumping point kosong. Isi ID atau nama dumping point.'))
   else if (!dump)
-    errors.push(tr('Titik buang {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.', r.dump))
+    errors.push(tr('Dumping point {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.', r.dump))
 
   const known = new Set(l.trucks.map((t) => t.unitId))
   const truckIds = [
@@ -160,8 +164,8 @@ export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
   help.getColumn(3).width = 16
   const lines = [
     tr('Isi sheet Fleet mulai baris 2, satu baris satu fleet (maksimal {0}).', IMPORT_MAX_ROWS),
-    tr('Front loading: ID atau nama area front, mis. GF-LZ-05. Titik muat ikut area front itu.'),
-    tr('Material: kode atau nama material. Titik buang: ID atau nama area Processor.'),
+    tr('Front loading: ID atau nama front loading, mis. GF-LZ-05.'),
+    tr('Material: kode atau nama material. Dumping point: ID atau nama dumping point.'),
     tr('Truk: kode dump truck dipisah koma, boleh kosong. Aktif: Ya atau Tidak (kosong = Ya).'),
     tr('Nama fleet yang sudah ada dilewati, jadi file yang sama aman diimport ulang.'),
     tr('Contoh: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya'),
@@ -184,7 +188,7 @@ export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
     l.materials.map((m) => [m.code, m.name]),
   )
   table(
-    tr('Titik buang'),
+    tr('Dumping point'),
     ['ID', tr('Nama'), tr('Material')],
     l.dumps.map((d) => [d.id, d.name, d.materialCode ?? tr('Semua')]),
   )

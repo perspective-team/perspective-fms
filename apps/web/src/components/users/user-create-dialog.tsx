@@ -105,7 +105,7 @@ function CreateForm({
       <DialogHeader>
         <DialogTitle className="text-section font-semibold text-ink">{tr('Tambah pengguna')}</DialogTitle>
         <DialogDescription className="text-ui text-ink-2">
-          {tr('Password sementara dibuat otomatis dan tampil sekali sesudah akun dibuat.')}
+          {tr('Password sementara dibuat otomatis dan tampil sekali setelah akun dibuat.')}
         </DialogDescription>
       </DialogHeader>
 

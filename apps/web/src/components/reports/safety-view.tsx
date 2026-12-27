@@ -364,7 +364,7 @@ export function SafetyView() {
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
                       <th className="px-4 py-2 text-left font-medium">Operator</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
-                      <th className="px-4 py-2 text-right font-medium">{tr('Speed / batas')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Kecepatan / batas')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Durasi')}</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
                       <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>

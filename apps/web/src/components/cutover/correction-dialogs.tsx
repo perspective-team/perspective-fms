@@ -177,7 +177,7 @@ export function TripDialog({
             className="bg-surface-1"
             value={dump}
             onChange={setDump}
-            placeholder={tr('Pilih area dumping')}
+            placeholder={tr('Pilih dumping point')}
             options={area('dumping', dump)}
           />
         </Field>
@@ -196,19 +196,19 @@ export function TripStatusDialog({ shift, trip, onClose }: Props & { trip: Trip 
       title={
         accept
           ? tr('Hitung ritase {0} jam {1}?', trip.unitId, at)
-          : tr('Batalkan ritase {0} jam {1}?', trip.unitId, at)
+          : tr('Jangan hitung ritase {0} jam {1}?', trip.unitId, at)
       }
       description={
         accept
           ? tr('Ritase ini masuk ke hitungan produksi.')
           : tr('Ritase ini tidak dihitung lagi, tapi tetap ada di daftar dan bisa dihitung lagi.')
       }
-      submitLabel={accept ? tr('Hitung') : tr('Batalkan ritase')}
+      submitLabel={accept ? tr('Hitung') : tr('Jangan hitung')}
       destructive={!accept}
       onClose={onClose}
       onSubmit={async (reason) => {
         await correct({ type: accept ? 'cycle_accept' : 'cycle_void', id: trip.id }, reason)
-        return accept ? tr('Ritase dihitung') : tr('Ritase dibatalkan')
+        return accept ? tr('Ritase dihitung') : tr('Ritase tidak dihitung lagi')
       }}
     />
   )
@@ -274,7 +274,7 @@ export function SessionHmDialog({ shift, session: s, onClose }: Props & { sessio
           label={tr('HM akhir')}
           hint={
             s.logoutAt == null
-              ? tr('Diisi sesudah operator selesai shift')
+              ? tr('Diisi setelah operator selesai shift')
               : reversed
                 ? tr('Lebih kecil dari HM awal')
                 : null
@@ -406,7 +406,7 @@ export function StateDialog({
             toText.length === 5 && !to
               ? tr('Di luar jam shift ini')
               : order
-                ? tr('Harus sesudah jam mulai')
+                ? tr('Harus setelah jam mulai')
                 : null
           }
         />

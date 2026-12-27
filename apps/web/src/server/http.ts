@@ -39,7 +39,7 @@ export const Errors = {
     new AppError(
       403,
       'FORBIDDEN',
-      tr('Role Owner cuma bisa melihat. Minta admin kalau ada data yang perlu diubah.'),
+      tr('Role Owner hanya bisa melihat. Minta admin kalau ada data yang perlu diubah.'),
     ),
   notFound: (what: string) =>
     new AppError(404, 'NOT_FOUND', tr('{0} tidak ditemukan. Muat ulang halaman lalu coba lagi.', what)),

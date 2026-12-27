@@ -180,18 +180,18 @@ async function decide(
   if (!live)
     return recorded(
       'SESSION_CLOSED',
-      tr('Sesi sudah ditutup sebelum ini terkirim. Cuma jadi catatan, control room tidak menerimanya.'),
+      tr('Sesi sudah ditutup sebelum ini terkirim. Hanya jadi catatan, control room tidak menerimanya.'),
     )
   if (item.kind !== 'message') {
     if ((await shiftClosed(at)) || (await shiftClosed(now)))
-      return recorded('SHIFT_CLOSED', tr('Shift sudah ditutup control room. Cuma jadi catatan.'))
+      return recorded('SHIFT_CLOSED', tr('Shift sudah ditutup control room. Hanya jadi catatan.'))
     // breakdown tidak pernah kalah oleh status operator sendiri: control room wajib tahu
     if (item.kind === 'status' && (ownApplied || (await newerOwnStatus(t.sessionId, at)))) return SUPERSEDED
     const own = item.kind === 'breakdown' ? { breakdownBy: t.operatorId } : item.payload
     if (await statusChangedAfter(t.unitId, at, own))
       return recorded(
         'NEWER_STATUS',
-        tr('Status unit sudah diubah lagi sesudah ini. Cuma jadi catatan, cek status sekarang.'),
+        tr('Status unit sudah diubah lagi setelah ini. Hanya jadi catatan, cek status sekarang.'),
       )
   }
   try {
@@ -202,7 +202,7 @@ async function decide(
     } else {
       // mulai kerja pertama butuh P2H dan penugasan yang dilihat operator: cuma lewat layar yang tersambung
       if (item.payload.status === 'operating' && !(await sessionInfo(t.sessionId))?.workStarted)
-        return rejected('WORK_NOT_STARTED', tr('Mulai kerja cuma bisa saat ada koneksi.'))
+        return rejected('WORK_NOT_STARTED', tr('Mulai kerja hanya bisa saat ada koneksi.'))
       await setStatus(t, item.payload.status, item.payload.reasonCode, at)
     }
   } catch (err) {

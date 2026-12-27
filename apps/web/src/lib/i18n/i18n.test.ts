@@ -64,6 +64,7 @@ describe('kamus', () => {
     expect(translateData('HR-01 KM 5,0 (dekat J2)')).toBe('HR-01 KM 5.0 (near J2)')
     expect(translateData('1,2 km dari Pit Utara')).toBe('1.2 km from Pit Utara')
     expect(translateData('Selisih BBM DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
+    expect(translateData('Selisih fuel DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
     expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
     expect(translateData('Pit Utara')).toBe('Pit Utara')
     expect(

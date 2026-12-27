@@ -27,12 +27,12 @@ import { cn } from '@/lib/utils'
 const KIND_LABEL: Record<UnitAssignKind, string> = localized({
   next_dump: 'Next to dump',
   next_load: 'Next to load',
-  load_now: 'Loading langsung',
-  dump_now: 'Dumping langsung',
+  load_now: 'Pindah front sekarang',
+  dump_now: 'Dumping sekarang',
 })
 
 const KIND_HINT: Record<UnitAssignKind, string> = localized({
-  next_dump: 'Muatan berikutnya dibuang di sini, sesudah itu kembali ke titik buang fleet.',
+  next_dump: 'Muatan berikutnya dibuang di sini, setelah itu kembali ke dumping point fleet.',
   next_load: 'Pindah front loading setelah dumping berikutnya.',
   load_now: 'Langsung menuju front loading baru. Hanya untuk unit kosong.',
   dump_now: 'Muatan sekarang langsung dibuang di sini. Hanya untuk unit bermuatan.',
@@ -154,7 +154,7 @@ export function AssignDialog({
           </p>
         ) : failed(q) ? (
           <div className="flex items-center justify-between gap-3 text-dense text-sev-serious">
-            <span>{errText(q.error, tr('Penugasan belum bisa dimuat.'))}</span>
+            <span>{errText(q.error, tr('Penugasan gagal dimuat.'))}</span>
             <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
               {tr('Coba lagi')}
             </Button>
@@ -194,7 +194,7 @@ export function AssignDialog({
             {options.length === 0 ? (
               <p className="text-dense text-ink-2">
                 {isDump(kind)
-                  ? tr('Belum ada area dumping aktif lain yang tersambung jalan.')
+                  ? tr('Belum ada dumping point aktif lain yang tersambung jalan.')
                   : tr('Belum ada fleet aktif lain. Aktifkan fleet di papan Dispatch.')}
               </p>
             ) : (
@@ -203,8 +203,8 @@ export function AssignDialog({
                 value={pick}
                 onChange={setPick}
                 options={options}
-                aria-label={isDump(kind) ? tr('Area dumping') : tr('Front loading')}
-                placeholder={isDump(kind) ? tr('Pilih area dumping') : tr('Pilih front loading')}
+                aria-label={isDump(kind) ? tr('Dumping point') : tr('Front loading')}
+                placeholder={isDump(kind) ? tr('Pilih dumping point') : tr('Pilih front loading')}
                 className="bg-surface-1"
               />
             )}

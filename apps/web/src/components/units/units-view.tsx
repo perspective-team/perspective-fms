@@ -76,7 +76,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
   // perubahan live sesudahnya cuma mengganti isi sel.
   const masterReady = Boolean(master.data)
   const extrasReady = Boolean(summary.data) && Boolean(operators.data)
-  // saringan "Diam saat operasi" aktif: daftar ikut berubah begitu unit mulai/berhenti diam
+  // saringan "Berhenti pada saat status Operasi" aktif: daftar ikut berubah begitu unit mulai/berhenti diam
   const stoppedKey = filters.stopped ? stoppedIds.join(',') : ''
   // biome-ignore lint/correctness/useExhaustiveDependencies: sengaja tidak ikut tiap perubahan live/summary
   useEffect(() => {
@@ -206,7 +206,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           type="button"
           aria-pressed={filters.stopped === true}
           onClick={() => set({ stopped: !filters.stopped })}
-          title={tr('Unit yang diam padahal statusnya operasi atau delay')}
+          title={tr('Unit yang berhenti padahal statusnya Operasi atau Delay')}
           className={cn(
             'flex h-9 items-center gap-2 rounded-control border px-3 text-dense',
             filters.stopped
@@ -215,7 +215,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           )}
         >
           <CirclePause className="size-4" aria-hidden />
-          {tr('Diam saat operasi')}
+          {tr('Berhenti pada saat status Operasi')}
           <span data-count className="tabular font-semibold text-ink">
             {liveReady ? fmtNumber(stoppedIds.length) : '-'}
           </span>
@@ -236,7 +236,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
         <LoadingRows rows={8} />
       ) : failed(master) ? (
         <ErrorState
-          title={tr('Daftar unit belum bisa dimuat')}
+          title={tr('Daftar unit gagal dimuat')}
           message={master.error.message}
           onRetry={() => void master.refetch()}
         />

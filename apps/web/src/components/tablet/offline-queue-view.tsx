@@ -114,7 +114,7 @@ export function QueueGate() {
           {!pending
             ? tr('Laporan ini tidak diterima control room. Sampaikan lewat radio kalau masih perlu.')
             : result === 'offline'
-              ? tr('Belum ada koneksi. Login bisa sesudah laporan ini terkirim.')
+              ? tr('Belum ada koneksi. Login bisa setelah laporan ini terkirim.')
               : result === 'stuck'
                 ? tr('Server belum bisa memproses laporan ini. Coba lagi sebentar lagi.')
                 : tr('Sedang dikirim atas nama operator itu.')}

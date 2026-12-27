@@ -40,7 +40,7 @@ describe('access controller', () => {
         status: 403,
         code: 'FORBIDDEN',
         message:
-          'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.',
+          'Hanya Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.',
       })
     }
     for (const fn of [service.save, service.createRole, service.updateRole, service.deleteRole]) {
