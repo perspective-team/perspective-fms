@@ -392,8 +392,9 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 ### B5. Chat [W]
 
-- Saat unit jalan (> 5 km/jam) atau koneksi putus: cuma tombol pesan cepat, kotak ketik diganti penjelasan.
-- Saat diam dan tersambung: riwayat, pesan cepat 2 kolom (HP 1 kolom, digulir), lalu kotak Tulis pesan (Enter kirim, Shift+Enter baris baru) dan Kirim sebaris.
+- Operator boleh mengetik pesan walau unit jalan (keputusan Abel 27 Des 2026, dulu dikunci di atas 5 km/jam). Batasnya `rules.chat.block_free_text_over_kmh` di `site.json` tiap site, dikirim server ke tablet web dan Android: 999 = tidak pernah dikunci. Klien minta dikunci lagi: isi 5.
+- Koneksi putus: cuma tombol pesan cepat, kotak ketik diganti penjelasan.
+- Saat tersambung: riwayat, pesan cepat 2 kolom (HP 1 kolom, digulir), lalu kotak Tulis pesan (Enter kirim, Shift+Enter baris baru) dan Kirim sebaris.
 - Broadcast tampil sebagai popup besar di tengah layar, tertutup saat ditekan "Mengerti" atau sendiri sesudah 10 detik (lihat B11).
 
 ### B6. Perintah dari control room [W]

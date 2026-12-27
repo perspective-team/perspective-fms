@@ -141,7 +141,7 @@
       "timeout_s": 60
     },
     "chat": {
-      "block_free_text_over_kmh": 5
+      "block_free_text_over_kmh": 999
     },
     "geofence_restricted_alert_roles": [
       "safety",
