@@ -183,7 +183,7 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 
 **Alamat per site.** Halaman dan API milik site diawali id site: `/mbma/live`, `/mbma/api/units`, `/mbma/tablet`. `src/proxy.ts` meneruskannya ke route tanpa awalan dengan header `x-fms-site` (kiriman klien selalu dibuang). Daftar di bawah dan di bagian lain menulis alamat tanpa awalan.
 
-- Global, tidak pernah berawalan: `/login`, `/sites`, `/tv`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/api/users/*`, `/api/sites/*`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`). Dengan awalan site = 404. Halaman tanpa site ada di `app/(core)`: `layout.tsx`-nya cuma memasang `CoreTopBar`, `CoreRail` (sidebar kecil: Semua site dan Layar TV, atau Kembali ke site, dan Pengguna), dan `ConfirmHost` (tanpa SSE, menu site, jam shift), dan layout maupun tiap halamannya memanggil `pageAccount()`. `/tv` (`app/tv`) juga global tapi di luar layout itu.
+- Global, tidak pernah berawalan: `/login`, `/sites`, `/tv`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/api/users/*`, `/api/sites/*`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`). Dengan awalan site = 404. Halaman tanpa site ada di `app/(core)`: `layout.tsx`-nya cuma memasang `CoreTopBar`, `CoreRail` (sidebar kecil: Semua site dan Sites overview, atau Kembali ke site, dan Pengguna), dan `ConfirmHost` (tanpa SSE, menu site, jam shift), dan layout maupun tiap halamannya memanggil `pageAccount()`. `/tv` (`app/tv`) juga global tapi di luar layout itu.
 - Tanpa login control room, cukup site-nya ada dan aktif: `/<site>/tablet`, `/<site>/api/tablet/*`, `/<site>/api/map/(tiles|site|layout)` (sesi dicek controller), `/<site>/manifest.webmanifest`.
 - Selain itu wajib akun: tanpa login, API 401 dan halaman ke `/login?next=`. Site yang tidak ada dan site tanpa akses sama-sama 404.
 - Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404. `/` dan login tanpa `next` memakai `landingPath()` (`server/sites.ts`): satu site ke `/<site>`, selain itu (lebih dari satu, role global, atau tanpa site) ke `/sites`. Akun tanpa site selalu dialihkan ke `/sites`.
@@ -434,13 +434,13 @@ Users     GET/POST /api/users | PUT /api/users/:id/(status|global-role) | PUT /a
            sementara tetap bisa masuk dan memasang password sendiri, lalu lolos dari aturan ini; orang aslinya jadi tidak bisa masuk
            dan dari situ ketahuan. Semua tulis antre di satu kunci dan membaca ulang pelakunya di dalam
            transaksi, jadi selalu tersisa satu developer aktif. Akun yang membuka semua site juga 404 untuk admin site.
-           Mengaktifkan lagi akun tidak mematikan sesi dari sebelum dinonaktifkan (cookie berlaku sampai 13 jam sejak dibuat atau diperpanjang Layar TV). Kalau akun
+           Mengaktifkan lagi akun tidak mematikan sesi dari sebelum dinonaktifkan (cookie berlaku sampai 13 jam sejak dibuat atau diperpanjang Sites overview). Kalau akun
            dimatikan karena sesinya diduga dicuri, reset juga password-nya: itu yang mematikan semua sesi lama)
 Sites     GET /api/sites   (global: `requireAccountSites()`; balasan `{ sites: SiteSummary[] }`, `packages/shared/src/site-summary.ts`, cuma site yang
            boleh dibuka pemanggil. Dibaca dari Redis tiap site saja, batas 1,5 detik per site. Umur data dari `last-delivered-id` grup `worker`
            di `tlm:raw`, bukan `KpiShift.updatedAt` (jam simulasi, tetap ditulis walau telemetri berhenti). Selama Redis satu site
            menggantung, semua permintaan menunggu bacaan yang sama, jadi antrean perintahnya tidak bertambah: `sites/bounded-read.ts`)
-          GET /api/sites/tv   (Layar TV, tiap 5 detik: `{ sites: TvSite[] }` = `SiteSummary` + `live` (jam site, porsi shift, posisi unit dari
+          GET /api/sites/tv   (Sites overview, tiap 5 detik: `{ sites: TvSite[] }` = `SiteSummary` + `live` (jam site, porsi shift, posisi unit dari
            `live:snapshot`, produksi per jam) + `alerts` (3 terpenting, disaring per role dasar, `topOpen`). Tiap bagian punya batas 1,5 detik
            sendiri, yang gagal jadi null. Produksi per jam disimpan 60 detik per site. Polling, bukan SSE: satu layar butuh semua site, SSE
            per site membuka satu koneksi per site. Akun yang semua role-nya cuma melihat: cookie diperpanjang paling sering sekali sejam

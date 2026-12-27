@@ -1,4 +1,4 @@
-/** Site mana yang sedang di Layar TV. Murni, supaya angka kartu yang menyala selalu sama dengan yang tampil. */
+/** Site mana yang sedang di Sites overview. Murni, supaya angka kartu yang menyala selalu sama dengan yang tampil. */
 export type Selection = { on: string[]; auto: boolean }
 
 export const MAX_CARDS = 3

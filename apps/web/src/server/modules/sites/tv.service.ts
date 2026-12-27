@@ -119,7 +119,7 @@ async function readAlerts(baseRole: BuiltinRole): Promise<TvSite['alerts']> {
   }))
 }
 
-/** Isi Layar TV, urutannya sama dengan `sites`. Bagian yang gagal dibaca jadi null, site dan bagian lain tetap tampil. */
+/** Isi Sites overview, urutannya sama dengan `sites`. Bagian yang gagal dibaca jadi null, site dan bagian lain tetap tampil. */
 export async function wall(sites: (SiteCtxWithRole & { baseRole: string })[]): Promise<TvSite[]> {
   const access = await getRoleAccess()
   const [rows, parts] = await Promise.all([

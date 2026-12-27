@@ -40,7 +40,7 @@ export async function listAlerts(
   return rows.map(toAlertLite)
 }
 
-/** Alert terbuka untuk Layar TV: yang dibuat sesudah `freshFrom` dulu, lalu kritis, lalu yang terbaru. Tanpa tingkat info. */
+/** Alert terbuka untuk Sites overview: yang dibuat sesudah `freshFrom` dulu, lalu kritis, lalu yang terbaru. Tanpa tingkat info. */
 export async function topOpen(baseRole: BuiltinRole, freshFrom: Date, limit: number): Promise<AlertLite[]> {
   const sql = db()
   const rows = await sql<Row[]>`

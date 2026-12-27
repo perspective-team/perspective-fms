@@ -29,7 +29,7 @@ export type SitePreview = {
   project: [west: number, north: number, kx: number, ky: number]
 }
 
-/** Alert semuda ini naik ke baris pertama dan disorot di Layar TV. */
+/** Alert semuda ini naik ke baris pertama dan disorot di Sites overview. */
 export const TV_FRESH_S = 20
 
 export type TvAlert = {
@@ -41,7 +41,7 @@ export type TvAlert = {
   ageS: number
 }
 
-/** Kontrak `GET /api/sites/tv`: ringkasan site ditambah isi kartu Layar TV. */
+/** Kontrak `GET /api/sites/tv`: ringkasan site ditambah isi kartu Sites overview. */
 export type TvSite = SiteSummary & {
   /** cuma diisi selama `state` = `live` */
   live: {

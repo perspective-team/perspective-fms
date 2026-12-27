@@ -211,8 +211,8 @@ export function CoreRail({ links }: { links: AccountLinks }) {
             link="a"
             href="/tv"
             icon={Tv}
-            label={tr('Layar TV')}
-            short={tr('Layar TV')}
+            label={tr('Sites overview')}
+            short={tr('Sites overview')}
             description={tr('Semua site di satu layar besar, untuk TV control room.')}
             active={false}
           />

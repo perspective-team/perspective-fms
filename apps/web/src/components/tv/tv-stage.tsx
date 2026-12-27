@@ -49,7 +49,7 @@ export function TvStage({ sites, on, auto }: { sites: TvSite[]; on: string[]; au
   const clock = sharedClock(sites)
   return (
     <section
-      aria-label={tr('Layar TV')}
+      aria-label={tr('Sites overview')}
       className="tabular grid size-full grid-rows-[auto_minmax(0,1fr)_auto] gap-5 px-8 py-6 text-[28px] leading-tight"
     >
       <Header sites={sites} on={on} auto={auto} clock={clock} />

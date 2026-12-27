@@ -300,7 +300,7 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 
 ### A20. Pengguna [S] (developer, Admin pusat, admin site)
 
-- Halaman `/users` di luar site, dibuka dari sidebar, grup Sistem ("Pengguna"). Halaman lintas site (`/users`, `/sites`) punya sidebar sendiri: Semua site dan Layar TV (atau Kembali ke site kalau akunnya cuma punya satu site), dan Pengguna. Yang tidak berhak mendapat 404. Admin site cuma melihat akun dan site yang dikelolanya. Aturan siapa boleh mengubah siapa ada di `docs/04-architecture.md` bagian API (Users).
+- Halaman `/users` di luar site, dibuka dari sidebar, grup Sistem ("Pengguna"). Halaman lintas site (`/users`, `/sites`) punya sidebar sendiri: Semua site dan Sites overview (atau Kembali ke site kalau akunnya cuma punya satu site), dan Pengguna. Yang tidak berhak mendapat 404. Admin site cuma melihat akun dan site yang dikelolanya. Aturan siapa boleh mengubah siapa ada di `docs/04-architecture.md` bagian API (Users).
 - Tabel: Nama (dan username), Status, Akses ("WBN: Manajemen", akses mati diberi "(nonaktif)", role global "Developer, semua site"). Cari nama, username, atau jabatan; saring site dan status; urut per kolom; 10, 25, 50, atau 100 baris per halaman. Semuanya bekerja untuk semua akun. Dimuat ulang tiap 30 detik; akun yang dinonaktifkan pindah ke `/login`.
 - Tombol Atur membuka panel kanan: role dan sakelar akses per site, Role semua site (cuma developer), Reset password, Nonaktifkan akun. Tiap ubahan langsung tersimpan; mencabut akses, reset, status akun, dan role semua site dikonfirmasi dulu. Tombol yang tidak boleh dipakai mati dan alasannya tertulis di panel.
 - Pilihan role diurutkan dari wewenang tertinggi (`ROLE_RANK` di `packages/shared/src/access.ts`): Admin, Owner, Manajemen, Dispatcher, Safety, Maintenance; role buatan sendiri tepat di bawah role dasarnya. Jabatan cuma keterangan, tidak memengaruhi akses.
@@ -317,15 +317,15 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 - Dimuat ulang tiap 15 detik, berhenti selama tab tidak terlihat. Akun tanpa site melihat keterangan untuk minta akses ke admin.
 - Kriteria: `sites.service.test.ts`, `sites.test.ts` (`landingPath`), e2e `e2e/sites.spec.ts` (tes dua kartu butuh dua site aktif).
 
-### A22. Layar TV [S] (akun yang bisa membuka Semua site)
+### A22. Sites overview [S] (akun yang bisa membuka Semua site)
 
-- Halaman `/tv` di luar site, untuk TV besar di control room. Dibuka dari sidebar halaman lintas site ("Layar TV"). Tanpa bar atas dan sidebar. **Layar penuh** cuma menampilkan isi layar, tanpa tombol; Esc untuk keluar.
+- Halaman `/tv` di luar site, untuk TV besar di control room. Dibuka dari sidebar halaman lintas site ("Sites overview"). Tanpa bar atas dan sidebar. **Layar penuh** cuma menampilkan isi layar, tanpa tombol; Esc untuk keluar.
 - Kepala: total Unit, Operasi, dan Breakdown dari semua site ("2 dari 3 site" kalau ada yang offline), shift dan jam. Kalau zona waktu, shift, atau jam site tidak sama, jamnya pindah ke tiap kartu.
 - 1, 2, atau 3 kartu. Isinya peta dengan posisi unit live (kotak = Breakdown), produksi per material dengan garis tegak posisi rencana pada jam ini (kuning dan tertulis kalau tertinggal lebih dari 3 poin), dan jumlah unit per status. Satu kartu juga menampilkan produksi per jam yang sudah selesai (material pertama).
 - Tombol site: satu kartu = pindah ke site itu; lebih = tambah atau buang, dan kalau sudah 3 kartu, kartu terakhir yang diganti. **Bergantian** menggilir site tiap 15 detik, mati kalau semua site sudah tampil. Pilihan diingat per browser (`fms.tv`).
 - Bawah: 3 alert terbuka terpenting dari semua site (Kritis dan Peringatan, tanpa Info), disaring per role seperti Alert Center. Role tanpa menu Alert, Peta Live, Safety, atau Breakdown tidak menerima alert; grafik per jam butuh menu Ringkasan, Performance, Produksi, atau Laporan. Yang umurnya di bawah 20 detik naik ke atas dan disorot, lalu kritis, lalu yang terbaru. Site terputus ikut jadi baris kritis.
 - Dimuat ulang tiap 5 detik, jadi posisi dan angka telat paling lama sekitar 5 detik. Tanpa kabar dari server 30 detik, angkanya diganti "Layar terputus dari server".
-- Login untuk TV: akun yang role-nya Owner di semua site-nya. Akun itu cuma bisa melihat, dan sesinya diperpanjang selama Layar TV terbuka, paling lama 30 hari sesudah login. Akun lain keluar sendiri sesudah 13 jam.
+- Login untuk TV: akun yang role-nya Owner di semua site-nya. Akun itu cuma bisa melihat, dan sesinya diperpanjang selama Sites overview terbuka, paling lama 30 hari sesudah login. Akun lain keluar sendiri sesudah 13 jam.
 - Batas: tata letaknya untuk layar lebar, di HP mengecil (pakai Semua site). Sesudah versi baru naik, muat ulang halaman di TV.
 - Kriteria: `components/tv/*.test.ts`, `tv.service.test.ts`, e2e `e2e/tv.spec.ts` (butuh dua site aktif).
 

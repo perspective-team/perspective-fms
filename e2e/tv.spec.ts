@@ -22,16 +22,16 @@ test.afterAll(async () => {
   }
 })
 
-test('Layar TV: dibuka dari Semua site, tombol selalu sama dengan kartu yang tampil, pilihan diingat', async ({
+test('Sites overview: dibuka dari Semua site, tombol selalu sama dengan kartu yang tampil, pilihan diingat', async ({
   browser,
 }) => {
   test.skip(sites.length < 2, 'Butuh dua site aktif')
   const { ctx, page } = await signedIn(browser, OWNER)
   try {
     await page.goto('/sites')
-    await page.getByRole('link', { name: 'Layar TV' }).click()
+    await page.getByRole('link', { name: 'Sites overview' }).click()
     await expect(page).toHaveURL(/\/tv$/)
-    const stage = page.getByRole('region', { name: 'Layar TV' })
+    const stage = page.getByRole('region', { name: 'Sites overview' })
     const cards = stage.locator('li[aria-labelledby^="tv-"]')
     const siteButtons = page.getByRole('group', { name: 'Site yang tampil' }).getByRole('button')
     const lit = page.getByRole('group', { name: 'Site yang tampil' }).locator('[aria-pressed="true"]')

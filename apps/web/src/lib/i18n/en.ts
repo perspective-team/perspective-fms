@@ -3277,8 +3277,8 @@ export const EN: Record<string, string> = {
   'Contoh: Tunggu hujan reda': 'Example: Waiting for rain to stop',
   'Kembali ke site': 'Back to site',
   'Buka control room site kamu.': 'Open the control room of your site.',
-  // Layar TV (27 Des)
-  'Layar TV': 'TV wall',
+  // Sites overview (27 Des)
+  'Sites overview': 'Sites overview',
   'Semua site di satu layar besar, untuk TV control room.':
     'All sites on one big screen, for the control room TV.',
   '{0} dari {1} site': '{0} of {1} sites',

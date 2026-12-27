@@ -103,7 +103,7 @@ export function TvWall() {
   return (
     <main id="main" className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface-1 px-4 py-2.5">
-        <h1 className="text-section font-semibold">{tr('Layar TV')}</h1>
+        <h1 className="text-section font-semibold">{tr('Sites overview')}</h1>
         {all.length > 1 ? (
           <>
             <Group label={tr('Kartu per layar')}>
