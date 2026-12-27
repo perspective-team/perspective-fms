@@ -56,13 +56,27 @@ export function LoginForm({
           <Label htmlFor="username" required>
             Username
           </Label>
-          <Input id="username" name="username" autoComplete="username" required autoFocus />
+          <Input
+            id="username"
+            placeholder={tr('Masukkan username')}
+            name="username"
+            autoComplete="username"
+            required
+            autoFocus
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="password" required>
             Password
           </Label>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <Input
+            id="password"
+            placeholder={tr('Masukkan password')}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </div>
         {error ? (
           <p

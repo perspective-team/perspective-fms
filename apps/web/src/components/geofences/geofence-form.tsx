@@ -140,6 +140,7 @@ export function GeofenceForm(p: Props) {
           <LabelText required>{tr('Nama')}</LabelText>
           <Input
             id="gf-name"
+            placeholder={tr('Contoh: Front Utara 1')}
             ref={nameRef}
             aria-required
             value={f.name}

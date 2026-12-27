@@ -116,6 +116,7 @@ function CreateForm({
           </Label>
           <Input
             id={`${uid}-name`}
+            placeholder={tr('Contoh: Budi Santoso')}
             aria-required
             value={fullName}
             maxLength={80}
@@ -124,9 +125,10 @@ function CreateForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-title`}>{tr('Jabatan')}</Label>
+          <Label htmlFor={`${uid}-title`}>{tr('Jabatan (opsional)')}</Label>
           <Input
             id={`${uid}-title`}
+            placeholder={tr('Contoh: Kepala teknik tambang')}
             value={title}
             maxLength={80}
             autoComplete="off"
@@ -139,6 +141,7 @@ function CreateForm({
           </Label>
           <Input
             id={`${uid}-username`}
+            placeholder={tr('Contoh: budi.santoso')}
             aria-required
             aria-describedby={`${uid}-username-hint`}
             value={username}
@@ -219,6 +222,6 @@ function CreateForm({
 export function globalRoleOptions(): { value: GlobalRole | ''; label: string }[] {
   return [
     { value: '', label: tr('Tidak ada') },
-    ...[...GLOBAL_ROLES].reverse().map((r) => ({ value: r, label: roleLabel(r) })),
+    ...GLOBAL_ROLES.map((r) => ({ value: r, label: roleLabel(r) })),
   ]
 }

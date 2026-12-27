@@ -199,6 +199,7 @@ function MaterialFormBody({
           </label>
           <Input
             id={ids.code}
+            placeholder={tr('Contoh: OB')}
             aria-required={mode === 'create'}
             value={form.code}
             maxLength={10}
@@ -226,6 +227,7 @@ function MaterialFormBody({
           </label>
           <Input
             id={ids.name}
+            placeholder={tr('Contoh: Overburden')}
             aria-required
             value={form.name}
             maxLength={60}
@@ -305,7 +307,7 @@ function MaterialFormBody({
             id={ids.density}
             value={form.density}
             inputMode="decimal"
-            placeholder={tr('contoh 2,25')}
+            placeholder={tr('Contoh: 2,25')}
             onChange={(e) => set('density', e.target.value)}
             onBlur={blur('density')}
             aria-invalid={!!show('density')}
@@ -366,6 +368,7 @@ function MaterialFormBody({
           </label>
           <Input
             id={ids.sort}
+            placeholder={tr('Contoh: 10')}
             aria-required
             value={form.sort}
             inputMode="numeric"
@@ -401,6 +404,7 @@ function MaterialFormBody({
                   ) : null}
                   <Input
                     id={id}
+                    placeholder={tr('Contoh: 90,5')}
                     value={value}
                     inputMode="decimal"
                     onChange={(e) => set('payloads', { ...form.payloads, [t.id]: e.target.value })}

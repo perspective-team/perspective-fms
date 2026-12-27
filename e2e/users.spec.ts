@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { coreDb, openPanel, removeAccounts, secretHash, signedIn } from './accounts'
 import { BASE_URL, E2E_SITE, login, pickOption, s } from './helpers'
 
@@ -44,21 +44,14 @@ test.afterAll(async () => {
   }
 })
 
-/** Menu akun di bar atas. Diulang: klik sebelum halaman siap tidak membuka apa pun. */
-async function openAccountMenu(page: Page, name: string) {
-  const logout = page.getByRole('menuitem', { name: 'Keluar' })
-  await expect(async () => {
-    if (!(await logout.isVisible())) await page.getByRole('button', { name }).click()
-    await expect(logout).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 60_000 })
-}
-
 test('buat akun, login pertama dipaksa ganti password, lalu masuk ke site-nya', async ({ browser }) => {
   const { ctx, page } = await signedIn(browser, ADMIN)
   await page.goto(s('/alerts'))
-  await openAccountMenu(page, ADMIN)
-  await page.getByRole('menuitem', { name: 'Pengguna' }).click()
+  await page.getByRole('navigation', { name: 'Menu utama' }).getByRole('link', { name: 'Pengguna' }).click()
   await expect(page).toHaveURL(/\/users$/)
+  await expect(
+    page.getByRole('navigation', { name: 'Menu utama' }).getByRole('link', { name: 'Pengguna' }),
+  ).toHaveAttribute('aria-current', 'page')
 
   await page.getByRole('button', { name: 'Tambah pengguna' }).click()
   const form = page.getByRole('dialog', { name: 'Tambah pengguna' })
@@ -146,8 +139,9 @@ test('admin demo: halaman terbuka, semua tombol simpan mati, POST /api/users 403
 test('dispatcher: /users 404', async ({ browser }) => {
   const { ctx, page } = await signedIn(browser, DISPATCHER)
   await page.goto(s('/alerts'))
-  await openAccountMenu(page, DISPATCHER)
-  await expect(page.getByRole('menuitem', { name: 'Pengguna' })).toHaveCount(0)
+  const rail = page.getByRole('navigation', { name: 'Menu utama' })
+  await expect(rail.getByRole('link').first()).toBeVisible()
+  await expect(rail.getByRole('link', { name: 'Pengguna' })).toHaveCount(0)
   expect((await page.goto('/users'))?.status()).toBe(404)
   expect((await page.request.get('/api/users')).status()).toBe(403)
   await ctx.close()

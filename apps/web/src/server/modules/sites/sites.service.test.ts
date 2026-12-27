@@ -18,7 +18,8 @@ vi.mock('../../redis', async () => {
   return { redis: () => redisOf.get(currentSite().id) }
 })
 const { setTestSite } = await import('../../test-site')
-const { overview, SITE_TIMEOUT_MS } = await import('./sites.service')
+const { overview } = await import('./sites.service')
+const { SITE_TIMEOUT_MS } = await import('./bounded-read')
 
 const NOW = Date.parse('2026-12-25T05:00:00Z')
 const site = (id: string, roleId = 'dispatcher') => ({ id, name: id.toUpperCase(), redisDb: 1, roleId })

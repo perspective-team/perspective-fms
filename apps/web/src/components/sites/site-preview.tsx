@@ -14,14 +14,86 @@ const AREA: Record<Preview['areas'][number]['kind'], { label: string; text: stri
   })
 const FRAME = 'relative aspect-video overflow-hidden rounded-control border border-line bg-surface-2'
 
-/** Peta kecil satu site: gambar peta bawaan + jalan dan area dari database site itu. Bukan data live. */
-export function SitePreview({ id, name }: { id: string; name: string }) {
-  const theme = useTheme()
-  const { data, isPending } = useQuery({
+export function useSitePreview(id: string) {
+  return useQuery({
     queryKey: ['site-preview', id],
     queryFn: () => api<Preview>(`/${id}/api/site/preview`),
     staleTime: 300_000,
   })
+}
+
+/** Gambar peta, jalan, dan area satu site, memenuhi kotak `relative` di luarnya. `line` = pengali tebal garis. */
+export function SiteMap({
+  id,
+  name,
+  map,
+  line = 1,
+}: {
+  id: string
+  name: string
+  map: Preview
+  line?: number
+}) {
+  const theme = useTheme()
+  if (!map.viewBox) return null
+  const image = `/${id}/api/map/site/basemap-${theme}.webp`
+  return (
+    <>
+      {/* gambar petanya tidak selebar kartu: sisi kosongnya diisi gambar yang sama, dikaburkan */}
+      {map.image ? (
+        <img src={image} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-md" />
+      ) : null}
+      <svg
+        viewBox={map.viewBox.join(' ')}
+        role="img"
+        aria-label={tr('Peta {0}', name)}
+        className="absolute inset-0 size-full"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {map.image ? (
+          <image
+            href={image}
+            x={map.image[0]}
+            y={map.image[1]}
+            width={map.image[2]}
+            height={map.image[3]}
+            preserveAspectRatio="none"
+          />
+        ) : null}
+        <path
+          d={map.roads}
+          className="stroke-road-casing"
+          strokeWidth={4 * line}
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d={map.roads}
+          className="stroke-road-fill"
+          strokeWidth={2 * line}
+          vectorEffect="non-scaling-stroke"
+        />
+        {map.areas.map((a) => (
+          <g key={a.kind} className={AREA[a.kind].text} stroke="currentColor">
+            <path
+              d={a.shape}
+              fill="currentColor"
+              fillOpacity={0.35}
+              strokeWidth={line}
+              vectorEffect="non-scaling-stroke"
+            />
+            <path d={a.dots} strokeWidth={7 * line} vectorEffect="non-scaling-stroke" />
+          </g>
+        ))}
+      </svg>
+    </>
+  )
+}
+
+/** Peta kecil satu site: gambar peta bawaan + jalan dan area dari database site itu. Bukan data live. */
+export function SitePreview({ id, name }: { id: string; name: string }) {
+  const { data, isPending } = useSitePreview(id)
   if (isPending) return <Skeleton className="aspect-video" />
   if (!data?.viewBox)
     return (
@@ -29,58 +101,10 @@ export function SitePreview({ id, name }: { id: string; name: string }) {
         {data ? tr('Site ini belum punya peta.') : tr('Peta gagal dimuat.')}
       </div>
     )
-  const image = `/${id}/api/map/site/basemap-${theme}.webp`
   return (
     <figure className="flex flex-col gap-2">
       <div className={FRAME}>
-        {/* gambar petanya tidak selebar kartu: sisi kosongnya diisi gambar yang sama, dikaburkan */}
-        {data.image ? (
-          <img src={image} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-md" />
-        ) : null}
-        <svg
-          viewBox={data.viewBox.join(' ')}
-          role="img"
-          aria-label={tr('Peta {0}', name)}
-          className="absolute inset-0 size-full"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {data.image ? (
-            <image
-              href={image}
-              x={data.image[0]}
-              y={data.image[1]}
-              width={data.image[2]}
-              height={data.image[3]}
-              preserveAspectRatio="none"
-            />
-          ) : null}
-          <path
-            d={data.roads}
-            className="stroke-road-casing"
-            strokeWidth={4}
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={data.roads}
-            className="stroke-road-fill"
-            strokeWidth={2}
-            vectorEffect="non-scaling-stroke"
-          />
-          {data.areas.map((a) => (
-            <g key={a.kind} className={AREA[a.kind].text} stroke="currentColor">
-              <path
-                d={a.shape}
-                fill="currentColor"
-                fillOpacity={0.35}
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
-              <path d={a.dots} strokeWidth={7} vectorEffect="non-scaling-stroke" />
-            </g>
-          ))}
-        </svg>
+        <SiteMap id={id} name={name} map={data} />
       </div>
       <figcaption className="flex gap-4 text-dense text-ink-2">
         {data.areas.map((a) => (

@@ -262,6 +262,7 @@ export function FleetEditor({
                 <LabelText required>{tr('Nama fleet')}</LabelText>
                 <Input
                   id="fleet-name"
+                  placeholder={tr('Contoh: Fleet EX-01')}
                   aria-required
                   value={draft.name}
                   maxLength={60}

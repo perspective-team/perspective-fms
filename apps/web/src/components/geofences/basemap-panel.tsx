@@ -133,6 +133,7 @@ export function BasemapPanel({
           </Label>
           <Input
             id="basemap-name"
+            placeholder={tr('Contoh: Foto udara Desember')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}

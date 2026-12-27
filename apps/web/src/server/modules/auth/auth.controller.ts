@@ -29,7 +29,7 @@ async function saveSession(cookie: SessionCookie): Promise<void> {
   const session = await controlSession()
   // buang sisa cookie lama (role, nama). Bukan destroy(): sesudah itu iron-session menolak save()
   for (const k of Object.keys(session)) delete session[k as 'userId']
-  Object.assign(session, cookie)
+  Object.assign(session, cookie, { loginAt: Date.now() })
   await session.save()
 }
 

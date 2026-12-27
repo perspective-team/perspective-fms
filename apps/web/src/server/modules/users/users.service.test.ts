@@ -166,7 +166,9 @@ describe.skipIf(skip)('pengguna (DB sungguhan, akun fms_core)', () => {
       expect(JSON.stringify(data)).not.toMatch(/t5b/i)
       expect(data.sites).toEqual([{ id: 't5a', name: 'Uji T5A' }])
       expect(data.me).toEqual({ id: 't5-admin-a', globalRole: null, canEdit: true })
-      expect(data.roles.map((x) => x.id)).toContain('admin')
+      // wewenang paling tinggi dulu, role buatan sendiri di bawah role dasarnya
+      const builtin = ['admin', 'owner', 'manager', 'dispatcher', 'safety', 'maintenance']
+      expect(data.roles.map((x) => x.id).filter((id) => builtin.includes(id))).toEqual(builtin)
       expect(data.roles.filter((x) => ['developer', 'central_admin'].includes(x.id))).toEqual([])
       const by = (id: string) => data.users.find((u) => u.id === id) as UserAdminRow
       expect(by('t5-dua')).toMatchObject({
