@@ -17,7 +17,7 @@ export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
       // istilah Site Editor (spek 8 Des): area kerja + kotak antrian satu grup
-      loading: 'Loading point',
+      loading: 'Front loading',
       dumping: 'Dumping point',
       destination: 'Kotak antrean',
       speed_zone: 'Zona batas kecepatan',

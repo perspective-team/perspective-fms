@@ -897,12 +897,11 @@ export const EN: Record<string, string> = {
     'Press on one corner, drag to the opposite corner, then release.',
   'Way point dipindah': 'Way point moved',
   'Gagal memindah way point': 'Could not move the way point',
-  'Loading point': 'Loading point',
-  'Loading point {0}': 'Loading point {0}',
+  'Front loading {0}': 'Front loading {0}',
   'Dumping point {0}': 'Dumping point {0}',
-  'Loading point dengan kotak antrean': 'Loading point with queue box',
+  'Front loading dengan kotak antrean': 'Front loading with queue box',
   'Dumping point dengan kotak antrean': 'Dumping point with queue box',
-  'Loading point satu grup': 'Loading point group',
+  'Front loading satu grup': 'Front loading group',
   'Dumping point satu grup': 'Dumping point group',
   'Klik di jalan tempat truk berhenti. Lingkaran langsung jadi, kotak antrean kuning di jalan masuknya dibuat otomatis saat disimpan.':
     'Click on the road where trucks stop. The circle appears at once, and the yellow queue box on its entry road is created on save.',
@@ -1029,7 +1028,7 @@ export const EN: Record<string, string> = {
   'Isi sheet Fleet mulai baris 2, satu baris satu fleet (maksimal {0}).':
     'Fill the Fleet sheet from row 2, one row per fleet (at most {0}).',
   'Excavator: kode alat muat, mis. EX-05. Front loading ikut front loading excavator itu.':
-    'Excavator: loader code, e.g. EX-05. The loading point follows that excavator front area.',
+    'Excavator: loader code, e.g. EX-05. The front loading area follows that excavator front area.',
   'Material: kode atau nama material. Dumping point: ID atau nama dumping point.':
     'Material: material code or name. Titik buang: ID or name of the Processor area.',
   'Truk: kode dump truck dipisah koma, boleh kosong. Aktif: Ya atau Tidak (kosong = Ya).':
@@ -2574,7 +2573,7 @@ export const EN: Record<string, string> = {
   'Nama fleet': 'Fleet name',
   'Pindahkan semua truk dulu': 'Move all trucks out first',
   'Tanpa front loading': 'No front area',
-  'Front loading ikut posisi {0}: {1}': 'Loading point follows {0}: {1}',
+  'Front loading ikut posisi {0}: {1}': 'Front loading follows {0}: {1}',
   'Pilih material': 'Pick a material',
   'Material front loading {0} ikut diganti jadi {1} saat disimpan.':
     'The material of front area {0} changes to {1} when you save.',
@@ -2612,7 +2611,7 @@ export const EN: Record<string, string> = {
   'Pratinjau rute: garis tebal angkut, garis putus-putus kembali':
     'Route preview: thick line haul, dashed line return',
   'Satu fleet = satu alat muat, satu front loading, satu dumping point, dan truknya.':
-    'One fleet = one loader, one loading point, one dump point, and its trucks.',
+    'One fleet = one loader, one front loading area, one dump point, and its trucks.',
   'Setting fleet gagal dimuat': 'Fleet setup could not be loaded',
   'Belum ada fleet': 'No fleets yet',
   'Buat fleet pertama: pilih alat muat, dumping point, dan truknya.':
@@ -2736,7 +2735,7 @@ export const EN: Record<string, string> = {
   'Dumping point ini khusus material {0}. Pilih dumping point yang cocok.':
     'This dump point only takes {0}. Pick a matching dump point.',
   'Dumping point sama dengan front loading. Pilih dumping point lain.':
-    'The dump point is the same as the loading point. Pick another dump point.',
+    'The dump point is the same as the front loading area. Pick another dump point.',
   '{0} tidak bisa dimuat {1}. Pilih truk lain.': '{1} cannot load {0}. Pick other trucks.',
   'Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.':
     'The payload of {0} for this material is not set yet. Set it in Master Data or pick other trucks.',
@@ -2752,7 +2751,7 @@ export const EN: Record<string, string> = {
     '{0} is in use by the active {1}. Deactivate {1} first.',
   'fleet lain': 'another fleet',
   'Dumping point tidak tersambung ke front loading lewat jalan. Pilih dumping point lain atau perluas areanya.':
-    'The dump point is not connected to the loading point by road. Pick another dump point or enlarge its area.',
+    'The dump point is not connected to the front loading area by road. Pick another dump point or enlarge its area.',
   'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.':
     'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
   '{0} atau front loading-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
@@ -3573,11 +3572,11 @@ export const EN: Record<string, string> = {
   'Belum ada front loading. Gambar front loading di Site Editor dulu.':
     'No front area yet. Draw a front area in the Site Editor first.',
   'Front loading di {0}. Waktu muat diatur di Site Editor.':
-    'Loading point at {0}. Loading time is set in the Site Editor.',
+    'Front loading at {0}. Loading time is set in the Site Editor.',
   'Pilih material dulu.': 'Pick a material first.',
   'Tidak ada truk dengan payload material ini.': 'No truck has a payload for this material.',
   'Buat fleet pertama: pilih front loading, dumping point, dan truknya.':
-    'Create the first fleet: pick the front loading, dumping point, and trucks.',
+    'Create the first fleet: pick the front loading area, dumping point, and trucks.',
   '{0} mnt per truk': '{0} min per truck',
   'Periksa truk standby di fleet lain, atau isi payload material truk di Master Data.':
     'Check standby trucks in other fleets, or fill in the truck material payload in Master Data.',
@@ -3606,7 +3605,7 @@ export const EN: Record<string, string> = {
   'Front loading {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
     'Front loading {0} is unknown. Use an ID or name from the Petunjuk sheet.',
   'Front loading: ID atau nama front loading, mis. GF-LZ-05.':
-    'Front loading: front area ID or name, e.g. GF-LZ-05. The loading point follows that front area.',
+    'Front loading: front area ID or name, e.g. GF-LZ-05. The front loading area follows that front area.',
   'Contoh: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya':
     'Example: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya',
   'Belum ada model truk dengan payload material ini. Isi payload di Master Data.':

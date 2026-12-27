@@ -67,9 +67,9 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   // tab ada di atas kolom kiri, daftar geofence per grup bisa dilipat
   await expect(page.locator('aside').first().getByRole('tab', { name: 'Geofence' })).toBeVisible()
   // grup geofence default tertutup, klik header membuka
-  const front = page.getByRole('region', { name: 'Loading point' })
+  const front = page.getByRole('region', { name: 'Front loading' })
   await expect(page.getByRole('button', { name: /^Area Front EX-01/ })).toBeHidden()
-  await front.getByRole('button', { name: /^Loading point/ }).click()
+  await front.getByRole('button', { name: /^Front loading/ }).click()
   await pickGeofence(page, 'Area Front EX-01')
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)

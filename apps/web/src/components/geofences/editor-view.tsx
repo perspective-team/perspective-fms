@@ -254,7 +254,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
     setSelectedId(null)
     setDraft(null)
     // pensil dipakai untuk infra: tipenya langsung Fasilitas, masih bisa diganti di form.
-    // satu paket (Loading point / Dumping point): lingkaran area kerja dengan nama berurutan, kotak
+    // satu paket (Front loading / Dumping point): lingkaran area kerja dengan nama berurutan, kotak
     // destination dibuat server dari road masuk saat disimpan
     const pkgNo = features.filter((f) => f.properties.type === pkg).length + 1
     setForm(
@@ -266,7 +266,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
             ? {
                 ...EMPTY_FORM,
                 type: pkg,
-                name: pkg === 'loading' ? tr('Loading point {0}', pkgNo) : tr('Dumping point {0}', pkgNo),
+                name: pkg === 'loading' ? tr('Front loading {0}', pkgNo) : tr('Dumping point {0}', pkgNo),
               }
             : EMPTY_FORM,
     )
@@ -1185,7 +1185,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
               <ToolButton
                 active={tool === 'dispo' && form.type === 'loading'}
-                label={tr('Loading point dengan kotak antrean')}
+                label={tr('Front loading dengan kotak antrean')}
                 onClick={() => startNew('dispo', undefined, 'loading')}
               >
                 <PackageIcon tone="text-gf-loading" />
@@ -1282,7 +1282,7 @@ export function EditorView({ canSwitch }: { canSwitch: boolean }) {
               title={
                 tool === 'dispo'
                   ? form.type === 'loading'
-                    ? tr('Loading point satu grup')
+                    ? tr('Front loading satu grup')
                     : tr('Dumping point satu grup')
                   : tool === 'circle'
                     ? tr('Gambar lingkaran')
