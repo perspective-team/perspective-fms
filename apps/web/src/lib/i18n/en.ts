@@ -3295,8 +3295,8 @@ export const EN: Record<string, string> = {
   'Alert {0} belum bisa dibaca.': 'Alerts from {0} could not be read.',
   'baru saja': 'just now',
   '{0} j {1} mnt': '{0} h {1} min',
-  'Garis putih di batang produksi: posisi yang seharusnya sudah dicapai pada jam ini. Total dan alert selalu dari semua site. Tekan Esc untuk keluar dari layar penuh.':
-    'White line on the production bar: where production should be by now. Totals and alerts always cover all sites. Press Esc to leave full screen.',
+  'Garis tegak di batang produksi: posisi yang seharusnya sudah dicapai pada jam ini. Total dan alert selalu dari semua site. Tekan Esc untuk keluar dari layar penuh.':
+    'Upright line on the production bar: where production should be by now. Totals and alerts always cover all sites. Press Esc to leave full screen.',
   // halaman Pengguna (25 Des)
   'Pengguna|judul': 'Users',
   'Semua site': 'All sites',

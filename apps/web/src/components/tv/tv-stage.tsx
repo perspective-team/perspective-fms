@@ -143,11 +143,11 @@ function Card({ site, cards, ownClock }: { site: TvSite; cards: number; ownClock
           : 'grid-rows-[auto_minmax(0,1fr)_auto_auto]',
       )}
     >
-      {/* tiga kartu terlalu sempit untuk nama, jam, dan status di satu baris */}
+      {/* cuma satu kartu yang cukup lebar untuk nama, jam, dan status di satu baris */}
       <div
         className={cn(
           'flex min-w-0 justify-between gap-x-4 gap-y-1',
-          cards > 2 ? 'flex-col' : 'items-center',
+          single ? 'items-center' : 'flex-col',
           single && 'col-span-2',
         )}
       >
@@ -160,7 +160,7 @@ function Card({ site, cards, ownClock }: { site: TvSite; cards: number; ownClock
         <p
           className={cn(
             'flex shrink-0 items-center gap-6 whitespace-nowrap',
-            cards > 2 && 'flex-row-reverse justify-between',
+            !single && 'flex-row-reverse justify-between',
           )}
         >
           {ownClock && live ? (
@@ -286,8 +286,8 @@ function Production({ site, cards }: { site: TvSite; cards: number }) {
     return { ...p, done, behind, low: behind > BEHIND_POINTS }
   })
   const late = rows.filter((p) => p.low)
-  // tiga kartu dengan beberapa material tertinggal: satu baris keterangan, supaya petanya tidak terjepit
-  const joined = cards > 2 && late.length > 1
+  // beberapa material tertinggal: satu baris keterangan, supaya peta atau grafik per jam tidak terjepit
+  const joined = cards !== 2 && late.length > 1
   return (
     <ul
       className={cn('grid gap-4', cards === 2 && 'gap-7')}
@@ -309,7 +309,12 @@ function Production({ site, cards }: { site: TvSite; cards: number }) {
               {p.label} {done === null ? null : `${fmtNumber(Math.floor(done * 100))}%`}
             </span>
             <span>
-              <b className={cn('font-semibold text-ink', cards === 1 ? 'text-[48px]' : 'text-[36px]')}>
+              <b
+                className={cn(
+                  'font-semibold text-ink',
+                  cards === 1 && rows.length < 3 ? 'text-[48px]' : 'text-[36px]',
+                )}
+              >
                 {fmtNumber(p.actual)}
               </b>{' '}
               / {fmtNumber(p.target)} {p.unit}

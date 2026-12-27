@@ -171,7 +171,7 @@ export function TvWall() {
       </div>
       <p className="px-4 py-2 text-center text-dense text-ink-2">
         {tr(
-          'Garis putih di batang produksi: posisi yang seharusnya sudah dicapai pada jam ini. Total dan alert selalu dari semua site. Tekan Esc untuk keluar dari layar penuh.',
+          'Garis tegak di batang produksi: posisi yang seharusnya sudah dicapai pada jam ini. Total dan alert selalu dari semua site. Tekan Esc untuk keluar dari layar penuh.',
         )}
       </p>
     </main>
