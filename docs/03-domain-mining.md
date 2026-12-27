@@ -132,20 +132,20 @@ Rumus di `packages/domain/src/report.ts`:
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
 
-| Langkah                                                            | Status                                                                                               |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                       |
-| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                               |
-| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                     |
-| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                              |
-| Mulai kerja di kartu Penugasan                              | Operasi                                                                                              |
-| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                              |
-| Terima standby                                                     | Standby kode perintah (default S06)                                                                  |
-| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                        |
-| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                        |
+| Langkah                                                            | Status                                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                     |
+| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                             |
+| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                   |
+| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                            |
+| Mulai kerja di kartu Penugasan                                     | Operasi                                                                                            |
+| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                            |
+| Terima standby                                                     | Standby kode perintah (default S06)                                                                |
+| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                      |
+| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                      |
 | Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby, unit siap"; operator login + P2H dari awal (11 Nov) |
 | Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby, unit siap" (unit siap, menunggu operator)                                    |
-| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                              |
+| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                            |
 
 **HM breakdown** (otomatis, 11 Nov): `hm_at_report` = HM telemetri saat lapor, `hm_at_resolve` = HM saat selesai, `engine_seconds` = detik mesin hidup selama breakdown terbuka (selang telemetri berturut dengan ignition hidup, selang lebih dari 30 detik atau data telat dianggap 0, `engineSecondsBetween` di `packages/domain/src/time-model.ts`).
 
