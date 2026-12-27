@@ -8,6 +8,7 @@ import { RESERVED_SITE_IDS, SITE_ID_RE } from '@fms/shared'
 const GLOBAL_PATHS = [
   '/login',
   '/sites',
+  '/tv',
   '/users',
   '/password',
   '/api/auth',

@@ -9,7 +9,12 @@ export { findSite } from './site-context'
 export type AccountSite = SiteRow & { roleId: string; baseRole: string }
 
 /** Isi cookie `fms_session`. `pw` = tanda hash password saat login: password diganti atau direset = semua sesi lama mati. */
-export type SessionCookie = { userId: string; pw: string }
+export type SessionCookie = {
+  userId: string
+  pw: string
+  /** terakhir diperpanjang (epoch ms), lihat `renewSession` */
+  renewedAt?: number
+}
 
 /** Tanda pendek dari hash password. Hash-nya sendiri tidak pernah keluar server, juga tidak di cookie. */
 export function passwordStamp(hash: string): string {

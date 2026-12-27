@@ -3,7 +3,7 @@
 import { fmtNumber } from '@fms/domain'
 import { ACCESS_GROUPS, type AccessKey } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, type LucideIcon, MapPinned, PanelLeftClose, PanelLeftOpen, Users } from 'lucide-react'
+import { ArrowLeft, type LucideIcon, MapPinned, PanelLeftClose, PanelLeftOpen, Tv, Users } from 'lucide-react'
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { SiteLink as Link } from '@/components/site-link'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -206,6 +206,17 @@ export function CoreRail({ links }: { links: AccountLinks }) {
             active={false}
           />
         )}
+        {links.sites ? (
+          <RailItem
+            link="a"
+            href="/tv"
+            icon={Tv}
+            label={tr('Layar TV')}
+            short={tr('Layar TV')}
+            description={tr('Semua site di satu layar besar, untuk TV control room.')}
+            active={false}
+          />
+        ) : null}
         {links.users ? <UsersItem active={pathname === '/users'} /> : null}
       </div>
     </RailFrame>

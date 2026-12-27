@@ -3277,6 +3277,25 @@ export const EN: Record<string, string> = {
   'Contoh: Tunggu hujan reda': 'Example: Waiting for rain to stop',
   'Kembali ke site': 'Back to site',
   'Buka control room site kamu.': 'Open the control room of your site.',
+  // Layar TV (27 Des)
+  'Layar TV': 'TV wall',
+  'Semua site di satu layar besar, untuk TV control room.':
+    'All sites on one big screen, for the control room TV.',
+  '{0} dari {1} site': '{0} of {1} sites',
+  'Kartu per layar': 'Cards per screen',
+  'Site yang tampil': 'Sites on screen',
+  Bergantian: 'Rotate',
+  'Data terputus': 'Data lost',
+  'Dicoba lagi otomatis.': 'Retrying automatically.',
+  'Layar terputus dari server': 'Screen disconnected from the server',
+  '{0} poin di bawah rencana jam ini': '{0} points behind plan at this hour',
+  '{0} per jam ({1})': '{0} per hour ({1})',
+  'Tidak ada alert terbuka.': 'No open alerts.',
+  'Alert {0} belum bisa dibaca.': 'Alerts from {0} could not be read.',
+  'baru saja': 'just now',
+  '{0} j {1} mnt': '{0} h {1} min',
+  'Garis putih di batang produksi: posisi yang seharusnya sudah dicapai pada jam ini. Total dan alert selalu dari semua site. Tekan Esc untuk keluar dari layar penuh.':
+    'White line on the production bar: where production should be by now. Totals and alerts always cover all sites. Press Esc to leave full screen.',
   // halaman Pengguna (25 Des)
   'Pengguna|judul': 'Users',
   'Semua site': 'All sites',
