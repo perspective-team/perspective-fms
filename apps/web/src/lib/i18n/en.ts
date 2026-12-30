@@ -6,6 +6,10 @@ import { P2H_SECTIONS } from '../p2h'
  */
 export const EN: Record<string, string> = {
   // approval P2H dan softcopy QR
+  'P2H tidak lolos. Lapor breakdown dulu, unit tidak boleh jalan.':
+    'The P2H failed. Report a breakdown first, the unit must not run.',
+  'P2H operator tidak lolos. Unit tidak boleh Operasi sebelum diperbaiki.':
+    'The operator P2H failed. The unit must not be Operating before it is repaired.',
   'P2H ditolak {0}. Cek unit lagi lalu isi ulang.':
     'P2H rejected by {0}. Check the unit again, then refill it.',
   'Alasan: {0}': 'Reason: {0}',

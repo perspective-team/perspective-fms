@@ -234,6 +234,12 @@ describe.skipIf(skip)('approval P2H (DB sungguhan)', () => {
       await tablet.p2h(t, { a: false, b: true }, { a: 'blong' })
       expect(await p2h.list()).toEqual([])
       expect(await p2h.list(DAY)).toMatchObject([{ status: 'failed', findings: 1 }])
+      // breakdown-nya tidak sempat tercatat: unit tetap tertahan, dan kirim ulang membuatnya
+      await sql`DELETE FROM breakdown WHERE unit_id = 'DT-103' AND status <> 'resolved'`
+      await expect(tablet.startWork(t)).rejects.toMatchObject({ status: 409, code: 'P2H_FAILED' })
+      const again = await tablet.p2h(t, { a: false, b: true }, { a: 'blong' })
+      expect(again).toMatchObject({ ok: false, failed: ['a'], breakdownId: expect.any(Number) })
+      await expect(tablet.startWork(t)).rejects.toMatchObject({ code: 'P2H_FAILED' })
     })
   })
 

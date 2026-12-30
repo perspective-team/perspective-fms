@@ -166,8 +166,13 @@ export async function p2hInfo(sessionId: number, unitId: string) {
     warnings: cur?.warnings ?? [],
     /** kiriman P2H terakhir sesi ini; null = belum kirim, sesi lama, atau unit tanpa formulir */
     approval: cur?.approval ?? null,
-    /** P2H terkirim tapi belum disetujui control room: unit tidak boleh Operasi */
-    waiting: cur?.approval?.status === 'pending',
+    /** kiriman yang belum disetujui: unit tidak boleh Operasi. Cuma `approved` atau tanpa kiriman yang lolos */
+    blocked:
+      !cur?.approval || cur.approval.status === 'approved'
+        ? null
+        : cur.approval.status === 'failed'
+          ? ('failed' as const)
+          : ('waiting' as const),
     prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
   }
 }

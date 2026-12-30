@@ -44,7 +44,10 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
     if (p2h && !p2h.done) {
       throw Errors.conflict(tr('Operator belum mengirim P2H. Unit baru bisa Operasi setelah P2H dikirim.'))
     }
-    if (p2h?.waiting) {
+    if (p2h?.blocked === 'failed') {
+      throw Errors.conflict(tr('P2H operator tidak lolos. Unit tidak boleh Operasi sebelum diperbaiki.'))
+    }
+    if (p2h?.blocked) {
       throw Errors.conflict(tr('P2H operator belum disetujui. Unit baru bisa Operasi setelah P2H disetujui.'))
     }
     if (!session && !now?.loggedIn && (await unitHasTablet(unitId))) {

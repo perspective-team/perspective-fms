@@ -558,7 +558,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            Breakdown yang berakhir `recorded` membuat alert `breakdown` tingkat warning "<unit> laporan breakdown telat: <kategori>" (dispatcher, maintenance, plus safety
            kalau kategorinya `safety_alert`), sekali per kiriman, kecuali control room sudah tahu dari breakdown lain; status unit tidak diubah)
           (POST /api/tablet/start-work tanpa body -> `{ status: 'operating', reasonCode: null, acknowledgedAt }`: Mulai kerja dari
-           kartu Penugasan. 409 berurutan: `P2H_REQUIRED` (P2H sesi ini belum dikirim), `P2H_WAITING` (belum disetujui control room), `UNIT_BREAKDOWN` (breakdown terbuka),
+           kartu Penugasan. 409 berurutan: `P2H_REQUIRED` (P2H sesi ini belum dikirim), `P2H_FAILED` (ada temuan stop operasi), `P2H_WAITING` (belum disetujui control room), `UNIT_BREAKDOWN` (breakdown terbuka),
            `ALREADY_OPERATING` (status live sudah Operasi), `NO_ASSIGNMENT` (penugasan `kind 'none'`). Sukses: `acknowledgeAssignment`
            (idempoten per sesi), `order_updated { kind: 'assignment', unitId }`, lalu `status_set operating` + `cmd:sim set_status`)
           (POST /api/tablet/orders/:id/ack: `order_acked`, `cmd:sim order execute`, lalu status menurut `statusOnAck`
