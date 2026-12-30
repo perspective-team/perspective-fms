@@ -59,7 +59,9 @@ describe('export daftar unit', () => {
 
   it('controller menolak ids rusak', () => {
     expect(exportIdsSchema.safeParse('DT-101,EX-01').success).toBe(true)
-    for (const bad of ['', 'dt-1', Array.from({ length: 101 }, (_, i) => `DT-${100 + i}`).join(',')])
-      expect(exportIdsSchema.safeParse(bad).success).toBe(false)
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `DT-${100 + i}`).join(',')
+    // MBMA punya 193 unit: export tanpa filter mengirim semuanya
+    expect(exportIdsSchema.safeParse(ids(193)).success).toBe(true)
+    for (const bad of ['', 'dt-1', ids(501)]) expect(exportIdsSchema.safeParse(bad).success).toBe(false)
   })
 })

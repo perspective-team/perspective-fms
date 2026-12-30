@@ -7,7 +7,7 @@ import { PerspectiveMark } from '@/components/brand/logo'
 import { SiteMap, useSitePreview } from '@/components/sites/site-preview'
 import { dataAge } from '@/lib/data-age'
 import { tr } from '@/lib/i18n'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { runningUnits, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { isFresh, sharedClock, topAlerts } from './wall'
 
@@ -94,7 +94,7 @@ function Header({
         {(
           [
             [tr('Unit'), sum((u) => Object.values(u).reduce((a, b) => a + b, 0)), false],
-            [STATUS_LABEL.operating, sum((u) => u.operating), false],
+            ['Running', sum(runningUnits), false],
             [STATUS_LABEL.breakdown, down, down > 0],
           ] as const
         ).map(([label, n, bad]) => (

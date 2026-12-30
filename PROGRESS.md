@@ -142,6 +142,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Keputusan
 
+- 30 Des 2026 (diskusi internal): Unit Running = Operasi + Delay di semua layar, sama dengan laporan haul.
 - 31 Okt 2026: periode laporan pakai hari produksi tambang (06.00 sampai 06.00 besok; sejak 7 Nov mulai DS sampai mulai DS berikutnya menurut jadwal shift). Shift ini, Hari ini, 7 hari, 30 hari, MTD. Target periode = jumlah target shift yang mulai di periode itu.
 - 31 Okt 2026: grafik ECharts dimuat modular (`echarts/core`), tema dari token CSS (`lib/charts/theme.ts`). Canvas tidak mendukung `color-mix`, jadi variasi warna pakai opacity. Setiap grafik punya tombol "Lihat tabel".
 
@@ -185,6 +186,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Catatan sesi
 
+- **31 Des 2026, export dan Unit Running (`feat/export-unit-running`, belum di-push).** Export daftar Unit gagal di atas 100 unit (MBMA 193): batas jadi 500. Export Excel baru di Fleet Update dan Operator, isinya ikut pencarian dan filter di layar. Running (Operasi + Delay) di kartu Semua site dan kepala Sites overview. **Belum:** export Breakdown (menunggu status jadi tiga), Dispatch, Fatigue, Zona, Master Data, Cutover, dan Plan bulanan. Perlu disusulkan ke fms-be dan fms-fe.
 - **27 Des 2026 malam, tablet Android dan multi-site (`fix/legacy-tablet-map`, belum di-merge).** File peta (`/api/map/site`, `/api/map/layout`, `/api/map/tiles`) tanpa nama site sekarang ikut diteruskan ke `LEGACY_TABLET_SITE`, seperti `/api/tablet/*`. Sebelumnya 404, dan layar utama aplikasi Android menunggu data peta itu terus. File peta tetap butuh cookie sesi. Pasangannya di repo `fms-android-tablet` branch `feat/multi-site` (nama site di alamat server, cookie ikut waktu mengambil peta), dibuild dan dites di tablet oleh Kholil. APK baru dipasang sebelum hari pindah server: `docs/17-pindah-multi-site.md` A10.
 
 - **27 Des 2026, chat tablet tidak dikunci lagi saat unit jalan (`fix/chat-saat-jalan`).** Laporan Kholil, keputusan Abel. `block_free_text_over_kmh` 5 jadi 999 di semua `site.json` dan `generate_master.py`; tablet web dan Android ikut angka dari server, jadi APK tidak perlu dibuild ulang. Berlaku di server sesudah image baru dipasang.

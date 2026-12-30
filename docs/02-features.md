@@ -69,7 +69,7 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 - Kolom: Unit (kode + model), Status (ikon + label + alasan), Operator (yang login saja, "-" kalau tidak ada), Fleet, Rit, Produksi, HM, Fuel shift. Rit excavator "-" (tanpa rit sendiri); produksi excavator = volume yang dimuat ke truk. Produksi dan Fuel disembunyikan untuk role tanpa `production` / `fuel` (juga dikosongkan di server dan di Excel).
 - Semua kolom bisa diurutkan. Urutan baris beku: cuma berubah saat header diklik atau saringan diganti, perubahan live cuma mengganti isi sel. Ringkasan shift dimuat ulang tiap 60 detik.
 - Tabel lega dengan belang tipis `--row-alt` (lihat 06-design-system bagian 7). Baris = link ke `/units/{id}`.
-- Tombol Export Excel: isi tabel sesuai urutan sekarang (maks 100 unit).
+- Tombol Export Excel: isi tabel sesuai urutan sekarang (maks 500 unit).
 - Memuat, kosong (ada tombol Hapus filter, `EmptyState` di tengah area tabel), dan error ditangani.
 
 **Detail `/units/[id]`** (tab dan periode di query: `?tab=kinerja&period=shift`):
@@ -164,6 +164,7 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 
 ### A7. Fleet Update [W]
 
+- Tombol Export Excel: semua alert sesuai status, tipe, periode, dan kotak cari di layar, terbaru di atas, maks 5000 baris (catatan di sheet kalau terpotong).
 - Tabel alert dengan filter (tipe, tingkat, status, unit, periode). Default: yang masih terbuka, terbaru di atas. Filter "Terbuka" menampilkan semua alert yang belum selesai (terbuka, diterima, dikerjakan) berapa lama pun umurnya, jadi pilihan periode disembunyikan (`listAlerts` di `alerts.repository.ts` tidak memakai rentang waktu); filter lain memakai `PeriodRange` (Shift ini, Hari ini bawaan, Rentang tanggal).
 - Detail alert (drawer): ringkasan, peta mini titik kejadian, data pendukung (contoh overspeed: grafik speed vs batas; breakdown: kategori + foto; BBM: angka isi vs terpakai), timeline aktivitas, tombol aksi: Terima, Tugaskan (mekanik/safety), Tambah catatan, Selesaikan.
 - Waktu respon dihitung (dibuat sampai diterima, dibuat sampai selesai).
@@ -189,6 +190,7 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 
 ### A7c. Operator [S] (`/operators`, kunci akses `operators`)
 
+- Tombol Export Excel: operator yang tampil, urutannya sama dengan layar. Tanpa foto dan PIN.
 - Kartu per operator: foto bulat (inisial kalau belum ada foto), nama, NIK, ID, crew, peran, unit roster, label Nonaktif, dan "Diubah {tanggal}" kalau foto/data pernah diubah. Kotak cari nama/NIK/ID/unit, di sampingnya filter Crew, Peran, Foto (Ada foto / Belum ada foto) dan urutan Nama A-Z (default), Nama Z-A, Terakhir diubah (`filterSortOperators` di `lib/operator-list.ts`). "Terakhir diubah" = yang paling baru dari `photo_updated_at` dan `audit_log` entity `operator` (`updatedAt` di `GET /api/operators`), yang belum pernah diubah di bawah. State memuat, kosong (tombol "Hapus pencarian dan filter"), error.
 - Klik kartu (cuma role yang punya `master`): dialog ganti/hapus foto, ubah Nama (wajib, bintang merah) dan NIK. Foto dipotong persegi dan dikecilkan di browser jadi JPEG 256 px sebelum dikirim, disimpan di DB (maks 200 KB, JPG/PNG/WebP). NIK 4 sampai 30 karakter huruf/angka/tanda hubung, unik; aturan yang sama dipakai form Operator di Master Data. Data operator lain (crew, peran, SIMPER, PIN) tetap lewat Master Data.
 - Foto kecil juga tampil di baris Operator detail unit (`/units/[id]`) saat operator login.
@@ -333,6 +335,7 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 ### A21. Semua site [S] (akun dengan lebih dari satu site, Admin pusat, developer)
 
 - Halaman `/sites` di luar site: halaman pertama sesudah login, juga baris pertama pilihan site di bar atas dan di menu akun ("Semua site"). Satu kartu per site yang boleh dibuka, tanpa total antar site (satuan dan jam shift tiap site beda).
+- Kartu site menampilkan **Unit running (Operasi + Delay)** di atas Total unit, hitungan yang sama dengan Running di laporan haul.
 - Kartu: nama, status, peta kecil (jalan aktif dan area Loading dan Dumping dari database site itu, di atas gambar peta bawaan; site dengan peta dasar hasil upload cuma jalan dan areanya), jumlah unit Operasi/Delay/Standby/Breakdown (Maintenance ikut Breakdown), total unit (termasuk yang offline), produksi shift berjalan dan target per material aktif (maksimal 3), alert terbuka, tombol **Buka site** ke halaman awal role di site itu. Role tanpa menu: keterangan, tanpa tombol.
 - Kotak **Cari site** (nama atau id) muncul kalau akun punya lebih dari satu site. Buka site dan pindah site dari bar atas langsung menampilkan layar memuat penuh ("Membuka <site>", "Pindah ke <site>") sampai halamannya terbuka.
 - Status cuma dua: **Online** dan **Offline**, alasan offline tertulis di kartu. Offline kalau data alat terakhir yang diolah lebih dari 2 menit lalu (worker mati, tertinggal, atau alat berhenti mengirim; simulasi yang dijeda juga), cuma umurnya yang tampil, bukan angka lama; belum pernah ada data; atau data site itu tidak menjawab dalam 1,5 detik. Satu site bermasalah tidak menahan kartu lain.
@@ -342,7 +345,7 @@ Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwa
 ### A22. Sites overview [S] (akun yang bisa membuka Semua site)
 
 - Halaman `/tv` di luar site, untuk TV besar di control room. Dibuka dari sidebar halaman lintas site ("Sites overview"). Tanpa bar atas dan sidebar. **Layar penuh** cuma menampilkan isi layar, tanpa tombol; Esc untuk keluar.
-- Kepala: total Unit, Operasi, dan Breakdown dari semua site ("2 dari 3 site" kalau ada yang offline), shift dan jam. Kalau zona waktu, shift, atau jam site tidak sama, jamnya pindah ke tiap kartu.
+- Kepala: total Unit, Running (Operasi + Delay), dan Breakdown dari semua site ("2 dari 3 site" kalau ada yang offline), shift dan jam. Kalau zona waktu, shift, atau jam site tidak sama, jamnya pindah ke tiap kartu.
 - 1, 2, atau 3 kartu. Isinya peta dengan posisi unit live (kotak = Breakdown), produksi per material dengan garis tegak posisi rencana pada jam ini (kuning dan tertulis kalau tertinggal lebih dari 3 poin), dan jumlah unit per status. Satu kartu juga menampilkan produksi per jam yang sudah selesai (material pertama).
 - Tombol site: satu kartu = pindah ke site itu; lebih = tambah atau buang, dan kalau sudah 3 kartu, kartu terakhir yang diganti. **Bergantian** menggilir site tiap 15 detik, mati kalau semua site sudah tampil. Pilihan diingat per browser (`fms.tv`).
 - Bawah: 3 alert terbuka terpenting dari semua site (Kritis dan Peringatan, tanpa Info), disaring per role seperti Alert Center. Role tanpa menu Fleet Update, Site Monitor, Safety, atau Breakdown tidak menerima alert; grafik per jam butuh menu Ringkasan, Performance, Produksi, atau Laporan. Yang umurnya di bawah 20 detik naik ke atas dan disorot, lalu kritis, lalu yang terbaru. Site terputus ikut jadi baris kritis.

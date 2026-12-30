@@ -32,6 +32,15 @@ export const listAlertsQuery = limitCustomRange(
 )
 export type ListAlertsQuery = z.infer<typeof listAlertsQuery>
 
+/** Batas baris Excel. Lebih dari ini, catatan di file menyebut yang terpotong. */
+export const EXPORT_MAX = 5000
+/** Kotak cari halaman alert, cuma untuk export (di layar disaring di browser). */
+export const alertSearch = z.string().trim().max(100).default('')
+
+/** Filter Terbuka: alert yang belum selesai selalu tampil, berapa lama pun umurnya (tidak ikut periode). */
+export const onlyOpen = (q: Pick<ListAlertsQuery, 'status'>) =>
+  q.status.length > 0 && q.status.every((s) => s === 'open' || s === 'acknowledged' || s === 'in_progress')
+
 /** Jendela created_at daftar alert. */
 export function alertWindow(q: ListAlertsQuery, now: Date): { from: Date; to: Date } {
   if (q.hours != null) return { from: new Date(now.getTime() - q.hours * 3_600_000), to: now }

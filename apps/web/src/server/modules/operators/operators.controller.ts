@@ -4,13 +4,20 @@ import { tr } from '@/lib/i18n'
 import { masterKeyParam, operatorProfileSchema, PHOTO_MAX_BYTES, photoProblem } from '@/lib/master-records'
 import { requireAccess } from '../../auth/guard'
 import { Errors, ok, parseJson } from '../../http'
+import { xlsxResponse } from '../reports/excel'
 import * as service from './operators.service'
+import { exportOperators, operatorExportQuery } from './operators-export'
 
 const key = (raw: string) => masterKeyParam.parse(raw).toUpperCase()
 
-/** GET /api/operators: daftar menu Operator. */
-export async function listController() {
+/** GET /api/operators: daftar menu Operator. `format=xlsx` = Excel sesuai pencarian, filter, dan urutan di layar. */
+export async function listController(req: Request) {
   await requireAccess('operators', 'master')
+  const raw = Object.fromEntries(new URL(req.url).searchParams)
+  if (raw.format === 'xlsx') {
+    const { file, filename } = await exportOperators(operatorExportQuery.parse(raw))
+    return xlsxResponse(file, filename)
+  }
   return ok(await service.list())
 }
 

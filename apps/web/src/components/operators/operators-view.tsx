@@ -2,12 +2,12 @@
 
 import { fmtDateShort } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { IdCard, Pencil, Search } from 'lucide-react'
+import { FileSpreadsheet, IdCard, Pencil, Search } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { roleLabel } from '@/components/master/master-fields'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SearchSelect } from '@/components/ui/search-select'
@@ -23,6 +23,7 @@ import {
 import { photoUrl } from '@/lib/operator-photo'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { OperatorAvatar } from './operator-avatar'
 import { type OperatorCardData, OperatorDialog } from './operator-dialog'
@@ -33,6 +34,7 @@ const toolSelect = 'h-8 w-auto min-w-36 text-dense'
 
 export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
   const canEdit = !useReadOnly() && hasMaster
+  const path = useSitePath()
   // `?q=` dari Cari cepat mengisi kotak cari (juga saat halaman ini sudah terbuka)
   const urlQ = useSearchParams().get('q') ?? ''
   const [q, setQ] = useState(urlQ)
@@ -47,14 +49,7 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
   const crews = useMemo(() => [...new Set((list.data ?? []).map((o) => o.crew))].sort(), [list.data])
   const roles = useMemo(() => [...new Set((list.data ?? []).map((o) => o.role))].sort(), [list.data])
   const rows = useMemo(
-    () =>
-      filterSortOperators(
-        (list.data ?? []).filter((o) =>
-          matchesQuery(q, o.id, o.name, o.employeeNo, `crew ${o.crew}`, roleLabel(o.role), o.units),
-        ),
-        filter,
-        sort,
-      ),
+    () => filterSortOperators(list.data ?? [], q, filter, sort),
     [list.data, q, filter, sort],
   )
   const { visible, toggle } = useShowAll(rows)
@@ -115,6 +110,22 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
                 { value: 'updated_desc', label: tr('Terakhir diubah') },
               ]}
             />
+            {rows.length > 0 ? (
+              <Button asChild>
+                <a
+                  href={path(
+                    `/api/operators?${new URLSearchParams({ q: q.trim(), ...filter, sort, format: 'xlsx' })}`,
+                  )}
+                  download
+                >
+                  <FileSpreadsheet /> Export Excel
+                </a>
+              </Button>
+            ) : (
+              <Button disabled>
+                <FileSpreadsheet /> Export Excel
+              </Button>
+            )}
           </div>
         }
       />

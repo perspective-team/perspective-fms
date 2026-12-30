@@ -14,11 +14,11 @@ import { type UnitSummaryRow, unitsShiftSummary } from './units.service'
 
 export const idSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
-/** `?ids=DT-101,DT-102`: 1 sampai 100 kode unit valid. */
+/** `?ids=DT-101,DT-102`: 1 sampai 500 kode unit valid (alamat tetap di bawah batas 8 KB proxy untuk kode biasa). */
 export const exportIdsSchema = z
   .string()
   .transform((s) => s.split(','))
-  .pipe(z.array(idSchema).min(1).max(100))
+  .pipe(z.array(idSchema).min(1).max(500))
 
 type Can = { production: boolean; fuel: boolean }
 

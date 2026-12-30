@@ -1,5 +1,8 @@
-import type { AlertLite, UnitActivity, UnitClass, UnitStatus } from '@fms/shared'
+import type { AlertLite, AlertType, UnitActivity, UnitClass, UnitStatus } from '@fms/shared'
 import { localized } from '@/lib/i18n'
+
+/** Unit running = Operasi + Delay (keputusan 30 Des 2026, sama dengan laporan haul, docs/03-domain-mining.md). */
+export const runningUnits = (u: { operating: number; delay: number }) => u.operating + u.delay
 
 export const STATUS_LABEL: Record<UnitStatus, string> = localized(
   localized(
@@ -160,3 +163,23 @@ export const CLASS_LABEL: Record<string, string> = localized({
   manhaul: 'Manhaul',
   support: 'Unit support',
 } satisfies Record<UnitClass, string>)
+
+export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
+  localized(
+    localized({
+      breakdown: 'Breakdown',
+      overspeed: 'Overspeed',
+      fuel_anomaly: 'Anomali Fuel',
+      geofence_violation: 'Area terlarang',
+      idle: 'Idle',
+      offline: 'Sinyal hilang',
+      dispatch_suggestion: 'Saran dispatch',
+      hm_missing: 'HM akhir belum diisi',
+      fatigue: 'Fatigue operator',
+      fit_to_work: 'Operator belum fit',
+      left_dump_loaded: 'Keluar area buang bermuatan',
+      standby_moving: 'Bergerak saat Standby',
+      system: 'Sistem',
+    }),
+  ),
+)
