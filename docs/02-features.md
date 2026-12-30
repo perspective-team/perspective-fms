@@ -69,7 +69,7 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 - Kolom: Unit (kode + model), Status (ikon + label + alasan), Operator (yang login saja, "-" kalau tidak ada), Fleet, Rit, Produksi, HM, Fuel shift. Rit excavator "-" (tanpa rit sendiri); produksi excavator = volume yang dimuat ke truk. Produksi dan Fuel disembunyikan untuk role tanpa `production` / `fuel` (juga dikosongkan di server dan di Excel).
 - Semua kolom bisa diurutkan. Urutan baris beku: cuma berubah saat header diklik atau saringan diganti, perubahan live cuma mengganti isi sel. Ringkasan shift dimuat ulang tiap 60 detik.
 - Tabel lega dengan belang tipis `--row-alt` (lihat 06-design-system bagian 7). Baris = link ke `/units/{id}`.
-- Tombol Export Excel: isi tabel sesuai urutan sekarang (maks 500 unit).
+- Tombol Export Excel: semua unit yang lolos saringan, urutannya sama dengan tabel, tanpa batas jumlah.
 - Memuat, kosong (ada tombol Hapus filter, `EmptyState` di tengah area tabel), dan error ditangani.
 
 **Detail `/units/[id]`** (tab dan periode di query: `?tab=kinerja&period=shift`):

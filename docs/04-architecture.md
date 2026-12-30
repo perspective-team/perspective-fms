@@ -318,7 +318,7 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?period=shift|t
           GET  /api/units/:id/history?period=&fromAt=&toAt= (periode seperti tab detail unit, `periodQuery` + `yesterday` lama, default shift: status per hari kalender site,
                total jam per status, kejadian non-operasi >= 5 mnt, breakdown + HM, ritase per hari, operator)
           GET  /api/units/summary (ringkasan shift berjalan per unit, butuh `units`)
-          GET  /api/units/export?ids=DT-101,DT-102 (Excel daftar unit shift berjalan, 1 sampai 500 id urut tabel, butuh `units`; kolom Produksi dan Fuel ikut hak `production` / `fuel`)
+          GET  /api/units/export?q=&cls=&fleet=&box=&stopped=&sort=&dir= (Excel daftar unit shift berjalan, saringan dan urutan sama dengan tabel, tanpa batas jumlah, butuh `units`; kolom Produksi dan Fuel ikut hak `production` / `fuel`)
           GET  /api/units/:id/(performance|fuel|safety|maintenance)?period=shift|today|custom&fromAt=&toAt= (`periodQuery`, juga 7d/30d/mtd dan `yesterday` lama; hari produksi; butuh `units` dan kunci tab: production / fuel / safety / maintenance;
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)

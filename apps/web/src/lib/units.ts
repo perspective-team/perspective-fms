@@ -1,4 +1,11 @@
-import { type AccessKey, isHauler, isLoader, type UnitActivity, type UnitStatus } from '@fms/shared'
+import {
+  type AccessKey,
+  isHauler,
+  isLoader,
+  type UnitActivity,
+  type UnitLive,
+  type UnitStatus,
+} from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
 import { defaultShortcuts, type PeriodValue, rangeError } from '@/lib/period-range'
 import { ACTIVITY_LABEL, STATUS_ORDER } from '@/lib/status'
@@ -47,7 +54,8 @@ export function pickTab(raw: string | null, allowed: readonly UnitTab[]): UnitTa
   return allowed.find((t) => t === raw) ?? allowed[0] ?? null
 }
 
-export type StatusBox = 'operating' | 'delay' | 'standby' | 'breakdown'
+export const STATUS_BOXES = ['operating', 'delay', 'standby', 'breakdown'] as const
+export type StatusBox = (typeof STATUS_BOXES)[number]
 
 /** Kotak hitungan di atas tabel: maintenance ikut Breakdown, offline tidak masuk kotak mana pun. */
 export function statusBox(st: UnitStatus | null | undefined): StatusBox | null {
@@ -107,7 +115,8 @@ export function nextStopStart(
   return Number.isNaN(s) ? now : Math.min(s, now)
 }
 
-export type ClassChip = 'all' | 'hauler' | 'excavator' | 'support'
+export const CLASS_CHIPS = ['all', 'hauler', 'excavator', 'support'] as const
+export type ClassChip = (typeof CLASS_CHIPS)[number]
 
 /** Chip `excavator` = semua alat muat (excavator + wheel loader). */
 export function classChip(cls: string): Exclude<ClassChip, 'all'> {
@@ -136,8 +145,35 @@ export type UnitFilters = {
   /** cuma unit yang diam saat operasi */
   stopped?: boolean
 }
-export type SortKey = 'id' | 'status' | 'operator' | 'fleet' | 'rit' | 'volume' | 'hm' | 'fuel'
+export const SORT_KEYS = ['id', 'status', 'operator', 'fleet', 'rit', 'volume', 'hm', 'fuel'] as const
+export type SortKey = (typeof SORT_KEYS)[number]
 export type UnitSort = { key: SortKey; dir: 'asc' | 'desc' }
+
+type Summary = { volume: number | null; hmLast: number | null; fuelUsedL: number | null }
+
+/** Baris daftar unit untuk disaring dan diurutkan, dipakai layar dan export Excel. */
+export const unitListRows = (
+  master: readonly { id: string; cls: string; fleetId: string | null }[],
+  live: (id: string) => Partial<UnitLive> | undefined,
+  summary: ReadonlyMap<string, Summary>,
+  names: ReadonlyMap<string, string>,
+): UnitListRow[] =>
+  master.map((u) => {
+    const l = live(u.id)
+    const s = summary.get(u.id)
+    return {
+      id: u.id,
+      cls: u.cls,
+      status: l?.st ?? null,
+      operatorName: l?.loggedIn && l.operatorId ? (names.get(l.operatorId) ?? l.operatorId) : null,
+      fleetId: l ? (l.fl ?? null) : u.fleetId,
+      rit: isLoader(u.cls) ? null : (l?.rit ?? null),
+      volume: s?.volume ?? null,
+      hm: l?.hm ?? s?.hmLast ?? null,
+      fuelUsedL: s?.fuelUsedL ?? null,
+      stopped: l !== undefined && stopReason(l) !== null,
+    }
+  })
 
 function sortValue(r: UnitListRow, key: SortKey): string | number | null {
   switch (key) {
