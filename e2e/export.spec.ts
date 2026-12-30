@@ -1,12 +1,12 @@
 import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
-import { login, s } from './helpers'
+import { login, pickOption, s } from './helpers'
 
 const ExcelJS = createRequire(new URL('../apps/web/package.json', import.meta.url))(
   'exceljs',
 ) as typeof import('../apps/web/node_modules/exceljs')
 
-// Export Excel Fleet Update dan Operator: isi file ikut filter dan pencarian di layar.
+// Export Excel Operator, Fleet Update, dan Unit: isi file ikut filter dan pencarian di layar.
 test.setTimeout(120_000)
 
 async function rows(path: string | null): Promise<string[][]> {
@@ -19,13 +19,13 @@ async function rows(path: string | null): Promise<string[][]> {
   return out
 }
 
-test('Export Excel Fleet Update dan Operator sama dengan yang tampil', async ({ page }) => {
+test('Export Excel Operator, Fleet Update, dan Unit sama dengan yang tampil', async ({ page }) => {
   await login(page, 'admin')
 
   await page.goto(s('/operators'))
-  await page.getByPlaceholder('Cari nama, NIK, atau unit').fill('crew a')
   const cards = page.getByRole('list', { name: 'Daftar operator' }).getByRole('listitem')
   await expect(cards.first()).toBeVisible({ timeout: 60_000 })
+  await pickOption(page.getByRole('combobox', { name: 'Filter crew' }), 'Crew A')
   let download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Export Excel' }).click()
   let file = await download
@@ -33,6 +33,7 @@ test('Export Excel Fleet Update dan Operator sama dengan yang tampil', async ({ 
   const ops = await rows(await file.path())
   const all = (await (await page.request.get(s('/api/operators'))).json()).data as { crew: string }[]
   expect(ops).toHaveLength(all.filter((o) => o.crew === 'A').length)
+  expect(new Set(ops.map((r) => r[3]))).toEqual(new Set(['A']))
   await page.screenshot({ path: 'output/screenshots/e2e-export-operators.png' })
 
   await page.goto(s('/alerts'))
@@ -46,4 +47,15 @@ test('Export Excel Fleet Update dan Operator sama dengan yang tampil', async ({ 
     await page.locator('tbody tr').count(),
   )
   await page.screenshot({ path: 'output/screenshots/e2e-export-alerts.png' })
+
+  await page.goto(s('/units'))
+  await page.getByRole('searchbox', { name: 'Cari kode unit atau operator' }).fill('DT-10')
+  await expect(page.locator('tbody tr')).toHaveCount(8, { timeout: 60_000 })
+  download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const units = (await rows(await (await download).path())).map((r) => r[0])
+  expect(units).toEqual(
+    await page.locator('tbody tr th').evaluateAll((e) => e.map((x) => x.textContent?.match(/DT-\d+/)?.[0])),
+  )
+  await page.screenshot({ path: 'output/screenshots/e2e-export-units.png' })
 })

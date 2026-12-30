@@ -111,7 +111,7 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
               ]}
             />
             {rows.length > 0 ? (
-              <Button asChild>
+              <Button asChild size="sm">
                 <a
                   href={path(
                     `/api/operators?${new URLSearchParams({ q: q.trim(), ...filter, sort, format: 'xlsx' })}`,
@@ -122,7 +122,7 @@ export function OperatorsView({ canEdit: hasMaster }: { canEdit: boolean }) {
                 </a>
               </Button>
             ) : (
-              <Button disabled>
+              <Button disabled size="sm">
                 <FileSpreadsheet /> Export Excel
               </Button>
             )}
