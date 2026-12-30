@@ -291,6 +291,7 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Ganti operator unit yang bertablet: panel menulis "Menunggu login: <nama>", tablet menampilkan nama itu terpilih dengan label "Dipilih control room", PIN dan P2H tetap diminta.
 - [ ] Ubah HM: angka baru tampil di panel dalam beberapa detik dan terus naik dari angka itu. Batas speed, Payload, Status sejak, dan Data terakhir ikut bergerak tanpa memuat ulang halaman.
 - [ ] Koreksi & tutup shift: tambah, ubah, batalkan ritase; betulkan fuel dan status satu unit serta HM satu sesi. Kolom alasan boleh kosong. Semua masuk Riwayat koreksi dengan nilai sebelum dan sesudah. Total di atas dan laporan Produksi ikut berubah.
+- [ ] Export Excel di Koreksi & tutup shift: satu file untuk shift yang dipilih, satu sheet per tab, angkanya sama dengan layar. Baris di bawah judul menyebut shiftnya sudah ditutup atau belum.
 - [ ] Tutup shift: semua tombol ubah hilang, juga di layar orang lain. Dispatcher tidak punya Buka lagi, `admin` punya. Shift yang masih berjalan tidak bisa ditutup.
 - [ ] Tutup shift selagi ada operator shift itu yang masih login di tablet: ditolak dan unitnya disebut; sesudah Shift selesai bisa ditutup.
 - [ ] Tambah ritase di Koreksi & tutup shift, lalu ritase alat unit itu datang telat dalam 2 menit: masuk "Perlu dicek" dengan alasan "Sudah ditambah control room", total tidak dobel.
