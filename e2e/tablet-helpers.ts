@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { type APIRequestContext, expect, type Locator, type Page, request } from '@playwright/test'
 import { BASE_URL, E2E_SITE, s } from './helpers'
 
 // Helper bersama spec tablet: pairing unit, masuk dengan PIN, kirim P2H, baca state tablet.
@@ -21,6 +21,8 @@ const TEXT = {
     no: 'Tidak',
     honest: 'Saya menjawab dengan jujur',
     send: 'Kirim',
+    close: 'Tutup',
+    qr: 'QR P2H',
     fit: [
       'Apakah anda tidur 6 jam atau lebih?',
       'Apakah anda sedang minum obat?',
@@ -36,6 +38,8 @@ const TEXT = {
     no: 'No',
     honest: 'I answered honestly',
     send: 'Send',
+    close: 'Close',
+    qr: 'P2H QR',
     fit: [
       'Did you sleep 6 hours or more?',
       'Are you taking any medication?',
@@ -80,8 +84,43 @@ export async function pairAndLogin(
   for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
 }
 
+let approver: Promise<APIRequestContext> | null = null
+/** Control room (admin) lewat API, dengan cookie sendiri supaya sesi halaman tes tidak berubah. */
+export function controlRoom(): Promise<APIRequestContext> {
+  approver ??= request.newContext({ baseURL: BASE_URL }).then(async (api) => {
+    const res = await api.post('/api/auth/login', { data: { username: 'admin', password: PASSWORD } })
+    expect(res.ok(), `login admin ${res.status()}`).toBeTruthy()
+    return api
+  })
+  return approver
+}
+
+/** Tutup lembar QR. Popup broadcast bisa muncul kapan saja di atasnya, jadi diakui dulu lalu dicoba lagi. */
+export async function closeQr(page: Page, button: Locator): Promise<void> {
+  await expect(async () => {
+    await dismissBanners(page)
+    await button.click({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
+}
+
+/** Setujui P2H yang menunggu dari tablet ini, lalu tutup QR yang terbuka sendiri. */
+export async function approveP2h(page: Page, lang: Lang = 'id', site = E2E_SITE): Promise<void> {
+  const t = TEXT[lang]
+  // form bugar yang baru dikirim harus sudah tersimpan
+  await expect(async () => {
+    const state = await (await page.context().request.get(s('/api/tablet/state', site))).json()
+    const res = await (await controlRoom()).post(s('/api/p2h/approve', site), {
+      data: { ids: [state.data.p2h.approval.id] },
+    })
+    expect(res.ok(), await res.text()).toBeTruthy()
+  }).toPass({ timeout: 20_000 })
+  const qr = page.getByRole('dialog', { name: t.qr })
+  await expect(qr).toBeVisible({ timeout: 30_000 })
+  await closeQr(page, qr.getByRole('button', { name: t.close }))
+}
+
 /**
- * P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, kirim, lalu form bugar selamat aman.
+ * P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, kirim, lalu form bugar selamat aman, lalu disetujui.
  * Mengembalikan HM awal.
  */
 export async function submitP2h(page: Page, lang: Lang = 'id', site = E2E_SITE): Promise<number> {
@@ -99,10 +138,11 @@ export async function submitP2h(page: Page, lang: Lang = 'id', site = E2E_SITE):
   await page.locator('#p2h-hm').fill(String(start))
   await page.getByRole('button', { name: t.sendP2h, exact: true }).click()
   await submitFitCheck(page, lang)
+  await approveP2h(page, lang, site)
   return start
 }
 
-/** Login + P2H aman (unit jadi Standby S06, kartu Arahan penugasan tampil). Mengembalikan HM awal. */
+/** Login + P2H aman dan disetujui (unit jadi Standby S06, kartu Arahan penugasan tampil). Mengembalikan HM awal. */
 export async function startTabletShift(page: Page, unit: string, lang: Lang = 'id'): Promise<number> {
   await pairAndLogin(page, unit, lang)
   return submitP2h(page, lang)

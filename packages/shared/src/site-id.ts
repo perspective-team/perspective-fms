@@ -35,6 +35,8 @@ export const RESERVED_SITE_IDS: readonly string[] = [
   'master',
   'operators',
   'overview',
+  'p2h',
+  'p2h-doc',
   'performance',
   'playback',
   'production',

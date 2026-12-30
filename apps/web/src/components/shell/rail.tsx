@@ -21,7 +21,7 @@ import { MENU_ICONS } from './menu-icons'
 const SETTINGS_TAB_KEYS = new Set<AccessKey>(['shifts', 'access', 'activity'])
 
 /**
- * Angka badge merah di rail: chat operator belum dibaca, alert terbuka, breakdown belum selesai.
+ * Angka badge merah di rail: chat operator belum dibaca, alert terbuka, breakdown belum selesai, P2H menunggu.
  * Dimuat ulang cuma saat event SSE masuk. Kunci anak (`[..., 'badge']`) ikut invalidasi halaman Komunikasi &
  * Breakdown, tapi cache-nya terpisah: data rail tidak boleh masuk ke halaman yang sedang hydrate (mismatch SSR).
  */
@@ -38,6 +38,15 @@ function useRailBadges(keys: Set<AccessKey>): Partial<Record<AccessKey, number>>
     queryFn: () => api<{ items: { status: string }[] }>('/api/breakdowns'),
     enabled: keys.has('maintenance'),
   })
+  const p2h = useQuery({
+    queryKey: ['p2h', 'badge'],
+    queryFn: () => api<unknown[]>('/api/p2h'),
+    enabled: keys.has('p2h'),
+  })
+  const refreshP2h = () => void qc.invalidateQueries({ queryKey: ['p2h'] })
+  useEventRefetch('fms:p2h', refreshP2h)
+  // operator keluar sebelum P2H-nya diputuskan: antreannya berkurang
+  useEventRefetch('fms:operator', refreshP2h)
   // prefix juga mencakup daftar Komunikasi dan papan Breakdown, jadi halaman itu tidak invalidasi sendiri
   useEventRefetch('fms:message', () => void qc.invalidateQueries({ queryKey: ['conversations'] }))
   useEventRefetch('fms:breakdown', () => void qc.invalidateQueries({ queryKey: ['breakdowns'] }))
@@ -45,6 +54,7 @@ function useRailBadges(keys: Set<AccessKey>): Partial<Record<AccessKey, number>>
     alerts: openAlerts,
     chat: convs.data?.reduce((n, c) => n + (c.kind === 'unit' ? c.unread : 0), 0),
     maintenance: breakdowns.data?.items.filter((b) => b.status !== 'resolved').length,
+    p2h: p2h.data?.length,
   }
 }
 

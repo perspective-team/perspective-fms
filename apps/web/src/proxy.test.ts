@@ -192,6 +192,16 @@ describe('site di alamat', () => {
 })
 
 describe('halaman di dalam site', () => {
+  it('softcopy P2H: terbuka tanpa login di site aktif, token yang bentuknya salah tetap harus login', async () => {
+    cookie = {}
+    const doc = `/p2h-doc/${'A'.repeat(20)}_-`
+    const open = await go(`/mbma${doc}`)
+    expect([rewriteOf(open), siteOf(open)]).toEqual([`http://x${doc}`, 'mbma'])
+    for (const bad of ['/p2h-doc/pendek', `${doc}x`, `${doc}/x`])
+      expect((await go(`/mbma${bad}`)).status).toBe(307)
+    expect(rewriteOf(await go(`/xyz${doc}`))).toBeNull()
+  })
+
   it('/mbma: 307 ke halaman awal role', async () => {
     for (const p of ['/mbma', '/mbma/']) {
       const res = await go(p)

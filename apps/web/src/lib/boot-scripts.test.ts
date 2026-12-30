@@ -27,6 +27,15 @@ describe('skrip boot mengenali tablet dengan dan tanpa awalan site', () => {
     expect(boot(INTRO_BOOT_SCRIPT, p)).toEqual({})
   })
 
+  it('softcopy P2H selalu terang, juga di HP yang belum pernah membuka aplikasi', () => {
+    const html: Record<string, string> = {}
+    vi.stubGlobal('location', { pathname: '/mbma/p2h-doc/abc' })
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    vi.stubGlobal('document', { documentElement: { dataset: html } })
+    new Function(THEME_BOOT_SCRIPT)()
+    expect(html).toEqual({ theme: 'light' })
+  })
+
   it('animasi pembuka juga di /login', () => {
     expect(boot(INTRO_BOOT_SCRIPT, '/login')).toEqual({ intro: '1' })
   })

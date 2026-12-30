@@ -5,6 +5,20 @@ import { E2E_SITE } from './helpers'
 /** Melempar error kalau password site belum ada: pembersihan tidak boleh dilewati diam-diam. */
 const cleanupDb = () => createDb(siteDbUrl(E2E_SITE), { max: 1, applicationName: 'e2e-cleanup' })
 
+/** Isi QR P2H terakhir yang disetujui di unit ini. */
+export async function p2hToken(unitId: string): Promise<string> {
+  const sql = cleanupDb()
+  try {
+    const [r] = await sql<{ token: string }[]>`
+      SELECT a.token FROM p2h_submission a JOIN operator_session s ON s.id = a.session_id
+      WHERE s.unit_id = ${unitId} AND a.token IS NOT NULL ORDER BY a.id DESC LIMIT 1`
+    if (!r) throw new Error(`belum ada P2H ${unitId} yang disetujui`)
+    return r.token
+  } finally {
+    await sql.end({ timeout: 5 })
+  }
+}
+
 /** Nama fleet buatan tes e2e. Semua fleet dengan awalan ini dihapus oleh `purgeE2eFleets`. */
 export const E2E_FLEET_PREFIX = 'Fleet E2E '
 

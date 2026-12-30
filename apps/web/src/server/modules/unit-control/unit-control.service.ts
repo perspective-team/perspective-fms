@@ -40,8 +40,12 @@ export async function setStatus(unitId: string, input: SetStatusInput, actor: st
   if (input.status === 'operating') {
     // Operasi dari control room tidak boleh melewati P2H
     const [session] = await openSessions(db(), { unitId, source: 'tablet' })
-    if (session && !(await p2hInfo(session.id, unitId)).done) {
+    const p2h = session ? await p2hInfo(session.id, unitId) : null
+    if (p2h && !p2h.done) {
       throw Errors.conflict(tr('Operator belum mengirim P2H. Unit baru bisa Operasi setelah P2H dikirim.'))
+    }
+    if (p2h?.waiting) {
+      throw Errors.conflict(tr('P2H operator belum disetujui. Unit baru bisa Operasi setelah P2H disetujui.'))
     }
     if (!session && !now?.loggedIn && (await unitHasTablet(unitId))) {
       throw Errors.conflict(tr('Belum ada operator yang login di unit ini. Pilih operatornya dulu.'))

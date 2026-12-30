@@ -3,7 +3,7 @@
 import type { P2hItem, P2hTemplate } from '@fms/db'
 import { fmtHmInput, p2hAction, p2hFindings, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Delete, LogOut, Search, X } from 'lucide-react'
+import { Check, Delete, LogOut, Search, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { FullLogo } from '@/components/brand/logo'
@@ -18,6 +18,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { rosterPhotoUrl } from '@/lib/operator-photo'
 import { searchOperators } from '@/lib/operator-search'
+import type { P2hTabletApproval } from '@/lib/p2h-approval'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
@@ -421,6 +422,7 @@ export function P2hScreen({
   lastHm,
   prevHm,
   liveHm,
+  rejection,
   onDone,
   onLeave,
   onSessionEnded,
@@ -434,6 +436,8 @@ export function P2hScreen({
   prevHm: number | null
   /** HM unit dari telemetri, untuk tombol "Pakai HM terakhir" */
   liveHm: number | null
+  /** P2H sebelumnya di sesi ini ditolak control room */
+  rejection: P2hTabletApproval | null
   /** `breakdown`: ada poin X, unit sudah dilaporkan breakdown */
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
   /** sudah keluar dari unit (sesi ditutup) */
@@ -537,6 +541,21 @@ export function P2hScreen({
           </div>
           <LeaveUnitButton onLeft={onLeave} className="shrink-0" />
         </div>
+
+        {rejection ? (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-control border-2 border-st-breakdown bg-st-breakdown/10 px-5 py-4 text-section text-ink max-md:px-3"
+          >
+            <TriangleAlert className="mt-0.5 size-6 shrink-0 text-st-breakdown" aria-hidden />
+            <p>
+              <span className="block font-semibold">
+                {tr('P2H ditolak {0}. Cek unit lagi lalu isi ulang.', rejection.decidedByName ?? '')}
+              </span>
+              {tr('Alasan: {0}', rejection.rejectReason ?? '-')}
+            </p>
+          </div>
+        ) : null}
 
         {template ? (
           <section aria-labelledby="p2h-codes" className="flex flex-col gap-2">
