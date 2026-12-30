@@ -134,6 +134,7 @@ export async function history(s: ShiftKey) {
 
 export type StateRow = {
   id: number
+  unitId: string
   status: UnitStatus
   reasonCode: string | null
   startedAt: Date
@@ -142,12 +143,13 @@ export type StateRow = {
   operatorName: string | null
 }
 
-export async function states(s: ShiftKey, unitId: string) {
+export async function states(s: ShiftKey, unitId: string | null = null) {
   return db()<StateRow[]>`
-    SELECT l.id, l.status, l.reason_code, l.started_at, l.ended_at, l.source, o.full_name AS operator_name
+    SELECT l.id, l.unit_id, l.status, l.reason_code, l.started_at, l.ended_at, l.source, o.full_name AS operator_name
     FROM unit_state_log l LEFT JOIN operator o ON o.id = l.operator_id
-    WHERE l.unit_id = ${unitId} AND l.shift_date = ${s.shiftDate} AND l.shift_code = ${s.shiftCode}
-    ORDER BY l.started_at DESC`
+    WHERE l.shift_date = ${s.shiftDate} AND l.shift_code = ${s.shiftCode}
+      AND (${unitId}::text IS NULL OR l.unit_id = ${unitId})
+    ORDER BY l.unit_id, l.started_at DESC`
 }
 
 // --------------------------------------------------------------------- ritase

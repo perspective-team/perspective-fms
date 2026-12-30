@@ -3,7 +3,7 @@
 import { fmtDateTime, fmtDuration, fmtNumber, fmtQty, fmtTime, fmtWeekdayDate } from '@fms/domain'
 import { isHauler } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardCheck, Clock, History, Lock, LockOpen, Pencil, Users } from 'lucide-react'
+import { ClipboardCheck, Clock, FileSpreadsheet, History, Lock, LockOpen, Pencil, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { StatusBadge } from '@/components/live/status-badge'
@@ -19,11 +19,12 @@ import {
   type Correction,
   type CutoverData,
   type CutoverSession,
-  changeText,
+  historyRows,
   type LoginRow,
   loginRows,
   type ShiftOption,
   type StateInterval,
+  stateSource,
   type UnitRow,
   unitRows,
   volumeText,
@@ -32,6 +33,7 @@ import { tr } from '@/lib/i18n'
 import { useDelayCodes, useGeofences, useOperators } from '@/lib/queries'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
+import { useSitePath } from '@/lib/site-router'
 import { CLASS_LABEL, STATUS_LABEL } from '@/lib/status'
 import { FuelDialog, SessionHmDialog, StateDialog } from './correction-dialogs'
 import { type Column, ListTable } from './list-table'
@@ -44,6 +46,7 @@ const shiftQuery = (s: Pick<ShiftOption, 'shiftDate' | 'shiftCode'>) =>
 const errText = (e: unknown) => (e instanceof ApiError ? e.message : tr('Coba lagi sebentar.'))
 
 export function CutoverView() {
+  const path = useSitePath()
   const [picked, setPicked] = useState('')
   const shifts = useQuery({
     queryKey: ['cutover', 'shifts'],
@@ -62,6 +65,15 @@ export function CutoverView() {
       <PageHeader
         title={tr('Koreksi & tutup shift')}
         description={tr('Betulkan data satu shift, lalu tutup shiftnya supaya angkanya terkunci.')}
+        actions={
+          shift ? (
+            <Button asChild variant="outline">
+              <a href={path(`/api/cutover?${shiftQuery(shift)}&format=xlsx`)} download>
+                <FileSpreadsheet aria-hidden /> Export Excel
+              </a>
+            </Button>
+          ) : null
+        }
       />
       {shifts.isPending ? (
         <LoadingRows rows={8} />
@@ -545,12 +557,7 @@ function StatesTab({
     {
       key: 'source',
       label: tr('Sumber'),
-      cell: (s) =>
-        s.source === 'dispatcher'
-          ? 'Control room'
-          : s.source === 'tablet'
-            ? 'Tablet'
-            : tr('Otomatis dari alat'),
+      cell: (s) => stateSource(s.source),
     },
   ]
   if (failed(q))
@@ -651,17 +658,7 @@ function useNames(): ReadonlyMap<string, string> {
 
 function HistoryTab({ rows: raw }: { rows: readonly Correction[] }) {
   const names = useNames()
-  const rows = useMemo(
-    () =>
-      raw.map((c) => ({
-        ...c,
-        label: actionLabel(c.action),
-        unitId: typeof c.data.unitId === 'string' ? c.data.unitId : null,
-        reason: typeof c.data.reason === 'string' ? c.data.reason : null,
-        ...changeText(c, names),
-      })),
-    [raw, names],
-  )
+  const rows = useMemo(() => historyRows(raw, names), [raw, names])
   type Row = (typeof rows)[number]
   const columns: Column<Row>[] = [
     {

@@ -6,7 +6,7 @@ const ExcelJS = createRequire(new URL('../apps/web/package.json', import.meta.ur
   'exceljs',
 ) as typeof import('../apps/web/node_modules/exceljs')
 
-// Export Excel Operator, Fleet Update, dan Unit: isi file ikut filter dan pencarian di layar.
+// Export Excel: isi file ikut filter dan pencarian di layar, Koreksi memuat semua tab satu shift.
 test.setTimeout(120_000)
 
 async function rows(path: string | null): Promise<string[][]> {
@@ -58,4 +58,42 @@ test('Export Excel Operator, Fleet Update, dan Unit sama dengan yang tampil', as
     await page.locator('tbody tr th').evaluateAll((e) => e.map((x) => x.textContent?.match(/DT-\d+/)?.[0])),
   )
   await page.screenshot({ path: 'output/screenshots/e2e-export-units.png' })
+})
+
+test('Export Excel Koreksi & tutup shift: shift yang dipilih, satu sheet per tab', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto(s('/cutover'))
+  await expect(page.getByRole('tab', { name: 'Per unit' })).toBeVisible({ timeout: 60_000 })
+  // shift terbaru yang punya ritase, supaya yang dibandingkan bukan 0 dengan 0
+  type Shift = { shiftDate: string; shiftCode: string }
+  const { shifts } = (await (await page.request.get(s('/api/cutover/shifts'))).json()).data as {
+    shifts: Shift[]
+  }
+  let index = -1
+  for (const [i, x] of shifts.entries()) {
+    const res = await page.request.get(s(`/api/cutover?shiftDate=${x.shiftDate}&shiftCode=${x.shiftCode}`))
+    if ((await res.json()).data.trips.length > 0) {
+      index = i
+      break
+    }
+  }
+  expect(index, 'butuh satu shift yang ada ritasenya (make seed)').toBeGreaterThanOrEqual(0)
+  await page.getByRole('combobox', { name: 'Shift' }).click()
+  await page.getByRole('option').nth(index).click()
+  await expect(page.locator('dl dd').first()).not.toHaveText('0')
+  const tabs = await page.getByRole('tab').allTextContents()
+  const count = Number(
+    (await page.locator('dl div').first().locator('dd').textContent())?.replaceAll('.', '') ?? Number.NaN,
+  )
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^koreksi-shift-\d{4}-\d{2}-\d{2}-(DS|NS)\.xlsx$/)
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.readFile((await file.path()) as string)
+  expect(wb.worksheets.map((w) => w.name)).toEqual(tabs)
+  const total = (await rows(await file.path())).reduce((a, r) => a + Number(r[2] || 0), 0)
+  expect(total).toBe(count)
+  expect(count).toBeGreaterThan(0)
+  await page.screenshot({ path: 'output/screenshots/e2e-export-koreksi.png' })
 })

@@ -2,6 +2,7 @@
 // DB lokal lewat withRollback, shift siang 2 Mar 2020 (06.00 sampai 18.00 WITA) supaya tidak ketemu data seed.
 import type { Db } from '@fms/db'
 import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import ExcelJS from 'exceljs'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -26,6 +27,7 @@ vi.mock('@/server/db', () => ({
 
 const { close, correct, overview, reopen, unitStates } = await import('./cutover.service')
 const { correctionSchema } = await import('./cutover.schema')
+const { exportCutover } = await import('./cutover-export')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -289,6 +291,65 @@ describe.skipIf(skip)('Cutover shift (DB sungguhan)', () => {
         'cutover_reopen',
         'cutover_cycle_void',
       ])
+    })
+  })
+
+  it('Excel: satu sheet per tab, angka sama dengan layar, koreksi dan status tutup ikut', async () => {
+    await run(async (sql) => {
+      const o = await options(sql)
+      const id = await trip(sql)
+      await trip(sql, { at: at('03:00') })
+      await trip(sql, { at: at('04:00'), status: 'suspect' })
+      await sql`INSERT INTO unit_state_log (unit_id, status, started_at, ended_at, shift_date, shift_code, source)
+        VALUES (${DT}, 'standby', ${at('01:00')}, ${at('01:30')}, ${SHIFT.shiftDate}, 'DS', 'auto')`
+      await correct({ ...base, type: 'cycle_edit', id, ...o, payload: 35.5 }, 'dispatcher')
+
+      const read = async () => {
+        const { file, filename } = await exportCutover(SHIFT)
+        expect(filename).toBe('koreksi-shift-2020-03-02-DS.xlsx')
+        const wb = new ExcelJS.Workbook()
+        await wb.xlsx.load(file as unknown as ArrayBuffer)
+        return wb
+      }
+      /** baris data sebuah sheet, kunci = judul kolom */
+      const rows = (wb: ExcelJS.Workbook, name: string) => {
+        const ws = wb.getWorksheet(name)
+        if (!ws) throw new Error(`sheet ${name} tidak ada`)
+        const heads = (ws.getRow(4).values as string[]).slice(1)
+        return (ws.getRows(5, Math.max(0, ws.rowCount - 4)) ?? []).map((r) =>
+          Object.fromEntries(heads.map((h, i) => [h, r.getCell(i + 1).value])),
+        )
+      }
+      const wb = await read()
+      expect(wb.worksheets.map((w) => w.name)).toEqual([
+        'Per unit',
+        'Ritase per login',
+        'Semua ritase',
+        'Riwayat status',
+        'Riwayat koreksi',
+      ])
+      expect(wb.worksheets[0]?.getCell(3, 1).value).toBe('Selesai, belum ditutup')
+      const unit = rows(wb, 'Per unit').find((r) => r.Unit === DT)
+      expect(unit).toMatchObject({ Ritase: 2, 'Tidak dihitung': 1, 'Standby dan delay (jam)': 0.5 })
+      const volume = Object.entries(unit ?? {}).filter(([k]) => k.startsWith('Produksi ('))
+      expect(volume.reduce((a, [, v]) => a + Number(v), 0)).toBe(75.5)
+      expect(rows(wb, 'Ritase per login').reduce((a, r) => a + Number(r.Ritase), 0)).toBe(2)
+      // terbaru di atas, jam buang dalam jam site (WITA)
+      const trips = rows(wb, 'Semua ritase')
+      expect(trips.map((r) => r['Status ritase'])).toEqual(['Perlu dicek', 'Dihitung', 'Dihitung, dikoreksi'])
+      expect(trips[2]?.['Jam buang']).toEqual(new Date('2020-03-02T10:00:00.000Z'))
+      expect(rows(wb, 'Riwayat status')).toMatchObject([{ Unit: DT, 'Lama (menit)': 30, Status: 'Standby' }])
+      const [change] = rows(wb, 'Riwayat koreksi')
+      expect(change).toMatchObject({ Unit: DT, Perubahan: 'Ubah ritase', Alasan: base.reason })
+      expect(change?.Sebelum).toContain('Payload 40,0')
+      expect(change?.Sesudah).toContain('Payload 35,5')
+      expect(change?.Sesudah).not.toContain(o.operatorId) // nama, bukan id
+
+      await close(SHIFT, 'dispatcher')
+      expect((await read()).worksheets[0]?.getCell(3, 1).value).toMatch(/^Ditutup 2 Mar 2020 .* oleh /)
+      await expect(exportCutover({ shiftDate: '2020-03-03', shiftCode: 'DS' })).rejects.toMatchObject({
+        status: 400,
+      })
     })
   })
 })
