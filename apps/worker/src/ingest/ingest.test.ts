@@ -160,6 +160,13 @@ describe('penerima', () => {
     expect(t.written.find((w) => w.redisDb === 3)?.points.map((p) => p.unitId)).toEqual(['ADT 16'])
   })
 
+  it('isi yang membuat pemeriksaan error dijawab 400, proses tetap hidup', async () => {
+    const t = await start([unit('DTS 481', LOCATION.imei)])
+    const nested = '['.repeat(400_000) + ']'.repeat(400_000)
+    expect(await t.post(`{"event":${nested}}`, { 'x-mceasywebhook-signature': 'v1.0:aaaa' })).toBe(400)
+    expect(await t.post(body())).toBe(200)
+  })
+
   it('tanpa signature ditolak, unit tak dikenal diperingatkan sekali dan tidak dikirim', async () => {
     const t = await start([])
     expect(await t.post(body(), {})).toBe(401)

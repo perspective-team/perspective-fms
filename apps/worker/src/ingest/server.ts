@@ -141,7 +141,13 @@ export function createIngestServer(ingest: Ingest, token = ''): Server {
       }
     })
     req.on('end', () => {
-      if (!res.headersSent) reply(ingest.receive(req.headers, Buffer.concat(chunks).toString('utf8')))
+      if (res.headersSent) return
+      let status = 400
+      // isi kiriman belum tentu dari McEasy: error di sini tidak boleh mematikan proses (JSON bersarang dalam, misalnya)
+      try {
+        status = ingest.receive(req.headers, Buffer.concat(chunks).toString('utf8'))
+      } catch {}
+      reply(status)
     })
   })
 }
