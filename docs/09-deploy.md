@@ -211,6 +211,29 @@ Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor
 
 Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang ditinggalkan (status "Upload belum selesai") otomatis jadi Gagal (`UPLOAD_ABANDONED`) setelah 24 jam dan potongannya di `uploads/<id>/` dihapus `mapconv`, sebelum itu bisa dihapus manual dari daftar versi; peta yang sedang dikonversi tidak bisa dihapus (`BASEMAP_PROCESSING`), tunggu sampai Siap/Gagal; tile di-cache browser setahun dengan `?v=<processed_at>` di URL, jadi peta yang diproses ulang dengan id sama (sesudah `make reset`) tetap tampil baru; peta di luar area site bisa dipakai, tapi unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah (Lingkup 2).
 
+## GPS McEasy
+
+Service `ingest` menerima webhook lokasi dari McEasy dan meneruskannya ke site pemilik unitnya. Satu service untuk semua site, tanpa migration. Image-nya sama dengan worker.
+
+1. `.env` server: isi `MCEASY_WEBHOOK_SECRET` dengan hasil `openssl rand -hex 32`, lalu `make up-prod`. Secret dan token dua-duanya kosong = service tidak dinyalakan. Signature McEasy belum terbukti cocok: lihat Mode signature di bawah.
+2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka.
+3. McEasy, Settings > Webhook: isi alamat `https://<domain>/webhooks/mceasy`, secret yang sama, dan event Location (`DVC-DU/L1`).
+4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik.
+5. FMS, Pengaturan: naikkan batas offline jadi 180 detik. McEasy mengirim sekitar tiap 1 menit, jadi dengan bawaan 60 detik unit bolak-balik offline.
+
+Mode signature, sementara sampai signature McEasy terbukti cocok:
+
+1. `.env`: `MCEASY_SIGNATURE_MODE=log` dan `MCEASY_WEBHOOK_TOKEN` hasil `openssl rand -hex 32`, lalu `make up-prod`. Alamat di McEasy jadi `https://<domain>/webhooks/mceasy/<token>`. Kiriman tanpa signature diterima, jadi siapa pun yang tahu alamat itu bisa memasukkan posisi palsu: jangan dibagikan.
+2. Pasang secret yang sama di McEasy dan `MCEASY_WEBHOOK_SECRET`, lalu cari "signature McEasy cocok" di log `ingest`.
+3. Sudah muncul: kosongkan `MCEASY_SIGNATURE_MODE`, lalu `make up-prod`. Token boleh tetap dipakai.
+
+- Unit dicari lewat GPS IMEI. Belum ada yang cocok: kode unit yang sama dengan nomor lambung (`hull_no`), lalu plat nomor di McEasy. IMEI yang dipakai dua unit ditolak.
+- Unit data awal (`units.json`) digerakkan simulator. Jangan pasang GPS asli ke unit itu selagi simulator jalan, data asli dan simulasi tercampur: daftarkan unit baru, atau `SIM_ENABLED=false` (berlaku untuk semua site di server).
+- Cek: `curl -s http://127.0.0.1:3210/health` dan `docker compose --profile app logs ingest`. "GPS belum terdaftar" = IMEI belum diisi, "signature McEasy tidak cocok" = secret beda atau belum dipasang di McEasy.
+- Yang masuk cuma posisi, kecepatan, arah, dan mesin hidup. Event lain dilewati, dan data mentahnya tidak disimpan. BBM, HM, dan muatan tidak ada di event ini.
+- Redis mati: titik ditahan di memori dan dikirim setelah hidup lagi. Service `ingest` yang mati mendadak kehilangan titik yang belum terkirim (biasanya 2 detik terakhir).
+- Di laptop: `pnpm --filter @fms/worker ingest` selagi `make dev` jalan.
+
 ## Jejak hauler per unit (migration 11 Des)
 
 `make up-prod` menjalankan `20261211000000_trail_hourly_unit.sql`: tabel ringkasan `trail_hourly` dikosongkan (TRUNCATE) lalu dapat kolom `unit_id`. Telemetri mentah tidak tersentuh. Worker baru mengisi ulang sendiri tiap 5 menit, tapi cuma jam yang telemetri mentahnya masih ada (retensi default 3 hari, `TELEMETRY_RETENTION_DAYS`). Akibatnya: beberapa menit setelah deploy jejak 1/8/24 jam bisa kosong atau sebagian, dan jejak 7 hari baru lengkap setelah sekitar 7 hari. Worker lama (sebelum update) tidak bisa menulis ke tabel baru, jadi update web dan worker bersamaan.
