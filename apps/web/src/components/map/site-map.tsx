@@ -18,7 +18,13 @@ import { readThemeColors } from '@/lib/theme-colors'
 import { areaLabelPoints } from './area-labels'
 import { iconId, registerImages } from './icons'
 import { pulseLevel, startUrgentPulse } from './pulse'
-import { cameraBounds, cameraMinZoom, hiDpiBasemap, useSiteMapSync } from './site-map-layers'
+import {
+  cameraBounds,
+  cameraMinZoom,
+  hiDpiBasemap,
+  releaseBoundsFor,
+  useSiteMapSync,
+} from './site-map-layers'
 import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
 
 export type MapApi = {
@@ -145,6 +151,7 @@ export function SiteMap({
             flyToUnit: (id) => {
               const p = displayPos(id)
               if (!p) return
+              releaseBoundsFor(m, p)
               m.flyTo({
                 center: [p.lon, p.lat],
                 zoom: Math.max(m.getZoom(), 15.6),
@@ -291,6 +298,7 @@ export function SiteMap({
                   trail.set(u.id, list)
                 }
                 if (followUnit) {
+                  releaseBoundsFor(m, p)
                   // awal mengikuti: zoom masuk sekali, kalau tidak maxBounds menahan kamera di zoom seluruh site
                   m.jumpTo(
                     followed === u.id

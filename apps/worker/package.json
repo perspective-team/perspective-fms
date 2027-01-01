@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/main.ts",
-    "build": "node ../../scripts/bundle-app.mjs . && node ../../scripts/bundle-app.mjs . ../../packages/db/src/seed/run.ts dist/seed.js && node ../../scripts/bundle-app.mjs . src/mapconv/main.ts dist/mapconv.js",
+    "build": "node ../../scripts/bundle-app.mjs . && node ../../scripts/bundle-app.mjs . ../../packages/db/src/seed/run.ts dist/seed.js && node ../../scripts/bundle-app.mjs . src/mapconv/main.ts dist/mapconv.js && node ../../scripts/bundle-app.mjs . src/ingest/main.ts dist/ingest.js",
+    "ingest": "tsx src/ingest/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json"
   },
