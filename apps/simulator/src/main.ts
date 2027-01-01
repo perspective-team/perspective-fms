@@ -6,7 +6,7 @@
 import { applySiteProfile, SiteRedisError, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
 import { channelsFor, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
-import { loadRootEnv, processSite } from '@fms/shared/config'
+import { gpsOnlySite, loadRootEnv, processSite } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -71,10 +71,12 @@ async function main() {
     },
   ])
 
-  if (!cfg.SIM_ENABLED) {
+  const gpsOnly = gpsOnlySite(site.id)
+  if (!cfg.SIM_ENABLED || gpsOnly) {
     // jam simulasi lama jangan tertinggal: worker dan web lalu memakai jam dinding (alat asli)
     await redis.del(KEYS.simClock)
-    log.info({}, 'SIM_ENABLED=false: simulator tidak berjalan (data dari alat asli)')
+    const why = gpsOnly ? 'GPS_ONLY_SITES memuat site ini' : 'SIM_ENABLED=false'
+    log.info({}, `${why}: simulator tidak berjalan (data dari alat asli)`)
     return
   }
 

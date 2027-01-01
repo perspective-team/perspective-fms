@@ -219,6 +219,7 @@ Service `ingest` menerima webhook lokasi dari McEasy dan meneruskannya ke site p
 2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka.
 3. McEasy, Settings > Webhook: isi alamat `https://<domain>/webhooks/mceasy`, secret yang sama, dan event Location (`DVC-DU/L1`).
 4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik. Supaya unitnya dibuat lagi tiap `make seed` atau `make seed-prod`, tulis juga di `.env`: `SEED_GPS_UNITS=<site>:<kode unit>:<imei>[:<id model>]` (MBMA dan WBN tidak punya model kendaraan ringan, jadi model wajib disebut). Jangan taruh unit ini di `units.json`: isinya digerakkan simulator.
+   Site khusus uji GPS: `GPS_ONLY_SITES=bka` di `.env` sebelum `make site-add SITE=bka`. Isinya cuma unit `SEED_GPS_UNITS`, tanpa unit demo dan histori, batas offline langsung 180 detik, dan simulator site itu mati. Site lain tidak berubah.
 5. FMS, Pengaturan: naikkan batas offline jadi 180 detik. McEasy mengirim sekitar tiap 1 menit, jadi dengan bawaan 60 detik unit bolak-balik offline.
 
 Mode signature, sementara sampai signature McEasy terbukti cocok:
@@ -228,7 +229,8 @@ Mode signature, sementara sampai signature McEasy terbukti cocok:
 3. Sudah muncul: kosongkan `MCEASY_SIGNATURE_MODE`, lalu `make up-prod`. Token boleh tetap dipakai.
 
 - Unit dicari lewat GPS IMEI. Belum ada yang cocok: kode unit yang sama dengan nomor lambung (`hull_no`), lalu plat nomor di McEasy. IMEI yang dipakai dua unit ditolak.
-- Unit data awal (`units.json`) digerakkan simulator. Jangan pasang GPS asli ke unit itu selagi simulator jalan, data asli dan simulasi tercampur: daftarkan unit baru, atau `SIM_ENABLED=false` (berlaku untuk semua site di server).
+- Unit data awal (`units.json`) digerakkan simulator. Jangan pasang GPS asli ke unit itu selagi simulator jalan, data asli dan simulasi tercampur: daftarkan unit baru, pakai `GPS_ONLY_SITES`, atau `SIM_ENABLED=false` (berlaku untuk semua site di server).
+- Peta dikunci ke area site. Unit di luar area itu (mis. mobil uji di kota) kelihatan setelah dipilih di daftar unit: kamera pindah ke sana, tanpa gambar peta di bawahnya.
 - Cek: `curl -s http://127.0.0.1:3210/health` dan `docker compose --profile app logs ingest`. "GPS belum terdaftar" = IMEI belum diisi, "signature McEasy tidak cocok" = secret beda atau belum dipasang di McEasy.
 - Yang masuk cuma posisi, kecepatan, arah, dan mesin hidup. Event lain dilewati, dan data mentahnya tidak disimpan. BBM, HM, dan muatan tidak ada di event ini.
 - Redis mati: titik ditahan di memori dan dikirim setelah hidup lagi. Service `ingest` yang mati mendadak kehilangan titik yang belum terkirim (biasanya 2 detik terakhir).

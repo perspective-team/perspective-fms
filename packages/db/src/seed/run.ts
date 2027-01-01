@@ -10,11 +10,12 @@
  */
 
 import { siteTimeZone } from '@fms/domain'
-import { loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
+import { gpsOnlySite, loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
 import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
 import { setQuickLogin } from '../repo/core'
 import { fillHaulData } from '../repo/haul-plan'
+import { saveSetting } from '../repo/settings'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { checkSiteRedis } from '../repo/site-self'
 import { refreshStateDaily } from '../repo/state-daily'
@@ -96,6 +97,10 @@ async function main() {
   // salah tulis di .env harus ketahuan sebelum tabel dikosongkan
   const gpsUnits = parseGpsUnits(process.env.SEED_GPS_UNITS, site, masterFiles.equipmentModels())
 
+  const gpsOnly = gpsOnlySite(site)
+  if (gpsOnly)
+    console.info(`Site khusus GPS: ${gpsUnits.length} unit dari SEED_GPS_UNITS, tanpa unit demo dan histori`)
+
   // di luar transaksi seed: baris site merujuk akun ini lewat koneksi lain, jadi harus sudah commit
   const accounts = await seedAccounts(
     coreDb({ max: 1, applicationName: 'fms-seed' }),
@@ -117,8 +122,10 @@ async function main() {
 
   const counts = await sql.begin(async (tx) => {
     await truncateAll(tx as never)
-    const c = await seedMaster(tx as never, { historyDays })
+    const c = await seedMaster(tx as never, { historyDays, gpsOnly })
     c.gps_unit = await insertGpsUnits(tx as never, gpsUnits)
+    // McEasy mengirim sekitar tiap 1 menit: dengan bawaan 60 detik unit bolak-balik offline
+    if (gpsOnly) await saveSetting(tx as never, 'rules', { offline: { timeout_s: 180 } }, null)
     // site_setting ikut dikosongkan truncateAll: profil ditulis lagi supaya worker/web/seed berikutnya memakainya
     await saveSiteProfile(tx as never, profile, null, true)
     return c
@@ -135,7 +142,7 @@ async function main() {
     redis.disconnect()
   }
 
-  if (only !== 'master') {
+  if (only !== 'master' && !gpsOnly) {
     const t1 = performance.now()
     const seed = Number(process.env.SIM_SEED ?? 42)
     // profil dengan data asli (wbn) memakai histori impor bertanggal asli, profil lain generator statistik
