@@ -43,6 +43,12 @@ Ubah di `.env` sebelum lanjut:
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
 | `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                                                                                    |
 | `LEGACY_TABLET_SITE`                        | isi sebelum rilis kalau ada tablet Android yang alamat servernya tanpa nama site: id site untuk `/tablet`, `/api/tablet/*`, dan `/api/map/*` tanpa awalan. Kosong = 404, lihat Alamat per site                |
+| `MCEASY_WEBHOOK_SECRET`                     | opsional, GPS McEasy: secret yang sama dengan di McEasy, untuk cek signature. Secret dan token dua-duanya kosong = penerima GPS (`ingest`) tidak menyala                                                      |
+| `MCEASY_SIGNATURE_MODE`                     | kosong = signature wajib. `log` = cuma dicatat, untuk uji coba saja                                                                                                                                           |
+| `MCEASY_WEBHOOK_TOKEN`                      | bagian rahasia di ujung alamat webhook, minimal 32 karakter. Wajib selama mode `log`                                                                                                                          |
+| `INGEST_PORT`                               | port `ingest` di server ini. Kosong = 3210                                                                                                                                                                    |
+| `SEED_GPS_UNITS`                            | opsional: unit ber-GPS asli yang dibuat seed, `<site>:<kode unit>:<imei>[:<id model>]`, dipisah koma. Data kendaraan asli cuma di `.env`, jangan di-commit                                                    |
+| `GPS_ONLY_SITES`                            | opsional: site yang isinya cuma unit `SEED_GPS_UNITS`, tanpa unit demo dan simulator. Isi sebelum `make site-add`                                                                                             |
 
 `DATABASE_URL`, `APP_DB`, `FMS_SITE`, dan `FMS_REDIS_DB` dari `.env` versi lama tidak dipakai lagi, boleh dihapus.
 
@@ -216,7 +222,7 @@ Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang di
 Service `ingest` menerima webhook lokasi dari McEasy dan meneruskannya ke site pemilik unitnya. Satu service untuk semua site, tanpa migration. Image-nya sama dengan worker.
 
 1. `.env` server: isi `MCEASY_WEBHOOK_SECRET` dengan hasil `openssl rand -hex 32`, lalu `make up-prod`. Secret dan token dua-duanya kosong = service tidak dinyalakan. Signature McEasy belum terbukti cocok: lihat Mode signature di bawah.
-2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka.
+2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka. Nginx: `location ^~ /webhooks/mceasy { proxy_pass http://127.0.0.1:3210; access_log off; }` di blok `server` HTTPS, di atas `location /`. Log dimatikan karena alamatnya memuat token.
 3. McEasy, Settings > Webhook: isi alamat `https://<domain>/webhooks/mceasy`, secret yang sama, dan event Location (`DVC-DU/L1`).
 4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik. Supaya unitnya dibuat lagi tiap `make seed` atau `make seed-prod`, tulis juga di `.env`: `SEED_GPS_UNITS=<site>:<kode unit>:<imei>[:<id model>]` (MBMA dan WBN tidak punya model kendaraan ringan, jadi model wajib disebut). Jangan taruh unit ini di `units.json`: isinya digerakkan simulator.
    Site khusus uji GPS: `GPS_ONLY_SITES=bka` di `.env` sebelum `make site-add SITE=bka`. Isinya cuma unit `SEED_GPS_UNITS`, tanpa unit demo dan histori, batas offline langsung 180 detik, dan simulator site itu mati. Site lain tidak berubah.
