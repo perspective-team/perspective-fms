@@ -318,7 +318,7 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?period=shift|t
           GET  /api/units/:id/history?period=&fromAt=&toAt= (periode seperti tab detail unit, `periodQuery` + `yesterday` lama, default shift: status per hari kalender site,
                total jam per status, kejadian non-operasi >= 5 mnt, breakdown + HM, ritase per hari, operator)
           GET  /api/units/summary (ringkasan shift berjalan per unit, butuh `units`)
-          GET  /api/units/export?ids=DT-101,DT-102 (Excel daftar unit shift berjalan, 1 sampai 100 id urut tabel, butuh `units`; kolom Produksi dan Fuel ikut hak `production` / `fuel`)
+          GET  /api/units/export?q=&cls=&fleet=&box=&stopped=&sort=&dir= (Excel daftar unit shift berjalan, saringan dan urutan sama dengan tabel, tanpa batas jumlah, butuh `units`; kolom Produksi dan Fuel ikut hak `production` / `fuel`)
           GET  /api/units/:id/(performance|fuel|safety|maintenance)?period=shift|today|custom&fromAt=&toAt= (`periodQuery`, juga 7d/30d/mtd dan `yesterday` lama; hari produksi; butuh `units` dan kunci tab: production / fuel / safety / maintenance;
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
@@ -359,6 +359,7 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
            409 `REPLACE_RETURN_NOT_READY` masih rusak, `REPLACE_RETURN_CHANGED` fleet sudah diubah lewat Setting
            fleet atau sudah dikembalikan; 404 tanpa penggantian terbuka; audit `fleet_loader_return`)
 Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve|dismiss)
+          (GET /api/alerts?format=xlsx&q=: Excel Fleet Update, filter sama + kotak cari `q`, terbaru dulu, maks 5000 baris dengan catatan kalau terpotong)
           (body `{ note?, assignee? }` boleh kosong, isi tidak valid = 400)
           (GET /api/alerts: `period`/`fromAt`/`toAt` seperti laporan, maks 92 hari, bawaan Hari ini; `?hours=` lama
            dipakai lonceng topbar dan menang kalau dikirim)
@@ -496,6 +497,7 @@ Kehadiran GET  /api/attendance?date=YYYY-MM-DD&shift=DS|NS   (akses `attendance`
 Operator  GET  /api/operators   (akses `operators` atau `master`; `[{ id, name, employeeNo, crew, role, title, isActive, units,
            photoUpdatedAt, updatedAt }]`, tanpa sim_profile, PIN, dan isi foto; `updatedAt` = terbaru dari
            `photo_updated_at` dan `audit_log` entity `operator`, null kalau belum pernah diubah)
+          GET  /api/operators?format=xlsx&q=&crew=&role=&photo=&sort=   (Excel, baris dan urutan sama dengan layar)
           PATCH /api/operators/:id   (akses `master`; body `{ name, employeeNo }`; NIK dipakai operator lain 409 `NIK_TAKEN`)
           GET  /api/operators/:id/photo   (login apa pun; gambar mentah, `Cache-Control: private, max-age=86400`, klien memakai
            `?v=<photoUpdatedAt>` supaya ganti foto langsung terlihat; 404 kalau belum ada foto)

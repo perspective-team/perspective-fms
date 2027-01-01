@@ -3376,6 +3376,7 @@ export const EN: Record<string, string> = {
   'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
   'Minta admin memberi akses.': 'Ask an admin to give access.',
   'Total unit': 'Total units',
+  'Unit running (Operasi + Delay)': 'Units running (Operating + Delay)',
   'Buka site': 'Open site',
   'Membuka {0}': 'Opening {0}',
   'Cari site': 'Search sites',
@@ -3515,6 +3516,9 @@ export const EN: Record<string, string> = {
   'Browser lain': 'Other browser',
   '{0} di {1}': '{0} on {1}',
   'Tidak diketahui': 'Unknown',
+  'Hanya {0} alert terbaru (batas export). Persempit periode atau filter.':
+    'Only the latest {0} alerts (export limit). Narrow the period or filters.',
+  'semua yang belum selesai': 'all unresolved',
   '{0} dari {1} baris (batas export). Persempit periode atau filter.':
     '{0} of {1} rows (export limit). Narrow the period or filters.',
   'Ubah data': 'Data change',

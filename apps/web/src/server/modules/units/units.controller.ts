@@ -10,7 +10,7 @@ import { trackQuery, trackWindow } from './track.schema'
 import { parseUnitPeriod, resolveUnitPeriod, type UnitRange } from './unit-period'
 import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
-import { exportIdsSchema, exportUnits, idSchema } from './units-export'
+import { exportUnits, idSchema, unitExportQuery } from './units-export'
 
 /** Hak lihat kolom Produksi dan Fuel untuk role pemanggil. */
 async function columnAccess(role: RoleId) {
@@ -45,11 +45,11 @@ export async function summaryController() {
   return ok({ period: { label, from: from.toISOString(), to: to.toISOString() }, rows })
 }
 
-/** GET /api/units/export?ids=DT-101,DT-102: Excel sesuai urutan tabel. Kolom Produksi dan Fuel ikut hak role. */
+/** GET /api/units/export?q=&cls=&fleet=&box=&stopped=&sort=&dir=: Excel sesuai saringan dan urutan tabel. Kolom Produksi dan Fuel ikut hak role. */
 export async function exportController(req: Request) {
   const user = await requireAccess('units')
-  const ids = exportIdsSchema.parse(new URL(req.url).searchParams.get('ids') ?? '')
-  const { file, filename } = await exportUnits(ids, await siteNow(), await columnAccess(user.role))
+  const q = unitExportQuery.parse(Object.fromEntries(new URL(req.url).searchParams))
+  const { file, filename } = await exportUnits(q, await siteNow(), await columnAccess(user.role))
   return new NextResponse(new Uint8Array(file), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

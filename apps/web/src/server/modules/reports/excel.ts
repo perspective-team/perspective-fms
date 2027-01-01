@@ -3,6 +3,7 @@ import { TZDate } from '@date-fns/tz'
 import { currentLocale, siteTimeZone } from '@fms/domain'
 import { loadBrand } from '@fms/shared/config'
 import ExcelJS from 'exceljs'
+import { NextResponse } from 'next/server'
 import { tr, translateData } from '@/lib/i18n'
 
 /** ExcelJS menyimpan Date sebagai jam UTC: geser ke jam dinding zona tampilan (sama dengan layar). */
@@ -86,6 +87,16 @@ export async function buildWorkbook(
   }
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
+
+/** Respon unduhan Excel. */
+export const xlsxResponse = (file: Buffer, filename: string) =>
+  new NextResponse(new Uint8Array(file), {
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+    },
+  })
 
 export const FMT = {
   int: '#,##0',
