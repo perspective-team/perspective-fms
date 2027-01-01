@@ -2,7 +2,7 @@ import type { SiteMapData } from '@fms/shared'
 import type { LayerSpecification } from 'maplibre-gl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type ThemeColors, TOKEN_NAMES } from '@/lib/theme-colors'
-import { applySiteMap, cameraBounds } from './site-map-layers'
+import { applySiteMap, cameraBounds, releaseBoundsFor } from './site-map-layers'
 import { buildStyle, type SiteMetaLite } from './style'
 
 const meta: SiteMetaLite = {
@@ -71,6 +71,20 @@ describe('site map layers', () => {
     expect(e).toBeCloseTo(116.88)
     expect(n).toBeCloseTo(-0.59)
     expect(cameraBounds(meta, null)[0][0]).toBeCloseTo(116.83)
+  })
+
+  it('releaseBoundsFor: batas geser dilepas cuma untuk unit di luar site', () => {
+    const setMaxBounds = vi.fn()
+    const map = (inside: boolean | null) =>
+      ({
+        getMaxBounds: () => (inside === null ? null : { contains: () => inside }),
+        setMaxBounds,
+      }) as never
+    releaseBoundsFor(map(true), { lon: 116.85, lat: -0.62 })
+    releaseBoundsFor(map(null), { lon: 106.8, lat: -6.2 })
+    expect(setMaxBounds).not.toHaveBeenCalled()
+    releaseBoundsFor(map(false), { lon: 106.8, lat: -6.2 })
+    expect(setMaxBounds).toHaveBeenCalledWith(null)
   })
 
   it('applySiteMap swaps basemap source in place and keeps layer order', () => {

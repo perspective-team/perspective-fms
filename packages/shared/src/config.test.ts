@@ -4,6 +4,7 @@ import {
   activeBrandId,
   activeSiteProfile,
   brandFilePath,
+  gpsOnlySite,
   loadBrand,
   loadSiteConfig,
   processSite,
@@ -113,6 +114,13 @@ describe('site per proses dan per request', () => {
     ]) {
       expect(() => processSite(env)).toThrow(/make site-up SITE=/)
     }
+  })
+
+  it('gpsOnlySite: cuma site yang disebut, bawaannya tidak ada', () => {
+    expect(gpsOnlySite('bka', { GPS_ONLY_SITES: 'bka, wbn' } as never)).toBe(true)
+    expect(gpsOnlySite('wbn', { GPS_ONLY_SITES: 'bka, wbn' } as never)).toBe(true)
+    expect(gpsOnlySite('mbma', { GPS_ONLY_SITES: 'bka, wbn' } as never)).toBe(false)
+    for (const v of [undefined, '']) expect(gpsOnlySite('bka', { GPS_ONLY_SITES: v } as never)).toBe(false)
   })
 
   it('activeBrandId tidak membaca profil site', () => {

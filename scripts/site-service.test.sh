@@ -333,14 +333,19 @@ out=$(cd "$REPO" && docker compose --profile app --profile tools config --format
 node -e '
   const a = require("node:assert/strict")
   const c = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
-  a.deepEqual(Object.keys(c.services).sort(), ["db", "migrate", "redis", "seed", "web"])
-  const { web, seed, redis } = c.services
+  a.deepEqual(Object.keys(c.services).sort(), ["db", "ingest", "migrate", "redis", "seed", "web"])
+  const { web, seed, redis, ingest } = c.services
   for (const k of ["POSTGRES_PASSWORD", "DATABASE_URL", "DEVELOPER_PASSWORD", "FMS_SITE", "FMS_REDIS_DB"]) a.equal(web.environment[k], "", k)
   a.equal(web.environment.LEGACY_TABLET_SITE, "mbma")
   a.equal(web.environment.FMS_DB_PASSWORD_WBN, "rahasia-wbn")
   a.equal(seed.environment.POSTGRES_PASSWORD, "")
   a.equal(seed.environment.DEVELOPER_PASSWORD, "rahasia-dev")
   a.match(seed.image, /-worker:/)
+  // penerima GPS dibuka ke internet lewat reverse proxy: tanpa rahasia yang tidak dipakai, port cuma di mesin ini
+  for (const k of ["POSTGRES_PASSWORD", "DATABASE_URL", "SESSION_SECRET", "DEVELOPER_PASSWORD", "FMS_SITE", "FMS_REDIS_DB"])
+    a.equal(ingest.environment[k], "", k)
+  a.match(ingest.image, /-worker:/)
+  a.deepEqual(ingest.ports.map((p) => p.host_ip), ["127.0.0.1"])
   a.equal(Number(redis.mem_limit), 1024 ** 3)
 ' <<<"$out" || { out=; gagal "docker-compose.yml"; }
 ok "compose bersama: tanpa service site, web tanpa site bawaan dan rahasia skrip"
@@ -358,6 +363,12 @@ INFRA_MATI=1 mk up; urut 'up -d --wait db redis' ' build worker simulator$'
 INFRA_MATI=1 KLIEN=$KEDUA mk_tolak up; has 'make dev'; dipanggil 'up -d --wait db redis'; dipanggil 'site-db.sh migrate'
 has 'Belum ada image yang dibangun'; has 'mungkin sudah dinyalakan dan dimigrasi'; hasnt 'atau diganti'
 tidak_dipanggil ' build |--profile app up|-p fms-'
+# penerima GPS McEasy cuma menyala kalau secret atau token-nya diisi
+for v in MCEASY_WEBHOOK_SECRET MCEASY_WEBHOOK_TOKEN; do
+  mk up $v=abc; dipanggil '^compose --profile app up -d --build --remove-orphans web ingest$'
+  mk up-prod $v=abc; dipanggil '^compose --profile app up -d --no-build --remove-orphans web ingest$'
+  WEB_NYALA=1 mk site-add SITE=mbma $v=abc; dipanggil '^compose --profile app up -d --no-build --no-deps web ingest$'
+done
 ok "make up"
 mk up-prod
 urut 'site-db.sh has-site' '^compose --profile app pull web$' ' pull worker simulator$' 'site-db.sh migrate' \
