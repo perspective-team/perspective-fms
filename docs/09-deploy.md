@@ -218,7 +218,7 @@ Service `ingest` menerima webhook lokasi dari McEasy dan meneruskannya ke site p
 1. `.env` server: isi `MCEASY_WEBHOOK_SECRET` dengan hasil `openssl rand -hex 32`, lalu `make up-prod`. Secret dan token dua-duanya kosong = service tidak dinyalakan. Signature McEasy belum terbukti cocok: lihat Mode signature di bawah.
 2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka.
 3. McEasy, Settings > Webhook: isi alamat `https://<domain>/webhooks/mceasy`, secret yang sama, dan event Location (`DVC-DU/L1`).
-4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik.
+4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik. Supaya unitnya dibuat lagi tiap `make seed` atau `make seed-prod`, tulis juga di `.env`: `SEED_GPS_UNITS=<site>:<kode unit>:<imei>[:<id model>]` (MBMA dan WBN tidak punya model kendaraan ringan, jadi model wajib disebut). Jangan taruh unit ini di `units.json`: isinya digerakkan simulator.
 5. FMS, Pengaturan: naikkan batas offline jadi 180 detik. McEasy mengirim sekitar tiap 1 menit, jadi dengan bawaan 60 detik unit bolak-balik offline.
 
 Mode signature, sementara sampai signature McEasy terbukti cocok:

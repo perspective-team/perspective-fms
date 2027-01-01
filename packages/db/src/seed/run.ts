@@ -22,6 +22,7 @@ import { closeAllDb, coreDb, siteDb } from '../site-db'
 import { seedAccounts } from './accounts'
 import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
+import { insertGpsUnits, parseGpsUnits } from './gps-units'
 import { seedHistory } from './history'
 import { hasImportedHistory, seedImportedHistory } from './import'
 import { clearLiveState } from './live-state'
@@ -92,6 +93,9 @@ async function main() {
   const profile = await activateSiteProfile(sql, site)
   console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
 
+  // salah tulis di .env harus ketahuan sebelum tabel dikosongkan
+  const gpsUnits = parseGpsUnits(process.env.SEED_GPS_UNITS, site, masterFiles.equipmentModels())
+
   // di luar transaksi seed: baris site merujuk akun ini lewat koneksi lain, jadi harus sudah commit
   const accounts = await seedAccounts(
     coreDb({ max: 1, applicationName: 'fms-seed' }),
@@ -114,6 +118,7 @@ async function main() {
   const counts = await sql.begin(async (tx) => {
     await truncateAll(tx as never)
     const c = await seedMaster(tx as never, { historyDays })
+    c.gps_unit = await insertGpsUnits(tx as never, gpsUnits)
     // site_setting ikut dikosongkan truncateAll: profil ditulis lagi supaya worker/web/seed berikutnya memakainya
     await saveSiteProfile(tx as never, profile, null, true)
     return c
