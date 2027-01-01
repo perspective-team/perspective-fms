@@ -24,7 +24,7 @@ type TabletLive = {
   /** perintah dispatch yang belum diterima */
   orders: OrderLite[]
   /** overlay aktif */
-  overlay: null | 'status' | 'breakdown' | 'chat' | 'menu' | 'queue'
+  overlay: null | 'status' | 'breakdown' | 'chat' | 'menu' | 'queue' | 'p2h_qr'
   setOverlay: (o: TabletLive['overlay']) => void
 }
 

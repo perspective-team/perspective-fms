@@ -1,5 +1,5 @@
 // Tes Mulai kerja: syarat (P2H, breakdown, status, penugasan), jam terima penugasan per sesi, status Operasi,
-// P2H lolos = Standby S06, dan rute perintah yang masih berlaku. Redis, ops/sim, dan cookie di-mock; sesi dan
+// P2H lolos = menunggu approval (S06 dari control room, tes di p2h.service.test.ts), dan rute perintah yang masih berlaku. Redis, ops/sim, dan cookie di-mock; sesi dan
 // penugasan ke DB lokal lewat withFleetRollback (butuh `make infra && make seed`).
 import { type Db, unitMaxHm } from '@fms/db'
 import { dbReady, withFleetRollback } from '@fms/db/test-db'
@@ -310,7 +310,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     })
   })
 
-  it('P2H dua kali bersamaan: cuma satu yang menyimpan dan mengubah status', async () => {
+  it('P2H dua kali bersamaan: cuma satu yang masuk antrean approval', async () => {
     await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
@@ -318,7 +318,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
       const [a, b] = await Promise.all([p2h(t, ans, {}), p2h(t, ans, {})])
       expect(a).toEqual({ ok: true, failed: [], warnings: [], breakdownId: null })
       expect(b).toEqual(a)
-      expect(statusSets()).toHaveLength(1)
+      expect(await sql`SELECT 1 FROM p2h_submission WHERE session_id = ${t.sessionId}`).toHaveLength(1)
     })
   })
 
@@ -338,7 +338,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
       await withTemplate(sql)
       const r = await p2h(t, { a: true, b: false }, { b: 'lampu mati' })
       expect(r).toEqual({ ok: true, failed: [], warnings: ['b'], breakdownId: null })
-      expect(statusSets()).toMatchObject([{ status: 'standby', reasonCode: 'S06' }])
+      expect(statusSets()).toEqual([])
       const [row] = await sql<{ p2h: Record<string, unknown> }[]>`
         SELECT p2h FROM operator_session WHERE id = ${t.sessionId}`
       expect(row?.p2h).toMatchObject({
@@ -412,11 +412,11 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     })
   })
 
-  it('P2H lolos: Standby S06, bukan Operasi', async () => {
+  it('P2H lolos di unit tanpa formulir: langsung Standby S06, tanpa approval', async () => {
     await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
-      await withTemplate(sql)
-      const r = await p2h(t, { a: true, b: true }, {})
+      await sql`DELETE FROM p2h_template`
+      const r = await p2h(t, {}, {})
       expect(r).toEqual({ ok: true, failed: [], warnings: [], breakdownId: null })
       expect(statusSets()).toMatchObject([{ status: 'standby', reasonCode: 'S06', source: 'tablet' }])
       expect(simSent).toContainEqual({

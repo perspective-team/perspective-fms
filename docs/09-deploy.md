@@ -153,6 +153,13 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Koreksi data control room dan Koreksi & tutup shift (25 Des 2026): tiga migration, `20261227000000_ccr_corrections.sql` (per site: catatan tutup shift, `unit.hm_offset`, tipe alert `standby_moving`), `20261227010000_unit_hm_set.sql` (per site: `unit.hm_set`, `unit.hm_set_at`), dan `20261226050000_cutover_access.sql` (core: menu `cutover` untuk dispatcher, admin, dan central_admin). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web, worker, dan simulator harus naik bareng. Menu belum muncul: naikkan versi cache hak akses seperti di bagian Menu Unit.
 
+Approval P2H (30 Des 2026): dua migration, `20261230000000_p2h_submission.sql` (per site) dan `20261230000000_p2h_access.sql` (core, kunci `p2h` untuk admin dan central_admin). **Sesudah versi ini jalan, unit bertablet tidak bisa mulai kerja sampai P2H-nya disetujui.** Sebelum `make up-prod`:
+
+1. Pastikan ada 1 orang per shift dengan akses **Approval P2H** (Hak akses, atau role buatan sendiri "Approval"). Admin dan admin pusat jadi cadangannya. Kalau tidak ada yang menyetujui, semua unit bertablet tertahan.
+2. Aplikasi Android belum punya layar menunggu, QR, dan alasan ditolak: pakai tablet web, atau pasang APK barunya dulu.
+3. Naikkan di pergantian shift. Operator yang sudah kerja tidak terpengaruh (sesi lama tidak punya baris approval).
+4. QR memakai alamat yang dipakai tablet membuka aplikasi. Kalau tablet memakai alamat LAN, HP owner harus di jaringan yang sama.
+
 Performance 12 bulan (27 Des 2026): migration `20261228030000_haul_plan_reported.sql` (per site, satu kolom `haul_plan.reported_ton`) dan `20261226060000_performance_access.sql` (core: menu `performance` untuk role yang punya Ringkasan). Jalan sendiri di `make up-prod`. Kolom aktualnya kosong sampai Excel klien diimport ulang di Pengaturan > Plan bulanan.
 
 Tablet tanpa sinyal (26 Des 2026): satu migration `20261228020000_tablet_sync.sql` (per site: tabel `tablet_sync`), jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web dan worker harus naik bareng: worker lama mengabaikan tanda `queued`, jadi status tablet yang telat bisa menimpa status control room.

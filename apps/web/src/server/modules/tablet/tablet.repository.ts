@@ -3,6 +3,7 @@ import { type Db, unitMaxHm } from '@fms/db'
 import type { Crew, EdgeRef } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import type { FitAnswers } from '@/lib/fit-check'
+import type { P2hForm, P2hTabletApproval } from '@/lib/p2h-approval'
 import { db } from '../../db'
 
 /**
@@ -117,10 +118,29 @@ export async function openSessionInfo(id: number) {
  * Simpan P2H. HM awal dari sistem (`systemHm`) menggantikan HM sensor yang dicatat saat login; null = tetap
  * HM login. false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
  */
-export async function saveP2h(id: number, p2h: unknown, hm: number | null): Promise<boolean> {
-  const rows = await db()`
-    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = coalesce(${hm}::numeric, hm_login)
-    WHERE id = ${id} AND p2h IS NULL RETURNING id`
+export async function saveP2h(
+  id: number,
+  p2h: unknown,
+  hm: number | null,
+  /** null = unit tanpa formulir (alat diam): tidak ada yang perlu disetujui */
+  submission: { status: 'pending' | 'failed'; form: P2hForm; at: Date } | null,
+): Promise<boolean> {
+  const sql = db()
+  // satu perintah: P2H tidak pernah tersimpan tanpa baris approval-nya (itu berarti lolos tanpa disetujui)
+  const rows = await sql`
+    WITH s AS (
+      UPDATE operator_session SET p2h = ${sql.json(p2h as never)}, hm_login = coalesce(${hm}::numeric, hm_login)
+      WHERE id = ${id} AND p2h IS NULL RETURNING id, operator_id
+    ), sub AS (
+      ${
+        submission
+          ? sql`INSERT INTO p2h_submission (session_id, status, operator_name, form, submitted_at)
+                SELECT s.id, ${submission.status}, o.full_name, ${sql.json(submission.form as never)}, ${submission.at}
+                FROM s JOIN operator o ON o.id = s.operator_id`
+          : sql`SELECT 1`
+      }
+    )
+    SELECT id FROM s`
   return rows.length > 0
 }
 
@@ -130,15 +150,29 @@ export async function saveP2h(id: number, p2h: unknown, hm: number | null): Prom
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
-  const [cur] = await sql<{ done: boolean; failed: string[]; warnings: string[] }[]>`
-    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed,
-           coalesce(p2h->'warnings', '[]'::jsonb) AS warnings
-    FROM operator_session WHERE id = ${sessionId}`
+  const [cur] = await sql<
+    { done: boolean; failed: string[]; warnings: string[]; approval: P2hTabletApproval | null }[]
+  >`
+    SELECT s.p2h IS NOT NULL AS done, coalesce(s.p2h->'failed', '[]'::jsonb) AS failed,
+           coalesce(s.p2h->'warnings', '[]'::jsonb) AS warnings,
+           (SELECT jsonb_build_object('id', a.id, 'status', a.status, 'submittedAt', a.submitted_at,
+                     'decidedByName', a.decided_by_name, 'decidedAt', a.decided_at, 'rejectReason', a.reject_reason)
+            FROM p2h_submission a WHERE a.session_id = s.id ORDER BY a.id DESC LIMIT 1) AS approval
+    FROM operator_session s WHERE s.id = ${sessionId}`
   return {
     done: cur?.done ?? false,
     failed: cur?.failed ?? [],
     /** poin X kode non-stop: unit boleh jalan, perbaiki sesuai tenggat */
     warnings: cur?.warnings ?? [],
+    /** kiriman P2H terakhir sesi ini; null = belum kirim, sesi lama, atau unit tanpa formulir */
+    approval: cur?.approval ?? null,
+    /** kiriman yang belum disetujui: unit tidak boleh Operasi. Cuma `approved` atau tanpa kiriman yang lolos */
+    blocked:
+      !cur?.approval || cur.approval.status === 'approved'
+        ? null
+        : cur.approval.status === 'failed'
+          ? ('failed' as const)
+          : ('waiting' as const),
     prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
   }
 }

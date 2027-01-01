@@ -124,6 +124,8 @@ const ACTION_LABEL: Record<string, string> = localized({
   'overlay.show': 'Tampilkan desain pit',
   'overlay.hide': 'Sembunyikan desain pit',
   'overlay.delete': 'Hapus desain pit',
+  p2h_approve: 'Setujui P2H',
+  p2h_reject: 'Tolak P2H',
   operator_create: 'Tambah operator',
   operator_update: 'Ubah operator',
   operator_delete: 'Hapus operator',

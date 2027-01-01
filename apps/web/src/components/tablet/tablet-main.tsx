@@ -24,6 +24,7 @@ import {
   PackageCheck,
   PackageOpen,
   Pin,
+  QrCode,
   Repeat,
   Search,
   Sun,
@@ -69,6 +70,7 @@ import { LAYER } from './layers'
 import { sendOrQueue, useQueue } from './offline-queue'
 import { QueueBar, QueueList } from './offline-queue-view'
 import { OtherUnitCard } from './other-unit-card'
+import { P2hQr, P2hWaiting } from './p2h-approval'
 import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useLimitAlerts, useSignAlerts } from './sign-alerts'
@@ -318,6 +320,18 @@ export function TabletMain({
   const workStarted = state.session.workStarted || workedLive || start.startedLocally
   // Arahan penugasan yang bisa dimulai = popup di tengah; tanpa penugasan tetap di panel kanan (tidak ada yang diputuskan)
   const assignModal = cardShown && state.assignment.kind !== 'none'
+  // P2H menunggu control room: Mulai kerja belum ada. Begitu disetujui QR-nya langsung tampil, lalu ada di Menu
+  const approval = state.p2h.approval
+  const waitingP2h = approval?.status === 'pending'
+  const approvedP2h = approval?.status === 'approved' ? approval : null
+  const wasWaiting = useRef(waitingP2h)
+  useEffect(() => {
+    if (wasWaiting.current && approval?.status === 'approved') {
+      play('order')
+      setOverlay('p2h_qr')
+    }
+    wasWaiting.current = waitingP2h
+  }, [waitingP2h, approval?.status, setOverlay])
   const startProps = {
     busy: start.busy,
     resume: workStarted,
@@ -619,7 +633,7 @@ export function TabletMain({
               <AssignmentPanel
                 assignment={state.assignment}
                 now={now.toISOString()}
-                start={cardShown ? startProps : undefined}
+                start={cardShown && !waitingP2h ? startProps : undefined}
               />
             )}
             <ShiftEndButton
@@ -670,13 +684,20 @@ export function TabletMain({
           refresh={refresh}
         />
       ) : null}
+      {overlay === 'p2h_qr' && approvedP2h ? (
+        <Sheet title={tr('QR P2H')} onClose={() => setOverlay(null)}>
+          <P2hQr approval={approvedP2h} unitId={unitId} />
+        </Sheet>
+      ) : null}
       {overlay === 'queue' ? (
         <Sheet title={tr('Belum terkirim')} onClose={() => setOverlay(null)}>
           <QueueList />
         </Sheet>
       ) : null}
       {/* di bawah lembar yang dibuka dari sini (Lapor kendala, Chat) dan di bawah popup chat/perintah */}
-      {assignModal && overlay === null && shiftEnd === null ? (
+      {waitingP2h && !activeBd && overlay === null && shiftEnd === null ? (
+        <P2hWaiting submittedAt={state.p2h.approval?.submittedAt ?? null} className={LAYER.sheet} />
+      ) : assignModal && overlay === null && shiftEnd === null ? (
         <AssignmentModal
           assignment={state.assignment}
           now={now.toISOString()}
@@ -733,6 +754,11 @@ export function TabletMain({
             >
               <Maximize /> {tr('Layar penuh')}
             </Button>
+            {approvedP2h ? (
+              <Button variant="secondary" size="touch" onClick={() => setOverlay('p2h_qr')}>
+                <QrCode /> {tr('QR P2H')}
+              </Button>
+            ) : null}
           </div>
           {/* keluar: sebelum Mulai kerja cukup logout; sesudahnya wajib lewat Shift selesai (HM akhir + ringkasan) */}
           <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">

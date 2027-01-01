@@ -326,6 +326,14 @@ Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
 - [ ] WiFi mati, pilih Standby. Loginkan operator itu di tablet lain, nyalakan WiFi di tablet pertama: layar "Laporan operator sebelumnya" tampil sebelum login, dengan alasan sesi sudah ditutup.
 - [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.
 
+## 30 Des: approval P2H
+
+- [ ] Kirim P2H dan Bugar selamat di tablet: muncul "Menunggu approval P2H", tidak ada tombol Mulai kerja. Di control room angka di menu Approval P2H bertambah tanpa muat ulang.
+- [ ] Tolak dengan alasan: tablet balik ke form P2H dan menampilkan alasannya. Isi ulang, setujui: QR muncul sendiri di tablet, lalu kartu Penugasan.
+- [ ] Scan QR pakai HP yang tidak login: softcopy terbuka, "Berlaku", tanpa NIK. Sesudah operator Shift selesai: "Sudah tidak berlaku". Cetak dari browser: terbaca hitam putih.
+- [ ] P2H dengan satu temuan: tidak ikut "Setujui semua tanpa temuan", bisa disetujui dari lacinya.
+- [ ] Role tanpa akses Approval P2H: menu tidak ada, `/p2h` dialihkan.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.
