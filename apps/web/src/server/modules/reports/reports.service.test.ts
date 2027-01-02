@@ -47,6 +47,34 @@ describe.skipIf(skip)('reports service per material', () => {
     if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
   })
 
+  it('jam delay per unit per alasan: dipotong di batas periode, jumlahnya sama dengan jam per status', async () => {
+    await open(async (sql) => {
+      const p = periodOf(DAY)
+      const at = (min: number) => new Date(p.from.getTime() + min * 60_000)
+      const [a, b] = await sql<
+        { code: string; name: string }[]
+      >`SELECT code, name FROM delay_code ORDER BY code LIMIT 2`
+      if (!a || !b) throw new Error('seed kosong')
+      const log = (status: string, reason: string | null, from: number, to: number) => sql`
+        INSERT INTO unit_state_log (unit_id, status, reason_code, started_at, ended_at, shift_date, shift_code, source)
+        VALUES ('DT-103', ${status}, ${reason}, ${at(from)}, ${at(to)}, ${DAY}, 'DS', 'auto')`
+      await log('delay', a.code, -30, 30) // 30 menit pertama milik hari sebelumnya
+      await log('operating', null, 30, 60)
+      await log('delay', a.code, 60, 90)
+      await log('delay', b.code, 90, 105)
+      await log('standby', null, 105, 225)
+      const rows = (await service.idleByReason(p)).filter((r) => r.unitId === 'DT-103')
+      expect(rows.map((r) => [r.status, r.reason, r.hours])).toEqual([
+        ['delay', a.name, 1],
+        ['delay', b.name, 0.25],
+        ['standby', null, 2],
+      ])
+      const { statusSecondsByUnit } = await import('./reports.repository')
+      const total = (await statusSecondsByUnit(p.from, p.to)).filter((r) => r.unitId === 'DT-103')
+      expect(total.find((r) => r.status === 'delay')?.seconds).toBe(1.25 * 3600)
+    })
+  })
+
   it('overview per material', async () => {
     const r = await open(async (sql) => {
       await sql`
