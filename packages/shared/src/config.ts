@@ -95,6 +95,14 @@ export function processSite(env: NodeJS.ProcessEnv = process.env): { id: SitePro
   return { id: id.data, redisDb: Number(redisDb) }
 }
 
+/**
+ * Site di env `GPS_ONLY_SITES` (id dipisah koma) cuma berisi unit ber-GPS asli: seed tidak membuat unit demo dan
+ * histori, simulator site itu tidak berjalan. Site lain di server yang sama tidak terpengaruh.
+ */
+export function gpsOnlySite(siteId: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.GPS_ONLY_SITES ?? '').split(',').some((s) => s.trim() === siteId)
+}
+
 /** Profil kalau database belum punya baris `site_profile` (site terdaftar yang belum di-seed): site aktif. */
 export function fallbackSiteProfile(): SiteProfileId {
   const p = siteProfileIdSchema.safeParse(process.env.FMS_SITE?.trim())

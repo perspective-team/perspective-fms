@@ -23,6 +23,11 @@ export function cameraBounds(
   return unionBounds(meta.bounds, basemap?.bounds ?? null, 0.01)
 }
 
+/** Unit yang dituju di luar batas geser (mis. ke bengkel atau kota): batasnya dilepas, kalau tidak kamera tertahan di site. */
+export function releaseBoundsFor(map: MlMap, p: { lon: number; lat: number }): void {
+  if (map.getMaxBounds()?.contains([p.lon, p.lat]) === false) map.setMaxBounds(null)
+}
+
 /** Zoom terjauh: peta dasar upload boleh dilihat sejauh tile terkecilnya. */
 export function cameraMinZoom(meta: SiteMetaLite, basemap: ActiveBasemap | null): number {
   return Math.min(meta.view.min_zoom, basemap ? basemap.minZoom : meta.view.min_zoom)

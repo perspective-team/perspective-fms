@@ -17,6 +17,9 @@ unexport FMS_SITE FMS_REDIS_DB $(filter FMS_DB_%,$(.VARIABLES))
 # isi variabel cuma kalau ditulis di baris perintah make, bukan dari shell atau .env
 dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
 
+# penerima GPS McEasy ikut menyala kalau secret atau token-nya diisi. Spasi di depan disengaja, disambung ke `web`
+INGEST = $(if $(strip $(MCEASY_WEBHOOK_SECRET)$(MCEASY_WEBHOOK_TOKEN)), ingest)
+
 # isi $$ids: site yang diminta lewat SITE, atau semua site aktif
 AMBIL_IDS = ids=$$($(SVC) list "$(SITE)") && ids=$$(cut -d' ' -f1 <<<"$$ids")
 
@@ -37,7 +40,7 @@ help: ## Daftar perintah
 up: cek-stack cek-laptop infra ## Semua jalan di Docker, build dari kode di laptop (pitching / tes sebelum push)
 	@$(SVC) cek-laptop
 	$(SVC) images build
-	$(COMPOSE) --profile app up -d --build --remove-orphans web
+	$(COMPOSE) --profile app up -d --build --remove-orphans web$(INGEST)
 	$(SVC) up-all
 	@$(MAKE) --no-print-directory lan-ip
 
@@ -52,7 +55,7 @@ up-prod: .env cek-stack ## Server: pull image terbaru dari GHCR lalu jalanin (ta
 	$(SVC) images pull
 	@$(SVC) images cek
 	@$(MAKE) --no-print-directory infra-base
-	$(COMPOSE) --profile app up -d --no-build --remove-orphans web
+	$(COMPOSE) --profile app up -d --no-build --remove-orphans web$(INGEST)
 	$(SVC) up-all
 	docker image prune -f
 	@scripts/site-db.sh cek-isi
@@ -158,7 +161,7 @@ cek-image: .env
 	@$(SVC) images cek jalan
 
 # flush cuma kalau site didaftarkan di sini: nomor Redis yang baru dibagikan bisa berisi sisa site lain, sedangkan
-# nomor site yang sudah ada berisi datanya sendiri. Web dibuat ulang karena .env (password site baru) cuma dibaca waktu itu
+# nomor site yang sudah ada berisi datanya sendiri. Web dan ingest dibuat ulang karena .env (password site baru) cuma dibaca waktu itu
 site-add: cek-image infra-base ## Buat site baru, isi datanya, nyalakan kalau app Docker jalan: make site-add SITE=mbma
 	@ada=$$($(SVC) terdaftar "$(SITE)") || exit 1; \
 	if [ -n "$$ada" ]; then scripts/site-db.sh add "$(SITE)" && $(SVC) one "$(SITE)" >/dev/null || exit 1; \
@@ -169,7 +172,7 @@ site-add: cek-image infra-base ## Buat site baru, isi datanya, nyalakan kalau ap
 	fi
 	@web=$$($(SVC) web-jalan) && \
 	  if [ -z "$$web" ]; then echo "Site $(SITE) siap. Jalankan make up, make dev, atau di server make up-prod."; exit; fi && \
-	  $(SVC) images cek jalan && $(COMPOSE) --profile app up -d --no-build --no-deps web && $(SVC) up "$(SITE)"
+	  $(SVC) images cek jalan && $(COMPOSE) --profile app up -d --no-build --no-deps web$(INGEST) && $(SVC) up "$(SITE)"
 
 site-up: ## Nyalakan worker, simulator, mapconv satu site: make site-up SITE=mbma
 	@$(SVC) up "$(SITE)"

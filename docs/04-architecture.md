@@ -646,6 +646,8 @@ Semua sumber data masuk lewat **adapter** yang mengubah format apa pun jadi `Tel
 | Tablet operator                                        | PWA di tablet Android rugged (nanti bisa native), antrian offline                                                                                                           |
 | Timbangan ROM                                          | integrasi serial/API timbangan, isi `payload` ritase batubara                                                                                                               |
 
+Adapter pertama: `apps/worker/src/ingest` (service `ingest`), webhook lokasi McEasy. Satu proses untuk semua site: cek signature, cari unit lewat GPS IMEI (`unit.devices`), tahan 2 detik supaya urut waktu, lalu tulis. Cara pasang: `docs/09-deploy.md` bagian GPS McEasy.
+
 Adapter menulis ke nomor Redis site-nya (`core.site.redis_db`). `unitId` harus sama persis dengan kode unit di master: worker membuang unit yang tidak dikenal tanpa pesan. Simulator site itu harus mati (`SIM_ENABLED=false`), kalau tidak data asli dan simulasi tercampur.
 
 Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data, worker wajib terima data telat.
