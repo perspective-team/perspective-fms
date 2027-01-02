@@ -103,6 +103,9 @@ export function gpsOnlySite(siteId: string, env: NodeJS.ProcessEnv = process.env
   return (env.GPS_ONLY_SITES ?? '').split(',').some((s) => s.trim() === siteId)
 }
 
+/** Data site khusus GPS (`data/profiles/gps/README.md`). */
+const GPS_PROFILE_DIR = 'data/profiles/gps'
+
 /** Profil kalau database belum punya baris `site_profile` (site terdaftar yang belum di-seed): site aktif. */
 export function fallbackSiteProfile(): SiteProfileId {
   const p = siteProfileIdSchema.safeParse(process.env.FMS_SITE?.trim())
@@ -112,12 +115,17 @@ export function fallbackSiteProfile(): SiteProfileId {
 /**
  * Path relatif file `name` di folder `kind` profil (default profil aktif). Kalau file itu tidak ada di folder
  * profil, dipakai file profil bawaan (`bka`), jadi profil baru cukup berisi file yang berbeda.
+ * Site di `GPS_ONLY_SITES` memakai peta dan site.json tes GPS Jabodetabek lebih dulu.
  */
 export function profilePath(
   kind: 'master' | 'site',
   name: string,
   id: SiteProfileId = activeSiteProfile(),
 ): string {
+  if (gpsOnlySite(id)) {
+    const gps = `${GPS_PROFILE_DIR}/${kind}/${name}`
+    if (existsSync(resolveRepoPath(gps))) return gps
+  }
   const own = `${SITE_PROFILE_DIRS[id][kind]}/${name}`
   if (id === DEFAULT_SITE_PROFILE || existsSync(resolveRepoPath(own))) return own
   return `${SITE_PROFILE_DIRS[DEFAULT_SITE_PROFILE][kind]}/${name}`

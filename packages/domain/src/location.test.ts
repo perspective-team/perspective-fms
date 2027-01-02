@@ -82,3 +82,41 @@ describe('HR-01 setelah ruas dipecah di Site Editor', () => {
     expect(split.pointAtKm(3)).toEqual(loc.pointAtKm(3))
   })
 })
+
+describe('site tanpa jalan hauling (tes GPS dalam kota)', () => {
+  const area = {
+    type: 'Feature',
+    properties: { id: 'GF-1', type: 'facility', name: 'Kantor' },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [106.82, -6.21],
+          [106.83, -6.21],
+          [106.83, -6.2],
+          [106.82, -6.2],
+          [106.82, -6.21],
+        ],
+      ],
+    },
+  } as SiteGeo['geofences'][number]
+  const kota = createLocator({ segments: [], nodes: [], geofences: [area] })
+
+  it('di dalam area: nama area, tanpa jalan', () => {
+    expect(kota.describe(106.825, -6.205)).toMatchObject({
+      label: 'Kantor',
+      geofenceId: 'GF-1',
+      roadCode: null,
+      distanceToRoadM: null,
+    })
+  })
+
+  it('di luar area: tidak melempar galat', () => {
+    expect(kota.describe(106.7, -6.3)).toMatchObject({
+      label: 'Lokasi tidak dikenal',
+      km: null,
+      segmentId: null,
+    })
+    expect(kota.mainRoadLengthM).toBe(0)
+  })
+})

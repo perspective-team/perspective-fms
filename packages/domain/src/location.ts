@@ -74,9 +74,10 @@ export type Locator = {
   ): { segment: Feature<LineString, RoadSegmentProps>; distanceM: number }
 }
 
-function buildMainRoad(segments: Feature<LineString, RoadSegmentProps>[]): Feature<LineString> {
+function buildMainRoad(segments: Feature<LineString, RoadSegmentProps>[]): Feature<LineString> | null {
   const parts = segments.filter((s) => s.properties.road === MAIN_ROAD)
-  if (parts.length === 0) throw new Error(`Jalan ${MAIN_ROAD} tidak ada di data jalan`)
+  // site tanpa jalan hauling utama (tes GPS dalam kota): lokasi tanpa KM
+  if (parts.length === 0) return null
   const byId = new Map(parts.map((s) => [s.properties.id, s]))
   // urut dari titik nol lewat simpul (bukan urut ID: potongan ruas dari Site Editor bernama E-001)
   const [chain] = chainRoad(
@@ -99,12 +100,13 @@ function buildMainRoad(segments: Feature<LineString, RoadSegmentProps>[]): Featu
 
 export function createLocator(geo: SiteGeo): Locator {
   const main = buildMainRoad(geo.segments)
-  const mainLenKm = turfLength(main, { units: 'kilometers' })
+  const mainLenKm = main ? turfLength(main, { units: 'kilometers' }) : 0
   const nodeById = new Map(geo.nodes.map((n) => [n.properties.id, n]))
   const roadWidth = (s: Feature<LineString, RoadSegmentProps>) =>
     ((s.properties as RoadSegmentProps & { width_m?: number }).width_m ?? 20) / 2 + ON_ROAD_EXTRA_M
 
-  function nearestSegment(lon: number, lat: number) {
+  /** null = site belum punya jalan */
+  function findSegment(lon: number, lat: number) {
     const pt = point([lon, lat])
     let best: { segment: Feature<LineString, RoadSegmentProps>; distanceM: number } | null = null
     for (const s of geo.segments) {
@@ -112,6 +114,11 @@ export function createLocator(geo: SiteGeo): Locator {
       const d = np.properties.dist ?? Number.POSITIVE_INFINITY
       if (!best || d < best.distanceM) best = { segment: s, distanceM: d }
     }
+    return best
+  }
+
+  function nearestSegment(lon: number, lat: number) {
+    const best = findSegment(lon, lat)
     if (!best) throw new Error('Data jalan kosong')
     return best
   }
@@ -134,25 +141,25 @@ export function createLocator(geo: SiteGeo): Locator {
     for (const g of geo.geofences) {
       if (g.properties.active === false || !NAMED_AREA_TYPES.has(g.properties.type)) continue
       if (booleanPointInPolygon(pt, g)) {
-        const seg = nearestSegment(lon, lat)
+        const seg = findSegment(lon, lat)
         return {
           label: g.properties.name,
           km: null,
-          roadCode: seg.segment.properties.road,
-          segmentId: seg.segment.properties.id,
+          roadCode: seg?.segment.properties.road ?? null,
+          segmentId: seg?.segment.properties.id ?? null,
           geofenceId: g.properties.id,
-          distanceToRoadM: seg.distanceM,
+          distanceToRoadM: seg?.distanceM ?? null,
         }
       }
     }
 
-    const seg = nearestSegment(lon, lat)
-    const onRoad = seg.distanceM <= roadWidth(seg.segment)
+    const seg = findSegment(lon, lat)
+    const onRoad = seg !== null && seg.distanceM <= roadWidth(seg.segment)
     const near = nearestNode(lon, lat)
     const nearLabel = near && near.distanceM <= NEAR_NODE_M ? ` (dekat ${near.node.properties.name})` : ''
 
     // 2. Di HR-01: linear referencing ke KM
-    if (onRoad && seg.segment.properties.road === MAIN_ROAD) {
+    if (onRoad && main && seg.segment.properties.road === MAIN_ROAD) {
       const np = nearestPointOnLine(main, pt, { units: 'kilometers' })
       const km = Math.min(mainLenKm, Math.max(0, np.properties.location ?? 0))
       return {
@@ -201,11 +208,12 @@ export function createLocator(geo: SiteGeo): Locator {
       roadCode: null,
       segmentId: null,
       geofenceId: null,
-      distanceToRoadM: seg.distanceM,
+      distanceToRoadM: seg?.distanceM ?? null,
     }
   }
 
   function pointAtKm(km: number): Position {
+    if (!main) throw new Error(`Jalan ${MAIN_ROAD} tidak ada di data jalan`)
     const target = Math.min(mainLenKm, Math.max(0, km))
     const coords = main.geometry.coordinates
     let acc = 0
