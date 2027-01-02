@@ -12,8 +12,8 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 | 6   | Unit running (Operasi + Delay)                          | Semua site, Sites overview | #71 |
 | 7   | Export Excel satu shift                                 | Koreksi & tutup shift      | #73 |
 | 8   | Jam delay dan standby per unit per alasan               | Laporan, Jam kerja unit    | #74 |
-| 9 | Export Excel Safety | Safety | #PRNUM |
-| 10 | Export Excel Performance | Performance | #PRNUM |
+| 9   | Export Excel Safety                                     | Safety                     | #75 |
+| 10  | Export Excel Performance                                | Performance                | #75 |
 
 ## Persiapan
 
