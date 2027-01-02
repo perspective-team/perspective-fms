@@ -135,6 +135,13 @@ export const SUSPECT_REASON: Record<string, string> = localized({
   duplicate: 'Sudah ditambah control room',
 })
 
+/** Status tindakan perbaikan. */
+export const ACTION_STATUS: Record<'open' | 'in_progress' | 'done', string> = localized({
+  open: 'Terbuka',
+  in_progress: 'Dikerjakan',
+  done: 'Selesai',
+})
+
 /** Tindak lanjut overspeed (`overspeed_event.status`): halaman Safety dan Laporan Overspeed. */
 export const OVERSPEED_STATUS: Record<string, string> = localized({
   new: 'Baru',

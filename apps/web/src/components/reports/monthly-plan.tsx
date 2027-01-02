@@ -16,15 +16,13 @@ import { Chart } from '@/components/charts/chart'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
-import { HAUL_LABEL, type HaulPlanDto } from '@/lib/haul-plan'
+import { HAUL_LABEL, type HaulPlanDto, pickYear, planMonths, planYears } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { failed } from '@/lib/query-client'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import { ratioOf } from './haul-section'
-
-type Month = { month: string; plan: number | null; actual: number | null }
 
 const label = (month: string) => fmtMonthYear(startOfSiteDate(`${month}-01`))
 /** `+1.250` / `-1.250`: tandanya selalu tampil, jadi arti selisih tidak cuma dari warna. */
@@ -34,14 +32,21 @@ const signed = (n: number | null) => (n !== null && n > 0 ? `+${fmtNumber(n)}` :
  * Plan vs aktual 12 bulan per kelompok, tidak ikut filter periode. Plan dan aktual dua-duanya dari Excel klien;
  * tonase hitungan FMS sengaja tidak dicampur di sini (keputusan Abel 26 Des).
  */
-export function MonthlyPlan({ groups }: { groups: HaulGroup[] }) {
+export function MonthlyPlan({
+  groups,
+  picked,
+  onPick,
+}: {
+  groups: HaulGroup[]
+  /** tahun yang dipilih, disimpan halaman supaya tidak hilang saat pindah tab kelompok */
+  picked: string | null
+  onPick: (year: string) => void
+}) {
   // tahun hari produksi berjalan: 1 Januari jam 03.00 masih tahun lalu
   const [thisYear] = useState(() => shiftAtIn(currentShiftSchedule(), siteNow()).shiftDate.slice(0, 4))
-  const [picked, setPicked] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['haul-plans'], queryFn: () => api<HaulPlanDto[]>('/api/haul-plans') })
-  const planYears = q.data?.filter((p) => groups.includes(p.group)).map((p) => p.month.slice(0, 4)) ?? []
-  const years = [...new Set([thisYear, ...planYears])].sort().reverse()
-  const year = picked && years.includes(picked) ? picked : thisYear
+  const years = planYears(q.data ?? [], groups, thisYear)
+  const year = pickYear(years, picked, thisYear)
 
   return (
     <section
@@ -59,7 +64,7 @@ export function MonthlyPlan({ groups }: { groups: HaulGroup[] }) {
             className="h-8 w-28"
             value={year}
             options={years.map((y) => ({ value: y, label: y }))}
-            onChange={setPicked}
+            onChange={onPick}
           />
         ) : null}
       </header>
@@ -84,15 +89,7 @@ export function MonthlyPlan({ groups }: { groups: HaulGroup[] }) {
 }
 
 function GroupYear({ group, year, plans }: { group: HaulGroup; year: string; plans: HaulPlanDto[] }) {
-  const months = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i): Month => {
-        const month = `${year}-${String(i + 1).padStart(2, '0')}`
-        const p = plans.find((x) => x.group === group && x.month === month)
-        return { month, plan: p?.productionTon ?? null, actual: p?.reportedTon ?? null }
-      }),
-    [group, year, plans],
-  )
+  const months = useMemo(() => planMonths(plans, group, year), [group, year, plans])
   const build = useCallback(
     (c: ThemeColors) => ({
       tooltip: {

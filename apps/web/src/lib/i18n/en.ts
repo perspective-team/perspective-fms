@@ -3599,6 +3599,16 @@ export const EN: Record<string, string> = {
   'Hanya {0} alert terbaru (batas export). Persempit periode atau filter.':
     'Only the latest {0} alerts (export limit). Narrow the period or filters.',
   'semua yang belum selesai': 'all unresolved',
+  'Hanya {0} kejadian terbaru (batas export). Persempit periode.':
+    'Only the latest {0} events (export limit). Narrow the period.',
+  'Fuel consumption truk': 'Truck fuel consumption',
+  'EWH truk': 'Truck EWH',
+  'Tahun {0}, tidak ikut periode. Aktual dari Excel klien, bukan hitungan ritase FMS.':
+    'Year {0}, independent of the period. Actuals come from the client Excel, not from FMS trip counts.',
+  'Semua tindakan, tidak ikut periode. Jam per hari yang turun berarti membaik.':
+    'All actions, independent of the period. Fewer hours per day means improvement.',
+  'Sebelum (jam/hari)': 'Before (hours/day)',
+  'Sesudah (jam/hari)': 'After (hours/day)',
   '{0} dari {1} baris (batas export). Persempit periode atau filter.':
     '{0} of {1} rows (export limit). Narrow the period or filters.',
   'Ubah data': 'Data change',

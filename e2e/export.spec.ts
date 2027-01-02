@@ -97,3 +97,51 @@ test('Export Excel Koreksi & tutup shift: shift yang dipilih, satu sheet per tab
   expect(count).toBeGreaterThan(0)
   await page.screenshot({ path: 'output/screenshots/e2e-export-koreksi.png' })
 })
+
+test('Export Excel Safety ikut filter di layar', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await login(page, 'admin')
+  await page.goto(s('/safety'))
+  const table = page.getByRole('region', { name: 'Kejadian overspeed' }).locator('tbody tr')
+  await expect(table.first()).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Ringan' }).click()
+  const unit = ((await table.first().locator('td').nth(1).textContent()) ?? '').trim()
+  await page.getByRole('searchbox', { name: 'Cari operator, unit, atau lokasi' }).fill(unit)
+  await expect(table.first()).toContainText(unit)
+  const shown = await table.count()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^safety-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const out = await rows(await file.path())
+  expect(out).toHaveLength(shown)
+  expect(new Set(out.map((r) => `${r[1]} ${r[7]}`))).toEqual(new Set([`${unit} Ringan`]))
+  expect(errors.filter((e) => /hydrat/i.test(e))).toEqual([])
+  await page.screenshot({ path: 'output/screenshots/e2e-export-safety.png' })
+})
+
+test('Export Excel Performance mbma ikut tab kelompok dan tahun yang dipilih', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto('/mbma/performance')
+  await pickOption(page.getByRole('combobox', { name: 'Tahun plan' }), '2026')
+  await page.getByRole('tab', { name: 'Hauling eksternal' }).click()
+  const months = page.getByRole('region', { name: 'Plan vs aktual 12 bulan' })
+  await expect(months.getByText('Hauling eksternal, 2026')).toBeVisible({ timeout: 60_000 })
+  const plan = (await months.locator('tbody tr td:nth-child(2)').allTextContents()).map((t) =>
+    t === '-' ? '' : t.replaceAll('.', ''),
+  )
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^performance-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.readFile((await file.path()) as string)
+  const sheet = wb.getWorksheet('Plan vs aktual 12 bulan')
+  const got = Array.from({ length: 12 }, (_, i) => sheet?.getRow(5 + i))
+  expect(new Set(got.map((r) => r?.getCell(1).value))).toEqual(new Set(['Hauling eksternal']))
+  // Excel menyimpan angka aslinya, layar membulatkan
+  const tons = got.map((r) => r?.getCell(3).value)
+  expect(tons.map((v) => (v == null ? '' : String(Math.round(Number(v)))))).toEqual(plan)
+  await page.screenshot({ path: 'output/screenshots/e2e-export-performance.png' })
+})

@@ -596,12 +596,13 @@ export async function fuelUnitHourly(unitId: string, p: Period) {
   }))
 }
 
-export async function safety(p: Period) {
+/** `limit` = baris terbaru per daftar. Kosong = batas layar (500/100/200), export memakai yang lebih besar. */
+export async function safety(p: Period, limit?: number) {
   const [events, ops, violations, fatigue] = await Promise.all([
-    repo.overspeeds(p.from, p.to),
+    repo.overspeeds(p.from, p.to, undefined, limit),
     repo.operatorSafety(p.from, p.to),
-    repo.zoneViolations(p.from, p.to),
-    repo.fatigueEvents(p.from, p.to),
+    repo.zoneViolations(p.from, p.to, limit),
+    repo.fatigueEvents(p.from, p.to, undefined, limit),
   ])
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },

@@ -20,11 +20,10 @@ test('mbma: tab kelompok, tabel 12 bulan, dan muat di layar HP', async ({ page }
   await expect(months.locator('tbody tr')).toHaveCount(12)
 
   await page.getByRole('tab', { name: 'Hauling eksternal' }).click()
-  await openSeedYear(page, 'Tahun plan')
-  await expect(months.getByText(year('Hauling eksternal'))).toBeVisible()
+  // tahun yang dipilih tidak hilang saat pindah tab
+  await expect(months.getByText('Hauling eksternal, 2026')).toBeVisible()
   await expect(page.getByText('Produksi (ton)', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Semua' }).click()
-  await openSeedYear(page, 'Tahun plan')
   // Semua menjumlahkan dua kelompok: total diangkut, bukan produksi
   await expect(page.getByText('Total diangkut (ton)', { exact: true })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Produksi (ton)', { exact: true })).toHaveCount(0)
