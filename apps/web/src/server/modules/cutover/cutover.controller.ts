@@ -1,8 +1,10 @@
 import 'server-only'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
+import { xlsxResponse } from '../reports/excel'
 import { correctionSchema, reopenSchema, shiftSchema, unitShiftSchema } from './cutover.schema'
 import * as service from './cutover.service'
+import { exportCutover } from './cutover-export'
 
 const query = (req: Request) => Object.fromEntries(new URL(req.url).searchParams)
 
@@ -11,9 +13,16 @@ export async function shiftsController() {
   return ok({ shifts: await service.listShifts(), canReopen: service.canReopen(user.role) })
 }
 
+/** GET /api/cutover. `format=xlsx` = semua tab shift itu, satu sheet per tab. */
 export async function overviewController(req: Request) {
   await requireAccess('cutover')
-  return ok(await service.overview(shiftSchema.parse(query(req))))
+  const raw = query(req)
+  const key = shiftSchema.parse(raw)
+  if (raw.format === 'xlsx') {
+    const { file, filename } = await exportCutover(key)
+    return xlsxResponse(file, filename)
+  }
+  return ok(await service.overview(key))
 }
 
 export async function statesController(req: Request) {

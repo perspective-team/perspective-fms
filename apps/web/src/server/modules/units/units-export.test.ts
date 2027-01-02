@@ -1,11 +1,20 @@
 // Tes murni susunan baris Excel daftar unit (tanpa DB).
 import type { UnitLive } from '@fms/shared'
+import ExcelJS from 'exceljs'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => ({ db: () => ({}) }))
+const db: { units: { id: string }[]; live: unknown[] } = { units: [], live: [] }
+vi.mock('./units.repository', async (load) => ({
+  ...(await load<object>()),
+  listUnits: async () => db.units,
+}))
+vi.mock('./live.service', () => ({ initialSnapshot: async () => ({ units: db.live }) }))
+vi.mock('./units.service', () => ({ unitsShiftSummary: async () => [] }))
+vi.mock('../master/master.repository', () => ({ delayCodes: async () => [], operators: async () => [] }))
 
-const { buildExportRows, exportColumns, exportIdsSchema } = await import('./units-export')
+const { buildExportRows, exportColumns, exportUnits, unitExportQuery } = await import('./units-export')
 type UnitRow = Parameters<typeof buildExportRows>[0]['master'][number]
 type Summary = Parameters<typeof buildExportRows>[0]['summary'][number]
 
@@ -57,9 +66,25 @@ describe('export daftar unit', () => {
     expect(exportColumns(full).map((c) => c.key)).toContain('fuelUsedL')
   })
 
-  it('controller menolak ids rusak', () => {
-    expect(exportIdsSchema.safeParse('DT-101,EX-01').success).toBe(true)
-    for (const bad of ['', 'dt-1', Array.from({ length: 101 }, (_, i) => `DT-${100 + i}`).join(',')])
-      expect(exportIdsSchema.safeParse(bad).success).toBe(false)
+  it('193 unit (MBMA) ikut semua, saringan dan urutan sama dengan layar', async () => {
+    db.units = Array.from({ length: 193 }, (_, i) => ({ ...master[0], id: `DT-${100 + i}` }) as UnitRow)
+    db.live = db.units.map(
+      (u, i) => ({ ...live[0], id: u.id, st: i < 3 ? 'delay' : 'operating', hm: i }) as UnitLive,
+    )
+    const ids = async (query: Record<string, string>) => {
+      const now = new Date('2026-11-12T04:00:00Z')
+      const { file } = await exportUnits(unitExportQuery.parse(query), now, full)
+      const wb = new ExcelJS.Workbook()
+      await wb.xlsx.load(file as unknown as ArrayBuffer)
+      return (wb.worksheets[0]?.getColumn(1).values ?? []).slice(5)
+    }
+    expect(await ids({})).toHaveLength(193)
+    expect(await ids({ box: 'delay', sort: 'hm', dir: 'desc' })).toEqual(['DT-102', 'DT-101', 'DT-100'])
+    expect(await ids({ q: 'dt-29' })).toEqual(['DT-290', 'DT-291', 'DT-292'])
+  })
+
+  it('saringan rusak ditolak', () => {
+    for (const bad of [{ box: 'x' }, { sort: 'pin' }, { dir: 'up' }, { cls: '' }])
+      expect(unitExportQuery.safeParse(bad).success).toBe(false)
   })
 })

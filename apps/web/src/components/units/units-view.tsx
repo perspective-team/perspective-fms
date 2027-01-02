@@ -1,7 +1,6 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
-import { isLoader } from '@fms/shared'
 import { CirclePause, FileSpreadsheet, Search, Truck, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -16,21 +15,21 @@ import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
 import { failed } from '@/lib/query-client'
 import { useSitePath } from '@/lib/site-router'
 import {
+  CLASS_CHIPS,
   type ClassChip,
   orderUnits,
+  STATUS_BOXES,
   type StatusBox,
   statusBox,
   stopReason,
   type UnitFilters,
-  type UnitListRow,
   type UnitSort,
+  unitListRows,
 } from '@/lib/units'
 import { useUnitsSummary } from '@/lib/units-queries'
 import { cn } from '@/lib/utils'
 import { UnitsTable } from './units-table'
 
-const BOXES: StatusBox[] = ['operating', 'delay', 'standby', 'breakdown']
-const CHIPS: ClassChip[] = ['all', 'hauler', 'excavator', 'support']
 const CHIP_LABEL: Record<ClassChip, string> = localized({
   all: 'Semua',
   hauler: 'Hauler',
@@ -82,23 +81,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
   useEffect(() => {
     if (!master.data) return
     const live = useUnits.getState().units
-    const stopped = new Set(stoppedIds)
-    const rows: UnitListRow[] = master.data.map((u) => {
-      const l = live[u.id]
-      const s = byUnit.get(u.id)
-      return {
-        id: u.id,
-        cls: u.cls,
-        status: l?.st ?? null,
-        operatorName: l?.loggedIn && l.operatorId ? (names.get(l.operatorId) ?? l.operatorId) : null,
-        fleetId: l ? l.fl : u.fleetId,
-        rit: isLoader(u.cls) ? null : (l?.rit ?? null),
-        volume: s?.volume ?? null,
-        hm: l?.hm ?? s?.hmLast ?? null,
-        fuelUsedL: s?.fuelUsedL ?? null,
-        stopped: stopped.has(u.id),
-      }
-    })
+    const rows = unitListRows(master.data, (id) => live[id], byUnit, names)
     setOrder(orderUnits(rows, filters, sort))
   }, [filters, sort, masterReady, liveReady, extrasReady, stoppedKey])
 
@@ -110,7 +93,17 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
     filters.box !== null ||
     filters.stopped === true
   const shown = order ?? []
-  const exportHref = path(`/api/units/export?ids=${shown.join(',')}`)
+  const exportHref = path(
+    `/api/units/export?${new URLSearchParams({
+      q: filters.q.trim(),
+      cls: filters.cls,
+      ...(filters.fleet === null ? {} : { fleet: filters.fleet }),
+      ...(filters.box === null ? {} : { box: filters.box }),
+      ...(filters.stopped ? { stopped: '1' } : {}),
+      sort: sort.key,
+      dir: sort.dir,
+    })}`,
+  )
 
   return (
     <PageBody>
@@ -136,7 +129,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
 
       <fieldset className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <legend className="sr-only">{tr('Jumlah unit per status')}</legend>
-        {BOXES.map((b) => {
+        {STATUS_BOXES.map((b) => {
           const on = filters.box === b
           return (
             <button
@@ -185,7 +178,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
         </div>
         <fieldset className="flex gap-1">
           <legend className="sr-only">{tr('Jenis unit')}</legend>
-          {CHIPS.map((c) => (
+          {CLASS_CHIPS.map((c) => (
             <button
               key={c}
               type="button"

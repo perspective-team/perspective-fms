@@ -5,26 +5,18 @@ import type { MaterialUnit } from '@fms/shared'
 import { Ban, Check, Pencil, Plus, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { ShiftRange, Trip } from '@/lib/cutover'
+import { type ShiftRange, type Trip, tripStatus } from '@/lib/cutover'
 import { tr } from '@/lib/i18n'
-import { SUSPECT_REASON } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { TripDialog, TripStatusDialog } from './correction-dialogs'
 import { type Column, type Filter, ListTable } from './list-table'
 
 function TripStatus({ trip: t }: { trip: Trip }) {
-  if (t.status !== 'suspect')
-    return <span>{t.status === 'manual' ? tr('Dihitung, dikoreksi') : tr('Dihitung')}</span>
+  const { label, reason } = tripStatus(t)
   return (
     <span>
-      <span className="text-st-delay">
-        {t.suspectReason === 'voided' ? tr('Dibatalkan') : tr('Perlu dicek')}
-      </span>
-      {t.suspectReason && t.suspectReason !== 'voided' ? (
-        <span className="block text-label text-ink-3">
-          {SUSPECT_REASON[t.suspectReason] ?? t.suspectReason}
-        </span>
-      ) : null}
+      <span className={cn(t.status === 'suspect' && 'text-st-delay')}>{label}</span>
+      {reason ? <span className="block text-label text-ink-3">{reason}</span> : null}
     </span>
   )
 }

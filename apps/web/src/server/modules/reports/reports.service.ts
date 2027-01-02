@@ -596,12 +596,13 @@ export async function fuelUnitHourly(unitId: string, p: Period) {
   }))
 }
 
-export async function safety(p: Period) {
+/** `limit` = baris terbaru per daftar. Kosong = batas layar (500/100/200), export memakai yang lebih besar. */
+export async function safety(p: Period, limit?: number) {
   const [events, ops, violations, fatigue] = await Promise.all([
-    repo.overspeeds(p.from, p.to),
+    repo.overspeeds(p.from, p.to, undefined, limit),
     repo.operatorSafety(p.from, p.to),
-    repo.zoneViolations(p.from, p.to),
-    repo.fatigueEvents(p.from, p.to),
+    repo.zoneViolations(p.from, p.to, limit),
+    repo.fatigueEvents(p.from, p.to, undefined, limit),
   ])
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
@@ -654,6 +655,18 @@ export async function breakdownStats(p: Period, view: HaulView = 'all') {
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
   }
+}
+
+/** Jam Delay dan Standby per unit per alasan. Tab kelompok hauling membagi jam unit seperti tabel lain. */
+export async function idleByReason(p: Period, view: HaulView = 'all') {
+  const [haul, rows] = await Promise.all([haulContext(p, view), repo.idleByReason(p.from, p.to)])
+  const weights = haul?.weights
+  return rows
+    .map(({ seconds, ...r }) => ({
+      ...r,
+      hours: (seconds * (weights ? (weights.get(r.unitId) ?? 0) : 1)) / 3600,
+    }))
+    .filter((r) => r.hours > 0)
 }
 
 /** P2H & kesiapan kerja tiap operator di tiap shift periode (crew terjadwal ikut kode shift). */

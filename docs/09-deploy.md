@@ -43,6 +43,12 @@ Ubah di `.env` sebelum lanjut:
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
 | `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                                                                                    |
 | `LEGACY_TABLET_SITE`                        | isi sebelum rilis kalau ada tablet Android yang alamat servernya tanpa nama site: id site untuk `/tablet`, `/api/tablet/*`, dan `/api/map/*` tanpa awalan. Kosong = 404, lihat Alamat per site                |
+| `MCEASY_WEBHOOK_SECRET`                     | opsional, GPS McEasy: secret yang sama dengan di McEasy, untuk cek signature. Secret dan token dua-duanya kosong = penerima GPS (`ingest`) tidak menyala                                                      |
+| `MCEASY_SIGNATURE_MODE`                     | kosong = signature wajib. `log` = cuma dicatat, untuk uji coba saja                                                                                                                                           |
+| `MCEASY_WEBHOOK_TOKEN`                      | bagian rahasia di ujung alamat webhook, minimal 32 karakter. Wajib selama mode `log`                                                                                                                          |
+| `INGEST_PORT`                               | port `ingest` di server ini. Kosong = 3210                                                                                                                                                                    |
+| `SEED_GPS_UNITS`                            | opsional: unit ber-GPS asli yang dibuat seed, `<site>:<kode unit>:<imei>[:<id model>]`, dipisah koma. Data kendaraan asli cuma di `.env`, jangan di-commit                                                    |
+| `GPS_ONLY_SITES`                            | opsional: site yang isinya cuma unit `SEED_GPS_UNITS`, tanpa unit demo dan simulator. Isi sebelum `make site-add`                                                                                             |
 
 `DATABASE_URL`, `APP_DB`, `FMS_SITE`, dan `FMS_REDIS_DB` dari `.env` versi lama tidak dipakai lagi, boleh dihapus.
 
@@ -153,6 +159,13 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Koreksi data control room dan Koreksi & tutup shift (25 Des 2026): tiga migration, `20261227000000_ccr_corrections.sql` (per site: catatan tutup shift, `unit.hm_offset`, tipe alert `standby_moving`), `20261227010000_unit_hm_set.sql` (per site: `unit.hm_set`, `unit.hm_set_at`), dan `20261226050000_cutover_access.sql` (core: menu `cutover` untuk dispatcher, admin, dan central_admin). Jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web, worker, dan simulator harus naik bareng. Menu belum muncul: naikkan versi cache hak akses seperti di bagian Menu Unit.
 
+Approval P2H (30 Des 2026): dua migration, `20261230000000_p2h_submission.sql` (per site) dan `20261230000000_p2h_access.sql` (core, kunci `p2h` untuk admin dan central_admin). **Sesudah versi ini jalan, unit bertablet tidak bisa mulai kerja sampai P2H-nya disetujui.** Sebelum `make up-prod`:
+
+1. Pastikan ada 1 orang per shift dengan akses **Approval P2H** (Hak akses, atau role buatan sendiri "Approval"). Admin dan admin pusat jadi cadangannya. Kalau tidak ada yang menyetujui, semua unit bertablet tertahan.
+2. Aplikasi Android belum punya layar menunggu, QR, dan alasan ditolak: pakai tablet web, atau pasang APK barunya dulu.
+3. Naikkan di pergantian shift. Operator yang sudah kerja tidak terpengaruh (sesi lama tidak punya baris approval).
+4. QR memakai alamat yang dipakai tablet membuka aplikasi. Kalau tablet memakai alamat LAN, HP owner harus di jaringan yang sama.
+
 Performance 12 bulan (27 Des 2026): migration `20261228030000_haul_plan_reported.sql` (per site, satu kolom `haul_plan.reported_ton`) dan `20261226060000_performance_access.sql` (core: menu `performance` untuk role yang punya Ringkasan). Jalan sendiri di `make up-prod`. Kolom aktualnya kosong sampai Excel klien diimport ulang di Pengaturan > Plan bulanan.
 
 Tablet tanpa sinyal (26 Des 2026): satu migration `20261228020000_tablet_sync.sql` (per site: tabel `tablet_sync`), jalan sendiri di `make up-prod`, tidak perlu seed, tidak ada env baru. Web dan worker harus naik bareng: worker lama mengabaikan tanda `queued`, jadi status tablet yang telat bisa menimpa status control room.
@@ -210,6 +223,31 @@ Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor
 - **Balik ke versi lama** (`FMS_IMAGE_TAG` sebelum 4 Des): web lama tidak tahu fitur ini, jadi peta kembali ke gambar bawaan, dan `mapconv` terus restart karena image worker lama tidak punya `dist/mapconv.js`. Riwayat: image dari sebelum 24 Des 2026 sekarang tidak bisa jalan dengan compose versi ini, lihat Balik ke versi lama. Tabel dan volume baru tidak mengganggu versi lama; data peta upload tetap ada dan tampil lagi saat naik ke versi baru.
 
 Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang ditinggalkan (status "Upload belum selesai") otomatis jadi Gagal (`UPLOAD_ABANDONED`) setelah 24 jam dan potongannya di `uploads/<id>/` dihapus `mapconv`, sebelum itu bisa dihapus manual dari daftar versi; peta yang sedang dikonversi tidak bisa dihapus (`BASEMAP_PROCESSING`), tunggu sampai Siap/Gagal; tile di-cache browser setahun dengan `?v=<processed_at>` di URL, jadi peta yang diproses ulang dengan id sama (sesudah `make reset`) tetap tampil baru; peta di luar area site bisa dipakai, tapi unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah (Lingkup 2).
+
+## GPS McEasy
+
+Service `ingest` menerima webhook lokasi dari McEasy dan meneruskannya ke site pemilik unitnya. Satu service untuk semua site, tanpa migration. Image-nya sama dengan worker.
+
+1. `.env` server: isi `MCEASY_WEBHOOK_SECRET` dengan hasil `openssl rand -hex 32`, lalu `make up-prod`. Secret dan token dua-duanya kosong = service tidak dinyalakan. Signature McEasy belum terbukti cocok: lihat Mode signature di bawah.
+2. Reverse proxy HTTPS: arahkan `/webhooks/mceasy` ke `127.0.0.1:3210` (port diganti lewat `INGEST_PORT`). Alamat lain tidak perlu dibuka. Nginx: `location ^~ /webhooks/mceasy { proxy_pass http://127.0.0.1:3210; access_log off; }` di blok `server` HTTPS, di atas `location /`. Log dimatikan karena alamatnya memuat token.
+3. McEasy, Settings > Webhook: isi alamat `https://<domain>/webhooks/mceasy`, secret yang sama, dan event Location (`DVC-DU/L1`).
+4. FMS, Master Data > Unit: isi GPS IMEI unit dengan `imei` di McEasy. Perubahan terbaca paling lama 15 detik. Supaya unitnya dibuat lagi tiap `make seed` atau `make seed-prod`, tulis juga di `.env`: `SEED_GPS_UNITS=<site>:<kode unit>:<imei>[:<id model>]` (MBMA dan WBN tidak punya model kendaraan ringan, jadi model wajib disebut). Jangan taruh unit ini di `units.json`: isinya digerakkan simulator.
+   Site khusus uji GPS: `GPS_ONLY_SITES=bka` di `.env` sebelum `make site-add SITE=bka`. Isinya cuma unit `SEED_GPS_UNITS`, tanpa unit demo dan histori, batas offline langsung 180 detik, dan simulator site itu mati. Namanya jadi "Tes GPS Jabodetabek" (WIB) dengan peta jalan OpenFreeMap yang diambil browser langsung dari internet; tanpa internet latarnya kosong, unit tetap tampil (`data/profiles/gps/README.md`). Site yang sudah ada: `make seed SITE=bka`, di server `make seed-prod SITE=bka`, **menghapus semua isi site itu**. Site lain tidak berubah.
+5. FMS, Pengaturan: naikkan batas offline jadi 180 detik. McEasy mengirim sekitar tiap 1 menit, jadi dengan bawaan 60 detik unit bolak-balik offline.
+
+Mode signature, sementara sampai signature McEasy terbukti cocok:
+
+1. `.env`: `MCEASY_SIGNATURE_MODE=log` dan `MCEASY_WEBHOOK_TOKEN` hasil `openssl rand -hex 32`, lalu `make up-prod`. Alamat di McEasy jadi `https://<domain>/webhooks/mceasy/<token>`. Kiriman tanpa signature diterima, jadi siapa pun yang tahu alamat itu bisa memasukkan posisi palsu: jangan dibagikan.
+2. Pasang secret yang sama di McEasy dan `MCEASY_WEBHOOK_SECRET`, lalu cari "signature McEasy cocok" di log `ingest`.
+3. Sudah muncul: kosongkan `MCEASY_SIGNATURE_MODE`, lalu `make up-prod`. Token boleh tetap dipakai.
+
+- Unit dicari lewat GPS IMEI. Belum ada yang cocok: kode unit yang sama dengan nomor lambung (`hull_no`), lalu plat nomor di McEasy. IMEI yang dipakai dua unit ditolak.
+- Unit data awal (`units.json`) digerakkan simulator. Jangan pasang GPS asli ke unit itu selagi simulator jalan, data asli dan simulasi tercampur: daftarkan unit baru, pakai `GPS_ONLY_SITES`, atau `SIM_ENABLED=false` (berlaku untuk semua site di server).
+- Peta dikunci ke area site. Unit di luar area itu (mis. mobil uji di kota) kelihatan setelah dipilih di daftar unit: kamera pindah ke sana, tanpa gambar peta di bawahnya. Untuk uji di Jabodetabek pakai `GPS_ONLY_SITES`, petanya sudah ikut.
+- Cek: `curl -s http://127.0.0.1:3210/health` dan `docker compose --profile app logs ingest`. "GPS belum terdaftar" = IMEI belum diisi, "signature McEasy tidak cocok" = secret beda atau belum dipasang di McEasy.
+- Yang masuk cuma posisi, kecepatan, arah, dan mesin hidup. Event lain dilewati, dan data mentahnya tidak disimpan. BBM, HM, dan muatan tidak ada di event ini.
+- Redis mati: titik ditahan di memori dan dikirim setelah hidup lagi. Service `ingest` yang mati mendadak kehilangan titik yang belum terkirim (biasanya 2 detik terakhir).
+- Di laptop: `pnpm --filter @fms/worker ingest` selagi `make dev` jalan.
 
 ## Jejak hauler per unit (migration 11 Des)
 

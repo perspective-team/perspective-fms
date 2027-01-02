@@ -126,6 +126,9 @@ export function LiveConnector({ role }: { role: string }) {
         case 'breakdown_updated':
           window.dispatchEvent(new CustomEvent('fms:breakdown', { detail: ev.data }))
           return
+        case 'p2h_updated':
+          window.dispatchEvent(new CustomEvent('fms:p2h'))
+          return
         case 'operator_changed':
           useUnits.getState().setOperator(ev.data)
           window.dispatchEvent(new CustomEvent('fms:operator', { detail: ev.data }))

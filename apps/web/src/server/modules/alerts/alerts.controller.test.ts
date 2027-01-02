@@ -3,6 +3,7 @@
 import type { Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
 import type { BuiltinRole } from '@fms/shared'
+import ExcelJS from 'exceljs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { bindTx } from '@/server/test-db-mock'
 
@@ -95,5 +96,23 @@ describe.skipIf(skip)('alert disaring memakai role dasar', () => {
       const manager = await list()
       expect(manager.ids).not.toContain(id.safety)
       expect(all.open - manager.open).toBeGreaterThanOrEqual(2)
+    }))
+
+  it('export Excel: ikut filter, pencarian, dan hak role yang sama dengan daftar', () =>
+    open(async () => {
+      const titles = async (role: BuiltinRole, q: string) => {
+        baseRole = role
+        const res = await c.listController(
+          new Request(`http://x/api/alerts?type=system&status=open&format=xlsx&q=${q}`),
+        )
+        expect(res.headers.get('content-disposition')).toMatch(/alert-\d{4}-\d{2}-\d{2}\.xlsx/)
+        const wb = new ExcelJS.Workbook()
+        await wb.xlsx.load(await res.arrayBuffer())
+        const col = wb.getWorksheet('Alert')?.getColumn(5).values ?? []
+        return col.slice(5)
+      }
+      expect(await titles('safety', '')).toContain('safety')
+      expect(await titles('safety', '')).not.toContain('dispatcher')
+      expect(await titles('admin', 'dispatcher')).toEqual(['dispatcher'])
     }))
 })

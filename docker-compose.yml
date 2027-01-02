@@ -129,6 +129,35 @@ services:
       redis:
         condition: service_healthy
 
+  # Penerima webhook GPS McEasy untuk semua site (apps/worker/src/ingest), image sama dengan worker. Dinyalakan
+  # `make up` dan `make up-prod` cuma kalau MCEASY_WEBHOOK_SECRET atau MCEASY_WEBHOOK_TOKEN diisi. Cuma terbuka di server ini sendiri: dari internet
+  # lewat reverse proxy HTTPS (docs/09-deploy.md).
+  ingest:
+    profiles: ["app"]
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-worker:${FMS_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    command: ["node", "--enable-source-maps", "dist/ingest.js"]
+    restart: unless-stopped
+    mem_limit: 256m
+    env_file: .env
+    # env_file dipakai untuk password tiap site. Yang di bawah tidak boleh ikut
+    environment:
+      <<: *app-env
+      SESSION_SECRET: ""
+      DEVELOPER_PASSWORD: ""
+      FMS_SITE: ""
+      FMS_REDIS_DB: ""
+      INGEST_PORT: "3210"
+    ports:
+      - "127.0.0.1:${INGEST_PORT:-3210}:3210"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 networks:
   internal:
     internal: true

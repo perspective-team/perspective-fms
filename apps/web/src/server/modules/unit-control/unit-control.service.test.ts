@@ -98,13 +98,17 @@ describe.skipIf(skip)('ubah unit dari control room (DB sungguhan)', () => {
     })
   })
 
-  it('Operasi ditolak selama breakdown terbuka, tanpa operator di tablet, atau P2H belum dikirim', async () => {
+  it('Operasi ditolak selama breakdown terbuka, tanpa operator di tablet, atau P2H belum disetujui', async () => {
     await run(true, async (sql, [op = '']) => {
       const go = () => setStatus(DT, { status: 'operating', note: 'sudah siap' }, 'dispatcher')
       live({ st: 'standby', rs: 'S06' })
       await expect(go()).rejects.toMatchObject({ status: 409 })
-      await session(sql, op, 'tablet')
-      await expect(go()).rejects.toThrow(/P2H/)
+      const id = await session(sql, op, 'tablet')
+      await expect(go()).rejects.toThrow(/belum mengirim P2H/)
+      await sql`UPDATE operator_session SET p2h = '{}' WHERE id = ${id}`
+      await sql`INSERT INTO p2h_submission (session_id, status, operator_name, form, submitted_at)
+                VALUES (${id}, 'pending', 'Uji', '{"items": []}', ${NOW})`
+      await expect(go()).rejects.toThrow(/belum disetujui/)
       await sql`
         INSERT INTO breakdown (unit_id, category_code, source, status, reported_at)
         VALUES (${DT}, 'B01', 'dispatcher', 'reported', ${NOW})`

@@ -148,6 +148,18 @@ export async function statusSecondsByUnit(from: Date, to: Date) {
     GROUP BY 1, 2, 3`
 }
 
+/** Detik Delay dan Standby per unit per alasan. Semua alasan ikut, jadi jumlahnya sama dengan `statusSecondsByUnit`. */
+export async function idleByReason(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
+  return db()<
+    { unitId: string; cls: string; status: 'standby' | 'delay'; reason: string | null; seconds: number }[]
+  >`
+    SELECT s.unit_id, u.class AS cls, s.status, coalesce(d.name, s.reason_code) AS reason, sum(s.seconds)::float8 AS seconds
+    FROM (${src}) s JOIN unit u ON u.id = s.unit_id LEFT JOIN delay_code d ON d.code = s.reason_code
+    WHERE s.status IN ('standby', 'delay')
+    GROUP BY 1, 2, 3, 4 ORDER BY s.unit_id, s.status, seconds DESC`
+}
+
 /** Istirahat, sholat, ISHOMA, ganti shift & P2H: bukan kendala, tidak masuk pareto. */
 const NOT_A_PROBLEM = ['S03', 'S04', 'S12', 'S13']
 
@@ -459,14 +471,14 @@ export type OverspeedRow = {
   handledBy: string | null
 }
 
-export async function overspeeds(from: Date, to: Date, unitId?: string) {
+export async function overspeeds(from: Date, to: Date, unitId?: string, limit = 500) {
   return db()<OverspeedRow[]>`
     SELECT e.id, e.unit_id, e.operator_id, o.full_name AS operator_name, e.started_at, e.duration_s, e.max_speed_kmh, e.speed_limit_kmh,
            e.severity, e.location_label, ST_X(e.geom) AS lon, ST_Y(e.geom) AS lat, e.status, e.notes, e.handled_by
     FROM overspeed_event e LEFT JOIN operator o ON o.id = e.operator_id
     WHERE e.started_at >= ${from} AND e.started_at < ${to}
       AND (${unitId ?? null}::text IS NULL OR e.unit_id = ${unitId ?? null})
-    ORDER BY e.started_at DESC LIMIT 500`
+    ORDER BY e.started_at DESC LIMIT ${limit}`
 }
 
 export async function operatorSafety(from: Date, to: Date) {
@@ -496,7 +508,7 @@ export async function operatorSafety(from: Date, to: Date) {
     WHERE op.role IN ('operator', 'operator_spare') ORDER BY (coalesce(o.minor, 0) * 3 + coalesce(o.major, 0) * 8 + coalesce(o.critical, 0) * 20) DESC, w.work_h DESC`
 }
 
-export async function zoneViolations(from: Date, to: Date) {
+export async function zoneViolations(from: Date, to: Date, limit = 100) {
   return db()<
     {
       id: number
@@ -508,11 +520,11 @@ export async function zoneViolations(from: Date, to: Date) {
     }[]
   >`
     SELECT id, unit_id, title, location_label, created_at, status FROM alert
-    WHERE type = 'geofence_violation' AND created_at >= ${from} AND created_at < ${to} ORDER BY created_at DESC LIMIT 100`
+    WHERE type = 'geofence_violation' AND created_at >= ${from} AND created_at < ${to} ORDER BY created_at DESC LIMIT ${limit}`
 }
 
 /** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Fleet Update. */
-export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
+export async function fatigueEvents(from: Date, to: Date, unitId?: string, limit = 200) {
   return db()<
     {
       id: number
@@ -528,7 +540,7 @@ export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
     FROM alert a LEFT JOIN operator o ON o.id = a.payload->>'operatorId'
     WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to}
       AND (${unitId ?? null}::text IS NULL OR a.unit_id = ${unitId ?? null})
-    ORDER BY a.created_at DESC LIMIT 200`
+    ORDER BY a.created_at DESC LIMIT ${limit}`
 }
 
 /** `unitIds` = cuma unit ini (tab kelompok hauling), null = semua. */

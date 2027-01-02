@@ -39,3 +39,23 @@ export function guessHaulGroup(fileName: string): HaulGroup | null {
   if (/e(ks|x)ternal/i.test(fileName)) return 'external'
   return /internal/i.test(fileName) ? 'internal' : null
 }
+
+export type PlanMonth = { month: string; plan: number | null; actual: number | null }
+
+/** Tahun yang bisa dipilih di tabel 12 bulan: tahun berjalan + semua tahun yang punya plan, terbaru dulu. */
+export const planYears = (plans: readonly HaulPlanDto[], groups: readonly HaulGroup[], thisYear: string) =>
+  [...new Set([thisYear, ...plans.filter((p) => groups.includes(p.group)).map((p) => p.month.slice(0, 4))])]
+    .sort()
+    .reverse()
+
+/** Tahun yang dipilih kalau ada di daftar, kalau tidak tahun berjalan. */
+export const pickYear = (years: readonly string[], picked: string | null, thisYear: string) =>
+  picked && years.includes(picked) ? picked : thisYear
+
+/** 12 bulan satu kelompok; bulan tanpa plan atau aktual = null. */
+export const planMonths = (plans: readonly HaulPlanDto[], group: HaulGroup, year: string): PlanMonth[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const month = `${year}-${String(i + 1).padStart(2, '0')}`
+    const p = plans.find((x) => x.group === group && x.month === month)
+    return { month, plan: p?.productionTon ?? null, actual: p?.reportedTon ?? null }
+  })

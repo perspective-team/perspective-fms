@@ -2,8 +2,9 @@
 import { fmtNumber, fmtTime, siteMinuteOfDay, unitLabel } from '@fms/domain'
 import type { MaterialUnit, UnitStatus } from '@fms/shared'
 import type { overview, unitStates, unitTrips } from '@/server/modules/cutover/cutover.service'
+import { actionLabel } from './activity'
 import { localized, tr } from './i18n'
-import { STATUS_LABEL } from './status'
+import { STATUS_LABEL, SUSPECT_REASON } from './status'
 
 type Json<T> = T extends Date
   ? string
@@ -32,11 +33,20 @@ export type ShiftRange = Pick<ShiftOption, 'shiftDate' | 'shiftCode'> & { start:
 
 const counted = (t: Pick<Trip, 'status'>) => t.status !== 'suspect'
 
+type Load = Pick<Trip, 'status' | 'payload' | 'materialUnit'>
+
 /** Total muatan per satuan: material BCM dan ton tidak dijumlahkan jadi satu angka. */
-export function volumeText(trips: readonly Pick<Trip, 'status' | 'payload' | 'materialUnit'>[]): string {
+export function volumeBy(trips: readonly Load[]): Map<string, number> {
   const by = new Map<string, number>()
   for (const t of trips.filter(counted)) by.set(t.materialUnit, (by.get(t.materialUnit) ?? 0) + t.payload)
-  return [...by].map(([u, v]) => `${fmtNumber(v, 1)} ${unitLabel(u as MaterialUnit)}`).join(' + ') || '-'
+  return by
+}
+
+export function volumeText(trips: readonly Load[]): string {
+  return (
+    [...volumeBy(trips)].map(([u, v]) => `${fmtNumber(v, 1)} ${unitLabel(u as MaterialUnit)}`).join(' + ') ||
+    '-'
+  )
 }
 
 export function unitRows(d: Pick<CutoverData, 'units' | 'trips'>) {
@@ -49,6 +59,7 @@ export function unitRows(d: Pick<CutoverData, 'units' | 'trips'>) {
       ritase: trips.filter(counted).length,
       suspect: trips.filter((t) => !counted(t)).length,
       volume: trips.filter(counted).reduce((a, t) => a + t.payload, 0),
+      volumeBy: volumeBy(trips),
       volumeText: volumeText(trips),
     }
   })
@@ -90,11 +101,29 @@ export function loginRows(d: Pick<CutoverData, 'sessions' | 'trips'>) {
       ...r,
       ritase: own.length,
       volume: own.reduce((a, t) => a + t.payload, 0),
+      volumeBy: volumeBy(own),
       volumeText: volumeText(own),
     }
   })
 }
 export type LoginRow = ReturnType<typeof loginRows>[number]
+
+/** Status ritase dan alasan kenapa belum dihitung. */
+export function tripStatus(t: Pick<Trip, 'status' | 'suspectReason'>): {
+  label: string
+  reason: string | null
+} {
+  if (t.status !== 'suspect')
+    return { label: t.status === 'manual' ? tr('Dihitung, dikoreksi') : tr('Dihitung'), reason: null }
+  if (t.suspectReason === 'voided') return { label: tr('Dibatalkan'), reason: null }
+  return {
+    label: tr('Perlu dicek'),
+    reason: t.suspectReason ? (SUSPECT_REASON[t.suspectReason] ?? t.suspectReason) : null,
+  }
+}
+
+export const stateSource = (source: string) =>
+  source === 'dispatcher' ? 'Control room' : source === 'tablet' ? 'Tablet' : tr('Otomatis dari alat')
 
 /** Jam `HH:MM` di dalam shift jadi waktu utuh (shift malam lewat tengah malam). Di luar shift: null. */
 export function timeInShift(s: Pick<ShiftRange, 'start' | 'end'>, clock: string, end = false): Date | null {
@@ -164,3 +193,13 @@ export function changeText(
   const text = (r: Rec) => keys.map((k) => `${FIELD[k]} ${valueText(k, r[k], names)}`).join(', ') || '-'
   return { from: from ? text(a) : '-', to: text(b) }
 }
+
+/** Baris Riwayat koreksi: label perubahan, unit, alasan, nilai sebelum dan sesudah. */
+export const historyRows = (rows: readonly Correction[], names: Names) =>
+  rows.map((c) => ({
+    ...c,
+    label: actionLabel(c.action),
+    unitId: typeof c.data.unitId === 'string' ? c.data.unitId : null,
+    reason: typeof c.data.reason === 'string' ? c.data.reason : null,
+    ...changeText(c, names),
+  }))

@@ -291,6 +291,7 @@ Otomatis: `pnpm e2e e2e/cutover.spec.ts`.
 - [ ] Ganti operator unit yang bertablet: panel menulis "Menunggu login: <nama>", tablet menampilkan nama itu terpilih dengan label "Dipilih control room", PIN dan P2H tetap diminta.
 - [ ] Ubah HM: angka baru tampil di panel dalam beberapa detik dan terus naik dari angka itu. Batas speed, Payload, Status sejak, dan Data terakhir ikut bergerak tanpa memuat ulang halaman.
 - [ ] Koreksi & tutup shift: tambah, ubah, batalkan ritase; betulkan fuel dan status satu unit serta HM satu sesi. Kolom alasan boleh kosong. Semua masuk Riwayat koreksi dengan nilai sebelum dan sesudah. Total di atas dan laporan Produksi ikut berubah.
+- [ ] Export Excel di Koreksi & tutup shift: satu file untuk shift yang dipilih, satu sheet per tab, angkanya sama dengan layar. Baris di bawah judul menyebut shiftnya sudah ditutup atau belum.
 - [ ] Tutup shift: semua tombol ubah hilang, juga di layar orang lain. Dispatcher tidak punya Buka lagi, `admin` punya. Shift yang masih berjalan tidak bisa ditutup.
 - [ ] Tutup shift selagi ada operator shift itu yang masih login di tablet: ditolak dan unitnya disebut; sesudah Shift selesai bisa ditutup.
 - [ ] Tambah ritase di Koreksi & tutup shift, lalu ritase alat unit itu datang telat dalam 2 menit: masuk "Perlu dicek" dengan alasan "Sudah ditambah control room", total tidak dobel.
@@ -324,6 +325,14 @@ Otomatis: `pnpm e2e e2e/tablet-offline.spec.ts`.
 - [ ] WiFi mati, pilih Standby, lalu Shift selesai: ditahan dengan pesan masih ada laporan yang belum terkirim.
 - [ ] WiFi mati, pilih Standby. Loginkan operator itu di tablet lain, nyalakan WiFi di tablet pertama: layar "Laporan operator sebelumnya" tampil sebelum login, dengan alasan sesi sudah ditutup.
 - [ ] Muat ulang halaman selagi WiFi mati: halaman gagal terbuka. Ini batas yang diketahui (belum ada service worker), bukan bug.
+
+## 30 Des: approval P2H
+
+- [ ] Kirim P2H dan Bugar selamat di tablet: muncul "Menunggu approval P2H", tidak ada tombol Mulai kerja. Di control room angka di menu Approval P2H bertambah tanpa muat ulang.
+- [ ] Tolak dengan alasan: tablet balik ke form P2H dan menampilkan alasannya. Isi ulang, setujui: QR muncul sendiri di tablet, lalu kartu Penugasan.
+- [ ] Scan QR pakai HP yang tidak login: softcopy terbuka, "Berlaku", tanpa NIK. Sesudah operator Shift selesai: "Sudah tidak berlaku". Cetak dari browser: terbaca hitam putih.
+- [ ] P2H dengan satu temuan: tidak ikut "Setujui semua tanpa temuan", bisa disetujui dari lacinya.
+- [ ] Role tanpa akses Approval P2H: menu tidak ada, `/p2h` dialihkan.
 
 ## Keputusan yang masih menunggu
 

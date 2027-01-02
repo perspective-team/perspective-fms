@@ -63,6 +63,7 @@ export const ALL_TABLES = [
   'trail_hourly',
   'unit_state_log',
   'tablet_sync',
+  'p2h_submission',
   'operator_session',
   'fleet_assignment',
   'fleet',
@@ -89,7 +90,11 @@ export async function truncateAll(sql: Db): Promise<void> {
   await sql.unsafe(`TRUNCATE ${ALL_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
 }
 
-export async function seedMaster(sql: Db, opts: { historyDays: number }): Promise<Record<string, number>> {
+/** `gpsOnly`: tanpa unit bawaan site (unit ber-GPS asli ditambah `insertGpsUnits`), fleet-nya nonaktif. */
+export async function seedMaster(
+  sql: Db,
+  opts: { historyDays: number; gpsOnly?: boolean },
+): Promise<Record<string, number>> {
   const cfg = loadSiteConfig()
   const counts: Record<string, number> = {}
 
@@ -128,19 +133,18 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   counts.model_payload = payloads.length
 
   // --- unit
-  const units = masterFiles.units()
-  await sql`INSERT INTO unit ${sql(
-    units.map((u) => ({
-      id: u.id,
-      modelId: u.model_id,
-      class: u.class,
-      year: u.year,
-      hmStart: u.hm_start,
-      haulGroup: u.haul_group ?? null,
-      role: u.role,
-      devices: sql.json(u.devices),
-    })),
-  )}`
+  const units = opts.gpsOnly ? [] : masterFiles.units()
+  const unitRows = units.map((u) => ({
+    id: u.id,
+    modelId: u.model_id,
+    class: u.class,
+    year: u.year,
+    hmStart: u.hm_start,
+    haulGroup: u.haul_group ?? null,
+    role: u.role,
+    devices: sql.json(u.devices),
+  }))
+  if (unitRows.length > 0) await sql`INSERT INTO unit ${sql(unitRows)}`
   counts.unit = units.length
 
   // --- operator (+ staff)
@@ -168,7 +172,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
     { unitId: u.id, crew: 'A', operatorId: u.operators.A },
     { unitId: u.id, crew: 'B', operatorId: u.operators.B },
   ])
-  await sql`INSERT INTO unit_roster ${sql(roster)}`
+  if (roster.length > 0) await sql`INSERT INTO unit_roster ${sql(roster)}`
   counts.unit_roster = roster.length
 
   // --- delay_code & breakdown_category
@@ -261,19 +265,21 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
 
   // --- route (FK fleet deferrable, fleet diisi sesudahnya dalam transaksi yang sama)
   const routes = siteFiles.routes()
-  await sql`INSERT INTO route ${sql(
-    routes.map((r) => ({
-      id: r.id,
-      name: r.name,
-      kind: r.kind,
-      fleetId: r.fleet,
-      fromNode: r.from_node,
-      toNode: r.to_node,
-      nodeIds: r.nodes,
-      edges: sql.json(r.edges),
-      lengthM: r.length_m,
-    })),
-  )}`
+  // site tes GPS tidak punya rute dan fleet bawaan
+  if (routes.length > 0)
+    await sql`INSERT INTO route ${sql(
+      routes.map((r) => ({
+        id: r.id,
+        name: r.name,
+        kind: r.kind,
+        fleetId: r.fleet,
+        fromNode: r.from_node,
+        toNode: r.to_node,
+        nodeIds: r.nodes,
+        edges: sql.json(r.edges),
+        lengthM: r.length_m,
+      })),
+    )}`
   const broken = await rebuildRouteGeom(sql)
   if (broken > 0) throw new Error(`${broken} rute gagal dibangun jadi LineString utuh`)
   counts.route = routes.length
@@ -292,20 +298,21 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
 
   // --- fleet + fleet_assignment
   const fleets = masterFiles.fleets()
-  await sql`INSERT INTO fleet ${sql(
-    fleets.map((f) => ({
-      id: f.id,
-      name: f.name,
-      materialCode: f.material,
-      loadGeofenceId: f.load_geofence,
-      dumpGeofenceId: f.dump_geofence,
-      haulGroup: f.haul_group ?? null,
-      haulRouteId: f.haul_route,
-      returnRouteId: f.return_route,
-      isActive: f.active,
-      calibration: sql.json(f.calibration),
-    })),
-  )}`
+  if (fleets.length > 0)
+    await sql`INSERT INTO fleet ${sql(
+      fleets.map((f) => ({
+        id: f.id,
+        name: f.name,
+        materialCode: f.material,
+        loadGeofenceId: f.load_geofence,
+        dumpGeofenceId: f.dump_geofence,
+        haulGroup: f.haul_group ?? null,
+        haulRouteId: f.haul_route,
+        returnRouteId: f.return_route,
+        isActive: f.active && !opts.gpsOnly,
+        calibration: sql.json(f.calibration),
+      })),
+    )}`
   counts.fleet = fleets.length
 
   // Assignment dimulai sebelum periode histori supaya laporan histori punya fleet yang benar.
@@ -314,7 +321,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const assignments = units
     .filter((u) => isHauler(u.class))
     .map((u) => ({ unitId: u.id, fleetId: u.fleet_id, startedAt: histStart, reason: 'Seed awal' }))
-  await sql`INSERT INTO fleet_assignment ${sql(assignments)}`
+  if (assignments.length > 0) await sql`INSERT INTO fleet_assignment ${sql(assignments)}`
   counts.fleet_assignment = assignments.length
 
   // --- shift_target: periode histori + hari ini + besok

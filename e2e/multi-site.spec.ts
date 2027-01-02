@@ -157,8 +157,11 @@ test('router ke site lain tanpa muat ulang: halaman dimuat ulang penuh', async (
     }, href)
 
   // pembanding: di site yang sama router memang tidak memuat ulang
-  await push('/mbma/units')
-  await expect(page).toHaveURL(/\/mbma\/units$/)
+  // dorongan sebelum React siap hilang begitu saja, jadi diulang
+  await expect(async () => {
+    await push('/mbma/units')
+    await expect(page).toHaveURL(/\/mbma\/units$/, { timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
   await expect(page.getByRole('heading', { name: 'Unit', exact: true, level: 1 })).toBeVisible()
   expect(await marked()).toBe(true)
 

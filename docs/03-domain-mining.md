@@ -135,8 +135,9 @@ Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri;
 | Langkah                                                            | Status                                                                                             |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                     |
-| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                             |
-| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                   |
+| P2H lolos dan form Bugar selamat, menunggu approval control room   | tetap Standby S04; jawaban bugar berisiko = alert saja                                             |
+| P2H disetujui (atau unit tanpa formulir P2H)                       | Standby S06 "Menunggu perintah" (siap)                                                             |
+| P2H ditolak                                                        | tetap Standby S04, operator isi ulang di sesi yang sama                                            |
 | P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                            |
 | Mulai kerja di kartu Penugasan                                     | Operasi                                                                                            |
 | Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                            |

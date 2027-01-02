@@ -313,7 +313,11 @@ cek_image() {
   }
 }
 
-site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }
+# site di GPS_ONLY_SITES memakai data tes GPS, sama dengan profilePath di packages/shared/src/config.ts
+site_json() {
+  case ",$(envget GPS_ONLY_SITES | tr -d ' ')," in *",$1,"*) cat data/profiles/gps/master/site.json; return ;; esac
+  if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi
+}
 
 add_site() {
   local sitejson lama isi

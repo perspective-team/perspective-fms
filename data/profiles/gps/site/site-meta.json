@@ -1,0 +1,62 @@
+{
+  "site": "Tes GPS Jabodetabek",
+  "crs": "EPSG:4326",
+  "origin_sw": [
+    106.33,
+    -6.8
+  ],
+  "size_m": [
+    101781,
+    93988
+  ],
+  "bounds": [
+    106.33,
+    -6.8,
+    107.25,
+    -5.95
+  ],
+  "center": [
+    106.8272,
+    -6.1754
+  ],
+  "view": {
+    "zoom": 10.5,
+    "min_zoom": 8,
+    "max_zoom": 19,
+    "bearing": 0
+  },
+  "street": {
+    "url": "https://tiles.openfreemap.org/planet"
+  },
+  "basemap": {
+    "dark": {
+      "url": "basemap-dark.webp",
+      "url_2x": "basemap-dark@2x.webp"
+    },
+    "light": {
+      "url": "basemap-light.webp",
+      "url_2x": "basemap-light@2x.webp"
+    },
+    "coordinates": [
+      [
+        106.33,
+        -5.95
+      ],
+      [
+        107.25,
+        -5.95
+      ],
+      [
+        107.25,
+        -6.8
+      ],
+      [
+        106.33,
+        -6.8
+      ]
+    ],
+    "note": "Gambar bening 8 px: yang tampil peta jalan dari street.url, dan gambar ini diganti peta dasar upload kalau ada."
+  },
+  "hr01_length_m": 0,
+  "hr01_node_km": {}
+}

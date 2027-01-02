@@ -169,7 +169,7 @@ describe('katalog hak akses', () => {
         ],
       },
     })
-    expect(map.admin.keys).toHaveLength(23)
+    expect(map.admin.keys).toHaveLength(24)
     expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Editor')
     expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
       group: 'controlling',
