@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { HAUL_LABEL, totalHauledNote } from '@/lib/haul-plan'
 import { localized, tr, trData } from '@/lib/i18n'
-import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, SUSPECT_REASON } from '@/lib/status'
+import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, STATUS_LABEL, SUSPECT_REASON } from '@/lib/status'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
 import { siteNow } from '../units/units.controller'
@@ -476,6 +476,23 @@ async function buildReport(
             { header: tr('Total jam'), key: 'hours', numFmt: FMT.dec1 },
           ],
           rows: d.categories,
+        })
+      } else {
+        sheets.push({
+          name: tr('Delay dan standby per unit'),
+          columns: [
+            { header: 'Unit', key: 'unitId', width: 9 },
+            { header: tr('Kelas'), key: 'cls', width: 14 },
+            { header: 'Status', key: 'status', width: 12 },
+            { header: tr('Alasan'), key: 'reason', width: 34 },
+            { header: tr('Total jam'), key: 'hours', numFmt: FMT.dec2, width: 12 },
+          ],
+          rows: (await service.idleByReason(p, view)).map((r) => ({
+            ...r,
+            cls: labelOf(CLASS_LABEL, r.cls),
+            status: STATUS_LABEL[r.status],
+            reason: r.reason ?? tr('Tanpa alasan'),
+          })),
         })
       }
       return { title, periodLabel: p.label, haul, sheets }

@@ -656,6 +656,18 @@ export async function breakdownStats(p: Period, view: HaulView = 'all') {
   }
 }
 
+/** Jam Delay dan Standby per unit per alasan. Tab kelompok hauling membagi jam unit seperti tabel lain. */
+export async function idleByReason(p: Period, view: HaulView = 'all') {
+  const [haul, rows] = await Promise.all([haulContext(p, view), repo.idleByReason(p.from, p.to)])
+  const weights = haul?.weights
+  return rows
+    .map(({ seconds, ...r }) => ({
+      ...r,
+      hours: (seconds * (weights ? (weights.get(r.unitId) ?? 0) : 1)) / 3600,
+    }))
+    .filter((r) => r.hours > 0)
+}
+
 /** P2H & kesiapan kerja tiap operator di tiap shift periode (crew terjadwal ikut kode shift). */
 export function p2h(p: Period) {
   return p2hByShifts(targetShifts(p).map((s) => ({ ...s, crew: crewOfShift(s.shiftCode) })))

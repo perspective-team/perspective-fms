@@ -146,3 +146,26 @@ test('laporan P2H: klik baris operator membuka rincian checklist dan form bugar'
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
 })
+
+// Jumlah jam di tabel per alasan harus sama dengan kolom Delay + Standby di tabel per kelas.
+test('Jam kerja unit: jam delay dan standby per unit per alasan, jumlahnya cocok', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto('/reports')
+  await page.getByRole('button', { name: 'Jam kerja unit', exact: true }).click()
+  await pickRange(page, '7 hari')
+  await expect(page.getByText('Delay dan standby per unit').first()).toBeVisible({ timeout: 60_000 })
+  const href = (await page.getByRole('link', { name: 'Export CSV' }).getAttribute('href')) ?? ''
+  const { sheets } = (await (await page.request.get(href.replace('format=csv', 'format=json'))).json())
+    .data as {
+    sheets: { name: string; rows: Record<string, number>[] }[]
+  }
+  const rows = (name: string) => sheets.find((x) => x.name === name)?.rows ?? []
+  const idle = rows('Delay dan standby per unit').reduce((a, r) => a + (r.hours ?? 0), 0)
+  const perClass = rows('Model waktu per kelas')
+  expect(idle).toBeGreaterThan(0)
+  // jam per kelas dibulatkan 0,1 di tiap sel
+  const total = perClass.reduce((a, r) => a + (r.de ?? 0) + (r.sb ?? 0), 0)
+  expect(Math.abs(idle - total)).toBeLessThan(0.1 * perClass.length + 0.5)
+  await page.getByText('Delay dan standby per unit').first().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'output/screenshots/e2e-delay-per-unit.png' })
+})

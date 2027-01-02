@@ -2211,6 +2211,8 @@ export const EN: Record<string, string> = {
   'Model waktu per kelas': 'Time model by class',
   'Operasi (jam)': 'Operating (h)',
   'Delay (jam)': 'Delay (h)',
+  'Delay dan standby per unit': 'Delay and standby by unit',
+  'Tanpa alasan': 'No reason',
   'Standby (jam)': 'Standby (h)',
   'Kategori breakdown': 'Breakdown categories',
   Jumlah: 'Count',

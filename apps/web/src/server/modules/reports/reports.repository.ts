@@ -148,6 +148,18 @@ export async function statusSecondsByUnit(from: Date, to: Date) {
     GROUP BY 1, 2, 3`
 }
 
+/** Detik Delay dan Standby per unit per alasan. Semua alasan ikut, jadi jumlahnya sama dengan `statusSecondsByUnit`. */
+export async function idleByReason(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
+  return db()<
+    { unitId: string; cls: string; status: 'standby' | 'delay'; reason: string | null; seconds: number }[]
+  >`
+    SELECT s.unit_id, u.class AS cls, s.status, coalesce(d.name, s.reason_code) AS reason, sum(s.seconds)::float8 AS seconds
+    FROM (${src}) s JOIN unit u ON u.id = s.unit_id LEFT JOIN delay_code d ON d.code = s.reason_code
+    WHERE s.status IN ('standby', 'delay')
+    GROUP BY 1, 2, 3, 4 ORDER BY s.unit_id, s.status, seconds DESC`
+}
+
 /** Istirahat, sholat, ISHOMA, ganti shift & P2H: bukan kendala, tidak masuk pareto. */
 const NOT_A_PROBLEM = ['S03', 'S04', 'S12', 'S13']
 
