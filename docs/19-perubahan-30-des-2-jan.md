@@ -1,6 +1,6 @@
 # Yang dibuat 30 Des 2026 sampai 2 Jan 2027, dan cara tesnya
 
-Semua di bawah ini ada di branch `dev`, belum naik ke server.
+Semua di bawah ini ada di branch `dev`. Nomor 1 sampai 10 juga sudah masuk `main` lewat PR #79 (2 Jan 2027, 16:19). Sebelum deploy, baca dulu bagian "Sebelum naik ke server" di bawah.
 
 | No  | Yang dibuat                                             | Menu                       | PR  |
 | --- | ------------------------------------------------------- | -------------------------- | --- |
@@ -14,9 +14,9 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 | 8   | Jam delay dan standby per unit per alasan               | Laporan, Jam kerja unit    | #74 |
 | 9   | Export Excel Safety                                     | Safety                     | #75 |
 | 10  | Export Excel Performance                                | Performance                | #75 |
-| 11  | Export Excel Dispatch (Papan dan Setting fleet)         | Dispatch                   | #PR |
-| 12  | Export Excel Master Data                                | Master Data                | #PR |
-| 13  | Export Excel Detail Unit                                | Unit, lalu klik satu unit  | #PR |
+| 11  | Export Excel Dispatch (Papan dan Setting fleet)         | Dispatch                   | #80 |
+| 12  | Export Excel Master Data                                | Master Data                | #80 |
+| 13  | Export Excel Detail Unit                                | Unit, lalu klik satu unit  | #80 |
 
 ## Persiapan
 
