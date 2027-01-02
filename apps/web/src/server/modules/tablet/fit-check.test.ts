@@ -66,7 +66,8 @@ describe.skipIf(skip)('fit check (DB sungguhan)', () => {
       expect(
         await sql`SELECT 1 FROM alert WHERE type = 'fit_to_work' AND ref_id = ${t.sessionId}`,
       ).toHaveLength(0)
-      expect(publishUi).not.toHaveBeenCalled()
+      // cuma kabar antrean approval, tanpa alert
+      expect(publishUi.mock.calls).toEqual([[{ type: 'p2h_updated', data: { unitId: 'DT-103' } }, undefined]])
     })
   })
 

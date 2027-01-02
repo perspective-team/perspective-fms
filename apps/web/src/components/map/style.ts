@@ -20,6 +20,8 @@ export type SiteMetaLite = {
   center: [number, number]
   bounds: [number, number, number, number]
   view: { zoom: number; min_zoom: number; max_zoom: number; bearing: number }
+  /** TileJSON peta jalan dari internet (`street.ts`), cuma site tes GPS */
+  street?: { url: string }
   basemap: {
     dark: { url: string; url_2x: string }
     light: { url: string; url_2x: string }

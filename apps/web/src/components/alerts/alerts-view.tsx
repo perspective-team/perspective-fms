@@ -11,7 +11,15 @@ import {
 } from '@fms/domain'
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, MapPin, MessageSquare, MessageSquarePlus, UserPlus } from 'lucide-react'
+import {
+  Bell,
+  CheckCheck,
+  FileSpreadsheet,
+  MapPin,
+  MessageSquare,
+  MessageSquarePlus,
+  UserPlus,
+} from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -32,30 +40,10 @@ import { useLive } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
-import { useSiteRouter } from '@/lib/site-router'
-import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
+import { useSitePath, useSiteRouter } from '@/lib/site-router'
+import { ALERT_STATUS, ALERT_TONE, ALERT_TYPE_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
-
-export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
-  localized(
-    localized({
-      breakdown: 'Breakdown',
-      overspeed: 'Overspeed',
-      fuel_anomaly: 'Anomali Fuel',
-      geofence_violation: 'Area terlarang',
-      idle: 'Idle',
-      offline: 'Sinyal hilang',
-      dispatch_suggestion: 'Saran dispatch',
-      hm_missing: 'HM akhir belum diisi',
-      fatigue: 'Fatigue operator',
-      fit_to_work: 'Operator belum fit',
-      left_dump_loaded: 'Keluar area buang bermuatan',
-      standby_moving: 'Bergerak saat Standby',
-      system: 'Sistem',
-    }),
-  ),
-)
 
 type Detail = AlertLite & {
   refTable: string | null
@@ -118,6 +106,7 @@ const SORT_FN: Record<Sort, (a: AlertLite, b: AlertLite) => number> = {
 
 export function AlertsView() {
   const router = useSiteRouter()
+  const path = useSitePath()
   const params = useSearchParams()
   const qc = useQueryClient()
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')
@@ -167,11 +156,24 @@ export function AlertsView() {
             : 'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
         )}
         actions={
-          list.data ? (
-            <span className="tabular rounded-control border border-line px-3 py-1.5 text-dense text-ink-2">
-              {tr('{0} terbuka', fmtNumber(list.data.open))}
-            </span>
-          ) : null
+          <>
+            {list.data ? (
+              <span className="tabular rounded-control border border-line px-3 py-1.5 text-dense text-ink-2">
+                {tr('{0} terbuka', fmtNumber(list.data.open))}
+              </span>
+            ) : null}
+            {items.length > 0 ? (
+              <Button asChild>
+                <a href={path(`/api/alerts?${qs}&q=${encodeURIComponent(q.trim())}&format=xlsx`)} download>
+                  <FileSpreadsheet /> Export Excel
+                </a>
+              </Button>
+            ) : (
+              <Button disabled>
+                <FileSpreadsheet /> Export Excel
+              </Button>
+            )}
+          </>
         }
       />
 

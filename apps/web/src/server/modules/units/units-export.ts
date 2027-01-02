@@ -5,6 +5,7 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { z } from 'zod'
 import { tr, trData } from '@/lib/i18n'
 import { reasonText, STATUS_LABEL } from '@/lib/status'
+import { CLASS_CHIPS, orderUnits, SORT_KEYS, STATUS_BOXES, unitListRows } from '@/lib/units'
 import { delayCodes, operators } from '../master/master.repository'
 import { buildWorkbook, type Column, FMT } from '../reports/excel'
 import { initialSnapshot } from './live.service'
@@ -14,11 +15,19 @@ import { type UnitSummaryRow, unitsShiftSummary } from './units.service'
 
 export const idSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
-/** `?ids=DT-101,DT-102`: 1 sampai 100 kode unit valid. */
-export const exportIdsSchema = z
-  .string()
-  .transform((s) => s.split(','))
-  .pipe(z.array(idSchema).min(1).max(100))
+/** Pencarian, saringan, dan urutan halaman Unit. */
+export const unitExportQuery = z.object({
+  q: z.string().trim().max(100).default(''),
+  cls: z.enum(CLASS_CHIPS).default('all'),
+  fleet: z.string().max(40).nullable().default(null),
+  box: z.enum(STATUS_BOXES).nullable().default(null),
+  stopped: z
+    .literal('1')
+    .optional()
+    .transform((v) => v === '1'),
+  sort: z.enum(SORT_KEYS).default('id'),
+  dir: z.enum(['asc', 'desc']).default('asc'),
+})
 
 type Can = { production: boolean; fuel: boolean }
 
@@ -78,9 +87,12 @@ export function buildExportRows(p: {
   })
 }
 
-/** Excel daftar unit untuk shift berjalan: master + snapshot live + ringkasan shift. */
+/**
+ * Excel daftar unit untuk shift berjalan: master + snapshot live + ringkasan shift. Disaring di server, jadi jumlah
+ * unit tidak dibatasi panjang alamat.
+ */
 export async function exportUnits(
-  ids: string[],
+  { sort, dir, ...filters }: z.infer<typeof unitExportQuery>,
   now: Date,
   can: Can,
 ): Promise<{ file: Buffer; filename: string }> {
@@ -93,12 +105,20 @@ export async function exportUnits(
     delayCodes(),
     operators(),
   ])
+  const operatorName = new Map(ops.map((o) => [o.id, o.name]))
+  const live = new Map(snap.units.map((u) => [u.id, u]))
+  const list = unitListRows(
+    master,
+    (id) => live.get(id),
+    new Map(summary.map((s) => [s.unitId, s])),
+    operatorName,
+  )
   const rows = buildExportRows({
-    ids,
+    ids: orderUnits(list, filters, { key: sort, dir }),
     master,
     live: snap.units,
     summary,
-    operatorName: new Map(ops.map((o) => [o.id, o.name])),
+    operatorName,
     reasonName: new Map(codes.map((c) => [c.code, trData(c.name)])),
     can,
   })

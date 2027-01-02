@@ -18,6 +18,7 @@ export const ACCESS_KEYS = [
   'operators',
   'cameras',
   'dispatch',
+  'p2h',
   'chat',
   'geofences',
   'site_editor',
@@ -102,6 +103,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'controlling',
     label: 'Dispatch',
     description: 'Papan dispatch, perintah ke unit, dan saran dispatch',
+    lockedTo: null,
+  },
+  {
+    key: 'p2h',
+    group: 'controlling',
+    label: 'Approval P2H',
+    description: 'Setujui atau tolak P2H operator sebelum unit jalan',
     lockedTo: null,
   },
   {

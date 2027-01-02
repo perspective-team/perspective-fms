@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { dataAge } from '@/lib/data-age'
 import { tr } from '@/lib/i18n'
+import { runningUnits } from '@/lib/status'
 import { useAccountGuard } from '@/lib/use-account-guard'
 import { useLeaving } from '@/lib/use-leaving'
 
@@ -160,6 +161,10 @@ function SiteFigures({ site: { state, ageS, units, production, openAlerts } }: {
         ))}
       </dl>
       <dl className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-ink-2">{tr('Unit running (Operasi + Delay)')}</dt>
+          <dd className="font-semibold">{fmtNumber(runningUnits(units))}</dd>
+        </div>
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-ink-2">{tr('Total unit')}</dt>
           <dd>

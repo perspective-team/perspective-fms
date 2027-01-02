@@ -3,6 +3,7 @@ import { TZDate } from '@date-fns/tz'
 import { currentLocale, siteTimeZone } from '@fms/domain'
 import { loadBrand } from '@fms/shared/config'
 import ExcelJS from 'exceljs'
+import { NextResponse } from 'next/server'
 import { tr, translateData } from '@/lib/i18n'
 
 /** ExcelJS menyimpan Date sebagai jam UTC: geser ke jam dinding zona tampilan (sama dengan layar). */
@@ -13,8 +14,15 @@ export function wallClock(d: Date): Date {
   )
 }
 
-/** `planKey`: angka >= nilai kolom itu di baris yang sama hijau, di bawahnya merah. */
-export type Column = { header: string; key: string; width?: number; numFmt?: string; planKey?: string }
+/** `fmtKey`: format angka diambil dari kolom itu di baris yang sama (satu kolom beda satuan). `planKey`: angka >= nilai kolom itu di baris yang sama hijau, di bawahnya merah. */
+export type Column = {
+  header: string
+  key: string
+  width?: number
+  numFmt?: string
+  fmtKey?: string
+  planKey?: string
+}
 /** `summary`: tabel ringkasan periode; pratinjau tidak menyaring/mengurutkannya (angka total tetap utuh). */
 export type SheetSpec = {
   name: string
@@ -69,7 +77,8 @@ export async function buildWorkbook(
         const v = r[c.key]
         const text = typeof v === 'string' && currentLocale() === 'en' ? translateData(v) : v
         cell.value = text instanceof Date ? wallClock(text) : ((text as ExcelJS.CellValue) ?? null)
-        if (c.numFmt) cell.numFmt = c.numFmt
+        const fmt = c.fmtKey ? r[c.fmtKey] : c.numFmt
+        if (typeof fmt === 'string') cell.numFmt = fmt
         const ok = meetsPlan(r, c)
         // hijau/merah sama dengan token --st-operating / --st-breakdown
         if (ok !== null) cell.font = { bold: true, color: { argb: ok ? 'FF0CA30C' : 'FFD03B3B' } }
@@ -86,6 +95,16 @@ export async function buildWorkbook(
   }
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
+
+/** Respon unduhan Excel. */
+export const xlsxResponse = (file: Buffer, filename: string) =>
+  new NextResponse(new Uint8Array(file), {
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+    },
+  })
 
 export const FMT = {
   int: '#,##0',

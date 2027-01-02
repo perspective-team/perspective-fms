@@ -15,6 +15,9 @@ const TABLET_PAGE = /^\/tablet(?:\/|$)/
 /** Di dalam site, tanpa login control room: tablet punya sesi sendiri, file peta dicek controller (dua jenis cookie). */
 const OWN_CHECK = /^\/api\/(?:tablet|map\/(?:tiles|site|layout))(?:\/|$)/
 
+/** Softcopy P2H dari QR, sengaja tanpa login: yang membuka harus tahu token acaknya. */
+const P2H_DOC = /^\/p2h-doc\/[A-Za-z0-9_-]{22}$/
+
 /** Next mencocokkan route sesudah decode (`/%61ccess` = `/access`), jadi keputusan di sini juga. */
 function decode(path: string): string {
   try {
@@ -59,7 +62,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   if (id) {
     if (isGlobalPath(route)) return notFound()
-    if (OWN_CHECK.test(route) || TABLET_PAGE.test(route) || route === MANIFEST)
+    if (OWN_CHECK.test(route) || TABLET_PAGE.test(route) || P2H_DOC.test(route) || route === MANIFEST)
       return (await findSite(id)) ? toSite(id) : notFound()
   } else {
     if (isGlobalPath(route) || route === MANIFEST) return next()

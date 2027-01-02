@@ -3,7 +3,7 @@ import { ALERT_COLUMNS, toAlertLite } from '@fms/db'
 import { seesAllAlerts } from '@fms/domain'
 import type { AlertLite, BuiltinRole } from '@fms/shared'
 import { db } from '../../db'
-import type { ListAlertsQuery } from './alerts.schema'
+import { type ListAlertsQuery, onlyOpen } from './alerts.schema'
 
 type Row = Parameters<typeof toAlertLite>[0]
 
@@ -24,12 +24,9 @@ export async function listAlerts(
   win: { from: Date; to: Date },
 ): Promise<AlertLite[]> {
   const sql = db()
-  // filter Terbuka: alert yang belum selesai selalu tampil, berapa lama pun umurnya (tidak ikut periode)
-  const onlyOpen =
-    q.status.length > 0 && q.status.every((s) => s === 'open' || s === 'acknowledged' || s === 'in_progress')
   const rows = await sql<Row[]>`
     SELECT ${sql.unsafe(ALERT_COLUMNS)} FROM alert
-    WHERE ${onlyOpen ? sql`true` : sql`created_at >= ${win.from} AND created_at <= ${win.to}`}
+    WHERE ${onlyOpen(q) ? sql`true` : sql`created_at >= ${win.from} AND created_at <= ${win.to}`}
       ${seesAllAlerts(baseRole) ? sql`` : sql`AND ${baseRole} = ANY(target_roles)`}
       ${q.status.length ? sql`AND status = ANY(${q.status}::text[])` : sql``}
       ${q.type.length ? sql`AND type = ANY(${q.type}::text[])` : sql``}

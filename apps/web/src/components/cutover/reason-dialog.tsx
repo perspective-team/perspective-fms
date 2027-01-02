@@ -41,7 +41,7 @@ export function Field({
 }
 
 /**
- * Dialog perubahan data dari control room: isian (`children`), alasan opsional, lalu simpan. Gagal = dialog tetap
+ * Dialog perubahan data dari control room: isian (`children`), alasan (opsional, kecuali `reasonRequired`), lalu simpan. Gagal = dialog tetap
  * terbuka dengan isiannya. Pasang hanya selama terbuka, jadi isian selalu mulai dari nilai terbaru.
  */
 export function ReasonDialog({
@@ -50,6 +50,7 @@ export function ReasonDialog({
   submitLabel,
   valid = true,
   reasonLabel,
+  reasonRequired,
   destructive,
   onSubmit,
   onClose,
@@ -60,6 +61,8 @@ export function ReasonDialog({
   submitLabel: string
   valid?: boolean
   reasonLabel?: string
+  /** alasan wajib, minimal 3 huruf */
+  reasonRequired?: boolean
   destructive?: boolean
   /** pesan sukses untuk toast */
   onSubmit: (reason: string) => Promise<string>
@@ -70,7 +73,7 @@ export function ReasonDialog({
   const [busy, setBusy] = useState(false)
   const id = useId()
   const label = reasonLabel ?? tr('Alasan perubahan (opsional)')
-  const ready = valid && !busy
+  const ready = valid && !busy && (!reasonRequired || reason.trim().length >= 3)
 
   const submit = async () => {
     if (!ready) return
@@ -103,7 +106,7 @@ export function ReasonDialog({
             </DialogDescription>
           </DialogHeader>
           {children}
-          <Field label={label}>
+          <Field label={label} required={reasonRequired}>
             <input
               id={id}
               aria-label={label}

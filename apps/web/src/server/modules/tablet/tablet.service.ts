@@ -20,6 +20,7 @@ import {
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
+  p2hAction,
   p2hAnswerGaps,
   p2hFindings,
   READY_REASON,
@@ -541,7 +542,15 @@ export async function p2h(
   // samping; menyimpan ulang akan menimpa HM awal dan menghentikan truk ke Siap
   const replay = async () => {
     const { failed: saved, warnings } = await p2hInfo(t.sessionId, t.unitId)
-    const breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
+    let breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
+    // kiriman pertama putus sesudah P2H tersimpan: breakdown-nya belum sempat dibuat
+    if (saved.length > 0 && !breakdownId) {
+      const form = await p2hTemplateForUnit(db(), t.unitId)
+      breakdownId = await reportFailedP2h(
+        t,
+        p2hBreakdownNote(saved, reasons, (k) => form?.items.find((i) => i.key === k)?.label ?? k),
+      )
+    }
     return { ok: saved.length === 0, failed: saved, warnings, breakdownId }
   }
   const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
@@ -573,6 +582,7 @@ export async function p2h(
   // alasan cuma disimpan untuk poin X. Label dan kode poin X ikut disimpan (snapshot) supaya riwayat tetap
   // terbaca walau template berubah; sesi lama tanpa `templateId` dibaca pakai label lib/p2h.ts.
   const byKey = new Map(template?.items.map((i) => [i.key, i]))
+  const now = await siteNow()
   const saved = await saveP2h(
     t.sessionId,
     {
@@ -599,11 +609,31 @@ export async function p2h(
       hm,
       hmSource: hmSourceOf(typedHm, system),
       note: note ?? null,
-      at: (await siteNow()).toISOString(),
+      at: now.toISOString(),
       failed,
       warnings: findings.warn,
     },
     hm,
+    template && {
+      status: failed.length === 0 ? 'pending' : 'failed',
+      at: now,
+      form: {
+        title: template.title,
+        docNo: template.docNo,
+        revision: template.revision,
+        items: template.items.map((i) => ({
+          key: i.key,
+          section: i.sectionTitle ?? i.sectionCode,
+          label: i.label,
+          ok: items[i.key] ?? null,
+          reason: items[i.key] === false ? (reasons[i.key] ?? null) : null,
+          code: i.dangerCode,
+          action: p2hAction(template.dangerCodes, i.dangerCode),
+        })),
+        hm,
+        note: note ?? null,
+      },
+    },
   )
   // request lain di sesi yang sama menang duluan: efek sampingnya sudah jalan di sana
   if (!saved) return replay()
@@ -620,8 +650,10 @@ export async function p2h(
     })
   }
   if (failed.length === 0) {
-    // P2H lolos = siap (Standby S06 "Menunggu perintah"); kerja dimulai dari kartu Arahan penugasan
-    if (!(await openBreakdownForUnit(t.unitId))) {
+    if (template) {
+      // unit tetap Standby S04 dari login sampai control room menyetujui (p2h.service.ts yang memindah ke S06)
+      await publishUi({ type: 'p2h_updated', data: { unitId: t.unitId } })
+    } else if (!(await openBreakdownForUnit(t.unitId))) {
       await publishTabletStatus({
         unitId: t.unitId,
         actor: t.operatorId,
@@ -635,15 +667,9 @@ export async function p2h(
   // Ada poin X: unit tidak boleh mulai kerja. P2H tetap tersimpan, lalu unit dilaporkan breakdown lewat
   // jalur yang sama dengan tombol Lapor breakdown (status unit, alert control room, papan dispatch).
   // Breakdown yang masih terbuka dipakai ulang, rincian P2H ditambahkan ke keterangannya.
-  const breakdownId = await breakdowns.ensureForUnit(
-    {
-      unitId: t.unitId,
-      categoryCode: P2H_BREAKDOWN_CATEGORY,
-      note: p2hBreakdownNote(failed, reasons, (k) => byKey.get(k)?.label ?? k),
-    },
-    t.operatorId,
-    'tablet',
-    t.operatorId,
+  const breakdownId = await reportFailedP2h(
+    t,
+    p2hBreakdownNote(failed, reasons, (k) => byKey.get(k)?.label ?? k),
   )
   return { ok: false, failed, warnings: findings.warn, breakdownId }
 }
@@ -661,6 +687,8 @@ export async function fitCheck(t: TabletSession, answers: FitAnswers) {
   const risks = fitRisks(answers)
   const saved = await saveFitCheck({ ...t, answers, risks, at })
   if (!saved) throw new AppError(409, 'FIT_CHECK_DONE', tr('Form bugar selamat sesi ini sudah dikirim.'))
+  // baru sekarang P2H-nya bisa diputuskan control room
+  await publishUi({ type: 'p2h_updated', data: { unitId: t.unitId } })
   if (risks.length > 0) {
     const [op, u] = await Promise.all([operatorForLogin(t.operatorId), live(t.unitId)])
     const alert = await insertAlert(db(), {
@@ -688,6 +716,21 @@ export async function fitCheck(t: TabletSession, answers: FitAnswers) {
 const P2H_BREAKDOWN_CATEGORY = 'B09'
 
 /** "P2H tidak lolos (2 poin): Level oli engine (oli kurang); Fungsi steering (berat)". Cuma poin kode stop. */
+async function reportFailedP2h(t: TabletSession, note: string): Promise<number> {
+  const report = () =>
+    breakdowns.ensureForUnit(
+      { unitId: t.unitId, categoryCode: P2H_BREAKDOWN_CATEGORY, note },
+      t.operatorId,
+      'tablet',
+      t.operatorId,
+    )
+  // ketuk dua kali: request lain membuat breakdown yang sama lebih dulu, pakai yang itu
+  return report().catch((e) => {
+    if (e instanceof AppError && e.status === 409) return report()
+    throw e
+  })
+}
+
 function p2hBreakdownNote(
   failed: string[],
   reasons: Partial<Record<string, string>>,
@@ -740,8 +783,18 @@ function startWorkError(code: string, message: string): AppError {
   return new AppError(409, code, message)
 }
 
+/** Syarat P2H sebelum unit boleh Operasi dari tablet: sudah dikirim dan disetujui control room. */
+export async function requireP2h(t: Pick<TabletSession, 'sessionId' | 'unitId'>): Promise<void> {
+  const { done, blocked } = await p2hInfo(t.sessionId, t.unitId)
+  if (!done) throw startWorkError('P2H_REQUIRED', tr('Kirim P2H dulu sebelum mulai kerja.'))
+  if (blocked === 'failed')
+    throw startWorkError('P2H_FAILED', tr('P2H tidak lolos. Lapor breakdown dulu, unit tidak boleh jalan.'))
+  if (blocked)
+    throw startWorkError('P2H_WAITING', tr('P2H belum disetujui control room. Tunggu approval dulu.'))
+}
+
 /**
- * Mulai kerja dari kartu Arahan penugasan: P2H sudah dikirim, tidak ada breakdown terbuka, unit belum Operasi, dan
+ * Mulai kerja dari kartu Arahan penugasan: P2H sudah disetujui, tidak ada breakdown terbuka, unit belum Operasi, dan
  * ada penugasan. Jam terima penugasan dicatat (idempoten per sesi), lalu status Operasi. Kiriman tertunda
  * (`queuedAt`, "Lanjut operasi") tidak mencatat jam terima: penugasannya bisa berganti saat tablet tanpa sinyal.
  */
@@ -749,8 +802,7 @@ export async function startWork(
   t: TabletSession,
   queuedAt?: Date,
 ): Promise<{ status: 'operating'; reasonCode: null; acknowledgedAt: string | null }> {
-  const { done } = await p2hInfo(t.sessionId, t.unitId)
-  if (!done) throw startWorkError('P2H_REQUIRED', tr('Kirim P2H dulu sebelum mulai kerja.'))
+  await requireP2h(t)
   if (await openBreakdownForUnit(t.unitId)) {
     throw startWorkError(
       'UNIT_BREAKDOWN',
@@ -952,6 +1004,8 @@ export async function state(t: TabletSession) {
       lastHm: systemHm(p2hState.prevHm, u?.hm),
       prevHm: p2hState.prevHm ?? null,
       template: p2hState.done ? null : await p2hTemplateForUnit(db(), t.unitId),
+      /** kiriman terakhir sesi ini: menunggu, disetujui (QR di /api/tablet/p2h/qr), atau ditolak + alasannya */
+      approval: p2hState.approval,
     },
     /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */
     fitCheck: { done: await fitCheckDone(t.sessionId) },

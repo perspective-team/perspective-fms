@@ -33,9 +33,10 @@ import { Input } from '@/components/ui/input'
 import { RequiredMark } from '@/components/ui/label'
 import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
+import { ACTION_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import type { CorrectiveActionDto } from '@/server/modules/corrective-actions/corrective-actions.service'
 
@@ -43,11 +44,11 @@ type Status = CorrectiveActionDto['status']
 export type ParetoRow = { label: string; key: string | null; hours: number }
 
 const KEY = ['corrective-actions']
-const STATUS = localized({
-  open: { label: 'Terbuka', tone: 'neutral' as const, icon: CircleDashed },
-  in_progress: { label: 'Dikerjakan', tone: 'info' as const, icon: Clock },
-  done: { label: 'Selesai', tone: 'operating' as const, icon: CircleCheck },
-})
+const STATUS = {
+  open: { tone: 'neutral' as const, icon: CircleDashed },
+  in_progress: { tone: 'info' as const, icon: Clock },
+  done: { tone: 'operating' as const, icon: CircleCheck },
+}
 
 const dateOf = (d: string) => fmtDate(startOfSiteDate(d))
 const today = () => siteDate(new Date())
@@ -66,7 +67,7 @@ function StatusChip({ status }: { status: Status }) {
   const s = STATUS[status]
   return (
     <Badge tone={s.tone} icon={s.icon}>
-      {s.label}
+      {ACTION_STATUS[status]}
     </Badge>
   )
 }
@@ -466,7 +467,7 @@ function ActionForm({ state, onDone }: { state: ActionDialogState; onDone: () =>
             onChange={setStatus}
             options={(['open', 'in_progress', 'done'] as const).map((s) => ({
               value: s,
-              label: STATUS[s].label,
+              label: ACTION_STATUS[s],
             }))}
           />
         </div>

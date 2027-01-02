@@ -5,6 +5,84 @@ import { P2H_SECTIONS } from '../p2h'
  * Istilah lapangan & alasan pilihan kata: docs/06-design-system.md bagian 9.
  */
 export const EN: Record<string, string> = {
+  // approval P2H dan softcopy QR
+  'P2H tidak lolos. Lapor breakdown dulu, unit tidak boleh jalan.':
+    'The P2H failed. Report a breakdown first, the unit must not run.',
+  'P2H operator tidak lolos. Unit tidak boleh Operasi sebelum diperbaiki.':
+    'The operator P2H failed. The unit must not be Operating before it is repaired.',
+  'P2H ditolak {0}. Cek unit lagi lalu isi ulang.':
+    'P2H rejected by {0}. Check the unit again, then refill it.',
+  'Alasan: {0}': 'Reason: {0}',
+  'QR P2H': 'P2H QR',
+  'P2H belum disetujui control room. Tunggu approval dulu.':
+    'The control room has not approved the P2H yet. Wait for approval first.',
+  'P2H operator belum disetujui. Unit baru bisa Operasi setelah P2H disetujui.':
+    'The operator P2H is not approved yet. The unit can only be Operating after the P2H is approved.',
+  'Approval P2H': 'P2H approval',
+  'Setujui atau tolak P2H operator sebelum unit jalan': 'Approve or reject operator P2H before the unit runs',
+  'Setujui P2H': 'Approve P2H',
+  'Tolak P2H': 'Reject P2H',
+  'Softcopy P2H': 'P2H softcopy',
+  'Disetujui oleh': 'Approved by',
+  'Waktu disetujui': 'Approved at',
+  'P2H dikirim': 'P2H submitted',
+  'Sudah tidak berlaku': 'No longer valid',
+  'P2H disetujui dan operator masih bertugas di unit ini.':
+    'The P2H is approved and the operator is still on duty in this unit.',
+  'Shift ini sudah selesai atau operatornya sudah keluar dari unit.':
+    'This shift has ended or the operator has left the unit.',
+  '{0} jawaban berisiko': '{0} risky answers',
+  'Unit baru boleh mulai kerja setelah P2H operatornya disetujui.':
+    'A unit may only start work after its operator P2H is approved.',
+  'Setujui {0} P2H?': 'Approve {0} P2H?',
+  'Hanya P2H tanpa temuan dan form bugarnya aman. Yang punya temuan tetap harus dibuka satu per satu.':
+    'Only P2H without findings and with a safe fit to work form. Those with findings still have to be opened one by one.',
+  Setujui: 'Approve',
+  '{0} P2H disetujui': '{0} P2H approved',
+  'P2H menunggu approval': 'P2H waiting for approval',
+  'Setujui semua tanpa temuan ({0})': 'Approve all without findings ({0})',
+  'Tidak ada P2H yang menunggu': 'No P2H waiting',
+  'P2H yang dikirim operator dari tablet muncul di sini.':
+    'P2H submitted by operators from the tablet appear here.',
+  'Riwayat P2H': 'P2H history',
+  'Belum ada P2H di tanggal ini': 'No P2H on this date yet',
+  'Pilih tanggal lain untuk melihat P2H sebelumnya.': 'Choose another date to see earlier P2H.',
+  Dikirim: 'Submitted',
+  'Form bugar': 'Fit to work form',
+  'Diputuskan oleh': 'Decided by',
+  'Semua temuan': 'All findings',
+  'Ada temuan': 'With findings',
+  'Tanpa temuan': 'Without findings',
+  'Semua shift': 'All shifts',
+  'Cari unit atau operator': 'Search unit or operator',
+  'Buka P2H {0}': 'Open P2H {0}',
+  Buka: 'Open',
+  'P2H {0} disetujui': 'P2H {0} approved',
+  'Alasan ditolak': 'Rejection reason',
+  'QR softcopy P2H {0}': 'P2H softcopy QR {0}',
+  'Siapa pun yang scan QR ini bisa membuka softcopy P2H tanpa login.':
+    'Anyone who scans this QR can open the P2H softcopy without logging in.',
+  'Menunggu operator mengisi form bugar.': 'Waiting for the operator to fill in the fit to work form.',
+  Tolak: 'Reject',
+  'Tolak P2H {0}?': 'Reject P2H {0}?',
+  'Operator mengisi ulang P2H di tablet dan membaca alasan ini.':
+    'The operator refills the P2H on the tablet and reads this reason.',
+  'P2H {0} ditolak': 'P2H {0} rejected',
+  'Menunggu approval P2H': 'Waiting for P2H approval',
+  'P2H sudah terkirim ke control room. Unit tetap diam sampai disetujui.':
+    'The P2H was sent to the control room. The unit stays parked until it is approved.',
+  'Dikirim {0}': 'Submitted {0}',
+  'P2H {0} disetujui {1}': 'P2H {0} approved by {1}',
+  'Scan pakai kamera HP untuk melihat P2H ini. Bisa dibuka lagi dari Menu.':
+    'Scan with a phone camera to view this P2H. It can be reopened from the Menu.',
+  'P2H ini belum bisa atau sudah tidak bisa diputuskan. Muat ulang daftar untuk melihat statusnya.':
+    'This P2H cannot be decided yet or anymore. Reload the list to see its status.',
+  'Tulis alasan penolakan dulu.': 'Write the rejection reason first.',
+  'Menunggu approval': 'Waiting for approval',
+  Disetujui: 'Approved',
+  Ditolak: 'Rejected',
+  'Tidak lolos, breakdown': 'Failed, breakdown',
+  'Batal, operator keluar': 'Cancelled, operator left',
   // laporan hauling internal/eksternal + plan bulanan
   '{0}, plan {1}': '{0}, plan {1}',
   Performance: 'Performance',
@@ -2133,6 +2211,8 @@ export const EN: Record<string, string> = {
   'Model waktu per kelas': 'Time model by class',
   'Operasi (jam)': 'Operating (h)',
   'Delay (jam)': 'Delay (h)',
+  'Delay dan standby per unit': 'Delay and standby by unit',
+  'Tanpa alasan': 'No reason',
   'Standby (jam)': 'Standby (h)',
   'Kategori breakdown': 'Breakdown categories',
   Jumlah: 'Count',
@@ -3376,6 +3456,7 @@ export const EN: Record<string, string> = {
   'Akun ini belum punya akses ke site mana pun.': 'This account has no access to any site yet.',
   'Minta admin memberi akses.': 'Ask an admin to give access.',
   'Total unit': 'Total units',
+  'Unit running (Operasi + Delay)': 'Units running (Operating + Delay)',
   'Buka site': 'Open site',
   'Membuka {0}': 'Opening {0}',
   'Cari site': 'Search sites',
@@ -3515,6 +3596,19 @@ export const EN: Record<string, string> = {
   'Browser lain': 'Other browser',
   '{0} di {1}': '{0} on {1}',
   'Tidak diketahui': 'Unknown',
+  'Hanya {0} alert terbaru (batas export). Persempit periode atau filter.':
+    'Only the latest {0} alerts (export limit). Narrow the period or filters.',
+  'semua yang belum selesai': 'all unresolved',
+  'Hanya {0} kejadian terbaru (batas export). Persempit periode.':
+    'Only the latest {0} events (export limit). Narrow the period.',
+  'Fuel consumption truk': 'Truck fuel consumption',
+  'EWH truk': 'Truck EWH',
+  'Tahun {0}, tidak ikut periode. Aktual dari Excel klien, bukan hitungan ritase FMS.':
+    'Year {0}, independent of the period. Actuals come from the client Excel, not from FMS trip counts.',
+  'Semua tindakan, tidak ikut periode. Jam per hari yang turun berarti membaik.':
+    'All actions, independent of the period. Fewer hours per day means improvement.',
+  'Sebelum (jam/hari)': 'Before (hours/day)',
+  'Sesudah (jam/hari)': 'After (hours/day)',
   '{0} dari {1} baris (batas export). Persempit periode atau filter.':
     '{0} of {1} rows (export limit). Narrow the period or filters.',
   'Ubah data': 'Data change',
@@ -3885,6 +3979,9 @@ export const EN: Record<string, string> = {
   'Shift dibuka lagi': 'Shift reopened',
   'Data shift gagal dimuat': 'Shift data could not be loaded',
   'Ritase per login': 'Trips per login',
+  'Produksi ({0})': 'Production ({0})',
+  'Lama (menit)': 'Duration (min)',
+  'Standby dan delay (jam)': 'Standby and delay (h)',
   'Semua ritase': 'All trips',
   'Riwayat status': 'Status history',
   'Riwayat koreksi': 'Correction history',

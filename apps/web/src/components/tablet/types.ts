@@ -2,6 +2,7 @@ import type { P2hTemplate } from '@fms/db'
 import type { RouteStep } from '@fms/domain'
 import type { TabletAssignment, UnitLive } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
+import type { P2hTabletApproval } from '@/lib/p2h-approval'
 
 export type TabletMessage = {
   id: number
@@ -119,6 +120,8 @@ export type TabletState = {
     prevHm: number | null
     /** formulir kelas unit ini; null = alat diam tanpa formulir (cuma HM awal) atau P2H sudah diisi */
     template: P2hTemplate | null
+    /** kiriman P2H terakhir sesi ini, null = belum kirim atau unit tanpa formulir */
+    approval: P2hTabletApproval | null
   }
   /** form bugar selamat sesi ini sudah dikirim */
   fitCheck: { done: boolean }
