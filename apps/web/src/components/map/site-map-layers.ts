@@ -8,6 +8,8 @@ import { unionBounds } from '@fms/domain'
 import type { ActiveBasemap, SiteMapData } from '@fms/shared'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { type RefObject, useEffect, useRef } from 'react'
+import { readThemeColors } from '@/lib/theme-colors'
+import { addStreetMap } from './street'
 import { basemapLayer, basemapSource, designData, type MapTheme, type SiteMetaLite } from './style'
 
 /** Gambar peta dasar bawaan 2x cuma di layar padat piksel yang lebar (peta live control room). */
@@ -87,5 +89,10 @@ export function useSiteMapSync(
       m.setMinZoom(cameraMinZoom(meta, data.basemap))
     }
   }, [mapRef, ready, data, theme, meta, hiDpi, camera])
+  useEffect(() => {
+    const m = mapRef.current
+    if (!ready || !m || !meta) return
+    addStreetMap(m, meta, readThemeColors()).catch((e: unknown) => console.warn('peta jalan:', e))
+  }, [mapRef, ready, meta])
   return dataRef
 }
