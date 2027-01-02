@@ -12,6 +12,8 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 | 6   | Unit running (Operasi + Delay)                          | Semua site, Sites overview | #71 |
 | 7   | Export Excel satu shift                                 | Koreksi & tutup shift      | #73 |
 | 8   | Jam delay dan standby per unit per alasan               | Laporan, Jam kerja unit    | #74 |
+| 9   | Export Excel Safety                                     | Safety                     | #75 |
+| 10  | Export Excel Performance                                | Performance                | #75 |
 
 ## Persiapan
 
@@ -71,6 +73,17 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 - [ ] Jumlahkan jam Delay satu jenis unit. Hasil: sama dengan kolom Delay di tabel "Model waktu per kelas", beda sedikit karena pembulatan.
 - [ ] Export Excel dan CSV. Hasil: tabel yang sama ikut di file.
 
+## 9. Export Safety
+
+- [ ] Pilih tingkat Ringan, ketik satu kode unit di kotak cari, lalu Export Excel. Hasil: sheet Kejadian overspeed sama dengan tabel di layar, termasuk catatan pembinaan.
+- [ ] Buka sheet lain di file yang sama. Hasil: ada Skor operator (ikut kotak cari), Fatigue operator, dan Masuk area terlarang (dua ini selalu satu periode penuh).
+
+## 10. Export Performance
+
+- [ ] Site bka: Export Excel, lalu cocokkan sheet KPI dengan kartu di layar. Angka hari ini terus bertambah karena simulator jalan, jadi pakai rentang tanggal yang sudah lewat.
+- [ ] Site MBMA: pilih tahun 2026 di tabel 12 bulan, lalu pindah ke tab Hauling eksternal. Hasil: tahunnya tetap 2026.
+- [ ] Export Excel dari tab itu. Hasil: sheet Plan vs aktual 12 bulan berisi Hauling eksternal 2026.
+
 ## Sebelum naik ke server
 
 - Aplikasi tablet Android belum punya layar menunggu approval, QR, dan alasan ditolak. Kalau versi ini naik duluan, unit yang memakai aplikasi itu tertahan tanpa penjelasan di tabletnya.
@@ -79,7 +92,7 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 
 ## Yang diketahui belum beres
 
-- Tabel Plan vs aktual 12 bulan di Performance kosong untuk 2027 sampai plan 2027 diimpor di Pengaturan, tab Plan bulanan. Tahun 2026 masih bisa dipilih, tapi pilihannya balik ke 2027 setiap pindah tab kelompok.
+- Tabel Plan vs aktual 12 bulan di Performance kosong untuk 2027 sampai plan 2027 diimpor di Pengaturan, tab Plan bulanan. Tahun 2026 masih bisa dipilih.
 - Siapa pun yang punya link QR bisa membuka softcopy P2H, dan link yang sudah tersebar tidak bisa dicabut.
-- Export untuk Safety, Performance, Dispatch, Master Data, Detail Unit, dan Breakdown belum dibuat.
+- Export untuk Dispatch, Master Data, Detail Unit, dan Breakdown belum dibuat.
 - Semua ini belum dipindah ke `fms-be` dan `fms-fe`.

@@ -1,29 +1,23 @@
 'use client'
 
-import {
-  fmtDateShort,
-  fmtNumber,
-  fmtPct,
-  fmtQty,
-  fmtTime,
-  fuelRatioUnit,
-  primaryWaste,
-  unitLabel,
-} from '@fms/domain'
+import { fmtNumber, fmtPct, fmtQty, fmtTime, fuelRatioUnit, primaryWaste, unitLabel } from '@fms/domain'
 import type { MaterialColor, MaterialKind, MaterialUnit } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, FileSpreadsheet } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
+import { isShortPeriod, productionSeries } from '@/lib/production-series'
 import { failed } from '@/lib/query-client'
+import { useSitePath } from '@/lib/site-router'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -90,9 +84,6 @@ type Overview = {
   /** null = site tanpa kelompok hauling internal/eksternal */
   haul: HaulReport | null
 }
-
-/** Grafik per jam kalau rentangnya paling lama satu hari produksi (bisa 25 jam di hari ganti jadwal), selain itu per hari. */
-const isShortPeriod = (p: Overview['period']) => Date.parse(p.to) - Date.parse(p.from) <= 26 * 3_600_000
 
 type Detail = {
   title: string
@@ -284,6 +275,8 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
   const [period, setPeriod] = useState<PeriodValue>({ preset: report ? 'today' : 'shift' })
   const key = periodKey(period)
   const [haulView, setHaulView] = useState<HaulView>(report ? 'internal' : 'all')
+  const [planYear, setPlanYear] = useState<string | null>(null)
+  const path = useSitePath()
   const q = useQuery({
     queryKey: ['overview', key, haulView],
     queryFn: () => api<Overview>(`/api/reports/overview?${key}&haul=${haulView}`),
@@ -295,30 +288,11 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
   const hasHaul = useHaulAvailable(d && d.haul !== null)
 
   // per jam untuk periode pendek, per hari untuk periode panjang
-  const series = useMemo(() => {
-    const mats = d?.production ?? []
-    if (!d) return { labels: [] as string[], values: [] as number[][], mats, daily: false }
-    const daily = !isShortPeriod(d.period)
-    const idx = new Map(mats.map((m, i) => [m.materialCode, i]))
-    const map = new Map<string, { v: number[]; t: number }>()
-    for (const h of d.hourly) {
-      const i = idx.get(h.materialCode)
-      if (i === undefined) continue
-      const date = new Date(h.hour)
-      const key = daily ? fmtDateShort(date) : fmtTime(date)
-      const cur = map.get(key) ?? { v: mats.map(() => 0), t: date.getTime() }
-      cur.v[i] = (cur.v[i] ?? 0) + h.volume
-      map.set(key, cur)
-    }
-    const entries = [...map.entries()].sort((a, b) => a[1].t - b[1].t)
-    return {
-      labels: entries.map((e) => e[0]),
-      // values[material][bucket]
-      values: mats.map((_, i) => entries.map((e) => Math.round(e[1].v[i] ?? 0))),
-      mats,
-      daily,
-    }
-  }, [d])
+  const series = useMemo(
+    () =>
+      d ? productionSeries(d) : { labels: [], values: [], mats: [] as Overview['production'], daily: false },
+    [d],
+  )
 
   // plan EWH sampai saat ini; satu kelompok belum punya plan = tidak ditampilkan
   const ewhPlan = haul?.groups.length
@@ -625,7 +599,24 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
               ? tr('KPI shift: produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
               : tr('KPI shift: produksi, ketersediaan alat, dan fuel.')
         }
-        actions={<PeriodRange value={period} onChange={setPeriod} />}
+        actions={
+          <>
+            <PeriodRange value={period} onChange={setPeriod} />
+            {report ? (
+              <Button asChild variant="outline">
+                <a
+                  href={path(
+                    `/api/reports/overview?${key}&haul=${haulView}${planYear ? `&year=${planYear}` : ''}&format=xlsx`,
+                  )}
+                  download
+                >
+                  <FileSpreadsheet aria-hidden />
+                  Export Excel
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
       />
       {/* tab ikut jawaban terakhir, jadi tidak hilang saat pindah tab */}
       {hasHaul ? <HaulTabs total value={haulView} onChange={setHaulView} /> : null}
@@ -745,7 +736,7 @@ export function OverviewView({ mode }: { mode: 'shift' | 'performance' }) {
             <>
               <PlanVsActualCharts groups={haul.groups} />
               <PlanTimeline report={haul} />
-              <MonthlyPlan groups={haul.groups.map((g) => g.group)} />
+              <MonthlyPlan groups={haul.groups.map((g) => g.group)} picked={planYear} onPick={setPlanYear} />
             </>
           ) : null}
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />

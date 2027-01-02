@@ -4,7 +4,7 @@ import { fmtDateTime, fmtNumber, OVERSPEED_LABEL } from '@fms/domain'
 import type { AlertLite } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
-import { EyeOff, Gauge, SearchX } from 'lucide-react'
+import { EyeOff, FileSpreadsheet, Gauge, SearchX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { SEV } from '@/components/alerts/severity'
@@ -12,7 +12,7 @@ import { Badge } from '@/components/live/status-badge'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
-import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SearchInput } from '@/components/shell/search-input'
 import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,15 @@ import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-rang
 import { useSiteMeta } from '@/lib/queries'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
+import {
+  FOLLOW_UP,
+  type FollowUp,
+  filterEvents,
+  filterOperators,
+  type SafetyFilter,
+  SEVERITIES,
+} from '@/lib/safety'
+import { useSitePath } from '@/lib/site-router'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -77,13 +86,6 @@ type Safety = {
 }
 
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
-const SEVERITIES = ['minor', 'major', 'critical'] as const
-// tindak lanjut: new & acknowledged sama-sama belum ditindak (tombol bina/tutup masih tampil)
-const FOLLOW_UP = [
-  { key: 'open', label: () => tr('Belum ditindak'), statuses: ['new', 'acknowledged'] },
-  { key: 'coached', label: () => tr('Sudah dibina'), statuses: ['coached'] },
-  { key: 'closed', label: () => tr('Ditutup'), statuses: ['closed'] },
-]
 const SELECT = 'h-8 w-auto min-w-36 text-dense'
 
 export function SafetyView() {
@@ -97,9 +99,10 @@ export function SafetyView() {
   const [note, setNote] = useState<Record<number, string>>({})
   const [search, setSearch] = useState('')
   const [sev, setSev] = useState<Ev['severity'] | 'all'>('all')
-  const [follow, setFollow] = useState<string>('all')
+  const [follow, setFollow] = useState<FollowUp | 'all'>('all')
   const [unit, setUnit] = useState('all')
   const meta = useSiteMeta()
+  const path = useSitePath()
   const key = periodKey(period)
   const q = useQuery({
     queryKey: ['safety', key],
@@ -122,27 +125,9 @@ export function SafetyView() {
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan')),
   })
   const units = useMemo(() => [...new Set((d?.events ?? []).map((e) => e.unitId))].sort(), [d])
-  const followStatuses = FOLLOW_UP.find((f) => f.key === follow)?.statuses
-  const events = useMemo(
-    () =>
-      (d?.events ?? []).filter(
-        (e) =>
-          (sev === 'all' || e.severity === sev) &&
-          (!followStatuses || followStatuses.includes(e.status)) &&
-          (unit === 'all' || e.unitId === unit) &&
-          matchesQuery(search, e.operatorName, e.unitId, e.locationLabel),
-      ),
-    [d, sev, followStatuses, unit, search],
-  )
-  // skor operator ikut kotak cari: cocok lewat nama/crew, atau lewat unit/lokasi event miliknya
-  const operators = useMemo(() => {
-    const hay = new Map<string, string>()
-    for (const e of d?.events ?? []) {
-      if (e.operatorName)
-        hay.set(e.operatorName, `${hay.get(e.operatorName) ?? ''} ${e.unitId} ${e.locationLabel ?? ''}`)
-    }
-    return (d?.operators ?? []).filter((o) => matchesQuery(search, o.name, `Crew ${o.crew}`, hay.get(o.name)))
-  }, [d, search])
+  const filter: SafetyFilter = useMemo(() => ({ sev, follow, unit, q: search }), [sev, follow, unit, search])
+  const events = useMemo(() => filterEvents(d?.events ?? [], filter), [d, filter])
+  const operators = useMemo(() => filterOperators(d?.operators ?? [], d?.events ?? [], search), [d, search])
   const filtered = search.trim() !== '' || sev !== 'all' || follow !== 'all' || unit !== 'all'
   const clearFilters = () => {
     setSearch('')
@@ -169,7 +154,20 @@ export function SafetyView() {
         description={tr(
           'Overspeed dari GPS dan dashcam, fatigue operator, pelanggaran area terlarang, dan skor safety operator.',
         )}
-        actions={<PeriodRange value={period} onChange={setPeriod} />}
+        actions={
+          <>
+            <PeriodRange value={period} onChange={setPeriod} />
+            {/* menunggu data: periode memuat jam sekarang, jadi link dari server dan browser berbeda */}
+            {d ? (
+              <Button asChild variant="outline">
+                <a href={path(`/api/safety?${key}&${new URLSearchParams(filter)}&format=xlsx`)} download>
+                  <FileSpreadsheet aria-hidden />
+                  Export Excel
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
@@ -212,7 +210,7 @@ export function SafetyView() {
               <SearchSelect
                 aria-label={tr('Tindak lanjut')}
                 value={follow}
-                onChange={setFollow}
+                onChange={(v) => setFollow(v as FollowUp | 'all')}
                 className={SELECT}
                 options={[
                   { value: 'all', label: tr('Semua') },
@@ -325,7 +323,10 @@ export function SafetyView() {
             </section>
           </div>
 
-          <section className="rounded-control border border-line bg-surface-1">
+          <section
+            aria-label={tr('Kejadian overspeed')}
+            className="rounded-control border border-line bg-surface-1"
+          >
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
               <h2 className="text-section font-semibold text-ink">{tr('Kejadian overspeed')}</h2>
               <span className="text-label text-ink-2">
