@@ -71,7 +71,7 @@ export type BreakdownHistoryRow = {
 }
 
 /** Breakdown unit yang terbuka di jendela (termasuk yang dilaporkan sebelumnya tapi belum selesai). */
-export async function breakdownHistory(unitId: string, from: Date, to: Date) {
+export async function breakdownHistory(unitId: string, from: Date, to: Date, limit = 100) {
   return db()<BreakdownHistoryRow[]>`
     SELECT b.id, b.category_code, c.name AS category_name, b.description, b.status, b.source,
            b.location_label, b.assigned_to, o.full_name AS operator_name, b.reported_at, b.resolved_at,
@@ -81,7 +81,7 @@ export async function breakdownHistory(unitId: string, from: Date, to: Date) {
     LEFT JOIN operator o ON o.id = b.operator_id
     WHERE b.unit_id = ${unitId} AND b.reported_at < ${to} AND coalesce(b.resolved_at, 'infinity') > ${from}
     ORDER BY b.reported_at DESC
-    LIMIT 100`
+    LIMIT ${limit}`
 }
 
 /** Ritase valid per hari kalender site. */

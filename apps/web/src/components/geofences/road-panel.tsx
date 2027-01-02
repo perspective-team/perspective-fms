@@ -13,15 +13,14 @@ import { LabelText } from '@/components/ui/label'
 import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
 import { failed } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { smoothLine } from './draw'
+import { ROAD_KIND_LABEL as KIND_LABEL, type RoadKind } from './labels'
 import { ListGroup, useCollapsed } from './list-group'
 import { notify } from './notify'
-
-export type RoadKind = 'haul' | 'rim' | 'ramp' | 'dump_ramp' | 'access'
 
 export type SegProps = {
   id: string
@@ -37,11 +36,6 @@ export type SegProps = {
   used: boolean
 }
 
-export const KIND_LABEL: Record<RoadKind, string> = localized(
-  localized(
-    localized({ haul: 'Haul', rim: 'Rim', ramp: 'Ramp', dump_ramp: 'Ramp disposal', access: 'Akses' }),
-  ),
-)
 const KINDS = Object.keys(KIND_LABEL) as RoadKind[]
 
 export type RoadForm = {

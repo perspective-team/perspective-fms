@@ -124,12 +124,13 @@ export type UnitSafety = {
   }[]
 }
 
-export async function unitSafety(id: string, r: UnitRange): Promise<UnitSafety> {
+/** `limit` = baris terbaru per daftar, kosong = batas layar. */
+export async function unitSafety(id: string, r: UnitRange, limit?: number): Promise<UnitSafety> {
   await loaderOf(id)
   const [over, fat, sess] = await Promise.all([
-    overspeeds(r.from, r.to, id),
-    fatigueEvents(r.from, r.to, id),
-    sessionsForUnit(id, r.from, r.to),
+    overspeeds(r.from, r.to, id, limit),
+    fatigueEvents(r.from, r.to, id, limit),
+    sessionsForUnit(id, r.from, r.to, limit),
   ])
   return {
     period: periodOut(r),
@@ -173,10 +174,10 @@ export type UnitMaintenance = {
   })[]
 }
 
-export async function unitMaintenance(id: string, r: UnitRange): Promise<UnitMaintenance> {
+export async function unitMaintenance(id: string, r: UnitRange, limit?: number): Promise<UnitMaintenance> {
   await loaderOf(id)
   const [rows, totals] = await Promise.all([
-    breakdownHistory(id, r.from, r.to),
+    breakdownHistory(id, r.from, r.to, limit),
     stateTotals(id, r.from, r.to),
   ])
   // MTBF: detik kerja = operating + delay (keputusan spec); hanya breakdown yang dilaporkan di periode.

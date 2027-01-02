@@ -2,10 +2,10 @@
 
 import { fmtDate, fmtNumber, startOfSiteDate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Pin, Plus, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { KIND_LABEL as ROAD_KIND_LABEL } from '@/components/geofences/road-panel'
+import { GF_TYPE_LABEL, ROAD_KIND_LABEL } from '@/components/geofences/labels'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -16,7 +16,8 @@ import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
-import { CLASS_LABEL } from '@/lib/status'
+import { useSitePath } from '@/lib/site-router'
+import { CLASS_LABEL, labelOf } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
   categoryLabel,
@@ -77,20 +78,6 @@ const TABS = localized(
 )
 type TabKey = (typeof TABS)[number]['key']
 type CrudTab = 'units' | 'operators' | 'codes' | 'quick'
-
-const GF_TYPE: Record<string, string> = localized(
-  localized(
-    localized({
-      loading: 'Front loading',
-      dumping: 'Dumping point',
-      destination: 'Kotak antrean',
-      checkpoint: 'Checkpoint',
-      speed_zone: 'Zona batas kecepatan',
-      restricted: 'Terlarang',
-      facility: 'Fasilitas',
-    }),
-  ),
-)
 
 function Th({ children, right }: { children?: React.ReactNode; right?: boolean }) {
   return <th className={cn('px-4 py-2 font-medium', right ? 'text-right' : 'text-left')}>{children}</th>
@@ -158,6 +145,7 @@ type Deleting = {
 
 export function MasterView() {
   const readOnly = useReadOnly()
+  const path = useSitePath()
   const qc = useQueryClient()
   const [tab, setTab] = useState<TabKey>('units')
   const [q, setQ] = useState('')
@@ -224,7 +212,9 @@ export function MasterView() {
       matchesQuery(q, o.id, o.name, o.employeeNo, `crew ${o.crew}`, roleLabel(o.role), o.simper?.number),
     ) ?? []
   const geofences =
-    d?.geofences.filter((g) => matchesQuery(q, g.id, g.name, GF_TYPE[g.type], g.materialCode)) ?? []
+    d?.geofences.filter((g) =>
+      matchesQuery(q, g.id, g.name, labelOf(GF_TYPE_LABEL, g.type), g.materialCode),
+    ) ?? []
   const roads = d?.roads.filter((r) => matchesQuery(q, r.id, r.roadCode, r.roadName, r.kind)) ?? []
   const codes = d?.delayCodes.filter((c) => matchesQuery(q, c.code, c.name, categoryLabel(c.category))) ?? []
   const quick = d?.quickMessages.filter((m) => matchesQuery(q, m.code, m.text, kindLabel(m.kind))) ?? []
@@ -240,6 +230,13 @@ export function MasterView() {
         description={tr(
           'Unit, operator, material, geofence, jalan, kode delay, dan pesan cepat. Data profil simulator operator tidak pernah ditampilkan.',
         )}
+        actions={
+          <Button asChild variant="outline">
+            <a href={path('/api/master/overview?format=xlsx')} download>
+              <FileSpreadsheet aria-hidden /> Export Excel
+            </a>
+          </Button>
+        }
       />
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={tr('Jenis master data')} className="flex flex-wrap gap-1">
@@ -392,7 +389,7 @@ export function MasterView() {
                     <tr key={g.id}>
                       <td className="tabular px-4 py-1.5 text-ink-2">{g.id}</td>
                       <td className="px-4 py-1.5 text-ink">{g.name}</td>
-                      <td className="px-4 py-1.5 text-ink-2">{GF_TYPE[g.type] ?? g.type}</td>
+                      <td className="px-4 py-1.5 text-ink-2">{labelOf(GF_TYPE_LABEL, g.type)}</td>
                       <td className="px-4 py-1.5 text-ink-2">{g.materialCode ?? '-'}</td>
                       <td className="px-4 py-1.5 text-right">
                         {g.speedLimitKmh != null ? (
@@ -446,9 +443,7 @@ export function MasterView() {
                       <td className="tabular px-4 py-1.5 text-ink-2">{r.id}</td>
                       <td className="px-4 py-1.5 font-semibold text-ink">{r.roadCode}</td>
                       <td className="px-4 py-1.5 text-ink-2">{r.roadName}</td>
-                      <td className="px-4 py-1.5 text-ink-2">
-                        {ROAD_KIND_LABEL[r.kind as keyof typeof ROAD_KIND_LABEL] ?? r.kind}
-                      </td>
+                      <td className="px-4 py-1.5 text-ink-2">{labelOf(ROAD_KIND_LABEL, r.kind)}</td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtNumber(r.lengthM)} m</td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">{r.widthM ?? '-'} m</td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">

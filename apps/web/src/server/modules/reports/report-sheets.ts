@@ -3,12 +3,22 @@ import { fmtDateShort, fmtTime } from '@fms/domain'
 import { HAUL_LABEL, totalHauledNote } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
 import { CLASS_LABEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
+import { EXPORT_MAX } from '../alerts/alerts.schema'
 import { FMT, type SheetSpec } from './excel'
 import type * as service from './reports.service'
 
 // Lembar yang dipakai Laporan dan export halaman (Safety, Performance), jadi angkanya sama.
 
 const hours = (s: number | undefined) => Math.round(((s ?? 0) / 3600) * 10) / 10
+
+/** Potong di batas export. Ambil `EXPORT_MAX + 1` baris supaya ketahuan ada yang terpotong. */
+export const capped = <T>(rows: T[]) => ({
+  rows: rows.slice(0, EXPORT_MAX),
+  note:
+    rows.length > EXPORT_MAX
+      ? tr('Hanya {0} kejadian terbaru (batas export). Persempit periode.', EXPORT_MAX)
+      : undefined,
+})
 
 export type HaulReport = NonNullable<Awaited<ReturnType<typeof service.overview>>['haul']>
 export const share = (actual: number | null, plan: number | null) =>

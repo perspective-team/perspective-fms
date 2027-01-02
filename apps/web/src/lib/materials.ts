@@ -5,7 +5,6 @@ import { type PayloadRow, primaryWaste, unitLabel } from '@fms/domain'
 import type { MaterialColor, MaterialDto, MaterialsResponse } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { localized } from '@/lib/i18n'
 import { useFleets } from '@/lib/queries'
 import type { ThemeColors } from '@/lib/theme-colors'
 
@@ -27,15 +26,6 @@ export const MATERIAL_BG: Record<MaterialColor, string> = {
   'chart-5': 'bg-chart-5',
   'chart-6': 'bg-chart-6',
 }
-
-export const MATERIAL_COLOR_NAME: Record<MaterialColor, string> = localized({
-  'chart-1': 'Biru',
-  'chart-2': 'Oranye',
-  'chart-3': 'Hijau tosca',
-  'chart-4': 'Kuning',
-  'chart-5': 'Merah muda',
-  'chart-6': 'Ungu',
-})
 
 export function chartColor(c: ThemeColors, color: MaterialColor): string {
   return c[color] ?? c['chart-1']

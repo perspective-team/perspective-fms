@@ -56,6 +56,15 @@ export const GF_TYPE_DOT: Record<GfType, string> = {
   facility: 'bg-gf-infra',
 }
 
+export type RoadKind = 'haul' | 'rim' | 'ramp' | 'dump_ramp' | 'access'
+export const ROAD_KIND_LABEL: Record<RoadKind, string> = localized({
+  haul: 'Haul',
+  rim: 'Rim',
+  ramp: 'Ramp',
+  dump_ramp: 'Ramp disposal',
+  access: 'Akses',
+})
+
 /** Nama jenis rambu (urutan = `SIGN_TYPES`). */
 export const SIGN_LABEL: Record<SignType, string> = localized({
   speed_limit: 'Batas kecepatan',

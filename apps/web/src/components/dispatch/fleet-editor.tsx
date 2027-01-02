@@ -38,6 +38,7 @@ import {
   type FleetSaveResult,
   type FleetSetting,
   fleetIssueText,
+  MF_BAND_LABEL,
 } from '@/lib/fleet-setting'
 import { HAUL_LABEL } from '@/lib/haul-plan'
 import { tr } from '@/lib/i18n'
@@ -46,7 +47,7 @@ import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { FleetRouteMap } from './fleet-route-map'
 import { matchesText } from './fleet-search'
-import { MF_BAND_LABEL, MF_BAND_TEXT } from './fleet-setting'
+import { MF_BAND_TEXT } from './fleet-setting'
 import { SearchBox } from './search-box'
 
 const EMPTY_DRAFT: FleetDraft = {

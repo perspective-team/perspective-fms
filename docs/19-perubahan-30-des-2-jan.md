@@ -1,6 +1,6 @@
 # Yang dibuat 30 Des 2026 sampai 2 Jan 2027, dan cara tesnya
 
-Semua di bawah ini ada di branch `dev`, belum naik ke server.
+Semua di bawah ini ada di branch `dev`. Nomor 1 sampai 10 juga sudah masuk `main` lewat PR #79 (2 Jan 2027, 16:19). Sebelum deploy, baca dulu bagian "Sebelum naik ke server" di bawah.
 
 | No  | Yang dibuat                                             | Menu                       | PR  |
 | --- | ------------------------------------------------------- | -------------------------- | --- |
@@ -14,6 +14,9 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 | 8   | Jam delay dan standby per unit per alasan               | Laporan, Jam kerja unit    | #74 |
 | 9   | Export Excel Safety                                     | Safety                     | #75 |
 | 10  | Export Excel Performance                                | Performance                | #75 |
+| 11  | Export Excel Dispatch (Papan dan Setting fleet)         | Dispatch                   | #80 |
+| 12  | Export Excel Master Data                                | Master Data                | #80 |
+| 13  | Export Excel Detail Unit                                | Unit, lalu klik satu unit  | #80 |
 
 ## Persiapan
 
@@ -84,6 +87,23 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 - [ ] Site MBMA: pilih tahun 2026 di tabel 12 bulan, lalu pindah ke tab Hauling eksternal. Hasil: tahunnya tetap 2026.
 - [ ] Export Excel dari tab itu. Hasil: sheet Plan vs aktual 12 bulan berisi Hauling eksternal 2026.
 
+## 11. Export Dispatch
+
+- [ ] Tab Papan: ketik satu nama operator di kotak cari, lalu Export Excel. Hasil: sheet Truk cuma berisi truk yang tampil, sheet Fleet cuma fleet-nya.
+- [ ] Kosongkan kotak cari, export lagi. Hasil: semua truk ada, termasuk yang Tanpa fleet. Cocokkan MF satu fleet dengan kartunya.
+- [ ] Kirim satu perintah ke truk, lalu export. Hasil: perintahnya ada di sheet Status perintah.
+- [ ] Tab Setting fleet: Export Excel. Hasil: satu baris per fleet, lengkap dengan daftar truknya.
+
+## 12. Export Master Data
+
+- [ ] Export Excel dari tab mana pun. Hasil: satu file berisi 7 sheet, sama dengan 7 tab di layar, semua baris walau kotak cari terisi.
+- [ ] Buka sheet Operator. Hasil: ada NIK dan SIMPER, tidak ada PIN.
+
+## 13. Export Detail Unit
+
+- [ ] Buka satu unit, pilih Kemarin, lalu Export Excel. Hasil: angka di sheet Ringkasan sama dengan kartu di tiap tab.
+- [ ] Masuk dengan role yang tidak boleh membuka Fuel, lalu export unit yang sama. Hasil: tidak ada sheet dan angka fuel di file.
+
 ## Sebelum naik ke server
 
 - Aplikasi tablet Android belum punya layar menunggu approval, QR, dan alasan ditolak. Kalau versi ini naik duluan, unit yang memakai aplikasi itu tertahan tanpa penjelasan di tabletnya.
@@ -94,5 +114,5 @@ Semua di bawah ini ada di branch `dev`, belum naik ke server.
 
 - Tabel Plan vs aktual 12 bulan di Performance kosong untuk 2027 sampai plan 2027 diimpor di Pengaturan, tab Plan bulanan. Tahun 2026 masih bisa dipilih.
 - Siapa pun yang punya link QR bisa membuka softcopy P2H, dan link yang sudah tersebar tidak bisa dicabut.
-- Export untuk Dispatch, Master Data, Detail Unit, dan Breakdown belum dibuat.
+- Export untuk Breakdown belum dibuat, menunggu statusnya jadi tiga.
 - Semua ini belum dipindah ke `fms-be` dan `fms-fe`.

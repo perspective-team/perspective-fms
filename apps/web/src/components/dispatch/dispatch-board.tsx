@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { fleetLimitMessage, initialTrucks } from '@/lib/fleet-limit'
+import { MF_BAND_LABEL } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
 import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
@@ -421,15 +422,7 @@ export function DispatchBoard() {
                         >
                           MF {fmtNumber(fig.mf, 2)}
                         </span>
-                        <span className="text-label text-ink-2">
-                          {band === 'over'
-                            ? tr('Kelebihan truk')
-                            : band === 'under'
-                              ? tr('Kekurangan truk')
-                              : band === 'balanced'
-                                ? tr('Seimbang')
-                                : tr('Tanpa truk')}
-                        </span>
+                        <span className="text-label text-ink-2">{MF_BAND_LABEL(fig.mf)}</span>
                         <span className="tabular text-label text-ink-3">
                           {tr(
                             'Antre {0} mnt/rit',

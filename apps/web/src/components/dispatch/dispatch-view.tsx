@@ -1,11 +1,13 @@
 'use client'
 
+import { FileSpreadsheet } from 'lucide-react'
 import type { Route } from 'next'
 import { useSearchParams } from 'next/navigation'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { useReadOnly } from '@/lib/read-only'
-import { useSitePathname, useSiteRouter } from '@/lib/site-router'
+import { useSitePath, useSitePathname, useSiteRouter } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 import { DispatchBoard } from './dispatch-board'
 import { FleetSetting } from './fleet-setting'
@@ -18,6 +20,7 @@ export function DispatchView() {
   const readOnly = useReadOnly()
   const router = useSiteRouter()
   const pathname = useSitePathname()
+  const path = useSitePath()
   const tab: Tab = params.get('tab') === 'setting' ? 'setting' : 'board'
   const setTab = (t: Tab) => {
     const p = new URLSearchParams(params.toString())
@@ -26,6 +29,8 @@ export function DispatchView() {
     const q = p.toString()
     router.replace((q ? `${pathname}?${q}` : pathname) as Route, { scroll: false })
   }
+  // kata cari tab yang terbuka (`useSearchQuery` menyimpannya di ?q=)
+  const exportQuery = new URLSearchParams({ format: 'xlsx', q: (params.get('q') ?? '').trim().slice(0, 100) })
   const tabs: { key: Tab; label: string }[] = [
     { key: 'board', label: tr('Papan') },
     { key: 'setting', label: tr('Setting fleet') },
@@ -43,6 +48,20 @@ export function DispatchView() {
                   'Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator.',
                 )
               : tr('Buat dan ubah fleet. Rute dan angka perencanaan dihitung otomatis dari jaringan jalan.')
+        }
+        actions={
+          <Button asChild variant="outline">
+            <a
+              href={
+                tab === 'board'
+                  ? path(`/api/dispatch/board?${exportQuery}`)
+                  : path(`/api/fleets/setting?${exportQuery}`)
+              }
+              download
+            >
+              <FileSpreadsheet aria-hidden /> Export Excel
+            </a>
+          </Button>
         }
       />
       <div role="tablist" aria-label={tr('Tampilan dispatch')} className="flex gap-1">

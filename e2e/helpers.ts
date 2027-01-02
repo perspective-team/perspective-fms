@@ -45,6 +45,8 @@ export async function pickOption(combobox: Locator, label: string | RegExp): Pro
     await search.fill(label)
   } else await combobox.click()
   await page.getByRole('option', { name: label, exact: typeof label === 'string' }).click()
+  // daftar yang masih menutup (animasi) dikira daftar baru oleh pilihan berikutnya
+  await expect(page.getByRole('textbox', { name: /^(Cari|Search)$/ })).toHaveCount(0)
 }
 
 /** Masuk lewat form login (bahasa Indonesia), tunggu sampai keluar dari `/login`. */

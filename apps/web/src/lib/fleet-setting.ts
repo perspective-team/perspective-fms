@@ -1,15 +1,27 @@
 /** DTO Setting fleet + Cari pengganti (dipakai server dan klien) dan teks isu editor fleet. */
-import type {
-  FleetCycleBase,
-  FleetIssue,
-  FleetMove,
-  FleetPlanFigures,
-  LoaderReplacementPlan,
-  ReplacementPlan,
+import {
+  classifyMatchFactor,
+  type FleetCycleBase,
+  type FleetIssue,
+  type FleetMove,
+  type FleetPlanFigures,
+  type LoaderReplacementPlan,
+  type ReplacementPlan,
 } from '@fms/domain'
 import type { FleetCalibration, HaulGroup, UnitStatus } from '@fms/shared'
 import { fleetLimitMessage } from '@/lib/fleet-limit'
 import { tr } from '@/lib/i18n'
+
+export const MF_BAND_LABEL = (mf: number) => {
+  const band = classifyMatchFactor(mf)
+  return band === 'over'
+    ? tr('Kelebihan truk')
+    : band === 'under'
+      ? tr('Kekurangan truk')
+      : band === 'balanced'
+        ? tr('Seimbang')
+        : tr('Tanpa truk')
+}
 
 export type FleetCard = {
   id: string

@@ -13,6 +13,7 @@ import {
 } from '@/lib/master-records'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
+import { xlsxResponse } from '../reports/excel'
 import { delayCodes } from './master.repository'
 import * as service from './master.service'
 
@@ -32,8 +33,14 @@ export async function operatorsController() {
   return ok(await operators())
 }
 
-export async function masterOverviewController() {
+/** GET /api/master/overview. `format=xlsx` = Excel semua tab. */
+export async function masterOverviewController(req: Request) {
   await requireAccess('master')
+  if (new URL(req.url).searchParams.get('format') === 'xlsx') {
+    const { exportMaster } = await import('./master-export')
+    const { file, filename } = await exportMaster()
+    return xlsxResponse(file, filename)
+  }
   const repo = await import('./master.repository')
   const [units, operators, roads, geofences, codes, quickMessages, models] = await Promise.all([
     repo.unitsDetail(),

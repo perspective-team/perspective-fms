@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-setting'
+import { type FleetCard, type FleetSetting as FleetSettingData, MF_BAND_LABEL } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
@@ -18,17 +18,6 @@ import { FleetEditor } from './fleet-editor'
 import { FleetImport } from './fleet-import'
 import { matchesText } from './fleet-search'
 import { SearchBox, useSearchQuery } from './search-box'
-
-export const MF_BAND_LABEL = (mf: number) => {
-  const band = classifyMatchFactor(mf)
-  return band === 'over'
-    ? tr('Kelebihan truk')
-    : band === 'under'
-      ? tr('Kekurangan truk')
-      : band === 'balanced'
-        ? tr('Seimbang')
-        : tr('Tanpa truk')
-}
 
 export const MF_BAND_TEXT = (mf: number) => {
   const band = classifyMatchFactor(mf)
