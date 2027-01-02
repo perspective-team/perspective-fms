@@ -63,6 +63,7 @@ export const ALL_TABLES = [
   'trail_hourly',
   'unit_state_log',
   'tablet_sync',
+  'p2h_submission',
   'operator_session',
   'fleet_assignment',
   'fleet',

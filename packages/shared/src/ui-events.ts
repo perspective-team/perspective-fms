@@ -162,6 +162,8 @@ export type UiEvent =
   | { type: 'suggestion'; data: Record<string, unknown> }
   | { type: 'breakdown_updated'; data: Record<string, unknown> }
   | { type: 'operator_changed'; data: OperatorChanged }
+  /** P2H dikirim, form bugarnya terisi, disetujui, atau ditolak: antrean Approval P2H dan tablet unit itu ambil ulang. */
+  | { type: 'p2h_updated'; data: { unitId: string } }
   /** Operator menekan Shift selesai di tablet (toast control room). */
   | { type: 'shift_ended'; data: { unitId: string; operatorName: string; at: string } }
   /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */

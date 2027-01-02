@@ -92,7 +92,13 @@ export function TabletApp() {
     enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'fit' || stage === 'main'),
     retry: false,
     // sinyal putus saat tablet dibuka: layar galat pulih sendiri. Permintaan lain gagal: tanda Terputus ikut padam
-    refetchInterval: (q) => (q.state.status === 'error' || failing ? 30_000 : false),
+    // menunggu approval P2H: kabar SSE yang terlewat tidak boleh menahan operator
+    refetchInterval: (q) =>
+      q.state.status === 'error' || failing
+        ? 30_000
+        : q.state.data?.p2h.approval?.status === 'pending'
+          ? 15_000
+          : false,
   })
   const geofences = useQuery({
     queryKey: ['tablet-geofences'],
@@ -130,6 +136,16 @@ export function TabletApp() {
     } else if (state.error instanceof ApiError && state.error.status === 401) setStage('login')
     // galat lain tetap `loading` (layar galat): langsung ke `main` berarti P2H dan bugar selamat terlewati sesudah pulih
   }, [stage, unitId, state.isSuccess, state.data, state.error])
+
+  // P2H ditolak control room: isi ulang di sesi yang sama
+  const p2h = state.data?.p2h
+  const rejected = p2h?.done === false && p2h.approval?.status === 'rejected'
+  useEffect(() => {
+    if (stage !== 'main' || !rejected) return
+    useTablet.setState({ overlay: null })
+    play('warning')
+    setStage('p2h')
+  }, [stage, rejected])
 
   // data terbaru untuk handler SSE (efek SSE tidak dimuat ulang tiap state berubah)
   const stateRef = useRef<TabletState | undefined>(undefined)
@@ -306,6 +322,9 @@ export function TabletApp() {
           })
           return
         }
+        case 'p2h_updated':
+          void refetch()
+          return
         case 'site_changed': {
           // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute; Cutover: ritase dikoreksi
           if (ev.data.kind === 'fleets' || ev.data.kind === 'cutover') void refetch()
@@ -572,6 +591,7 @@ export function TabletApp() {
         lastHm={state.data.p2h.lastHm}
         prevHm={state.data.p2h.prevHm}
         liveHm={state.data.live?.hm ?? null}
+        rejection={rejected ? (state.data.p2h.approval ?? null) : null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)
@@ -581,8 +601,8 @@ export function TabletApp() {
             // P2H tidak lolos: langsung tampilkan status breakdown (unit tidak bisa ganti status sampai selesai)
             overlay: breakdown ? 'breakdown' : null,
           })
-          // P2H lolos: form bugar selamat dulu, baru kartu Arahan penugasan
-          setStage(breakdown ? 'main' : 'fit')
+          // P2H lolos: form bugar selamat dulu (sekali per sesi), baru menunggu approval
+          setStage(breakdown || r.data?.fitCheck.done ? 'main' : 'fit')
         }}
         onLeave={leftUnit}
         onSessionEnded={sessionEnded}

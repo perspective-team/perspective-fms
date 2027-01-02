@@ -56,6 +56,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Perubahan skema = file migration baru (`make migrate-new name=...` untuk tabel site, tambah `SCHEMA=core` untuk schema `core`). **Jangan edit migration yang sudah ada.**
 - Migration site tidak boleh menyentuh `app_user`, `role`, `role_access` (di schema site itu cuma view ke `core`). Foreign key baru ke `core.account` ditambah di `infra/db/site-link.sql`. Menu baru = migration core + `data/master/users.json`.
 - Koneksi: `db()` = schema site dari request, `core()` = schema `core` (akun, role, log login). Akun database site tidak bisa membaca tabel `core` langsung, jadi jangan gabungkan keduanya dalam satu query atau transaksi.
+- Unit bertablet tidak boleh Operasi sebelum P2H disetujui: jalur baru yang membuat unit Operasi wajib lewat `requireP2h` (`tablet.service.ts`). Halaman tanpa login cuma `/tablet` dan `/p2h-doc/<token>`, jangan tambah data pribadi di softcopy itu.
 - Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
 - Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu profil site (`siteTimeZone()`, bka WITA, wbn WIT, mbma WITA, satu format tanpa pilihan konversi sejak meeting 11 Des); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
 

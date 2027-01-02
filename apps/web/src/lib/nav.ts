@@ -33,6 +33,7 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   operators: { href: '/operators', short: 'Operator' },
   cameras: { href: '/cameras', short: 'Kamera' },
   dispatch: { href: '/dispatch', short: 'Dispatch' },
+  p2h: { href: '/p2h', short: 'P2H' },
   chat: { href: '/chat', short: 'Chat' },
   geofences: { href: '/site', short: 'Editor' },
   site_editor: { href: '/site/editor', short: 'Editor' },

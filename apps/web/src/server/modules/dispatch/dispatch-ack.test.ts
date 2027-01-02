@@ -81,6 +81,12 @@ vi.mock('@/server/modules/tablet/tablet-assignment', () => ({
   notifyAssignmentChanged: async () => {},
 }))
 
+const p2hState = vi.fn(async (): Promise<object> => ({ done: true, blocked: null }))
+vi.mock('@/server/modules/tablet/tablet.repository', async (orig) => ({
+  ...(await orig<object>()),
+  p2hInfo: () => p2hState(),
+}))
+
 const LOGIN = new Date('2026-11-07T00:00:00.000Z')
 const openTruckSessions = vi.fn(async (_sql: unknown) => [
   {
@@ -117,6 +123,7 @@ beforeEach(() => {
   openBreakdown.mockReset()
   openBreakdown.mockResolvedValue(null)
   recordAssignmentAck.mockClear()
+  p2hState.mockResolvedValue({ done: true, blocked: null })
   setFleetActive.mockClear()
   decideSuggestion.mockClear()
   insertOrderMock.mockClear()
@@ -132,6 +139,16 @@ describe('ackFromTablet: status saat Terima', () => {
     expect(statusSets()).toMatchObject([{ status: 'operating', reasonCode: null, source: 'tablet' }])
     expect(simKinds()).toEqual(['order', 'set_status'])
     expect(simSent[1]).toEqual({ cmd: 'set_status', unitId: 'DT-103', status: 'operating', reasonCode: null })
+  })
+
+  it('P2H belum dikirim atau belum disetujui: perintah jalan ditolak dan tetap terbuka', async () => {
+    give('assign_fleet', { fleetId: 'F2' })
+    p2hState.mockResolvedValue({ done: true, blocked: 'waiting' })
+    await expect(ackFromTablet(7, T)).rejects.toMatchObject({ status: 409, code: 'P2H_WAITING' })
+    p2hState.mockResolvedValue({ done: false, blocked: null })
+    await expect(ackFromTablet(7, T)).rejects.toMatchObject({ status: 409, code: 'P2H_REQUIRED' })
+    expect(published).toEqual([])
+    expect(simSent).toEqual([])
   })
 
   it.each([

@@ -517,6 +517,9 @@ export async function ackFromTablet(orderId: number, t: TabletSession) {
     routeId?: string
     dumpNode?: string
   }
+  const next = statusOnAck(o.kind as OrderKind, { fleetId: o.fleetId, reasonCode: target.reasonCode })
+  // perintah yang membuat unit jalan tidak boleh melewati P2H
+  if (next?.status === 'operating') await (await import('../tablet/tablet.service')).requireP2h(t)
   const route = target.routeId ? await findRoute(target.routeId) : null
   await publishOps({ type: 'order_acked', ts: at.toISOString(), actor: operatorId, unitId, orderId })
   await sendSim({
@@ -534,7 +537,6 @@ export async function ackFromTablet(orderId: number, t: TabletSession) {
     dumpNode: target.dumpNode,
     execute: true,
   })
-  const next = statusOnAck(o.kind as OrderKind, { fleetId: o.fleetId, reasonCode: target.reasonCode })
   if (next && !(await openBreakdownForUnit(unitId))) {
     await publishTabletStatus({ unitId, actor: operatorId, at, ...next })
   }
