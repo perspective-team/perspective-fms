@@ -1,9 +1,12 @@
-import { expect, test } from '@playwright/test'
-import { INDONESIAN, login, s } from './helpers'
+import { expect, type Page, test } from '@playwright/test'
+import { INDONESIAN, login, pickOption, s } from './helpers'
 
 // Performance: tab internal/eksternal cuma di site yang membagi hauling (mbma), plan vs aktual 12 bulan per kelompok.
 // Butuh site mbma yang sudah di-seed dan akun dispatcher di dua site.
 
+/** Plan di seed = 2026. Tabelnya membuka tahun berjalan, yang kosong sampai plan tahun itu diimport. */
+const openSeedYear = (page: Page, label: string) =>
+  pickOption(page.getByRole('combobox', { name: label }), '2026')
 const year = (group: string) => new RegExp(`^${group}, 20\\d\\d$`)
 
 test('mbma: tab kelompok, tabel 12 bulan, dan muat di layar HP', async ({ page }) => {
@@ -11,14 +14,17 @@ test('mbma: tab kelompok, tabel 12 bulan, dan muat di layar HP', async ({ page }
   await login(page, 'dispatcher')
   await page.goto('/mbma/performance')
   const months = page.getByRole('region', { name: 'Plan vs aktual 12 bulan' })
+  await openSeedYear(page, 'Tahun plan')
   await expect(months.getByText(year('Hauling internal'))).toBeVisible({ timeout: 60_000 })
   await expect(months.getByText(year('Hauling eksternal'))).toHaveCount(0)
   await expect(months.locator('tbody tr')).toHaveCount(12)
 
   await page.getByRole('tab', { name: 'Hauling eksternal' }).click()
+  await openSeedYear(page, 'Tahun plan')
   await expect(months.getByText(year('Hauling eksternal'))).toBeVisible()
   await expect(page.getByText('Produksi (ton)', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Semua' }).click()
+  await openSeedYear(page, 'Tahun plan')
   // Semua menjumlahkan dua kelompok: total diangkut, bukan produksi
   await expect(page.getByText('Total diangkut (ton)', { exact: true })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Produksi (ton)', { exact: true })).toHaveCount(0)
@@ -60,6 +66,7 @@ test('bahasa Inggris: isi Performance mbma tidak menyisakan bahasa Indonesia', a
   await context.addCookies([{ name: 'fms_lang', value: 'en', url: page.url() }])
   await page.goto('/mbma/performance')
   const months = page.getByRole('region', { name: 'Plan vs actual, 12 months' })
+  await openSeedYear(page, 'Plan year')
   await expect(months.locator('tbody tr')).toHaveCount(12, { timeout: 60_000 })
   // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil
   expect(await months.innerText()).not.toMatch(INDONESIAN)
