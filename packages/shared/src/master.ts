@@ -187,6 +187,8 @@ export const siteMetaSchema = z.looseObject({
     light: z.object({ url: z.string(), url_2x: z.string() }),
     coordinates: z.array(z.tuple([z.number(), z.number()])).length(4),
   }),
+  /** TileJSON peta jalan dari internet, cuma site tes GPS */
+  street: z.object({ url: z.url() }).optional(),
   hr01_length_m: z.number(),
   hr01_node_km: z.record(z.string(), z.number()),
 })

@@ -115,6 +115,10 @@ async function main() {
     )
   }
 
+  // nama di daftar site ikut profil: site yang dijadikan (atau dikembalikan dari) tes GPS ganti nama
+  const core = coreDb({ max: 1, applicationName: 'fms-seed' })
+  await core`UPDATE core.site SET name = ${loadSiteConfig().site.name} WHERE id = ${site}`
+
   if (command.quickLogin) {
     await setQuickLogin(coreDb({ max: 1, applicationName: 'fms-seed' }), true, 'cli')
     console.info('Masuk cepat: menyala')
