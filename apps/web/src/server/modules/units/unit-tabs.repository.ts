@@ -39,7 +39,7 @@ export async function unitProduction(
 }
 
 /** Sesi operator di unit yang beririsan dengan [from, to), terbaru dulu. */
-export async function sessionsForUnit(unitId: string, from: Date, to: Date) {
+export async function sessionsForUnit(unitId: string, from: Date, to: Date, limit = 100) {
   return db()<
     {
       id: number
@@ -56,7 +56,7 @@ export async function sessionsForUnit(unitId: string, from: Date, to: Date) {
     LEFT JOIN fit_check fc ON fc.session_id = s.id
     WHERE s.unit_id = ${unitId} AND s.login_at < ${to} AND coalesce(s.logout_at, ${to}) > ${from}
     ORDER BY s.login_at DESC
-    LIMIT 100`
+    LIMIT ${limit}`
 }
 
 /** Ritase dan volume per hari produksi. */

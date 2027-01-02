@@ -1,11 +1,12 @@
 import 'server-only'
-import { canAccess } from '@fms/domain'
+import { accessKeysOf, canAccess } from '@fms/domain'
 import { type AccessKey, KEYS, type RoleId } from '@fms/shared'
-import { NextResponse } from 'next/server'
+import { allowedTabs } from '@/lib/units'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
 import { Errors, ok } from '../../http'
 import { readyRedis } from '../../redis-ready'
+import { xlsxResponse } from '../reports/excel'
 import { trackQuery, trackWindow } from './track.schema'
 import { parseUnitPeriod, resolveUnitPeriod, type UnitRange } from './unit-period'
 import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
@@ -50,13 +51,7 @@ export async function exportController(req: Request) {
   const user = await requireAccess('units')
   const q = unitExportQuery.parse(Object.fromEntries(new URL(req.url).searchParams))
   const { file, filename } = await exportUnits(q, await siteNow(), await columnAccess(user.role))
-  return new NextResponse(new Uint8Array(file), {
-    headers: {
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Cache-Control': 'no-store',
-    },
-  })
+  return xlsxResponse(file, filename)
 }
 
 type Tab = 'performance' | 'fuel' | 'safety' | 'maintenance'
@@ -86,6 +81,19 @@ export function tabController(tab: Tab) {
     if (!load) throw Errors.notFound(tab)
     return ok(await load(id, resolveUnitPeriod(q, await siteNow())))
   }
+}
+
+/** GET /api/units/:id/export?period=&fromAt=&toAt=: Excel satu unit, cuma isi tab yang boleh dibuka role ini. */
+export async function unitExportController(req: Request, rawId: string) {
+  const user = await requireAccess('units')
+  const id = idSchema.parse(rawId)
+  const now = await siteNow()
+  const range = resolveUnitPeriod(parseUnitPeriod(new URL(req.url).searchParams), now)
+  const tabs = allowedTabs(accessKeysOf(await getRoleAccess(), user.role))
+  if (tabs.length === 0) throw Errors.forbidden()
+  const { exportUnit } = await import('./unit-export')
+  const { file, filename } = await exportUnit(id, range, tabs, now)
+  return xlsxResponse(file, filename)
 }
 
 /** GET /api/units/:id/history?period=&fromAt=&toAt=: periode sama dengan tab lain, bar per hari kalender site. */

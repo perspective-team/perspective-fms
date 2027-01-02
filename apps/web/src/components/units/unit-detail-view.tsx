@@ -1,20 +1,22 @@
 'use client'
 
 import type { AccessKey } from '@fms/shared'
-import { ChevronLeft, Lock } from 'lucide-react'
+import { ChevronLeft, FileSpreadsheet, Lock } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useMemo } from 'react'
 import { PageBody } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
 import { useReadOnly } from '@/lib/read-only'
-import { useSiteRouter } from '@/lib/site-router'
+import { useSitePath, useSiteRouter } from '@/lib/site-router'
 import { allowedTabs, pickPeriod, pickTab, TAB_LABEL } from '@/lib/units'
+import { useMounted } from '@/lib/use-mounted'
 import { TabFuel } from './tab-fuel'
 import { TabHistory } from './tab-history'
 import { TabMaintenance } from './tab-maintenance'
@@ -27,6 +29,8 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
   const readOnly = useReadOnly()
   const sp = useSearchParams()
   const router = useSiteRouter()
+  const path = useSitePath()
+  const mounted = useMounted()
   const tabs = allowedTabs(keys)
   const tab = pickTab(sp.get('tab'), tabs)
   const spKey = sp.toString()
@@ -64,7 +68,20 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
           <EmptyState icon={Lock} title={tr('Akun kamu tidak punya akses ke detail unit')} />
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
-            <PeriodRange value={period} onChange={setPeriod} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <PeriodRange value={period} onChange={setPeriod} />
+              {/* rentang dari tautan lama dihitung dari jam sekarang, jadi beda di server dan browser */}
+              {mounted ? (
+                <Button asChild variant="outline">
+                  <a
+                    href={path(`/api/units/${unitId}/export?${new URLSearchParams(periodParams(period))}`)}
+                    download
+                  >
+                    <FileSpreadsheet aria-hidden /> Export Excel
+                  </a>
+                </Button>
+              ) : null}
+            </div>
 
             <Tabs value={tab} onValueChange={setTab} className="gap-4">
               <TabsList variant="line" className="h-10 w-full justify-start border-b border-line">

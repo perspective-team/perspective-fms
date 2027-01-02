@@ -145,3 +145,90 @@ test('Export Excel Performance mbma ikut tab kelompok dan tahun yang dipilih', a
   expect(tons.map((v) => (v == null ? '' : String(Math.round(Number(v)))))).toEqual(plan)
   await page.screenshot({ path: 'output/screenshots/e2e-export-performance.png' })
 })
+
+/** Isi tiap sheet tanpa 4 baris kepala. */
+async function book(path: string | null): Promise<Record<string, string[][]>> {
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.readFile(path as string)
+  return Object.fromEntries(
+    wb.worksheets.map((ws) => {
+      const out: string[][] = []
+      ws.eachRow((r, n) => {
+        if (n > 4) out.push(Array.from(r.values as unknown[], (v) => String(v ?? '')).slice(1))
+      })
+      return [ws.name, out]
+    }),
+  )
+}
+
+test('Export Excel Dispatch: papan dan Setting fleet ikut kotak cari', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto(s('/dispatch'))
+  await expect(page.getByRole('region', { name: 'Tanpa fleet' })).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('searchbox', { name: 'Cari fleet, truk, atau operator' }).fill('DT-10')
+  await expect(page).toHaveURL(/q=DT-10/)
+  const cards = (await page.locator('article span.font-bold').allTextContents()).sort()
+  expect(cards.length).toBeGreaterThan(0)
+  let download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  let file = await download
+  expect(file.suggestedFilename()).toMatch(/^dispatch-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const board = await book(await file.path())
+  expect(Object.keys(board)).toEqual(['Fleet', 'Truk', 'Status perintah'])
+  expect(board.Truk?.map((r) => r[1]).sort()).toEqual(cards)
+  await page.screenshot({ path: 'output/screenshots/e2e-export-dispatch.png' })
+
+  await page.goto(s('/dispatch?tab=setting&q=EX-02'))
+  const fleets = page.locator('article h2')
+  await expect(fleets.first()).toBeVisible({ timeout: 60_000 })
+  const names = (await fleets.allTextContents()).sort()
+  download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  file = await download
+  expect(file.suggestedFilename()).toMatch(/^setting-fleet-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  expect((await book(await file.path()))['Setting fleet']?.map((r) => r[1]).sort()).toEqual(names)
+})
+
+test('Export Excel Master Data: satu sheet per tab, semua baris', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto(s('/master'))
+  await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 60_000 })
+  const units = await page.locator('tbody tr').count()
+  const tabs = await page.getByRole('tab').allTextContents()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^master-data-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const out = await book(await file.path())
+  expect(Object.keys(out).sort()).toEqual([...tabs].sort())
+  expect(out.Unit).toHaveLength(units)
+  await page.screenshot({ path: 'output/screenshots/e2e-export-master.png' })
+})
+
+test('Export Excel detail unit ikut periode di layar', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await login(page, 'admin')
+  // kemarin: angkanya sudah diam, dan rentangnya dihitung dari jam sekarang (dulu sumber hydration error)
+  await page.goto(s('/units/DT-101?period=yesterday&tab=kinerja'))
+  const trips = page
+    .locator('section', { has: page.getByRole('heading', { name: 'Ritase', exact: true }) })
+    .locator('p')
+    .first()
+  await expect(trips).toHaveText(/[1-9]/, { timeout: 60_000 })
+  const shown = (await trips.textContent())?.replaceAll('.', '')
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export Excel' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^unit-DT-101-\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const out = await book(await file.path())
+  expect(out.Ringkasan?.find((r) => r[1] === 'Ritase')?.[2]).toBe(shown)
+  for (const name of ['Isi fuel', 'Kejadian overspeed', 'Breakdown', 'Kejadian non-operasi'])
+    expect(Object.keys(out)).toContain(name)
+  expect(errors.filter((e) => /hydrat/i.test(e))).toEqual([])
+  await page.screenshot({ path: 'output/screenshots/e2e-export-unit-detail.png' })
+
+  // rentang rusak ditolak, bukan diam-diam jadi periode lain
+  const bad = await page.request.get(s('/api/units/DT-101/export?period=custom&fromAt=x&toAt=y'))
+  expect(bad.status()).toBe(400)
+})

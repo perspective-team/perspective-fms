@@ -5,6 +5,7 @@ import { fitRiskLabel } from '@/lib/fit-check'
 import { localized, tr, trData } from '@/lib/i18n'
 import {
   legacyP2hLabel,
+  type P2hFindingView,
   type P2hItemAnswer,
   type P2hSessionDetail,
   p2hFindingViews,
@@ -34,6 +35,12 @@ export type RawP2hShift = {
 const P2H_RESULT = localized({ pass: 'Lulus', fail: 'Gagal', none: 'Belum P2H' })
 const FIT_RESULT = localized({ fit: 'Fit', unfit: 'Belum fit', none: 'Belum isi' })
 
+/** "Rem [A]: bocor; Lampu [B]" */
+export const findingsText = (list: P2hFindingView[]) =>
+  list
+    .map((f) => `${trData(f.label)}${f.code ? ` [${f.code}]` : ''}${f.reason ? `: ${f.reason}` : ''}`)
+    .join('; ')
+
 export function p2hReportRow(r: RawP2hShift) {
   const state = p2hState(r.p2h)
   const findings = [...p2hFindingViews(r.p2h, 'failed'), ...p2hFindingViews(r.p2h, 'warnings')]
@@ -48,9 +55,7 @@ export function p2hReportRow(r: RawP2hShift) {
     unitId: r.unitId,
     p2h: P2H_RESULT[state],
     findingCount: findings.length,
-    findings: findings
-      .map((f) => `${trData(f.label)}${f.code ? ` [${f.code}]` : ''}${f.reason ? `: ${f.reason}` : ''}`)
-      .join('; '),
+    findings: findingsText(findings),
     p2hAt,
     fit: FIT_RESULT[fit],
     fitRisks: (r.fitRisks ?? []).map((k) => tr(fitRiskLabel(k))).join(', '),

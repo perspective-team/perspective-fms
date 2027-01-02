@@ -20,8 +20,8 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { usageText } from '@/lib/material-text'
-import { MATERIAL_BG, MATERIAL_COLOR_NAME, useMaterials } from '@/lib/materials'
+import { MATERIAL_COLOR_NAME, usageText, usedIn } from '@/lib/material-text'
+import { MATERIAL_BG, useMaterials } from '@/lib/materials'
 import { failed } from '@/lib/query-client'
 import { useReadOnly } from '@/lib/read-only'
 import { cn } from '@/lib/utils'
@@ -32,22 +32,6 @@ function Th({ children, right }: { children?: React.ReactNode; right?: boolean }
     <th className={cn('px-4 py-2 font-medium whitespace-nowrap', right ? 'text-right' : 'text-left')}>
       {children}
     </th>
-  )
-}
-
-function usedIn(m: MaterialDto): string {
-  const u = m.usage
-  if (u.fleets + u.geofences + u.cycles + u.targets === 0) return tr('Belum dipakai')
-  // cuma dipakai target shift atau ritase lama: jangan tampilkan deretan angka nol
-  if (u.fleets + u.geofences + u.cycles30d === 0) {
-    const t = usageText(u)
-    return t.charAt(0).toUpperCase() + t.slice(1)
-  }
-  return tr(
-    '{0} fleet, {1} geofence, {2} ritase 30 hari',
-    fmtNumber(u.fleets),
-    fmtNumber(u.geofences),
-    fmtNumber(u.cycles30d),
   )
 }
 

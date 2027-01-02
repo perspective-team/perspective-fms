@@ -113,4 +113,5 @@ export const FMT = {
   dec3: '#,##0.000',
   pct: '0.0%',
   dt: 'dd mmm yyyy hh:mm',
+  date: 'dd mmm yyyy',
 }

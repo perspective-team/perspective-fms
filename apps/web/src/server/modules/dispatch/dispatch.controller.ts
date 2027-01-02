@@ -2,6 +2,7 @@ import 'server-only'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson, parseJsonOrEmpty } from '../../http'
+import { xlsxResponse } from '../reports/excel'
 import {
   activateFleetSchema,
   createOrderSchema,
@@ -10,9 +11,16 @@ import {
   unitIdSchema,
 } from './dispatch.schema'
 import * as service from './dispatch.service'
+import { exportBoard, searchParam } from './dispatch-export'
 
-export async function boardController() {
+/** GET /api/dispatch/board. `format=xlsx&q=` = Excel tab Papan sesuai kotak cari. */
+export async function boardController(req: Request) {
   await requireAccess('dispatch')
+  const params = new URL(req.url).searchParams
+  if (params.get('format') === 'xlsx') {
+    const { file, filename } = await exportBoard(searchParam.parse(params.get('q') ?? ''))
+    return xlsxResponse(file, filename)
+  }
   return ok(await service.board())
 }
 

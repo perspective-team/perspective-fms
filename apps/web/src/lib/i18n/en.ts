@@ -3599,6 +3599,32 @@ export const EN: Record<string, string> = {
   'Hanya {0} alert terbaru (batas export). Persempit periode atau filter.':
     'Only the latest {0} alerts (export limit). Narrow the period or filters.',
   'semua yang belum selesai': 'all unresolved',
+  // Export Excel Dispatch, Master Data, dan detail unit
+  Angka: 'Metric',
+  'Antre (menit per rit)': 'Queue (min per trip)',
+  Bagian: 'Section',
+  'Delay, standby, dan breakdown 5 menit ke atas.': 'Delay, standby and breakdown of 5 minutes or more.',
+  'Densitas (t/BCM)': 'Density (t/BCM)',
+  'Durasi (menit)': 'Duration (min)',
+  'Jarak angkut (km)': 'Haul distance (km)',
+  'Jumlah truk': 'Truck count',
+  Kali: 'Times',
+  'Kecepatan (km/jam)': 'Speed (km/h)',
+  'Keterangan MF': 'MF note',
+  'Lama login (jam)': 'Time logged in (h)',
+  'Mesin hidup (jam)': 'Engine running (h)',
+  'Muatan per rit': 'Payload per trip',
+  Nilai: 'Value',
+  'Panjang (m)': 'Length (m)',
+  'Per hari kalender site.': 'Per calendar day at the site.',
+  'Perintah yang masih berjalan dan maksimal 60 yang selesai dalam 2 jam terakhir. Kotak cari tidak ikut.':
+    'Open orders and up to 60 finished in the last 2 hours. The search box is not applied.',
+  'Produksi perkiraan: ritase dikali muatan per model truk.':
+    'Estimated production: trips times payload per truck model.',
+  'Rata-rata per fase siklus': 'Average per cycle phase',
+  'Respon (detik)': 'Response (s)',
+  'Sumber operator': 'Operator source',
+  'Truk breakdown': 'Trucks down',
   'Hanya {0} kejadian terbaru (batas export). Persempit periode.':
     'Only the latest {0} events (export limit). Narrow the period.',
   'Fuel consumption truk': 'Truck fuel consumption',

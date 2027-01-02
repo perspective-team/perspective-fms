@@ -30,16 +30,16 @@ export function historyDayStarts(from: Date, to: Date): number[] {
 
 /**
  * Riwayat unit untuk periode [from, to) (periode halaman detail unit). Total, kejadian, breakdown, dan operator
- * dihitung persis di rentang itu; bar status per hari kalender site yang disentuh rentang.
+ * dihitung persis di rentang itu (`limit` = baris terbaru per daftar, kosong = batas layar); bar status per hari kalender site yang disentuh rentang.
  */
-export async function getUnitHistory(id: string, from: Date, to: Date) {
+export async function getUnitHistory(id: string, from: Date, to: Date, limit?: number) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
   const dayStarts = historyDayStarts(from, to)
 
   const [islands, totals, breakdowns, ritase, operators] = await Promise.all([
     stateIslands(id, from, to),
     stateTotals(id, from, to),
-    breakdownHistory(id, from, to),
+    breakdownHistory(id, from, to, limit),
     ritasePerDay(id, from, to, siteTimeZone()),
     operatorsInWindow(id, from, to),
   ])
@@ -75,7 +75,7 @@ export async function getUnitHistory(id: string, from: Date, to: Date) {
           s.status !== 'operating' && (s.endedAt.getTime() - s.startedAt.getTime()) / 1000 >= EVENT_MIN_S,
       )
       .reverse()
-      .slice(0, EVENT_LIMIT)
+      .slice(0, limit ?? EVENT_LIMIT)
       .map((s) => ({
         status: s.status,
         reasonCode: s.reasonCode,

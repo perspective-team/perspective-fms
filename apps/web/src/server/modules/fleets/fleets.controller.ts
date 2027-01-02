@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { AppError, Errors, ok, parseJson } from '../../http'
+import { exportFleetSetting, searchParam } from '../dispatch/dispatch-export'
+import { xlsxResponse } from '../reports/excel'
 import {
   fleetDraftSchema,
   fleetIdSchema,
@@ -45,8 +47,14 @@ export async function importController(req: Request) {
   return ok(await service.importFleets(items, user.userId), 201)
 }
 
-export async function settingController() {
+/** GET /api/fleets/setting. `format=xlsx&q=` = Excel tab Setting fleet sesuai kotak cari. */
+export async function settingController(req: Request) {
   await requireAccess('dispatch')
+  const params = new URL(req.url).searchParams
+  if (params.get('format') === 'xlsx') {
+    const { file, filename } = await exportFleetSetting(searchParam.parse(params.get('q') ?? ''))
+    return xlsxResponse(file, filename)
+  }
   return NextResponse.json(
     { data: await service.fleetSetting() },
     { headers: { 'Cache-Control': 'no-store' } },

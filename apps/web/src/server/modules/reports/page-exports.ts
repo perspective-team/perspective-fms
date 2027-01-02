@@ -20,7 +20,7 @@ import * as actions from '../corrective-actions/corrective-actions.service'
 import * as haulPlans from '../haul-plans/haul-plans.service'
 import { buildWorkbook, FMT, type SheetSpec } from './excel'
 import type { Period } from './period'
-import { haulSheets, overspeedSheets, share, timeClassSheet } from './report-sheets'
+import { capped, haulSheets, overspeedSheets, share, timeClassSheet } from './report-sheets'
 import * as service from './reports.service'
 
 // Export Excel halaman Safety dan Performance: isinya mengikuti filter yang sedang dipakai di layar.
@@ -44,17 +44,12 @@ const book = (title: string, p: Period, sheets: SheetSpec[]) =>
 
 export async function exportSafety(p: Period, f: SafetyFilter, now: Date) {
   const d = await service.safety(p, EXPORT_MAX + 1)
-  const cut = <T>(rows: T[]) => ({
-    rows: rows.slice(0, EXPORT_MAX),
-    note:
-      rows.length > EXPORT_MAX
-        ? tr('Hanya {0} kejadian terbaru (batas export). Persempit periode.', EXPORT_MAX)
-        : undefined,
-  })
   // pencarian lokasi memakai bahasa yang tampil di layar
-  const all = cut(d.events.map((e) => ({ ...e, locationLabel: e.locationLabel && trData(e.locationLabel) })))
-  const fatigue = cut(d.fatigue)
-  const violations = cut(d.violations)
+  const all = capped(
+    d.events.map((e) => ({ ...e, locationLabel: e.locationLabel && trData(e.locationLabel) })),
+  )
+  const fatigue = capped(d.fatigue)
+  const violations = capped(d.violations)
   const [events, operators] = overspeedSheets({
     events: filterEvents(all.rows, f),
     operators: filterOperators(d.operators, all.rows, f.q),
